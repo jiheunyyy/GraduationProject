@@ -15,6 +15,8 @@ namespace MoleHunt.Shared
         public float nearDistance = 0.5f;
         public float farDistance = 12;
         public bool signalEnabled = true;
+        public bool useHrtf = true;
+        public bool HrtfActive => source && source.spatialize && AudioSettings.GetSpatializerPluginName() == "Steam Audio Spatializer";
         public float Angle { get; private set; }
         public float Distance { get; private set; }
         public float EstimatedGain { get; private set; }
@@ -41,6 +43,8 @@ namespace MoleHunt.Shared
             source.minDistance = nearDistance;
             source.maxDistance = farDistance;
             source.volume = 0;
+            source.spatialBlend = mode == DetectionAudioMode.DirectionalOnly ? 0 : 1;
+            source.spatialize = useHrtf && mode != DetectionAudioMode.DirectionalOnly;
             // Original mono signal, periodic with zero-valued endpoints: no external audio dependency.
             const int sampleRate = 24000;
             var samples = new float[sampleRate];
@@ -69,6 +73,7 @@ namespace MoleHunt.Shared
             float direction = mode == DetectionAudioMode.SpatialOnly ? 1 : DirectionGain(listener.forward, offset, focusPower);
             float distance = 1 - Mathf.InverseLerp(nearDistance, farDistance, Distance);
             source.spatialBlend = mode == DetectionAudioMode.DirectionalOnly ? 0 : 1;
+            source.spatialize = useHrtf && mode != DetectionAudioMode.DirectionalOnly;
             // Unity applies distance attenuation in 3D; apply it ourselves only in mono mode.
             source.volume = masterVolume * direction * (mode == DetectionAudioMode.DirectionalOnly ? distance : 1);
             EstimatedGain = masterVolume * direction * distance;

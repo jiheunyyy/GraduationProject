@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoleHunt.TrackA
@@ -10,6 +11,12 @@ namespace MoleHunt.TrackA
         readonly System.Random random;
         readonly float speed;
         readonly float dwell;
+        readonly BurrowNavigation navigation;
+        List<Vector3> path = new List<Vector3>();
+        int waypoint;
+        int plannedRevision;
+        int avoidedDestination = -1;
+        float totalWait;
         float wait;
         public Vector3 Position { get; private set; }
         public int CurrentHole { get; private set; }
@@ -19,8 +26,21 @@ namespace MoleHunt.TrackA
         public int Captures { get; private set; }
         public bool Moving { get; private set; }
         public int Arrivals { get; private set; }
+        public int ReachableHoles { get; private set; }
+        public bool Blocked { get; private set; }
+        public IReadOnlyList<Vector3> Path => path;
+        public int Waypoint => waypoint;
+        public float Emergence
+        {
+            get
+            {
+                if (Moving || Blocked || Arrivals == 0 || totalWait <= 0) return 0;
+                float t = 1 - wait / totalWait;
+                return Mathf.SmoothStep(0, 1, Mathf.Min(t / 0.25f, (1 - t) / 0.25f));
+            }
+        }
 
-        public MoleSimulation(Vector3[] positions, int seed, float metresPerSecond = 0.65f, float dwellSeconds = 2)
+        public MoleSimulation(Vector3[] positions, int seed, float metresPerSecond = 0.65f, float dwellSeconds = 2, BurrowNavigation navigation = null)
         {
             if (positions == null || positions.Length < 2) throw new ArgumentException("At least two holes are required.");
             if (metresPerSecond <= 0 || dwellSeconds < 0) throw new ArgumentOutOfRangeException();
@@ -28,6 +48,7 @@ namespace MoleHunt.TrackA
             random = new System.Random(seed);
             speed = metresPerSecond;
             dwell = dwellSeconds;
+            this.navigation = navigation;
             Reset();
         }
 
@@ -39,7 +60,12 @@ namespace MoleHunt.TrackA
             CurrentHole = Destination = 0;
             Position = holes[0];
             Moving = false;
-            wait = dwell;
+            Blocked = false;
+            path.Clear(); waypoint = 0;
+            ReachableHoles = 0;
+            avoidedDestination = -1;
+            plannedRevision = navigation?.Revision ?? 0;
+            totalWait = wait = dwell;
         }
 
         public void PlaceTrap(int index, float lifetime = 12)
@@ -69,25 +95,76 @@ namespace MoleHunt.TrackA
                 TrapRemaining = Mathf.Max(0, TrapRemaining - dt);
                 if (TrapRemaining <= 0) TrapHole = -1;
             }
+            if (navigation != null && plannedRevision != navigation.Revision)
+            {
+                plannedRevision = navigation.Revision;
+                if (Moving && !RemainingPathClear())
+                {
+                    // A new obstruction changes the target, even if a detour to it still exists.
+                    avoidedDestination = Destination;
+                    PlanRoute();
+                }
+                else if (Blocked) PlanRoute();
+            }
+            if (Blocked) return;
             if (!Moving)
             {
                 wait -= dt;
                 if (wait > 0) return;
-                // Ring neighbours make routes learnable while retaining a prediction choice.
-                Destination = (CurrentHole + (random.Next(2) == 0 ? 1 : holes.Length - 1)) % holes.Length;
-                Moving = true;
+                PlanRoute();
+                if (!Moving) return;
             }
-            Position = Vector3.MoveTowards(Position, holes[Destination], speed * dt);
-            if ((Position - holes[Destination]).sqrMagnitude > 0.000001f) return;
+            float budget = speed * dt;
+            while (waypoint < path.Count)
+            {
+                float distance = Vector3.Distance(Position, path[waypoint]);
+                if (distance > budget) { Position = Vector3.MoveTowards(Position, path[waypoint], budget); return; }
+                Position = path[waypoint++]; budget -= distance;
+            }
             CurrentHole = Destination;
+            avoidedDestination = -1;
             Arrivals++;
             Moving = false;
-            wait = dwell;
+            totalWait = wait = dwell;
             if (TrapHole != CurrentHole) return;
             Captures++;
             TrapHole = -1;
             TrapRemaining = 0;
-            wait = dwell + 1.5f;
+            totalWait = wait = dwell + 1.5f;
+        }
+
+        bool RemainingPathClear()
+        {
+            Vector3 previous = Position;
+            for (int i = waypoint; i < path.Count; i++)
+            {
+                if (!navigation.SegmentClear(previous, path[i])) return false;
+                previous = path[i];
+            }
+            return true;
+        }
+
+        void PlanRoute()
+        {
+            var destinations = new List<int>();
+            var routes = new List<List<Vector3>>();
+            for (int i = 0; i < holes.Length; i++)
+            {
+                // During redirection, returning to the departure burrow is also a valid alternative.
+                if (i == avoidedDestination || (avoidedDestination < 0 && i == CurrentHole)) continue;
+                var route = navigation == null ? new List<Vector3> { holes[i] } : navigation.FindPath(Position, holes[i]);
+                if (route == null) continue;
+                destinations.Add(i); routes.Add(route);
+            }
+            ReachableHoles = destinations.Count;
+            if (destinations.Count == 0)
+            {
+                Moving = false; Blocked = true; path.Clear(); waypoint = 0;
+                return;
+            }
+            int choice = random.Next(destinations.Count);
+            Destination = destinations[choice]; path = routes[choice]; waypoint = 0;
+            Moving = true; Blocked = false;
         }
     }
 }

@@ -17,6 +17,7 @@ namespace MoleHunt.TrackB
         public bool showMarker = true;
         public bool showPlanes = true;
         public DetectionAudioMode audioMode;
+        public bool useHrtf = true;
         [Range(0, 1)] public float volume = 0.45f;
         public DirectionalBeacon Beacon { get; private set; }
         public bool HasSurface { get; private set; }
@@ -45,6 +46,7 @@ namespace MoleHunt.TrackB
             {
                 Beacon.mode = audioMode;
                 Beacon.masterVolume = volume;
+                Beacon.useHrtf = useHrtf;
                 Beacon.signalEnabled = tracked && anchor && anchor.trackingState == TrackingState.Tracking;
             }
             if (marker) marker.SetActive(showMarker);
@@ -82,6 +84,7 @@ namespace MoleHunt.TrackB
                 Beacon.listener = arCamera.transform;
                 Beacon.mode = audioMode;
                 Beacon.masterVolume = volume;
+                Beacon.useHrtf = useHrtf;
                 marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marker.name = "Optional source marker";
                 marker.transform.SetParent(sound.transform, false);
@@ -140,11 +143,11 @@ namespace MoleHunt.TrackB
             DemoGui.Label(new Rect(26, top + 216, 132, 28), $"Volume {volume:0.00}", 16);
             volume = GUI.HorizontalSlider(new Rect(162, top + 226, width - 196, 24), volume, 0, 1);
             if (GUI.Button(new Rect(26, top + 254, width - 52, 36), diagnostics ? "Measurements: ON" : "Measurements: OFF")) diagnostics = !diagnostics;
-            DemoGui.Label(new Rect(26, top + 301, width - 52, 32), "Headphones / 1 Unity unit = 1 metre", 15);
+            if (GUI.Button(new Rect(26, top + 298, width - 52, 36), useHrtf ? "HRTF: ON (headphones)" : "HRTF: OFF (Unity panning)")) useHrtf = !useHrtf;
             if (diagnostics && Beacon)
             {
                 DemoGui.Panel(new Rect(12, 170, width - 24, 102));
-                DemoGui.Label(new Rect(26, 180, width - 52, 90), $"Distance {Beacon.Distance:0.00} m / Bearing {Beacon.Angle:0} deg\nGain estimate {Beacon.EstimatedGain:0.00}\nAnchor: {(anchor ? anchor.trackingState.ToString() : "none")}", 17);
+                DemoGui.Label(new Rect(26, 180, width - 52, 90), $"Distance {Beacon.Distance:0.00} m / Bearing {Beacon.Angle:0} deg\nHRTF active: {Beacon.HrtfActive} / Gain {Beacon.EstimatedGain:0.00}\nAnchor: {(anchor ? anchor.trackingState.ToString() : "none")}", 17);
             }
             DemoGui.End();
         }
