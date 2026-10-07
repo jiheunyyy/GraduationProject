@@ -2,11 +2,16 @@ using UnityEngine;
 
 namespace MoleHunt.Shared
 {
-    /// <summary>Small, resolution-independent prototype HUD; English labels avoid device font dependencies.</summary>
+    /// <summary>Resolution-independent HUD with a bundled Korean font for desktop and Android.</summary>
     public static class DemoGui
     {
+        static Font koreanFont;
+        public static string OnOff(bool value) => value ? "켜짐" : "꺼짐";
+
         public static float Begin(float referenceWidth, float referenceHeight)
         {
+            if (!koreanFont) koreanFont = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+            if (koreanFont) GUI.skin.font = koreanFont;
             float scale = Mathf.Min(Screen.width / referenceWidth, Screen.height / referenceHeight);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             GUI.skin.label.fontSize = 18;

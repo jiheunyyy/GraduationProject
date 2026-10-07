@@ -1,32 +1,69 @@
-# 시연 생성·검증 도구
+# 개발용 도구
+
+게임을 구성하는 도구를 역할별로 분리했습니다. 앱에서 실행되는 기능 코드는 `Assets/_Project`에 있고, 이 폴더는 개발 중 명시적으로 실행하는 도구를 담습니다.
+
+```text
+AgentScripts/
+├─ Setup/                           씬 생성·설정 적용
+│  ├─ SetupMoleDemos.cs              트랙 A/B 씬 생성 및 기본 설정 통합
+│  ├─ ApplyRabbitCharacter.cs        토끼 모델·재질·뼈대 연결
+│  └─ ConfigureTrackBHaptics.cs      트랙 B 진동 설정 적용
+├─ Export/                          외부 모델 변환
+│  └─ ExportRabbit.py               Blender 원본을 FBX로 내보내기
+├─ Verification/                    규칙·연결·실행 동작 검사
+│  ├─ VerifyTrackAGame.cs           게임 규칙·경로 탐색·장애물·씬 연결 검사
+│  ├─ VerifyRabbitCharacter.cs      리깅·시선·팔 동작 검사 및 미리보기
+│  └─ VerifyAudioHaptics.cs         두 트랙 음향·AR 배치·진동 연동 검사
+├─ Build/                           배포 파일 생성
+│  ├─ BuildTrackAWindows.cs         트랙 A Windows 실행 파일 빌드
+│  └─ BuildTrackBAndroid.cs         트랙 B Android APK 빌드
+└─ README.md                        실행 방법과 설명
+```
+
+설정은 `ConfigureTrackBHaptics.Apply`, 음향·진동 검사는 `VerifyAudioHaptics`, APK 빌드는 `BuildTrackBAndroid.Build`에서 실행합니다. 각 C# 파일은 다른 개발용 스크립트를 먼저 실행하지 않아도 독립적으로 컴파일할 수 있습니다.
 
 프로젝트 루트에서 unity-cli로 실행합니다. C# 스크립트는 `Assets` 밖에 있어 게임 빌드에 포함되지 않습니다.
 
+트랙 A는 Windows 플랫폼으로 전환한 뒤 `BuildTrackAWindows.Build`를 실행하면 `Builds/Windows/TrackA.exe`가 생성됩니다. 배포할 때는 실행 파일과 데이터·라이브러리를 함께 압축합니다. 트랙 B는 Android 플랫폼에서 `BuildTrackBAndroid.Build`를 실행하며, `Builds/Android/TrackB_ARSound.apk` 한 파일로 배포합니다.
+
 ```powershell
-unity command run_script --file AgentScripts/CreateMoleDemos.cs --entry CreateMoleDemos.Create
-unity command run_script --file AgentScripts/VerifyMoleDemos.cs --entry VerifyMoleDemos.Rules
-unity command run_script --file AgentScripts/VerifyMoleDemos.cs --entry VerifyMoleDemos.Scenes
-unity command run_script --file AgentScripts/UpgradeMoleDemos.cs --entry UpgradeMoleDemos.Apply
-unity command run_script --file AgentScripts/VerifyMoleUpgrade.cs --entry VerifyMoleUpgrade.Rules
+unity command run_script --file AgentScripts/Setup/SetupMoleDemos.cs --entry SetupMoleDemos.Apply
+unity command run_script --file AgentScripts/Verification/VerifyTrackAGame.cs --entry VerifyTrackAGame.Rules
+unity command run_script --file AgentScripts/Verification/VerifyTrackAGame.cs --entry VerifyTrackAGame.Scenes
+unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.Scenes
+unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.Rules
 ```
 
-생성 도구는 이미 존재하는 데모 씬을 건너뜁니다. 사용자 수정 내용을 덮어쓰지 않습니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
+`SetupMoleDemos.Apply`는 없는 씬을 생성하고 기본 설정까지 한 번에 적용합니다. 기존 트랙 A에서는 누락된 외형과 장애물 재질만 보완하며, 연결된 토끼·사용자 재질·랜덤 배치 설정은 유지합니다. 기존 트랙 B 씬은 그대로 사용합니다. 수정할 씬에 저장하지 않은 변경사항이 있으면 중단합니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
 
-`UpgradeMoleDemos.Apply`는 트랙 A의 새 모션 캐릭터/장애물 머티리얼 참조와 HRTF 설정을 적용합니다. Steam Audio 패키지를 먼저 가져와야 합니다. 원래 생성 도구로 씬을 새로 만든 경우 이 업그레이드도 실행합니다.
-`VerifyMoleUpgrade.Rules`는 100개 시드의 배치, 우회/차단/재개, 등장/숨기 규칙을 검사합니다. `PlayA`는 실제 Play에서 HRTF 연결을, `ExerciseA`는 장애물 설치/제거·포획·등장과 네이티브 DSP 연결을 검사합니다. ExerciseA는 스크린샷을 위해 성공 시 시간을 멈추므로 검사 후 Play를 종료하세요.
-`VerifyMoleUpgrade.AudioB`는 트랙 B에서 음원을 배치한 뒤 HRTF ON/OFF, 모노 전환, 네이티브 DSP 및 실제 믹서 출력을 확인합니다.
-`VerifyMoleUpgrade.RedirectRules`는 경로 차단 시 기존 목적지가 여전히 도달 가능해도 다른 굴로 전환하는지, 경로 밖 장애물/장애물 제거가 목적지를 바꾸지 않는지 검사합니다. `LiveRedirect`는 트랙 A Play 중 실제 장애물 설치 함수를 통해 목적지 변경을 확인합니다(검사 시 세션을 초기화합니다).
+Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정은 공간 음향 처리기가 비어 있을 때 Steam Audio를 선택하고, 기존 선택과 SOFA 목록은 유지합니다. 별도의 업그레이드 명령은 필요하지 않습니다. 새 씬의 기본 외형을 토끼로 바꾸려면 아래의 `ApplyRabbitCharacter.Apply`를 실행합니다.
+검증 코드는 게임·캐릭터·음향/진동으로 구분합니다. 각 파일은 독립적으로 실행할 수 있습니다.
 
-`VerifyMoleDemos.PlayA`는 트랙 A Play 중 두더지가 한 번 이상 다른 굴에 도착한 뒤 실행합니다.
-`VerifyMoleDemos.PlayB`는 트랙 B XR Simulation Play에서 바닥을 인식하고, 화면 중앙을 바닥에 맞춰 음원을 배치한 뒤 실행합니다. 이는 실기기 검증을 대신하지 않습니다.
+| 파일 | 함수 | 실행 조건과 검사 내용 |
+|---|---|---|
+| `VerifyTrackAGame` | `Rules` | Play 없이 포획·덫·랜덤 배치·경로 탐색·목적지 변경을 모두 검사 |
+| `VerifyTrackAGame` | `CaptureRules`, `NavigationRules`, `RedirectRules` | 게임 규칙을 항목별로 검사 |
+| `VerifyTrackAGame` | `Scenes` | Play 종료 상태에서 트랙 A의 스크립트·카메라·굴·마커 연결 검사 |
+| `VerifyTrackAGame` | `Live` | 트랙 A Play 중 한 번 이상 굴에 도착한 뒤 게임 초기화·이동·표시 상태 검사 |
+| `VerifyTrackAGame` | `LiveRedirect` | 트랙 A Play 중 세션 초기화 후 실제 장애물 설치에 따른 목적지 변경 검사 |
+| `VerifyTrackAGame` | `Exercise` | 트랙 A Play 중 세션 초기화, 장애물 설치·제거, 등장·포획 검사. 성공 시 촬영용으로 일시 정지하므로 이후 Play 종료 |
+| `VerifyRabbitCharacter` | `Motion`, `Preview` | 토끼 리깅·시선·팔 동작 검사 및 촬영용 미리보기. 아래 설명 참조 |
+| `VerifyAudioHaptics` | `Rules` | 방향 감쇠·좌우 RMS·진동 길이·강도 미지원 시 간격·Android 권한 검사 |
+| `VerifyAudioHaptics` | `Scenes` | Play 종료 상태에서 트랙 B의 AR 연결·평면 감지·오디오 리스너 검사 |
+| `VerifyAudioHaptics` | `TrackAPlayback` | 트랙 A Play 중 탐지음의 위치 추적·모노 3D 재생·Steam Audio/HRTF·네이티브 DSP 연결 검사 |
+| `VerifyAudioHaptics` | `TrackBPlacement` | 트랙 B XR Simulation Play에서 바닥을 인식하고 음원을 배치한 뒤 앵커·추적·청취자 연결 검사 |
+| `VerifyAudioHaptics` | `TrackBModeSwitches` | 추적 중인 트랙 B 음원을 배치한 뒤 HRTF ON/OFF·모노 모드 전환 및 출력 검사. 현재 설정에서는 수평 거리 0.7m 초과, 3m 미만에서 실행. 검사 후 모드는 3D + directional/HRTF ON |
+| `VerifyAudioHaptics` | `LiveHaptics` | 오디오 리스너가 있는 Play 상태에서 임시 음원을 생성하여 방향·거리·볼륨별 소리와 진동 명령을 검사 |
+
+에디터 검사는 실제 휴대폰의 진동 감각이나 사용자 위치 추정 성능 평가를 대신하지 않습니다.
 
 ## 토끼 리깅 캐릭터 (트랙 A)
 
 프로젝트 루트의 `rabbit.blend`는 원본으로 보관합니다. `ExportRabbit.py`를 Blender의 background 모드에서 실행하면 토끼 메시와 뼈대만 `Assets/_Project/TrackA_Game/Models/Rabbit/Rabbit.fbx`로 내보냅니다. 원본에 있는 Jump/Run은 수정하지 않으며, 트랙 A의 땅 파기와 시선 추적은 `BurrowCharacterMotion`이 직접 뼈대를 움직입니다.
 
 ```powershell
-blender --background --disable-autoexec --python AgentScripts/ExportRabbit.py
-unity command run_script --file AgentScripts/ApplyRabbitCharacter.cs --entry ApplyRabbitCharacter.Apply
+blender --background --disable-autoexec --python AgentScripts/Export/ExportRabbit.py
+unity command run_script --file AgentScripts/Setup/ApplyRabbitCharacter.cs --entry ApplyRabbitCharacter.Apply
 ```
 
 `Apply`는 Play 종료 상태에서 기존 두더지 외형을 토끼로 바꾸고, URP 재질·조명·머리와 팔 참조·등장 높이를 저장합니다. 토끼의 Animator는 비활성화하여 절차적 동작과 충돌하지 않도록 합니다. 씬을 원래 생성 도구로 다시 만든 경우 이 명령을 실행하면 토끼 외형을 다시 연결할 수 있습니다.
@@ -34,7 +71,7 @@ unity command run_script --file AgentScripts/ApplyRabbitCharacter.cs --entry App
 트랙 A Play 중 아래 검사를 실행할 수 있습니다. 카메라 좌우/후방 추적, 고개 회전 제한, 등장·하강 팔 움직임, 지상 대기 자세, 숨기 초기화와 실제 프레임 진행을 확인합니다.
 
 ```powershell
-unity command run_script --file AgentScripts/VerifyRabbitCharacter.cs --entry VerifyRabbitCharacter.Motion
+unity command run_script --file AgentScripts/Verification/VerifyRabbitCharacter.cs --entry VerifyRabbitCharacter.Motion
 ```
 
 캐릭터 루트의 `BurrowCharacterMotion`에서 몸 회전 속도, 시선 반응 속도와 회전 제한, 땅 파기 속도를 조절할 수 있습니다. `TrackAGame`의 `moleHiddenHeight`와 `moleSurfaceHeight`는 땅 아래/위 높이를 조절합니다.
@@ -52,17 +89,28 @@ unity command run_script --file AgentScripts/VerifyRabbitCharacter.cs --entry Ve
 Android 빌드 시 `VibrationPermission`이 생성된 매니페스트에 `android.permission.VIBRATE`를 추가합니다. 같은 권한을 중복 추가하거나 AR 카메라 설정을 덮어쓰지 않습니다.
 
 ```powershell
-unity command run_script --file AgentScripts/TrackBHaptics.cs --entry TrackBHaptics.Apply
-unity command run_script --file AgentScripts/TrackBHaptics.cs --entry TrackBHaptics.Rules
-# Live는 Play 중에 실행합니다. 실제 진동 감각과 기기별 강도는 휴대폰에서 확인합니다.
-unity command run_script --file AgentScripts/TrackBHaptics.cs --entry TrackBHaptics.Live
+unity command run_script --file AgentScripts/Setup/ConfigureTrackBHaptics.cs --entry ConfigureTrackBHaptics.Apply
+unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.Rules
+# LiveHaptics는 Play 중에 실행합니다. 실제 진동 감각과 기기별 강도는 휴대폰에서 확인합니다.
+unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.LiveHaptics
 ```
 
-`ARSoundDemo` Inspector의 `vibrationStrength`로 최대 강도를 바꿀 수 있습니다. `DistanceHaptics.referenceRms`는 출력 크기 대비 진동 감도를 조절합니다. `Rules`는 좌우 RMS와 권한 처리를, `Live`는 HRTF 활성 상태의 방향·거리·볼륨 변화, 펄스의 쉼과 중지 조건을 검사합니다. 실제 기기 확인: 바닥을 스캔하고 음원을 배치한 뒤 이동·회전하거나 Volume을 낮춰 소리와 진동이 함께 변하는지, Vibration OFF/Volume 0/Clear source/앱 전환에서 진동이 멈추는지 확인합니다.
+`ARSoundDemo` Inspector의 `vibrationStrength`로 최대 강도를 바꿀 수 있습니다. `DistanceHaptics.referenceRms`는 출력 크기 대비 진동 감도를 조절합니다. `Rules`는 좌우 RMS와 권한 처리를, `LiveHaptics`는 HRTF 활성 상태의 방향·거리·볼륨 변화, 펄스의 쉼과 중지 조건을 검사합니다. 실제 기기 확인: 바닥을 스캔하고 음원을 배치한 뒤 이동·회전하거나 Volume을 낮춰 소리와 진동이 함께 변하는지, Vibration OFF/Volume 0/Clear source/앱 전환에서 진동이 멈추는지 확인합니다.
 
 현재 트랙 B는 단일 비콘 음원을 사용합니다. 이후 배경음 등 다른 소리를 추가하면 최종 출력에 섞이므로 진동용 믹서 버스를 분리해야 합니다.
 
+## Android APK 빌드
+
+Play를 종료하고 Android 빌드 대상으로 전환한 상태에서 프로젝트 루트에서 실행합니다.
+
+```powershell
+unity command run_script --timeout 600 -- --file AgentScripts/Build/BuildTrackBAndroid.cs --entry BuildTrackBAndroid.Build --timeout_ms 600000
+```
+
+`BuildTrackBAndroid`는 `Assets/_Project/Shared/Editor/DemoBuildMenu.cs`의 빌드 기능을 호출합니다. 결과 APK는 `Builds/Android/TrackB_ARSound.apk`, 결과 요약은 `Builds/Android/build-result.txt`에 저장됩니다. 개발용 스크립트의 컴파일만 확인하려면 `unity command run_script -- --file <파일 경로> --dry_run true`를 사용합니다.
+
 ## 에디터 멈춤 복구 기록
+
 
 2026-10-05: `unity open`으로 실행하면 `Hold on` 및 Hub IPC 시간 초과가 반복되었습니다. 같은 Unity 6000.6.4f1 실행 파일을 Hub 옵션 없이 직접 열었을 때 에디터와 unity-cli 명령이 정상 동작했습니다. 정확한 근본 원인은 미확정입니다.
 

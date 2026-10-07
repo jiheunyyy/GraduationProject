@@ -42,7 +42,8 @@ namespace MoleHunt.TrackA
             }
         }
 
-        public MoleSimulation(Vector3[] positions, int seed, float metresPerSecond = 0.65f, float dwellSeconds = 2, BurrowNavigation navigation = null)
+        // The surface cycle is 25% rising, 50% resting, 25% descending: 1.2 / 2.4 / 1.2 seconds.
+        public MoleSimulation(Vector3[] positions, int seed, float metresPerSecond = 0.5f, float dwellSeconds = 4.8f, BurrowNavigation navigation = null)
         {
             if (positions == null || positions.Length < 2) throw new ArgumentException("At least two holes are required.");
             if (metresPerSecond <= 0 || dwellSeconds < 0) throw new ArgumentOutOfRangeException();

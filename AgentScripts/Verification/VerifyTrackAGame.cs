@@ -1,21 +1,91 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
-using MoleHunt.TrackA;
+using UnityEngine.SceneManagement;
+using UnityEngine.XR.ARFoundation;
 using MoleHunt.Shared;
+using MoleHunt.TrackA;
+using MoleHunt.TrackB;
+using System.Threading.Tasks;
+using System.IO;
+using System.Xml.Linq;
 
-public static class VerifyMoleUpgrade
+public static class VerifyTrackAGame
 {
-    static List<string> checks = new List<string>();
-    static void Check(bool valid, string text)
+    static readonly List<string> checks = new List<string>();
+    static void Check(bool condition, string message)
     {
-        if (!valid) throw new Exception("FAILED: " + text);
-        checks.Add(text);
+        if (!condition) throw new Exception("FAILED: " + message);
+        checks.Add(message);
     }
 
-    public static object Rules()
+    public static object Rules() => new
+    {
+        captures = CaptureRules(),
+        navigation = NavigationRules(),
+        redirection = RedirectRules(),
+        pacing = PacingRules()
+    };
+
+    public static object PacingRules()
+    {
+        checks.Clear();
+        var model = new MoleSimulation(new[] { Vector3.zero, Vector3.right * 2 }, 25);
+        for (int i = 0; i < 600 && !model.Moving; i++) model.Tick(0.01f);
+        Check(model.Moving, "Default session starts moving");
+        Vector3 before = model.Position;
+        model.Tick(0.1f);
+        Check(Mathf.Abs(Vector3.Distance(before, model.Position) - 0.05f) < 0.001f, "Default speed is 0.5 metres per second");
+        for (int i = 0; i < 600 && model.Arrivals == 0; i++) model.Tick(0.01f);
+        Check(model.Arrivals == 1, "Arrives at destination");
+        model.Tick(0.6f);
+        Check(model.SurfaceProgress < 0.25f && model.Emergence > 0.45f && model.Emergence < 0.55f, "Rising motion remains visible for 1.2 seconds");
+        model.Tick(0.61f);
+        Check(model.Emergence > 0.99f, "Fully surfaced after rising");
+        model.Tick(2.38f);
+        Check(model.Emergence > 0.99f && !model.Moving, "Rests above ground for 2.4 seconds");
+        model.Tick(0.61f);
+        Check(model.SurfaceProgress > 0.75f && model.Emergence > 0.45f && model.Emergence < 0.55f, "Descending motion remains visible for 1.2 seconds");
+        model.Tick(0.61f);
+        Check(model.Moving && model.Emergence == 0, "Returns underground after the full 4.8 second cycle");
+        return new { passed = checks.Count, checks = checks.ToArray() };
+    }
+
+    public static object CaptureRules()
+    {
+        checks.Clear();
+        var positions = new[] { Vector3.zero, new Vector3(2, 0, 0), new Vector3(1, 0, 2) };
+        var model = new MoleSimulation(positions, 25, 1, 0.1f);
+        model.Tick(0.15f);
+        Check(model.Moving && model.Position != positions[0], "Mole leaves initial hole");
+        model.PlaceTrap(model.Destination);
+        int destination = model.Destination;
+        for (int i = 0; i < 300 && model.Captures == 0; i++) model.Tick(0.02f);
+        Check(model.Captures == 1 && model.CurrentHole == destination, "Trap catches mole on destination arrival");
+        Check(model.TrapHole == -1 && model.TrapRemaining == 0, "Catch consumes trap");
+        model.PlaceTrap(model.CurrentHole);
+        Check(model.Captures == 1, "Placing on occupied hole does not catch immediately");
+        model.Reset(); model.PlaceTrap(1, 0.05f); model.Tick(0.06f);
+        Check(model.TrapHole == -1 && model.Captures == 0, "Expired trap cannot catch");
+        model.PlaceTrap(0); model.PlaceTrap(2);
+        Check(model.TrapHole == 2, "Trap relocation replaces previous trap");
+        model.Reset();
+        Check(model.Captures == 0 && model.Arrivals == 0 && model.TrapHole == -1 && model.Position == positions[0], "Reset clears round state");
+        model.Tick(60);
+        Check(model.Arrivals > 5, "Mole continues moving across multiple arrivals");
+        var second = new MoleSimulation(positions, 25, 1, 0.1f);
+        for (int i = 0; i < 3000; i++) second.Tick(0.02f);
+        Check(second.Arrivals > 5, "Frame-sized updates advance simulation");
+        bool invalid = false;
+        try { model.PlaceTrap(4); } catch (ArgumentOutOfRangeException) { invalid = true; }
+        Check(invalid, "Out-of-range hole rejected");
+        return new { passed = checks.Count, checks = checks.ToArray() };
+    }
+
+    public static object NavigationRules()
     {
         checks.Clear();
         for (int seed = 0; seed < 100; seed++)
@@ -88,6 +158,46 @@ public static class VerifyMoleUpgrade
         return new { passed = checks.Count, scenarios = checks.Distinct().ToArray() };
     }
 
+    public static object Scenes()
+    {
+        checks.Clear();
+        if (EditorApplication.isPlaying) throw new Exception("Stop Play mode for scene verification.");
+        var original = SceneManager.GetActiveScene();
+        string path = MoleHunt.Editor.DemoBuildMenu.TrackA;
+        var existing = SceneManager.GetSceneByPath(path);
+        bool opened = !existing.IsValid() || !existing.isLoaded;
+        var scene = opened ? EditorSceneManager.OpenScene(path, OpenSceneMode.Additive) : existing;
+        try
+        {
+            var components = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<Component>(true)).ToArray();
+            Check(!components.Any(x => x == null), path + ": no missing scripts");
+            Check(components.OfType<AudioListener>().Count(x => x.enabled && x.gameObject.activeInHierarchy) == 1, path + ": one active listener");
+                var game = components.OfType<TrackAGame>().Single();
+                Check(game.holes.Length == 6 && game.holes.All(x => x != null), "Track A six hole references");
+                Check(game.playerCamera && game.beacon && game.trapMarker && game.debugMarker, "Track A camera, sound and marker references");
+                Check(!game.debugMarker.gameObject.activeSelf && !game.trapMarker.gameObject.activeSelf, "Track A starts with hidden debug/trap markers");
+                Check(!components.OfType<ARSession>().Any(), "Track A has no AR session");
+            return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+        finally
+        {
+            if (opened) EditorSceneManager.CloseScene(scene, true);
+            if (original.IsValid() && original.isLoaded) SceneManager.SetActiveScene(original);
+        }
+    }
+
+    public static object Live()
+    {
+        checks.Clear();
+        Check(EditorApplication.isPlaying, "Play mode active");
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        Check(game != null && game.Simulation != null, "Track A initialized");
+        Check(game.Simulation.Arrivals > 0, "Mole arrived at another hole during live Play");
+        Check(game.moleVisual && game.obstacleMaterial, "Mole visual and obstacle material wired");
+        Check(!game.debugMarker.gameObject.activeSelf, "Mole remains hidden in normal play");
+        return new { passed = checks.Count, frame = Time.frameCount, arrivals = game.Simulation.Arrivals, checks = checks.ToArray() };
+    }
+
     public static async Task<object> LiveRedirect()
     {
         var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
@@ -108,21 +218,7 @@ public static class VerifyMoleUpgrade
         return new { beforeHole = before + 1, afterHole = after + 1, arrivals = game.Simulation.Arrivals, obstacles = game.Navigation.ObstacleCount, frame = Time.frameCount };
     }
 
-    public static object PlayA()
-    {
-        checks.Clear();
-        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
-        Check(game && game.Simulation != null, "Track A running");
-        Check(game.moleVisual && game.obstacleMaterial, "Mole visual and obstacle material wired");
-        Check(game.beacon.HrtfActive, "Steam Audio spatializer enabled on beacon");
-        var audio = game.beacon.GetComponent<AudioSource>();
-        Check(audio.isPlaying, "Audio source playing");
-        Check(AudioSettings.GetSpatializerPluginName() == "Steam Audio Spatializer", "Steam Audio selected");
-        Check(SteamAudio.SteamAudioManager.CurrentHRTF != null, "Steam Audio manager initialized HRTF");
-        return new { passed = checks.Count, frame = Time.frameCount, seed = game.SessionSeed, arrivals = game.Simulation.Arrivals, checks };
-    }
-
-    public static async Task<object> ExerciseA()
+    public static async Task<object> Exercise()
     {
         checks.Clear();
         var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
@@ -161,40 +257,7 @@ public static class VerifyMoleUpgrade
         }
         Check(surfaced, "Mole visual emerges during live arrival");
         Check(captured, "Trap capture preserved with navigation");
-        float parameter;
-        Check(game.beacon.GetComponent<AudioSource>().GetSpatializerFloat(0, out parameter), "Native spatializer exposes DSP parameters");
         return new { passed = checks.Count, checks = checks.ToArray(), frozenForScreenshot = true };
     }
 
-    public static async Task<object> AudioB()
-    {
-        checks.Clear();
-        var demo = UnityEngine.Object.FindAnyObjectByType<MoleHunt.TrackB.ARSoundDemo>();
-        Check(demo && demo.Beacon, "AR anchored beacon placed");
-        Check(SteamAudio.SteamAudioManager.CurrentHRTF != null, "Steam Audio manager initialized HRTF");
-        var source = demo.Beacon.GetComponent<AudioSource>();
-        demo.audioMode = DetectionAudioMode.SpatialOnly; demo.useHrtf = true;
-        await Task.Delay(200);
-        float parameter;
-        Check(source.spatialize && source.GetSpatializerFloat(0, out parameter), "HRTF DSP active in spatial mode");
-        var samples = new float[4096];
-        float maximum = 0;
-        for (int i = 0; i < 20; i++)
-        {
-            AudioListener.GetOutputData(samples, 0);
-            maximum = Mathf.Max(maximum, samples.Max(x => Mathf.Abs(x)));
-            await Task.Delay(50);
-        }
-        Check(maximum > 0.00001f, "HRTF mode produces nonzero mixed audio");
-        demo.useHrtf = false;
-        await Task.Delay(200);
-        Check(!source.spatialize && source.spatialBlend == 1, "HRTF OFF keeps standard Unity 3D audio");
-        demo.useHrtf = true; demo.audioMode = DetectionAudioMode.DirectionalOnly;
-        await Task.Delay(200);
-        Check(!source.spatialize && source.spatialBlend == 0, "Mono mode bypasses HRTF");
-        demo.audioMode = DetectionAudioMode.SpatialAndDirectional;
-        await Task.Delay(200);
-        Check(source.spatialize && source.spatialBlend == 1, "Combined mode restores HRTF");
-        return new { passed = checks.Count, outputPeak = maximum, checks = checks.ToArray() };
-    }
 }

@@ -30,8 +30,6 @@ namespace MoleHunt.TrackA
         int selected = -1;
         bool reveal;
         int lastCaptures;
-        string message = "Listen, predict the next hole, then set a trap.";
-        float messageUntil = 8;
         float elapsed;
 
         void Start()
@@ -64,7 +62,7 @@ namespace MoleHunt.TrackA
             lastCaptures = 0; elapsed = 0;
             if (moleVisual) moleVisual.gameObject.SetActive(false);
             if (moleMotion) moleMotion.ResetMotion();
-            Notify("New random burrows. Listen for the hidden mole.");
+            Notify("굴을 새로 배치했습니다. 숨어 있는 두더지의 소리를 들어보세요.");
         }
 
         public bool ToggleObstacle(Vector3 groundPoint)
@@ -74,17 +72,17 @@ namespace MoleHunt.TrackA
             if (obstacleObjects.TryGetValue(cell, out var existing))
             {
                 Destroy(existing); obstacleObjects.Remove(cell); Navigation.SetObstacle(cell, false);
-                Notify("Obstacle removed. Routes will be recalculated."); return true;
+                Notify("장애물을 제거했습니다. 이동 경로를 다시 확인합니다."); return true;
             }
             Vector3 p = BurrowNavigation.Point(cell);
             foreach (var hole in holes)
                 if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(hole.position.x, hole.position.z)) < 1.1f)
-                { Notify("Keep obstacles clear of burrow openings."); return false; }
+                { Notify("굴 입구에서 떨어진 곳에 장애물을 설치하세요."); return false; }
             if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(Simulation.Position.x, Simulation.Position.z)) < 1.1f)
-            { Notify("Cannot place an obstacle directly over the moving mole."); return false; }
+            { Notify("이동 중인 두더지 바로 위에는 장애물을 설치할 수 없습니다."); return false; }
             foreach (int occupied in obstacleObjects.Keys)
                 if ((BurrowNavigation.Point(occupied) - p).sqrMagnitude < 0.99f)
-                { Notify("Leave space between obstacles."); return false; }
+                { Notify("장애물 사이에 간격을 두세요."); return false; }
             var obstacle = GameObject.CreatePrimitive(PrimitiveType.Cube);
             obstacle.name = "Movable route obstacle " + cell;
             obstacle.transform.SetParent(transform, false);
@@ -92,7 +90,7 @@ namespace MoleHunt.TrackA
             obstacle.transform.localScale = new Vector3(0.8f, 0.6f, 0.8f);
             obstacle.GetComponent<Renderer>().sharedMaterial = obstacleMaterial;
             obstacleObjects.Add(cell, obstacle); Navigation.SetObstacle(cell, true);
-            Notify("Obstacle placed. Blocking its route sends the mole to a different burrow.");
+            Notify("장애물을 설치했습니다. 경로가 막히면 두더지가 다른 굴로 향합니다.");
             return true;
         }
 
@@ -110,31 +108,31 @@ namespace MoleHunt.TrackA
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.hKey.wasPressedThisFrame) reveal = !reveal;
+                if (keyboard.qKey.wasPressedThisFrame) reveal = !reveal;
                 if (keyboard.rKey.wasPressedThisFrame)
                 {
                     Restart(randomizeEachSession ? System.Guid.NewGuid().GetHashCode() : seed);
                 }
-                if (explorer.Captured && keyboard.oKey.wasPressedThisFrame)
+                if (explorer.Captured && keyboard.spaceKey.wasPressedThisFrame)
                 {
                     var ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f));
                     if (Physics.Raycast(ray, out var obstacleHit, 7) && obstacleObjects.ContainsValue(obstacleHit.collider.gameObject))
                         ToggleObstacle(obstacleHit.collider.transform.position);
                     else if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance) && distance <= 7)
                         ToggleObstacle(ray.GetPoint(distance));
-                    else Notify("Aim at the ground within 7 m to place an obstacle.");
+                    else Notify("7m 이내의 바닥을 조준한 뒤 스페이스바를 누르세요.");
                 }
                 if (explorer.Captured && !explorer.CapturedThisFrame &&
-                    (keyboard.eKey.wasPressedThisFrame || (Mouse.current?.leftButton.wasPressedThisFrame ?? false)))
+                    (Mouse.current?.leftButton.wasPressedThisFrame ?? false))
                 {
-                    if (selected >= 0) { Simulation.PlaceTrap(selected, trapLifetime); Notify($"Trap set at hole {selected + 1}. Catch on its next arrival."); }
-                    else Notify("Aim at a hole within 4 m to set a trap.");
+                    if (selected >= 0) { Simulation.PlaceTrap(selected, trapLifetime); Notify($"{selected + 1}번 굴에 덫을 설치했습니다. 두더지가 도착하면 포획합니다."); }
+                    else Notify("4m 이내의 굴을 조준한 뒤 좌클릭하세요.");
                 }
             }
             if (Simulation.Captures > lastCaptures)
             {
                 lastCaptures = Simulation.Captures;
-                Notify(lastCaptures >= 3 ? "Three captures! Demo goal complete. Keep hunting or press R." : "Caught! The next hunt starts after a short pause.");
+                Notify(lastCaptures >= 3 ? "3회 포획 성공! 계속 탐색하거나 R로 굴을 다시 섞으세요." : "포획 성공! 잠시 후 다음 탐색이 시작됩니다.");
             }
             trapMarker.gameObject.SetActive(Simulation.TrapHole >= 0);
             if (Simulation.TrapHole >= 0) trapMarker.position = holes[Simulation.TrapHole].position + Vector3.up * 0.16f;
@@ -159,7 +157,7 @@ namespace MoleHunt.TrackA
             }
         }
 
-        void Notify(string text) { message = text; messageUntil = Time.time + 5; }
+        void Notify(string text) { Debug.Log(text); }
 
         void OnGUI()
         {
@@ -168,17 +166,14 @@ namespace MoleHunt.TrackA
             float width = Screen.width / scale;
             float height = Screen.height / scale;
             DemoGui.Panel(new Rect(18, 18, 530, 136));
-            DemoGui.Label(new Rect(34, 27, 500, 35), "TRACK A  /  UNDERGROUND HUNT", 25, new Color(0.36f, 0.94f, 0.8f));
-            DemoGui.Label(new Rect(34, 68, 500, 28), $"CAPTURES  {Simulation.Captures} / 3     TIME  {elapsed:0}s", 21);
-            string trap = Simulation.TrapHole < 0 ? "Trap ready" : $"Trap: hole {Simulation.TrapHole + 1}  /  {Simulation.TrapRemaining:0.0}s remaining";
+            DemoGui.Label(new Rect(34, 27, 500, 35), "트랙 A / 두더지 탐색", 25, new Color(0.36f, 0.94f, 0.8f));
+            DemoGui.Label(new Rect(34, 68, 500, 28), $"포획  {Simulation.Captures} / 3     시간  {elapsed:0}초", 21);
+            string trap = Simulation.TrapHole < 0 ? "덫 설치 가능" : $"덫: {Simulation.TrapHole + 1}번 굴 / 남은 시간 {Simulation.TrapRemaining:0.0}초";
             DemoGui.Label(new Rect(34, 108, 500, 30), trap);
-            DemoGui.Panel(new Rect(18, height - 106, width - 36, 88));
-            DemoGui.Label(new Rect(34, height - 99, width - 65, 28), "WASD move | Mouse look | E trap | O obstacle +/- | Esc cursor | R randomize | H debug", 17);
-            DemoGui.Label(new Rect(34, height - 62, width - 65, 35), explorer.Captured
-                ? (Time.time < messageUntil ? message : Simulation.Blocked ? "No reachable burrow. Remove an obstacle to reopen the route." : "Listen and predict a burrow. Aim at the ground and press O to change the route.")
-                : "Click the game view to start looking around. Use headphones.", 18, new Color(0.95f, 0.85f, 0.52f));
+            DemoGui.Panel(new Rect(18, height - 62, width - 36, 44));
+            DemoGui.Label(new Rect(34, height - 55, width - 65, 28), "WASD 이동 | 좌클릭 덫 | 스페이스 장애물 설치·제거 | R 섞기 | Q 디버그 | Esc 종료", 17);
             DemoGui.Label(new Rect(width / 2 - 9, height / 2 - 18, 30, 35), "+", 26, selected >= 0 ? Color.cyan : Color.white);
-            if (selected >= 0) DemoGui.Label(new Rect(width / 2 - 125, height / 2 + 28, 300, 32), $"HOLE {selected + 1}   [E] SET TRAP", 19);
+            if (selected >= 0) DemoGui.Label(new Rect(width / 2 - 125, height / 2 + 28, 300, 32), $"{selected + 1}번 굴   [좌클릭] 덫 설치", 19);
             for (int i = 0; i < holes.Length; i++)
             {
                 var point = playerCamera.WorldToScreenPoint(holes[i].position + Vector3.up * 0.2f);
@@ -187,7 +182,7 @@ namespace MoleHunt.TrackA
             if (reveal)
             {
                 DemoGui.Panel(new Rect(width - 340, 18, 322, 225));
-                DemoGui.Label(new Rect(width - 325, 28, 295, 210), $"DEBUG / not a blind trial\nNext hole: {Simulation.Destination + 1}\nReachable: {Simulation.ReachableHoles} / {holes.Length - 1}\nObstacles: {Navigation.ObstacleCount} / Blocked: {Simulation.Blocked}\nBearing: {beacon.Angle:0} deg / {beacon.Distance:0.0} m\nSeed: {SessionSeed}\nHRTF: {beacon.HrtfActive}", 16);
+                DemoGui.Label(new Rect(width - 325, 28, 295, 210), $"디버그 / 위치 정보 표시 중\n다음 굴: {Simulation.Destination + 1}\n이동 가능한 굴: {Simulation.ReachableHoles}\n장애물: {Navigation.ObstacleCount} / 정지: {DemoGui.OnOff(Simulation.Blocked)}\n방향: {beacon.Angle:0}도 / 거리: {beacon.Distance:0.0}m\n배치 시드: {SessionSeed}\nHRTF: {DemoGui.OnOff(beacon.HrtfActive)}", 16);
             }
             DemoGui.End();
         }

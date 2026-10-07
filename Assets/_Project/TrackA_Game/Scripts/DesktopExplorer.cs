@@ -25,9 +25,13 @@ namespace MoleHunt.TrackA
             CapturedThisFrame = false;
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                QuitGame();
+                return;
+            }
             if (keyboard == null || mouse == null) return;
-            if (keyboard.escapeKey.wasPressedThisFrame) Release();
-            else if (!Captured && mouse.leftButton.wasPressedThisFrame)
+            if (!Captured && mouse.leftButton.wasPressedThisFrame)
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
@@ -44,6 +48,16 @@ namespace MoleHunt.TrackA
             Vector3 position = transform.position + move * speed * Time.deltaTime;
             transform.position = new Vector3(Mathf.Clamp(position.x, -floorHalfSize, floorHalfSize), 1.6f,
                 Mathf.Clamp(position.z, -floorHalfSize, floorHalfSize));
+        }
+
+        public void QuitGame()
+        {
+            Release();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void OnApplicationFocus(bool focus) { if (!focus) Release(); }

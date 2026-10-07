@@ -2,8 +2,8 @@
 
 ## 바로 확인
 
-- PC: `TrackA_Game/TrackA_Main.unity`를 열고 Play → Game 창 클릭 → WASD/마우스로 탐지 → 굴에 E로 덫 설치.
-- **R**: 굴 6개 새 랜덤 배치, **O**: 바닥에 장애물 설치/조준한 장애물 제거, **H**: 이동 경로와 도달 가능한 굴 표시. 도착한 굴에서 두더지가 잠깐 올라왔다가 숨습니다.
+- PC: `TrackA_Game/TrackA_Main.unity`를 열고 Play → Game 창 클릭 → WASD/마우스로 탐지 → 굴을 조준하고 좌클릭으로 덫 설치.
+- **R**: 굴 6개 새 랜덤 배치, **스페이스바**: 바닥에 장애물 설치/조준한 장애물 제거, **Q**: 이동 경로와 도달 가능한 굴 표시. 도착한 굴에서 두더지가 잠깐 올라왔다가 숨습니다.
 - Android: `Builds/Android/TrackB_ARSound.apk`를 폰에 설치 → 바닥 인식 → Place sound → Marker/Planes를 끄고 이어폰으로 추적.
 - 다시 빌드: Unity 상단 `Mole Hunt > Build Track B Android APK`. Android 빌드 대상이 활성화되어 있어야 합니다.
 - 자세한 조작/실험 방법은 각 폴더의 README를 참고하세요. 1유닛 = 1m입니다.
@@ -63,10 +63,10 @@ Assets/_Project/
 
 AgentScripts/
   README.md
-  CreateMoleDemos.cs
-  VerifyMoleDemos.cs
-  UpgradeMoleDemos.cs
-  VerifyMoleUpgrade.cs
+  Setup/          씬 생성·설정 적용
+  Export/         Blender 모델 내보내기
+  Verification/   게임·리깅·소리·진동 검사
+  Build/          Android APK 빌드
 ```
 
 추가 의존성은 `Assets/Plugins/SteamAudio`이며 전체 공식 패키지를 보존했습니다. 앱에도 포함할 라이선스 고지는 `Assets/StreamingAssets/ThirdParty/SteamAudio/`에 있습니다. 새 머티리얼은 Mole_fur, Mole_nose, Mole_eyes, Obstacle입니다.

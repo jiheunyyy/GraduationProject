@@ -1,51 +1,37 @@
 using System;
-using System.IO;
+using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
-using System.Xml.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.ARFoundation;
 using MoleHunt.Shared;
+using MoleHunt.TrackA;
 using MoleHunt.TrackB;
+using System.Threading.Tasks;
+using System.IO;
+using System.Xml.Linq;
 
-public static class TrackBHaptics
+public static class VerifyAudioHaptics
 {
+    static readonly List<string> checks = new List<string>();
     static void Check(bool condition, string message)
     {
-        if (!condition) throw new Exception(message);
-        Debug.Log("HAPTICS PASS: " + message);
-    }
-
-    public static object Apply()
-    {
-        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Stop Play first.");
-        var original = SceneManager.GetActiveScene();
-        var scene = SceneManager.GetSceneByPath(MoleHunt.Editor.DemoBuildMenu.TrackB);
-        bool opened = !scene.IsValid() || !scene.isLoaded;
-        if (opened) scene = EditorSceneManager.OpenScene(MoleHunt.Editor.DemoBuildMenu.TrackB, OpenSceneMode.Additive);
-        if (scene.isDirty) throw new Exception("Save the current Track B edits first.");
-        try
-        {
-            var demo = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<ARSoundDemo>(true)).Single();
-            Undo.RecordObject(demo, "Enable distance vibration");
-            demo.useVibration = true;
-            demo.vibrationStrength = 0.85f;
-            EditorUtility.SetDirty(demo);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            return new { scene = scene.path, demo.useVibration, demo.vibrationStrength, followsFinalAudio = true };
-        }
-        finally
-        {
-            if (opened) EditorSceneManager.CloseScene(scene, true);
-            SceneManager.SetActiveScene(original);
-        }
+        if (!condition) throw new Exception("FAILED: " + message);
+        checks.Add(message);
     }
 
     public static object Rules()
     {
+        checks.Clear();
+        float front = DirectionalBeacon.DirectionGain(Vector3.forward, Vector3.forward, 4);
+        float side = DirectionalBeacon.DirectionGain(Vector3.forward, Vector3.right, 4);
+        float back = DirectionalBeacon.DirectionGain(Vector3.forward, Vector3.back, 4);
+        Check(front > side && side > back, "Direction gain: front > side > back");
+        Check(Mathf.Approximately(front, 1) && Mathf.Approximately(back, 0.12f), "Direction endpoint levels");
+        Check(Mathf.Approximately(front, DirectionalBeacon.DirectionGain(new Vector3(0, -1, 1), new Vector3(0, -2, 1), 4)), "Pitch does not change horizontal bearing gain");
+        Check(DirectionalBeacon.DirectionGain(Vector3.forward, Vector3.zero, 4) == 1, "Source directly below is finite and audible");
         Check(DistanceHaptics.TapMilliseconds == 35, "A knock is a single short 35 ms tap");
         Check(DistanceHaptics.FallbackInterval(0.1f) > 1.4f && DistanceHaptics.FallbackInterval(1) < 0.3f,
             "Unsupported amplitude control falls back to slow distant and fast nearby taps");
@@ -70,7 +56,100 @@ public static class TrackBHaptics
                 && xml.Root.Element("application") != null, "AR camera permission and application are preserved");
         }
         finally { File.Delete(path); }
-        return new { stereoEnvelopeVerified = true, permissionVerified = true };
+        return new { passed = checks.Count, checks = checks.ToArray(), stereoEnvelopeVerified = true, permissionVerified = true };
+    }
+
+    public static object Scenes()
+    {
+        checks.Clear();
+        if (EditorApplication.isPlaying) throw new Exception("Stop Play mode for scene verification.");
+        var original = SceneManager.GetActiveScene();
+        string path = MoleHunt.Editor.DemoBuildMenu.TrackB;
+        var existing = SceneManager.GetSceneByPath(path);
+        bool opened = !existing.IsValid() || !existing.isLoaded;
+        var scene = opened ? EditorSceneManager.OpenScene(path, OpenSceneMode.Additive) : existing;
+        try
+        {
+            var components = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<Component>(true)).ToArray();
+            Check(!components.Any(x => x == null), path + ": no missing scripts");
+            Check(components.OfType<AudioListener>().Count(x => x.enabled && x.gameObject.activeInHierarchy) == 1, path + ": one active listener");
+                var demo = components.OfType<ARSoundDemo>().Single();
+                Check(demo.arCamera && demo.raycasts && demo.planes && demo.anchors && demo.markerMaterial, "Track B AR references");
+                Check(demo.planes.requestedDetectionMode == UnityEngine.XR.ARSubsystems.PlaneDetectionMode.Horizontal, "Track B horizontal plane setting persisted");
+                Check(components.OfType<ARSession>().Single().gameObject.activeInHierarchy, "Track B AR session enabled");
+                Check(!components.OfType<Canvas>().Any(x => x.gameObject.activeInHierarchy), "Track B template UI disabled");
+                Check(!components.OfType<TrackAGame>().Any(), "Track B contains no game logic");
+            return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+        finally
+        {
+            if (opened) EditorSceneManager.CloseScene(scene, true);
+            if (original.IsValid() && original.isLoaded) SceneManager.SetActiveScene(original);
+        }
+    }
+
+    public static object TrackAPlayback()
+    {
+        checks.Clear();
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        Check(game && game.Simulation != null, "Track A running");
+        Check(game.beacon.HrtfActive, "Steam Audio spatializer enabled on beacon");
+        var audio = game.beacon.GetComponent<AudioSource>();
+        Check(audio.isPlaying, "Audio source playing");
+        Check(AudioSettings.GetSpatializerPluginName() == "Steam Audio Spatializer", "Steam Audio selected");
+        Check(SteamAudio.SteamAudioManager.CurrentHRTF != null, "Steam Audio manager initialized HRTF");
+        Check(Vector3.Distance(game.beacon.transform.position, game.Simulation.Position) < 0.1f, "Audio source follows moving mole");
+        var source = game.beacon.GetComponent<AudioSource>();
+        Check(source.isPlaying && source.clip.channels == 1 && source.spatialBlend == 1, "Mono beacon playing in 3D");
+        float parameter;
+        Check(game.beacon.GetComponent<AudioSource>().GetSpatializerFloat(0, out parameter), "Native spatializer exposes DSP parameters");
+        return new { passed = checks.Count, frame = Time.frameCount, seed = game.SessionSeed, arrivals = game.Simulation.Arrivals, checks };
+    }
+
+    public static object TrackBPlacement()
+    {
+        checks.Clear();
+        var demo = UnityEngine.Object.FindAnyObjectByType<ARSoundDemo>();
+        Check(EditorApplication.isPlaying && demo, "Track B running");
+        Check(ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking, "XR Simulation session tracking");
+        Check(demo.planes.trackables.count > 0 && demo.HasSurface, "Detected plane hit by centre ray");
+        Check(demo.Beacon != null, "Sound placed on detected surface");
+        Check(demo.Beacon.GetComponentInParent<ARAnchor>() != null, "Sound parented to AR anchor");
+        Check(demo.Beacon.signalEnabled && demo.Beacon.GetComponent<AudioSource>().isPlaying, "Tracked anchor produces playing signal");
+        Check(demo.Beacon.listener == demo.arCamera.transform, "Sound uses AR camera pose");
+        return new { passed = checks.Count, checks = checks.ToArray() };
+    }
+
+    public static async Task<object> TrackBModeSwitches()
+    {
+        checks.Clear();
+        var demo = UnityEngine.Object.FindAnyObjectByType<MoleHunt.TrackB.ARSoundDemo>();
+        Check(demo && demo.Beacon, "AR anchored beacon placed");
+        Check(SteamAudio.SteamAudioManager.CurrentHRTF != null, "Steam Audio manager initialized HRTF");
+        var source = demo.Beacon.GetComponent<AudioSource>();
+        demo.audioMode = DetectionAudioMode.SpatialOnly; demo.useHrtf = true;
+        await Task.Delay(200);
+        float parameter;
+        Check(source.spatialize && source.GetSpatializerFloat(0, out parameter), "HRTF DSP active in spatial mode");
+        var samples = new float[4096];
+        float maximum = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            AudioListener.GetOutputData(samples, 0);
+            maximum = Mathf.Max(maximum, samples.Max(x => Mathf.Abs(x)));
+            await Task.Delay(50);
+        }
+        Check(maximum > 0.00001f, "HRTF mode produces nonzero mixed audio");
+        demo.useHrtf = false;
+        await Task.Delay(200);
+        Check(!source.spatialize && source.spatialBlend == 1, "HRTF OFF keeps standard Unity 3D audio");
+        demo.useHrtf = true; demo.audioMode = DetectionAudioMode.DirectionalOnly;
+        await Task.Delay(200);
+        Check(!source.spatialize && source.spatialBlend == 0, "Mono mode bypasses HRTF");
+        demo.audioMode = DetectionAudioMode.SpatialAndDirectional;
+        await Task.Delay(200);
+        Check(source.spatialize && source.spatialBlend == 1, "Combined mode restores HRTF");
+        return new { passed = checks.Count, outputPeak = maximum, checks = checks.ToArray() };
     }
 
     public struct Levels
@@ -94,8 +173,9 @@ public static class TrackBHaptics
         return levels;
     }
 
-    public static async Task<object> Live()
+    public static async Task<object> LiveHaptics()
     {
+        checks.Clear();
         if (!Application.isPlaying) throw new Exception("Enter Play mode first.");
         var listener = UnityEngine.Object.FindAnyObjectByType<AudioListener>();
         Check(listener, "A live audio listener exists");
@@ -231,11 +311,5 @@ public static class TrackBHaptics
             AudioListener.pause = oldListenerPause;
             AudioListener.volume = oldListenerVolume;
         }
-    }
-
-    public static object Build()
-    {
-        MoleHunt.Editor.DemoBuildMenu.BuildAndroid();
-        return new { apk = "Builds/Android/TrackB_ARSound.apk", result = File.ReadAllText("Builds/Android/build-result.txt") };
     }
 }

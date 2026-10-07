@@ -12,6 +12,7 @@ public static class ApplyRabbitCharacter
     const string Model = Folder + "Rabbit.fbx";
     const string ScenePath = "Assets/_Project/TrackA_Game/TrackA_Main.unity";
 
+//모델 확인
     public static object Inspect()
     {
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
@@ -37,8 +38,10 @@ public static class ApplyRabbitCharacter
         finally { UnityEngine.Object.DestroyImmediate(instance); }
     }
 
+//모델 적용
     public static object Apply()
     {
+        //게임이 실행중인지 확인
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Stop Play first.");
         var importer = (ModelImporter)AssetImporter.GetAtPath(Model);
         importer.animationType = ModelImporterAnimationType.Generic;
@@ -56,6 +59,7 @@ public static class ApplyRabbitCharacter
         Undo.RecordObject(game, "Wire rabbit character");
 
         // Keep the controller's root (its height/scale are driven by TrackAGame).
+        //기존 캐릭터의 위치와 높이를 관리하는 부모 오브젝트를 유지하고 외형을 교체
         var root = game.moleVisual;
         if (!root)
         {
@@ -83,12 +87,15 @@ public static class ApplyRabbitCharacter
         var skin = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
         Bounds bounds = skin.bounds;
         float scale = 1.15f / bounds.size.y;
+        //크기와 위치 조절
         model.transform.localScale *= scale;
         model.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * scale;
         // Blender's rabbit faces -Y; the exported Unity mesh faces +Z.
         skin.updateWhenOffscreen = true;
         skin.sharedMaterials = skin.sharedMaterials.Select(ConvertMaterial).ToArray();
 
+
+        //움직임 컴포넌트를 추가하고 리깅을 연결
         var motion = Undo.AddComponent<BurrowCharacterMotion>(root.gameObject);
         Transform Bone(string name) => model.GetComponentsInChildren<Transform>(true).Single(t => t.name == name);
         motion.head = Bone("Head");

@@ -1,4 +1,4 @@
-"""Run with Blender --background --disable-autoexec --python AgentScripts/ExportRabbit.py.
+"""Run with Blender --background --disable-autoexec --python AgentScripts/Export/ExportRabbit.py.
 
 Read the supplied source without saving it; export only the rabbit and its rig.
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 import bpy
 
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "Assets/_Project/TrackA_Game/Models/Rabbit"
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(ROOT / "rabbit.blend"), use_scripts=False)
