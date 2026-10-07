@@ -1,0 +1,170 @@
+using UnityEngine;
+
+namespace MoleHunt.TrackA
+{
+    /// <summary>Camera gaze and digging poses on the rabbit's existing skeleton.</summary>
+    public sealed class BurrowCharacterMotion : MonoBehaviour
+    {
+        public Transform head;
+        public Transform neck;
+        public Transform spine;
+        public Transform leftUpperArm;
+        public Transform leftForearm;
+        public Transform leftHand;
+        public Transform rightUpperArm;
+        public Transform rightForearm;
+        public Transform rightHand;
+        public float bodyTurnSpeed = 100;
+        public float gazeResponse = 9;
+        public float maxHeadYaw = 65;
+        public float maxHeadPitch = 35;
+        public float diggingCyclesPerSecond = 3;
+
+        Transform viewer;
+        BonePose headPose, neckPose, spinePose;
+        ArmPose leftArm, rightArm;
+        float gazeYaw, gazePitch, diggingBlend, diggingTime;
+        bool digging, descending;
+        bool initialized;
+
+        public float DiggingBlend => diggingBlend;
+        public Vector2 GazeAngles => new Vector2(gazeYaw, gazePitch);
+
+        sealed class BonePose
+        {
+            public Transform bone;
+            public Quaternion localRest;
+            public Quaternion rootRest;
+            public Vector3 direction;
+
+            public BonePose(Transform bone, Transform root, Transform tip = null)
+            {
+                this.bone = bone;
+                localRest = bone.localRotation;
+                rootRest = Quaternion.Inverse(root.rotation) * bone.rotation;
+                if (tip) direction = root.InverseTransformDirection(tip.position - bone.position).normalized;
+            }
+
+            public void Reset() { bone.localRotation = localRest; }
+
+            public void Aim(Transform root, Vector3 target)
+            {
+                bone.rotation = Quaternion.FromToRotation(root.TransformDirection(direction),
+                    root.TransformDirection(target.normalized)) * root.rotation * rootRest;
+            }
+
+            public void Offset(Transform root, Quaternion offset)
+            {
+                // Express offsets in character axes, independent of imported bone axes.
+                Quaternion worldOffset = root.rotation * offset * Quaternion.Inverse(root.rotation);
+                bone.rotation = worldOffset * bone.rotation;
+            }
+        }
+
+        sealed class ArmPose
+        {
+            public BonePose upper, lower, hand;
+            public float side;
+
+            public ArmPose(Transform root, Transform upper, Transform lower, Transform hand)
+            {
+                this.upper = new BonePose(upper, root, lower);
+                this.lower = new BonePose(lower, root, hand);
+                this.hand = new BonePose(hand, root);
+                side = Mathf.Sign(root.InverseTransformPoint(upper.position).x);
+                if (side == 0) side = 1;
+            }
+
+            public void Reset() { upper.Reset(); lower.Reset(); hand.Reset(); }
+
+            public void Pose(Transform root, float cycle, float blend, bool sinking)
+            {
+                // Hands reach into the soil then pull it back. Alternate the two arms.
+                float reach = Mathf.Sin(cycle);
+                float scoop = Mathf.Cos(cycle);
+                float direction = sinking ? -1 : 1;
+                Vector3 upperTarget = new Vector3(side * (0.28f + blend * 0.12f),
+                    -0.82f + blend * reach * 0.36f,
+                    0.23f + blend * (0.25f + direction * scoop * 0.23f));
+                Vector3 lowerTarget = new Vector3(side * 0.08f,
+                    -0.3f + blend * direction * scoop * 0.38f,
+                    0.85f + blend * reach * 0.16f);
+                upper.Aim(root, upperTarget);
+                lower.Aim(root, lowerTarget);
+                hand.Offset(root, Quaternion.Euler(blend * (15 + reach * 22), 0, 0));
+            }
+        }
+
+        void Awake() { Initialize(); }
+
+        void Initialize()
+        {
+            if (initialized || !head || !neck || !spine || !leftUpperArm || !leftForearm ||
+                !leftHand || !rightUpperArm || !rightForearm || !rightHand) return;
+            headPose = new BonePose(head, transform);
+            neckPose = new BonePose(neck, transform);
+            spinePose = new BonePose(spine, transform);
+            leftArm = new ArmPose(transform, leftUpperArm, leftForearm, leftHand);
+            rightArm = new ArmPose(transform, rightUpperArm, rightForearm, rightHand);
+            initialized = true;
+        }
+
+        public void SetState(Transform cameraTransform, float surfaceProgress)
+        {
+            viewer = cameraTransform;
+            digging = surfaceProgress < 0.25f || surfaceProgress > 0.75f;
+            descending = surfaceProgress > 0.75f;
+        }
+
+        public void ResetMotion()
+        {
+            Initialize();
+            gazeYaw = gazePitch = diggingBlend = diggingTime = 0;
+            digging = descending = false;
+            RestorePose();
+        }
+
+        void RestorePose()
+        {
+            if (!initialized) return;
+            spinePose.Reset(); neckPose.Reset(); headPose.Reset();
+            leftArm.Reset(); rightArm.Reset();
+        }
+
+        void LateUpdate()
+        {
+            Initialize();
+            if (!initialized) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0) return;
+            RestorePose();
+
+            if (viewer)
+            {
+                Vector3 towardViewer = viewer.position - head.position;
+                Vector3 horizontal = Vector3.ProjectOnPlane(towardViewer, Vector3.up);
+                if (horizontal.sqrMagnitude > 0.0001f)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                        Quaternion.LookRotation(horizontal, Vector3.up), bodyTurnSpeed * dt);
+
+                Vector3 local = transform.InverseTransformDirection(towardViewer);
+                float yaw = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+                float pitch = -Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
+                float response = 1 - Mathf.Exp(-gazeResponse * dt);
+                gazeYaw = Mathf.Lerp(gazeYaw, Mathf.Clamp(yaw, -maxHeadYaw, maxHeadYaw), response);
+                gazePitch = Mathf.Lerp(gazePitch, Mathf.Clamp(pitch, -maxHeadPitch, maxHeadPitch), response);
+            }
+
+            diggingBlend = Mathf.MoveTowards(diggingBlend, digging ? 1 : 0, dt * 8);
+            diggingTime += dt;
+            float cycle = diggingTime * diggingCyclesPerSecond * Mathf.PI * 2;
+            spinePose.Offset(transform, Quaternion.Euler(diggingBlend * (8 + 3 * Mathf.Sin(cycle * 2)), 0, 0));
+            neckPose.Offset(transform, Quaternion.Euler(gazePitch * 0.3f, gazeYaw * 0.3f, 0));
+            headPose.Offset(transform, Quaternion.Euler(gazePitch * 0.7f, gazeYaw * 0.7f, 0));
+            leftArm.Pose(transform, cycle, diggingBlend, descending);
+            rightArm.Pose(transform, cycle + Mathf.PI, diggingBlend, descending);
+        }
+
+        void OnDisable() { ResetMotion(); }
+    }
+}

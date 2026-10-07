@@ -19,7 +19,10 @@ namespace MoleHunt.TrackB
         public DetectionAudioMode audioMode;
         public bool useHrtf = true;
         [Range(0, 1)] public float volume = 0.45f;
+        public bool useVibration = true;
+        [Range(0, 1)] public float vibrationStrength = 0.85f;
         public DirectionalBeacon Beacon { get; private set; }
+        public DistanceHaptics Haptics { get; private set; }
         public bool HasSurface { get; private set; }
         readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
         ARAnchor anchor;
@@ -48,6 +51,11 @@ namespace MoleHunt.TrackB
                 Beacon.masterVolume = volume;
                 Beacon.useHrtf = useHrtf;
                 Beacon.signalEnabled = tracked && anchor && anchor.trackingState == TrackingState.Tracking;
+                if (Haptics)
+                {
+                    Haptics.vibrationEnabled = useVibration;
+                    Haptics.maximumStrength = vibrationStrength;
+                }
             }
             if (marker) marker.SetActive(showMarker);
             foreach (var plane in planes.trackables)
@@ -74,6 +82,7 @@ namespace MoleHunt.TrackB
                     message = "Anchor failed. Scan the floor and try again.";
                     return;
                 }
+                if (Haptics) Haptics.enabled = false;
                 if (anchor) Destroy(anchor.gameObject);
                 anchor = result.value;
                 anchor.name = "Tracked sound anchor";
@@ -81,10 +90,18 @@ namespace MoleHunt.TrackB
                 sound.transform.SetParent(anchor.transform, false);
                 sound.transform.localPosition = Vector3.up * 0.08f;
                 Beacon = sound.AddComponent<DirectionalBeacon>();
+                Beacon.groundProximity = true;
+                Beacon.nearDistance = 0.2f;
+                Beacon.farDistance = 3f;
+                Beacon.nearFieldRadius = 0.35f;
                 Beacon.listener = arCamera.transform;
                 Beacon.mode = audioMode;
                 Beacon.masterVolume = volume;
                 Beacon.useHrtf = useHrtf;
+                Beacon.signalEnabled = false; // Enable sound and vibration only after a tracking check.
+                Haptics = sound.AddComponent<DistanceHaptics>();
+                Haptics.vibrationEnabled = useVibration;
+                Haptics.maximumStrength = vibrationStrength;
                 marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marker.name = "Optional source marker";
                 marker.transform.SetParent(sound.transform, false);
@@ -104,9 +121,11 @@ namespace MoleHunt.TrackB
         public void ClearSource()
         {
             placementVersion++;
+            if (Haptics) Haptics.enabled = false;
             if (anchor) Destroy(anchor.gameObject);
             anchor = null;
             Beacon = null;
+            Haptics = null;
             marker = null;
             message = "Source cleared. Aim at the floor to place again.";
         }
@@ -127,8 +146,8 @@ namespace MoleHunt.TrackB
             DemoGui.Label(new Rect(26, 68, width - 52, 55), $"AR: {ARSession.state}\nPlanes: {planes.trackables.count}  |  {ARSession.notTrackingReason}", 16);
             DemoGui.Label(new Rect(26, 122, width - 52, 32), HasSurface ? "Floor found at crosshair" : "Scan a textured, well-lit floor", 16, Color.yellow);
             DemoGui.Label(new Rect(width / 2 - 10, height / 2 - 20, 40, 40), "+", 30, HasSurface ? Color.cyan : Color.white);
-            float top = height - 362;
-            DemoGui.Panel(new Rect(12, top, width - 24, 346));
+            float top = height - 406;
+            DemoGui.Panel(new Rect(12, top, width - 24, 390));
             DemoGui.Label(new Rect(26, top + 8, width - 52, 49), message, 16);
             float half = (width - 64) / 2;
             GUI.enabled = HasSurface && !placing;
@@ -144,10 +163,15 @@ namespace MoleHunt.TrackB
             volume = GUI.HorizontalSlider(new Rect(162, top + 226, width - 196, 24), volume, 0, 1);
             if (GUI.Button(new Rect(26, top + 254, width - 52, 36), diagnostics ? "Measurements: ON" : "Measurements: OFF")) diagnostics = !diagnostics;
             if (GUI.Button(new Rect(26, top + 298, width - 52, 36), useHrtf ? "HRTF: ON (headphones)" : "HRTF: OFF (Unity panning)")) useHrtf = !useHrtf;
+            if (GUI.Button(new Rect(26, top + 342, width - 52, 36), useVibration ? "Vibration: ON" : "Vibration: OFF"))
+            {
+                useVibration = !useVibration;
+                if (!useVibration && Haptics) Haptics.Stop();
+            }
             if (diagnostics && Beacon)
             {
-                DemoGui.Panel(new Rect(12, 170, width - 24, 102));
-                DemoGui.Label(new Rect(26, 180, width - 52, 90), $"Distance {Beacon.Distance:0.00} m / Bearing {Beacon.Angle:0} deg\nHRTF active: {Beacon.HrtfActive} / Gain {Beacon.EstimatedGain:0.00}\nAnchor: {(anchor ? anchor.trackingState.ToString() : "none")}", 17);
+                DemoGui.Panel(new Rect(12, 170, width - 24, 130));
+                DemoGui.Label(new Rect(26, 180, width - 52, 118), $"Distance {Beacon.Distance:0.00} m / Bearing {Beacon.Angle:0} deg\nHRTF active: {Beacon.HrtfActive} / Gain {Beacon.EstimatedGain:0.00}\nAnchor: {(anchor ? anchor.trackingState.ToString() : "none")}\nVibration: {(Haptics ? Haptics.CurrentStrength : 0):P0} / Audio {(Haptics ? Haptics.OutputRms : 0):0.000}", 17);
             }
             DemoGui.End();
         }

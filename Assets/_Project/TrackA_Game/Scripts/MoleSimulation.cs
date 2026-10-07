@@ -30,12 +30,14 @@ namespace MoleHunt.TrackA
         public bool Blocked { get; private set; }
         public IReadOnlyList<Vector3> Path => path;
         public int Waypoint => waypoint;
+        public float SurfaceProgress => Moving || Blocked || Arrivals == 0 || totalWait <= 0
+            ? 0 : Mathf.Clamp01(1 - wait / totalWait);
         public float Emergence
         {
             get
             {
                 if (Moving || Blocked || Arrivals == 0 || totalWait <= 0) return 0;
-                float t = 1 - wait / totalWait;
+                float t = SurfaceProgress;
                 return Mathf.SmoothStep(0, 1, Mathf.Min(t / 0.25f, (1 - t) / 0.25f));
             }
         }

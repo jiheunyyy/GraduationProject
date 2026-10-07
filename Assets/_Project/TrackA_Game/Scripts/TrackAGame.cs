@@ -13,6 +13,9 @@ namespace MoleHunt.TrackA
         public Transform trapMarker;
         public Transform debugMarker;
         public Transform moleVisual;
+        public BurrowCharacterMotion moleMotion;
+        public float moleHiddenHeight = -0.45f;
+        public float moleSurfaceHeight = 0.32f;
         public Material obstacleMaterial;
         public bool randomizeEachSession = true;
         public float trapReach = 4;
@@ -60,6 +63,7 @@ namespace MoleHunt.TrackA
             Simulation = new MoleSimulation(positions, layoutSeed, navigation: Navigation);
             lastCaptures = 0; elapsed = 0;
             if (moleVisual) moleVisual.gameObject.SetActive(false);
+            if (moleMotion) moleMotion.ResetMotion();
             Notify("New random burrows. Listen for the hidden mole.");
         }
 
@@ -140,8 +144,9 @@ namespace MoleHunt.TrackA
             {
                 float emergence = Simulation.Emergence;
                 moleVisual.gameObject.SetActive(emergence > 0.001f);
-                moleVisual.position = holes[Simulation.CurrentHole].position + Vector3.up * Mathf.Lerp(-0.45f, 0.32f, emergence);
+                moleVisual.position = holes[Simulation.CurrentHole].position + Vector3.up * Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence);
                 moleVisual.localScale = new Vector3(1 + 0.08f * emergence, 1 - 0.05f * emergence, 1 + 0.08f * emergence);
+                if (moleMotion) moleMotion.SetState(playerCamera.transform, Simulation.SurfaceProgress);
             }
             routeLine.enabled = reveal && Simulation.Moving;
             int remaining = Simulation.Path.Count - Simulation.Waypoint;

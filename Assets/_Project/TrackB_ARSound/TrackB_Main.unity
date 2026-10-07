@@ -5681,7 +5681,10 @@ MonoBehaviour:
   showMarker: 1
   showPlanes: 1
   audioMode: 0
+  useHrtf: 1
   volume: 0.45
+  useVibration: 1
+  vibrationStrength: 0.85
 --- !u!4 &1427138059
 Transform:
   m_ObjectHideFlags: 0
