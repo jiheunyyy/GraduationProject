@@ -2,7 +2,7 @@
 
 파일 위치: `Assets/_Project/Prototype/Audio/`.
 파일 교체는 `Settings/PrototypeSettings.asset`의 Materials 목록에서 Movement Loop에 연결합니다.
-현재 1단계는 Earth 항목만 사용합니다. 비어 있으면 코드로 만든 임시 모노 소리가 재생됩니다.
+현재 2단계는 Earth 항목만 사용합니다. 비어 있으면 코드로 만든 임시 모노 소리가 재생됩니다. 놀람 정지·굴 도착 때 이동 소리는 멈춥니다.
 재질별 혼합 전환과 UI 효과음 재생은 후속 단계에서 연결합니다.
 
 | 권장 파일명 | 용도 | 채널 | 길이 시작안 | 루프 |

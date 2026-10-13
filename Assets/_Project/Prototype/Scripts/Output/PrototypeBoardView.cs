@@ -16,6 +16,9 @@ namespace MoleHunt.Prototype
         readonly List<Mesh> meshes = new List<Mesh>();
         GameObject gridRoot, marker, requestMarker;
         LineRenderer route;
+        GameObject holesRoot, obstacleRoot, surface;
+        readonly List<GameObject> holeObjects = new List<GameObject>();
+        int shownObstacles, trap;
         float requestRemaining;
         public bool DebugVisible { get; private set; }
 
@@ -31,9 +34,11 @@ namespace MoleHunt.Prototype
                 CreateCellMesh("Excluded cells", grid, 2, outsideMaterial, gridRoot.transform, .012f, .006f);
             }
             marker = MakeMarker("Debug underground position", signalMaterial, .13f);
+            surface = MakeMarker("Surfaced mole - placeholder", floorMaterial, .3f);
+            surface.SetActive(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
-            var routeObject = new GameObject("Debug integration route (not burrows)");
+            var routeObject = new GameObject("Debug smoothed A-star route");
             routeObject.transform.SetParent(transform, false);
             route = routeObject.AddComponent<LineRenderer>();
             route.sharedMaterial = signalMaterial;
@@ -85,6 +90,30 @@ namespace MoleHunt.Prototype
             if (marker) marker.SetActive(enabled);
             if (route) route.enabled = enabled;
             if (requestMarker) requestMarker.SetActive(enabled && requestRemaining > 0);
+            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(enabled || i == trap);
+        }
+
+        public void SetHoles(IReadOnlyList<Vector2> holes, int trapHole, float radius)
+        {
+            if (holesRoot) Destroy(holesRoot);
+            if (obstacleRoot) Destroy(obstacleRoot);
+            holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
+            obstacleRoot = new GameObject("Accepted obstacles"); obstacleRoot.transform.SetParent(transform, false);
+            holeObjects.Clear(); shownObstacles = 0; trap = trapHole;
+            for (int i = 0; i < holes.Count; i++)
+                holeObjects.Add(Ring($"Hole {i + 1}" + (i == trap ? " - TRAP" : ""), holes[i], radius,
+                    i == trap ? requestMaterial : signalMaterial, holesRoot.transform));
+            surface.SetActive(false); SetDebug(DebugVisible);
+        }
+        GameObject Ring(string name, Vector2 p, float radius, Material material, Transform parent)
+        {
+            var go = new GameObject(name); go.transform.SetParent(parent, false);
+            var line = go.AddComponent<LineRenderer>(); line.sharedMaterial = material;
+            line.useWorldSpace = false; line.loop = true; line.positionCount = 48;
+            line.startWidth = line.endWidth = .025f;
+            for (int i = 0; i < 48; i++)
+            { float angle = i * Mathf.PI * 2 / 48; line.SetPosition(i, new Vector3(p.x + Mathf.Cos(angle) * radius, .035f, p.y + Mathf.Sin(angle) * radius)); }
+            return go;
         }
 
         public void ShowRequest(Vector2 point)
@@ -93,9 +122,18 @@ namespace MoleHunt.Prototype
             requestRemaining = 1.5f;
         }
 
-        public void Present(RouteMotion motion, bool tracking)
+        public void Present(HuntSimulation simulation, bool tracking, float obstacleRadius)
         {
-            marker.SetActive(DebugVisible && tracking);
+            var motion = simulation.Motion;
+            marker.SetActive(DebugVisible && tracking && !simulation.Surfaced);
+            surface.SetActive(tracking && simulation.Surfaced);
+            surface.transform.localPosition = new Vector3(motion.Position.x, .16f, motion.Position.y);
+            while (shownObstacles < simulation.Navigation.Obstacles.Count)
+            {
+                Ring("Accepted obstacle " + (shownObstacles + 1), simulation.Navigation.Obstacles[shownObstacles],
+                    obstacleRadius, requestMaterial, obstacleRoot.transform);
+                shownObstacles++;
+            }
             marker.transform.localPosition = new Vector3(motion.Position.x, .09f, motion.Position.y);
             route.enabled = DebugVisible && tracking;
             int remaining = motion.Route.Count - motion.Waypoint;

@@ -33,6 +33,7 @@ MonoBehaviour:
   confirmationSeconds: 3
   overlappingDirectionDegrees: 45
   escapePathSampleLength: 0.5
+  escapeDirectionTieDegrees: 5
   normalSpeed: 0.15
   exhaustedSpeedMultiplier: 2
   fullBreathSeconds: 40
@@ -41,6 +42,9 @@ MonoBehaviour:
   startledPauseSeconds: 2.5
   destinationRetrySeconds: 1
   recoveryDelaySeconds: 3
+  behaviourSeed: 17
+  placementAttempts: 120
+  debugRefreshSeconds: 0.25
   inputMode: 0
   stompSensitivity: 1
   stompRequiredImpacts: 2
@@ -127,6 +131,5 @@ MonoBehaviour:
   desktopEyeHeight: 1.6
   mouseSensitivity: 0.12
   desktopReach: 7
-  previewInset: 0.45
   undergroundAudioHeight: -0.08
   debugInitiallyVisible: 1

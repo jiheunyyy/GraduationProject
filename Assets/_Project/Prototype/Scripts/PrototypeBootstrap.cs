@@ -18,10 +18,11 @@ namespace MoleHunt.Prototype
         public PrototypeBoardView boardView;
         public PrototypeHud hud;
         public PrototypeInputQueue Inputs { get; private set; }
-        public FoundationSimulation Simulation { get; private set; }
+        public HuntSimulation Simulation { get; private set; }
         public FloorGrid Grid { get; private set; }
         public bool Desktop { get; private set; }
-        public bool Ready => Desktop || arInput.Tracking;
+        public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
+        public string SetupMessage { get; private set; }
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
         int lastInputCount;
@@ -36,12 +37,25 @@ namespace MoleHunt.Prototype
             arSession.SetActive(!Desktop);
             Inputs = new PrototypeInputQueue();
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
-            Vector2 half = settings.desktopFloorSize * .5f - Vector2.one * settings.previewInset;
-            half = Vector2.Max(half, Vector2.one * settings.cellSize * .5f);
-            Simulation = new FoundationSimulation(Inputs, half);
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.Initialize(Grid, settings.debugInitiallyVisible);
             audioOutput.Initialize(settings);
+            Restart();
+        }
+
+        public void Restart()
+        {
+            Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
+            Simulation = null;
+            if (Grid == null) { SetupMessage = "AR 관측 격자: 8단계 연결 예정 · 행동 시험은 PC에서 실행"; return; }
+            int count = settings.HoleCountForArea(Grid.ObservedArea);
+            var holes = HoleLayout.TryCreate(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
+                settings.otherHoleAvoidanceRadius, settings.obstacleRadius, settings.behaviourSeed, settings.placementAttempts);
+            if (holes == null) { SetupMessage = "굴 배치 불가: 바닥을 더 넓게 설정하세요."; return; }
+            var navigation = new HuntNavigation(Grid, holes, settings.otherHoleAvoidanceRadius, settings.obstacleRadius);
+            Simulation = new HuntSimulation(navigation, settings.CreateHuntRules(count), Inputs, 0, settings.behaviourSeed);
+            SetupMessage = "2단계 행동 시험 · 굴 도착 후 R로 다시 시험";
+            boardView.SetHoles(holes, Simulation.TrapHole, settings.otherHoleAvoidanceRadius);
         }
 
         void Update()
@@ -49,16 +63,19 @@ namespace MoleHunt.Prototype
             if (Desktop)
             {
                 desktopInput.Poll(Frame, Inputs, hud.PointerOverPanel);
-                Simulation.Player = desktopInput.Pose;
+                if (Simulation != null) Simulation.Player = desktopInput.Pose;
                 if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) ToggleDebug();
+                if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) Restart();
             }
             else
             {
                 arInput.Poll();
-                Simulation.Player = arInput.Pose;
+                if (Simulation != null) Simulation.Player = arInput.Pose;
             }
-            // Tracking pause here is limited to the integration probe. Final game policy is a later decision.
-            Simulation.Tick(Ready ? Time.deltaTime : 0, settings.normalSpeed);
+            if (Simulation == null) { Inputs.Clear(); return; }
+            // Do not deliver stale sensor events after a tracking pause.
+            if (!Ready) Inputs.Clear();
+            else Simulation.Tick(Time.deltaTime);
             if (Simulation.InputCount != lastInputCount)
             {
                 lastInputCount = Simulation.InputCount;
@@ -68,8 +85,8 @@ namespace MoleHunt.Prototype
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 boardView.ShowRequest(input.GroundPosition);
             }
-            audioOutput.Present(Frame, Simulation.Motion.Position, Simulation.Motion.Moving, Ready);
-            boardView.Present(Simulation.Motion, Ready);
+            audioOutput.Present(Frame, Simulation.Motion.Position, Simulation.Moving, Ready);
+            boardView.Present(Simulation, Ready, settings.obstacleRadius);
         }
 
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);

@@ -14,6 +14,15 @@ namespace MoleHunt.Prototype.Core
         public int Waypoint { get; private set; }
         public bool Moving => Waypoint < route.Count;
         public float Travelled { get; private set; }
+        public float RemainingDistance
+        {
+            get
+            {
+                float distance = 0; Vector2 from = Position;
+                for (int i = Waypoint; i < route.Count; i++) { distance += Vector2.Distance(from, route[i]); from = route[i]; }
+                return distance;
+            }
+        }
 
         public RouteMotion(Vector2 start) { Position = start; routeView = route.AsReadOnly(); }
 

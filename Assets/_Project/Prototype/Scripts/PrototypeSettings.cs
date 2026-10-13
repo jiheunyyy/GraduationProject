@@ -37,10 +37,12 @@ namespace MoleHunt.Prototype
         [Min(0)] public float holeSpacing = 1;
         [Min(0)] public float otherHoleAvoidanceRadius = 0.4f;
 
-        [Header("두더지 행동 / 숨 (후속 단계에서 연결)")]
+        [Header("두더지 행동 / 숨")]
         public float confirmationSeconds = 3;
         public float overlappingDirectionDegrees = 45;
         public float escapePathSampleLength = 0.5f;
+        [Tooltip("도망 방향의 최선 각도와 이 각도 이내면 경로가 짧은 굴을 선택합니다.")]
+        [Range(0, 180)] public float escapeDirectionTieDegrees = 5;
         [Min(0.001f)] public float normalSpeed = 0.15f;
         public float exhaustedSpeedMultiplier = 2;
         public float fullBreathSeconds = 40;
@@ -49,6 +51,10 @@ namespace MoleHunt.Prototype
         public float startledPauseSeconds = 2.5f;
         public float destinationRetrySeconds = 1;
         public float recoveryDelaySeconds = 3;
+        [Header("2단계 PC 행동 시험")]
+        public int behaviourSeed = 17;
+        [Min(1)] public int placementAttempts = 120;
+        [Min(.05f)] public float debugRefreshSeconds = .25f;
 
         [Header("발 구르기 / 센서 (후속 단계에서 연결)")]
         public StompInputMode inputMode = StompInputMode.MicrophoneWithMotion;
@@ -91,12 +97,11 @@ namespace MoleHunt.Prototype
             new MaterialFeedback(FloorMaterial.Stone, new[] { 25, 70, 25, 70, 25, 230 }, new[] { .9f, 0f, .9f, 0f, .9f, 0f })
         };
 
-        [Header("PC 조작 / 1단계 확인 화면")]
+        [Header("PC 조작 / 확인 화면")]
         public float desktopMoveSpeed = 1.5f;
         public float desktopEyeHeight = 1.6f;
         public float mouseSensitivity = 0.12f;
         public float desktopReach = 7;
-        public float previewInset = 0.45f;
         public float undergroundAudioHeight = -0.08f;
         public bool debugInitiallyVisible = true;
 
@@ -113,6 +118,20 @@ namespace MoleHunt.Prototype
         {
             if (materials != null) foreach (var entry in materials) if (entry != null && entry.material == material) return entry;
             return null;
+        }
+
+        public HuntRules CreateHuntRules(int holes)
+        {
+            var rules = new HuntRules {
+                HoleRadius = otherHoleAvoidanceRadius, ObstacleRadius = obstacleRadius,
+                DirectionOverlap = overlappingDirectionDegrees, EscapeSampleLength = escapePathSampleLength,
+                EscapeTieDegrees = escapeDirectionTieDegrees,
+                Speed = normalSpeed, ExhaustedMultiplier = exhaustedSpeedMultiplier, BreathSeconds = fullBreathSeconds,
+                ScareLoss = scareBreathLoss, Threshold = exhaustedThreshold, PauseSeconds = startledPauseSeconds,
+                RetrySeconds = destinationRetrySeconds, RecoverySeconds = recoveryDelaySeconds,
+                StompRange = stompRange, ObstacleLimit = ObstacleLimitForHoles(holes)
+            };
+            rules.Validate(); return rules;
         }
 
         public void ValidateFoundation()
