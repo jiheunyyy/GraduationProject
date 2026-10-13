@@ -59,7 +59,7 @@ namespace MoleHunt.Prototype
         }
 
         void UpdatePose(BoardFrame frame) => Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position),
-            frame.LocalRotation(playerCamera.transform.rotation), true);
+            frame.LocalRotation(playerCamera.transform.rotation), true, playerCamera.projectionMatrix);
         void Emit(PrototypeInputKind kind, Vector2 point, IPrototypeInputSink sink) =>
             sink.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, point, Pose, Time.realtimeSinceStartupAsDouble));
         void OnApplicationFocus(bool focused) { if (!focused) ReleasePointer(); }

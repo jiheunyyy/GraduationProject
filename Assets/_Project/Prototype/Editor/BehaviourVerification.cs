@@ -205,7 +205,7 @@ namespace MoleHunt.Prototype.Editor
         {
             if (!EditorApplication.isPlaying) throw new Exception("Enter Play first.");
             var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
-            var checks = new List<string>(); app.Restart();
+            var checks = new List<string>(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds);
             int frame = Time.frameCount;
             await Task.Delay(800);
             Check(Time.frameCount > frame && app.Simulation.Moving && app.audioOutput.Source.isPlaying,

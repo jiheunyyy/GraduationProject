@@ -20,6 +20,7 @@ namespace MoleHunt.Prototype
         readonly List<GameObject> holeObjects = new List<GameObject>();
         int shownObstacles, trap;
         float requestRemaining;
+        bool confirming, undergroundVisible = true;
         public bool DebugVisible { get; private set; }
 
         public void Initialize(FloorGrid grid, bool debugVisible)
@@ -87,10 +88,19 @@ namespace MoleHunt.Prototype
         {
             DebugVisible = enabled;
             if (gridRoot) gridRoot.SetActive(enabled);
-            if (marker) marker.SetActive(enabled);
-            if (route) route.enabled = enabled;
+            if (marker) marker.SetActive(enabled && undergroundVisible);
+            if (route) route.enabled = enabled && undergroundVisible;
             if (requestMarker) requestMarker.SetActive(enabled && requestRemaining > 0);
-            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(enabled || i == trap);
+            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(enabled || confirming || i == trap);
+        }
+
+        public void ClearRound()
+        {
+            if (holesRoot) Destroy(holesRoot);
+            if (obstacleRoot) Destroy(obstacleRoot);
+            holeObjects.Clear(); shownObstacles = 0; requestRemaining = 0;
+            undergroundVisible = confirming = false; route.positionCount = 0;
+            marker.SetActive(false); surface.SetActive(false); requestMarker.SetActive(false); route.enabled = false;
         }
 
         public void SetHoles(IReadOnlyList<Vector2> holes, int trapHole, float radius)
@@ -122,12 +132,16 @@ namespace MoleHunt.Prototype
             requestRemaining = 1.5f;
         }
 
-        public void Present(HuntSimulation simulation, bool tracking, float obstacleRadius)
+        public void Present(HuntSimulation simulation, bool tracking, float obstacleRadius, float surfaceAmount = -1,
+            bool showAllHoles = false, bool showUnderground = true)
         {
             var motion = simulation.Motion;
-            marker.SetActive(DebugVisible && tracking && !simulation.Surfaced);
-            surface.SetActive(tracking && simulation.Surfaced);
-            surface.transform.localPosition = new Vector3(motion.Position.x, .16f, motion.Position.y);
+            confirming = showAllHoles; undergroundVisible = showUnderground;
+            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(DebugVisible || confirming || i == trap);
+            marker.SetActive(DebugVisible && tracking && !simulation.Surfaced && showUnderground);
+            float amount = surfaceAmount < 0 ? (simulation.Surfaced ? 1 : 0) : surfaceAmount;
+            surface.SetActive(tracking && amount > 0);
+            surface.transform.localPosition = new Vector3(motion.Position.x, Mathf.Lerp(-.16f, .16f, Mathf.SmoothStep(0, 1, amount)), motion.Position.y);
             while (shownObstacles < simulation.Navigation.Obstacles.Count)
             {
                 Ring("Accepted obstacle " + (shownObstacles + 1), simulation.Navigation.Obstacles[shownObstacles],
@@ -135,7 +149,7 @@ namespace MoleHunt.Prototype
                 shownObstacles++;
             }
             marker.transform.localPosition = new Vector3(motion.Position.x, .09f, motion.Position.y);
-            route.enabled = DebugVisible && tracking;
+            route.enabled = DebugVisible && tracking && showUnderground;
             int remaining = motion.Route.Count - motion.Waypoint;
             route.positionCount = remaining + 1;
             route.SetPosition(0, new Vector3(motion.Position.x, .06f, motion.Position.y));

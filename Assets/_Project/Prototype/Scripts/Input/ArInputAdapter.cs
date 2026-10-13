@@ -34,7 +34,7 @@ namespace MoleHunt.Prototype
                 // Keep the board horizontal and metre-scaled while accepting anchor translation/yaw corrections.
                 boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                 var frame = new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
-                Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position), frame.LocalRotation(playerCamera.transform.rotation), Tracking);
+                Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position), frame.LocalRotation(playerCamera.transform.rotation), Tracking, playerCamera.projectionMatrix);
             }
         }
 

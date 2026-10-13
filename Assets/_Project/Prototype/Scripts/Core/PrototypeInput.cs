@@ -12,9 +12,11 @@ namespace MoleHunt.Prototype.Core
         public readonly Vector3 Position;
         public readonly Quaternion Rotation;
         public readonly bool Tracked;
+        public readonly Matrix4x4 Projection;
         public Vector2 Ground => new Vector2(Position.x, Position.z);
-        public PlayerPose(Vector3 position, Quaternion rotation, bool tracked)
-        { Position = position; Rotation = rotation; Tracked = tracked; }
+        public PlayerPose(Vector3 position, Quaternion rotation, bool tracked, Matrix4x4? projection = null)
+        { Position = position; Rotation = rotation; Tracked = tracked;
+            Projection = projection ?? Matrix4x4.Perspective(60, 16f / 9, .01f, 100); }
     }
 
     public readonly struct PrototypeInput

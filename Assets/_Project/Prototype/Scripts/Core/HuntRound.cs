@@ -1,0 +1,161 @@
+using System;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Core
+{
+    public enum RoundPhase { Ready, Confirming, Playing, Emerging, AwaitingLight, Submerging, Won, Lost }
+
+    public sealed class RoundRules
+    {
+        public float Confirmation = 3, Emergence = .6f, Submerge = .5f, WaitForLight = 5, NoLightEmergence = 1.5f;
+        public int LightUses = 2;
+        public float LightRange = 2, RestoredBreath = .6f;
+        public Vector2 CentralViewport = new Vector2(.4f, .4f);
+        public void Validate(float exhaustionThreshold)
+        {
+            foreach (float v in new[] { Confirmation, Emergence, Submerge, WaitForLight, NoLightEmergence, LightRange })
+                if (!(v > 0) || float.IsInfinity(v)) throw new ArgumentException("Round times and range must be finite and positive.");
+            if (LightUses < 0 || !(RestoredBreath > exhaustionThreshold && RestoredBreath <= 1)
+                || !(CentralViewport.x > 0 && CentralViewport.x <= 1 && CentralViewport.y > 0 && CentralViewport.y <= 1))
+                throw new ArgumentException("Invalid light count, restored breath or viewport.");
+        }
+    }
+    public readonly struct RoundResult
+    {
+        public readonly bool Won;
+        public readonly float Seconds;
+        public readonly int Stomps, Objects, Lights;
+        public RoundResult(bool won, float seconds, int stomps, int objects, int lights)
+        { Won = won; Seconds = seconds; Stomps = stomps; Objects = objects; Lights = lights; }
+    }
+
+    /// <summary>Single-round lifecycle. Input adapters supply snapshots; rendering never determines a result.</summary>
+    public sealed class HuntRound
+    {
+        readonly PrototypeInputQueue inputs, movementInputs = new PrototypeInputQueue();
+        readonly RoundRules rules;
+        readonly Vector2[] holes;
+        float phaseDuration;
+        public HuntSimulation Simulation { get; private set; }
+        public RoundPhase Phase { get; private set; } = RoundPhase.Ready;
+        public bool CanStart => holes != null;
+        public bool Finished => Phase == RoundPhase.Won || Phase == RoundPhase.Lost;
+        public float Remaining { get; private set; }
+        public float Elapsed { get; private set; }
+        public int LightsRemaining { get; private set; }
+        public int LightsUsed { get; private set; }
+        public int Stomps { get; private set; }
+        public int InputCount { get; private set; }
+        public PrototypeInput LastInput { get; private set; }
+        public string Message { get; private set; }
+        public RoundResult? Result { get; private set; }
+        public PlayerPose Player { get; set; }
+        public bool LightEnabled => !Finished && Phase != RoundPhase.Ready && Phase != RoundPhase.Confirming && LightsRemaining > 0;
+        public bool Audible => Phase == RoundPhase.Playing && Simulation.Moving;
+        public float SurfaceAmount => Phase == RoundPhase.Emerging ? 1 - Remaining / phaseDuration :
+            Phase == RoundPhase.Submerging ? Remaining / phaseDuration :
+            Phase == RoundPhase.AwaitingLight || Finished ? 1 : 0;
+        readonly FloorGrid grid;
+        readonly HuntRules behaviour;
+        readonly int seed;
+
+        public HuntRound(FloorGrid grid, Vector2[] preparedHoles, HuntRules behaviour, RoundRules rules,
+            PrototypeInputQueue inputs, int seed, string unavailableReason = null)
+        {
+            behaviour.Validate(); rules.Validate(behaviour.Threshold);
+            this.grid = grid; holes = preparedHoles == null ? null : (Vector2[])preparedHoles.Clone();
+            this.behaviour = behaviour; this.rules = rules; this.inputs = inputs; this.seed = seed;
+            LightsRemaining = rules.LightUses;
+            Message = holes == null ? unavailableReason ?? "바닥을 더 넓게 스캔해주세요" : "준비 완료 · 시작 버튼을 누르세요";
+        }
+        public bool Start()
+        {
+            if (Phase != RoundPhase.Ready || !CanStart) return false;
+            inputs.Clear(); movementInputs.Clear();
+            Simulation = new HuntSimulation(new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius), behaviour, movementInputs, 0, seed);
+            SetPhase(RoundPhase.Confirming, rules.Confirmation);
+            Message = "금색 덫 굴을 확인하세요"; return true;
+        }
+        void SetPhase(RoundPhase phase, float seconds) { Phase = phase; Remaining = phaseDuration = seconds; }
+        void Finish(bool won)
+        {
+            Phase = won ? RoundPhase.Won : RoundPhase.Lost; Remaining = 0;
+            Result = new RoundResult(won, Elapsed, Stomps, Simulation.Navigation.Obstacles.Count, LightsUsed);
+            Message = won ? "덫 굴로 몰아넣었습니다!" : "두더지가 다른 굴로 빠져나갔습니다.";
+            inputs.Clear(); movementInputs.Clear();
+        }
+        public bool CanHitLight(PlayerPose pose)
+        {
+            if (Simulation == null || !Simulation.Surfaced || Simulation.CurrentHole == Simulation.TrapHole || !pose.Tracked) return false;
+            var ground = Simulation.Navigation.Holes[Simulation.CurrentHole];
+            Vector3 target = new Vector3(ground.x, 0, ground.y);
+            if (!(Vector3.Distance(target, pose.Position) <= rules.LightRange)) return false;
+            Vector3 local = Quaternion.Inverse(pose.Rotation) * (target - pose.Position);
+            if (!(local.z > .0001f)) return false;
+            Vector4 clip = pose.Projection * new Vector4(local.x, local.y, -local.z, 1);
+            if (!(clip.w > 0)) return false;
+            Vector2 viewport = new Vector2(clip.x / clip.w * .5f + .5f, clip.y / clip.w * .5f + .5f);
+            return Mathf.Abs(viewport.x - .5f) <= rules.CentralViewport.x * .5f
+                && Mathf.Abs(viewport.y - .5f) <= rules.CentralViewport.y * .5f;
+        }
+        void Flash(PrototypeInput input)
+        {
+            if (!LightEnabled) return;
+            LightsUsed++; LightsRemaining--;
+            bool waiting = Phase == RoundPhase.AwaitingLight;
+            if (waiting && CanHitLight(input.Player))
+            { SetPhase(RoundPhase.Submerging, rules.Submerge); Message = "빛 만회 성공 · 다시 땅속으로"; }
+            else
+            {
+                Message = "빛 사용 · 굴의 위치와 거리를 확인하세요";
+                if (waiting && LightsRemaining == 0) Finish(false);
+            }
+        }
+        public void Tick(float seconds)
+        {
+            if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
+            while (inputs.TryRead(out var input))
+            {
+                if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) continue;
+                LastInput = input; InputCount++;
+                if (input.Kind == PrototypeInputKind.FlashRequested) Flash(input);
+                else if (input.Kind == PrototypeInputKind.Stomp)
+                { Stomps++; if (Phase == RoundPhase.Playing) movementInputs.Submit(input); }
+                else if (Phase == RoundPhase.Playing) movementInputs.Submit(input);
+            }
+            if (Simulation != null) Simulation.Player = Player;
+            if (Phase == RoundPhase.Playing) Simulation.Tick(0);
+            while (seconds > .000001f && Phase != RoundPhase.Ready && !Finished)
+            {
+                if (Phase == RoundPhase.Playing)
+                {
+                    float before = Simulation.Elapsed; Simulation.Tick(seconds);
+                    float used = Simulation.Elapsed - before; Elapsed += used; seconds = Mathf.Max(0, seconds - used);
+                    if (!Simulation.Surfaced) break;
+                    bool noLight = LightsRemaining == 0 && Simulation.CurrentHole != Simulation.TrapHole;
+                    SetPhase(RoundPhase.Emerging, noLight ? rules.NoLightEmergence : rules.Emergence);
+                    Message = "두더지가 굴에서 나옵니다";
+                }
+                else
+                {
+                    float dt = Mathf.Min(seconds, Remaining); seconds -= dt; Remaining -= dt;
+                    if (Phase != RoundPhase.Confirming) Elapsed += dt;
+                    if (Remaining > .000001f) continue;
+                    switch (Phase)
+                    {
+                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 두더지를 찾아 덫으로 몰아보세요"; break;
+                        case RoundPhase.Emerging:
+                            if (Simulation.CurrentHole == Simulation.TrapHole) Finish(true);
+                            else if (LightsRemaining == 0) Finish(false);
+                            else { SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight); Message = "나온 굴을 중앙에 맞추고 빛을 누르세요"; }
+                            break;
+                        case RoundPhase.AwaitingLight: Finish(false); break;
+                        case RoundPhase.Submerging:
+                            Simulation.ResumeAfterLight(rules.RestoredBreath); Phase = RoundPhase.Playing;
+                            Message = "숨 회복 · 몰이를 이어가세요"; break;
+                    }
+                }
+            }
+        }
+    }
+}

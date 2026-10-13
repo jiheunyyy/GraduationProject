@@ -9,6 +9,12 @@ namespace MoleHunt.Prototype
         AudioSource source;
         AudioClip placeholder;
         PrototypeSettings settings;
+        AudioSource uiSource;
+        AudioClip[] uiPlaceholders;
+        HuntRound previousRound;
+        int lastScare, lastFlash;
+        bool resultPlayed;
+        public float FlashPulse { get; private set; }
         public AudioSource Source => source;
         public bool SpatializerSelected => AudioSettings.GetSpatializerPluginName() == "Steam Audio Spatializer";
 
@@ -38,6 +44,33 @@ namespace MoleHunt.Prototype
             placeholder.SetData(samples, 0);
             var configuredClip = settings.Feedback(FloorMaterial.Earth)?.movementLoop;
             source.clip = configuredClip ? configuredClip : placeholder;
+            uiSource = gameObject.AddComponent<AudioSource>();
+            uiSource.playOnAwake = false; uiSource.spatialBlend = 0; uiSource.spatialize = false;
+            uiPlaceholders = new[] { Tone("Scare UI", 700, .12f), Tone("Success UI", 880, .4f),
+                Tone("Failure UI", 180, .4f), Tone("Flash UI", 1200, .12f) };
+        }
+
+        static AudioClip Tone(string name, float frequency, float seconds)
+        {
+            const int rate = 24000; var data = new float[(int)(rate * seconds)];
+            for (int i = 0; i < data.Length; i++) data[i] = .2f * Mathf.Sin(i * 2 * Mathf.PI * frequency / rate)
+                * Mathf.Sin(Mathf.PI * i / data.Length);
+            var clip = AudioClip.Create(name, data.Length, 1, rate, false); clip.SetData(data, 0); return clip;
+        }
+        public void Silence()
+        {
+            if (source) source.Stop(); if (uiSource) uiSource.Stop();
+            previousRound = null; lastScare = lastFlash = 0; resultPlayed = false; FlashPulse = 0;
+        }
+        void Cue(AudioClip configured, int fallback) => uiSource.PlayOneShot(configured ? configured : uiPlaceholders[fallback], settings.uiVolume);
+        public void PresentCues(HuntRound round)
+        {
+            if (round != previousRound) { previousRound = round; lastScare = lastFlash = 0; resultPlayed = false; }
+            FlashPulse = Mathf.Max(0, FlashPulse - Time.deltaTime);
+            if (round.Simulation.ScareCount > lastScare) { lastScare = round.Simulation.ScareCount; Cue(settings.scareClip, 0); }
+            if (round.LightsUsed > lastFlash) { lastFlash = round.LightsUsed; FlashPulse = .12f; Cue(settings.flashClip, 3); }
+            if (round.Finished && !resultPlayed)
+            { resultPlayed = true; bool won = round.Phase == RoundPhase.Won; Cue(won ? settings.successClip : settings.failureClip, won ? 1 : 2); }
         }
 
         public void Present(BoardFrame frame, Vector2 position, bool moving, bool tracking)
@@ -49,6 +82,6 @@ namespace MoleHunt.Prototype
             source.volume = settings.movementVolume;
         }
         void OnDisable() { if (source) source.Stop(); }
-        void OnDestroy() { if (placeholder) Destroy(placeholder); }
+        void OnDestroy() { if (placeholder) Destroy(placeholder); if (uiPlaceholders != null) foreach (var clip in uiPlaceholders) if (clip) Destroy(clip); }
     }
 }

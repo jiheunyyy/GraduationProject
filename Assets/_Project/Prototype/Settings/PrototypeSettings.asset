@@ -58,9 +58,16 @@ MonoBehaviour:
   surfaceWaitSeconds: 5
   noFlashEmergenceSeconds: 1.5
   flashRange: 2
+  emergenceSeconds: 0.6
+  submergeSeconds: 0.5
   recoveredBreath: 0.6
   flashCentralViewportSize: {x: 0.4, y: 0.4}
   skipOpening: 0
+  scareClip: {fileID: 0}
+  successClip: {fileID: 0}
+  failureClip: {fileID: 0}
+  flashClip: {fileID: 0}
+  uiVolume: 0.3
   lowSaturationThreshold: 0.22
   sandBrightnessThreshold: 0.65
   waterHue: 220

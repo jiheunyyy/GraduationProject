@@ -235,7 +235,7 @@ namespace MoleHunt.Prototype.Core
                 LastInput = input; InputCount++;
                 if (input.Kind == PrototypeInputKind.Stomp) { StompInputs++; if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition); }
                 else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; RegisterObstacle(input.GroundPosition); }
-                else { FlashInputs++; LastDecision = "빛 판정은 3단계에서 연결"; }
+                else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리합니다"; }
             }
             // Split at state boundaries, arrivals and retry times so long frames cannot skip breath crossings.
             while (seconds > .000001f && !Surfaced)
@@ -272,11 +272,22 @@ namespace MoleHunt.Prototype.Core
                     Motion.Tick(.0001f, Speed);
                     int arrived = Destination;
                     PreviousHole = CurrentHole; CurrentHole = arrived; Stop();
-                    if (State == MoleState.Exhausted) { Surfaced = true; LastDecision = "굴 도착: 2단계 시험 완료 · R로 다시 시험"; }
+                    if (State == MoleState.Exhausted) { Surfaced = true; LastDecision = "굴 도착"; }
                     else TryDestination();
                 }
             }
         }
         void Advance(float dt) { Elapsed += dt; }
+
+        public void ResumeAfterLight(float restoredBreath)
+        {
+            if (!Surfaced) throw new InvalidOperationException("Light rescue requires a surfaced mole.");
+            if (!(restoredBreath > rules.Threshold && restoredBreath <= 1))
+                throw new ArgumentOutOfRangeException(nameof(restoredBreath));
+            Surfaced = false; Breath = restoredBreath; State = MoleState.Normal;
+            Cause = ExhaustionCause.None; crossingCause = ExhaustionCause.None;
+            pauseRemaining = blockedSeconds = 0; escape = null; Stop();
+            LastDecision = "빛 만회 성공 · 숨 회복 후 배회"; TryDestination();
+        }
     }
 }

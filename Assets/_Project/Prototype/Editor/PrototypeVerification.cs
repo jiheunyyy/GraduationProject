@@ -140,6 +140,7 @@ namespace MoleHunt.Prototype.Editor
             var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
             var checks = new List<string>();
             app.Restart();
+            app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds);
             int firstFrame = Time.frameCount;
             float firstTravel = app.Simulation.Motion.Travelled;
             float firstTime = app.Simulation.Elapsed;
@@ -154,10 +155,10 @@ namespace MoleHunt.Prototype.Editor
             Check(source.isPlaying && source.clip.channels == 1 && source.spatialBlend == 1 && source.spatialize,
                 "Mono clip plays as a spatialized 3D source", checks);
             Check(source.GetSpatializerFloat(0, out _), "Native spatializer DSP is attached", checks);
-            int stomps = app.Simulation.StompInputs, flashes = app.Simulation.FlashInputs;
+            int stomps = app.Simulation.StompInputs, flashes = app.Round.LightsUsed;
             app.SubmitButton(PrototypeInputKind.Stomp); app.SubmitButton(PrototypeInputKind.FlashRequested);
             await Task.Delay(150);
-            Check(app.Simulation.StompInputs == stomps + 1 && app.Simulation.FlashInputs == flashes + 1,
+            Check(app.Simulation.StompInputs == stomps + 1 && app.Round.LightsUsed == flashes + 1,
                 "HUD input reaches the same core queue", checks);
             bool initialDebug = app.boardView.DebugVisible;
             int inputCount = app.Simulation.InputCount;

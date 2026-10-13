@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype
         public float startledPauseSeconds = 2.5f;
         public float destinationRetrySeconds = 1;
         public float recoveryDelaySeconds = 3;
-        [Header("2단계 PC 행동 시험")]
+        [Header("굴 배치 / 디버그")]
         public int behaviourSeed = 17;
         [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
@@ -65,17 +65,22 @@ namespace MoleHunt.Prototype
         public float stompRange = 1.2f;
         public float ambientWindowSeconds = 3;
 
-        [Header("장애물 / 빛 (후속 단계에서 연결)")]
+        [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
         public float obstacleMinimumHeight = 0.1f;
         public int flashUses = 2;
         public float surfaceWaitSeconds = 5;
         public float noFlashEmergenceSeconds = 1.5f;
         public float flashRange = 2;
+        [Min(.01f)] public float emergenceSeconds = .6f;
+        [Min(.01f)] public float submergeSeconds = .5f;
         [Range(0, 1)] public float recoveredBreath = 0.6f;
-        [Tooltip("화면 중앙 판정 사각형의 가로·세로 비율. 후속 단계에서 조정합니다.")]
+        [Tooltip("화면 중앙 판정 사각형의 가로·세로 비율")]
         public Vector2 flashCentralViewportSize = new Vector2(0.4f, 0.4f);
         public bool skipOpening;
+        [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
+        public AudioClip scareClip, successClip, failureClip, flashClip;
+        [Range(0, 1)] public float uiVolume = .3f;
 
         [Header("재질 색 분류 (후속 단계에서 연결)")]
         [Range(0, 1)] public float lowSaturationThreshold = 0.22f;
@@ -132,6 +137,15 @@ namespace MoleHunt.Prototype
                 StompRange = stompRange, ObstacleLimit = ObstacleLimitForHoles(holes)
             };
             rules.Validate(); return rules;
+        }
+
+        public RoundRules CreateRoundRules()
+        {
+            var rules = new RoundRules { Confirmation = confirmationSeconds, Emergence = emergenceSeconds,
+                Submerge = submergeSeconds, WaitForLight = surfaceWaitSeconds, NoLightEmergence = noFlashEmergenceSeconds,
+                LightUses = flashUses, LightRange = flashRange, RestoredBreath = recoveredBreath,
+                CentralViewport = flashCentralViewportSize };
+            rules.Validate(exhaustedThreshold); return rules;
         }
 
         public void ValidateFoundation()

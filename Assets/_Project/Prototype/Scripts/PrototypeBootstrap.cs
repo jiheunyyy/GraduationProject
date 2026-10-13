@@ -18,7 +18,8 @@ namespace MoleHunt.Prototype
         public PrototypeBoardView boardView;
         public PrototypeHud hud;
         public PrototypeInputQueue Inputs { get; private set; }
-        public HuntSimulation Simulation { get; private set; }
+        public HuntRound Round { get; private set; }
+        public HuntSimulation Simulation => Round?.Simulation;
         public FloorGrid Grid { get; private set; }
         public bool Desktop { get; private set; }
         public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
@@ -26,6 +27,7 @@ namespace MoleHunt.Prototype
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
         int lastInputCount;
+        int roundNumber;
 
         void Awake()
         {
@@ -46,16 +48,25 @@ namespace MoleHunt.Prototype
         public void Restart()
         {
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
-            Simulation = null;
+            Round = null;
+            boardView.ClearRound(); audioOutput.Silence();
             if (Grid == null) { SetupMessage = "AR 관측 격자: 8단계 연결 예정 · 행동 시험은 PC에서 실행"; return; }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             var holes = HoleLayout.TryCreate(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
-                settings.otherHoleAvoidanceRadius, settings.obstacleRadius, settings.behaviourSeed, settings.placementAttempts);
-            if (holes == null) { SetupMessage = "굴 배치 불가: 바닥을 더 넓게 설정하세요."; return; }
-            var navigation = new HuntNavigation(Grid, holes, settings.otherHoleAvoidanceRadius, settings.obstacleRadius);
-            Simulation = new HuntSimulation(navigation, settings.CreateHuntRules(count), Inputs, 0, settings.behaviourSeed);
-            SetupMessage = "2단계 행동 시험 · 굴 도착 후 R로 다시 시험";
-            boardView.SetHoles(holes, Simulation.TrapHole, settings.otherHoleAvoidanceRadius);
+                settings.otherHoleAvoidanceRadius, settings.obstacleRadius, settings.behaviourSeed + roundNumber, settings.placementAttempts);
+            SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주세요" :
+                holes == null ? "굴 간격·가장자리·연결 조건을 만족하지 못했습니다. 바닥을 더 넓게 스캔해주세요" :
+                $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
+            Round = new HuntRound(Grid, holes, settings.CreateHuntRules(count), settings.CreateRoundRules(), Inputs,
+                settings.behaviourSeed + roundNumber, SetupMessage);
+            roundNumber++;
+        }
+
+        public bool StartRound()
+        {
+            if (Round == null || !Round.Start()) return false;
+            boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.otherHoleAvoidanceRadius);
+            return true;
         }
 
         void Update()
@@ -63,30 +74,34 @@ namespace MoleHunt.Prototype
             if (Desktop)
             {
                 desktopInput.Poll(Frame, Inputs, hud.PointerOverPanel);
-                if (Simulation != null) Simulation.Player = desktopInput.Pose;
+                if (Round != null) Round.Player = desktopInput.Pose;
                 if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) ToggleDebug();
                 if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) Restart();
+                if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) StartRound();
             }
             else
             {
                 arInput.Poll();
-                if (Simulation != null) Simulation.Player = arInput.Pose;
+                if (Round != null) Round.Player = arInput.Pose;
             }
-            if (Simulation == null) { Inputs.Clear(); return; }
+            if (Round == null) { Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
-            if (!Ready) Inputs.Clear();
-            else Simulation.Tick(Time.deltaTime);
-            if (Simulation.InputCount != lastInputCount)
+            if (!Desktop && !arInput.Tracking) Inputs.Clear();
+            else Round.Tick(Time.deltaTime);
+            if (Simulation == null) return;
+            if (Round.InputCount != lastInputCount)
             {
-                lastInputCount = Simulation.InputCount;
-                var input = Simulation.LastInput;
+                lastInputCount = Round.InputCount;
+                var input = Round.LastInput;
                 string name = input.Kind == PrototypeInputKind.Stomp ? "발 구르기" :
                     input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" : "빛 사용 요청";
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 boardView.ShowRequest(input.GroundPosition);
             }
-            audioOutput.Present(Frame, Simulation.Motion.Position, Simulation.Moving, Ready);
-            boardView.Present(Simulation, Ready, settings.obstacleRadius);
+            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible, Ready);
+            audioOutput.PresentCues(Round);
+            boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
+                Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing);
         }
 
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
