@@ -16,6 +16,34 @@ public static class SetupMoleDemos
 {
     public static object Apply() => Setup("Assets/_Project");
 
+    public static object ApplySphere()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Stop Play mode first.");
+        const string path = "Assets/_Project/TrackA_Game/TrackA_Main.unity";
+        var original = SceneManager.GetActiveScene();
+        var scene = SceneManager.GetSceneByPath(path);
+        bool opened = !scene.IsValid() || !scene.isLoaded;
+        if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+        try
+        {
+            if (scene.isDirty) throw new Exception("Save the scene before changing the visual: " + path);
+            SceneManager.SetActiveScene(scene);
+            var game = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<TrackAGame>(true)).Single();
+            int group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Simplify mole to sphere");
+            ConfigureSphere("Assets/_Project", game);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Scene save failed: " + path);
+            Undo.CollapseUndoOperations(group);
+            return new { scene = path, visual = game.moleVisual.name, diameter = 0.5f };
+        }
+        finally
+        {
+            if (original.IsValid() && original.isLoaded) SceneManager.SetActiveScene(original);
+            if (opened && scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
+        }
+    }
+
     // A separate root also permits checking fresh setup without touching the real scenes.
     internal static object Setup(string root)
     {
@@ -145,24 +173,40 @@ public static class SetupMoleDemos
         if (!game.obstacleMaterial)
             game.obstacleMaterial = Material(assetRoot, "Obstacle", new Color(0.73f, 0.38f, 0.13f));
         if (!game.moleVisual)
-        {
-            var root = new GameObject("Mole - emerge at burrow arrivals");
-            Undo.RegisterCreatedObjectUndo(root, "Create mole visual");
-            var fur = Material(assetRoot, "Mole_fur", new Color(0.38f, 0.23f, 0.15f));
-            var nose = Material(assetRoot, "Mole_nose", new Color(0.95f, 0.58f, 0.51f));
-            var eyes = Material(assetRoot, "Mole_eyes", new Color(0.025f, 0.02f, 0.02f));
-            Part(root.transform, "Body", Vector3.zero, new Vector3(0.46f, 0.6f, 0.46f), fur);
-            Part(root.transform, "Nose", new Vector3(0, 0.03f, -0.245f), new Vector3(0.15f, 0.11f, 0.1f), nose);
-            foreach (int side in new[] { -1, 1 })
-            {
-                Part(root.transform, "Eye", new Vector3(side * 0.12f, 0.14f, -0.19f), Vector3.one * 0.065f, eyes);
-                Part(root.transform, "Paw", new Vector3(side * 0.24f, -0.14f, -0.09f), new Vector3(0.14f, 0.08f, 0.18f), nose);
-            }
-            game.moleVisual = root.transform;
-            root.SetActive(false);
-        }
+            ConfigureSphere(assetRoot, game);
         EditorUtility.SetDirty(game);
         return true;
+    }
+
+    static void ConfigureSphere(string assetRoot, TrackAGame game)
+    {
+        Undo.RecordObject(game, "Wire sphere visual");
+        var root = game.moleVisual;
+        if (!root)
+        {
+            var obj = new GameObject("Mole - sphere placeholder");
+            Undo.RegisterCreatedObjectUndo(obj, "Create mole root");
+            root = obj.transform;
+            game.moleVisual = root;
+        }
+        Undo.RecordObject(root.gameObject, "Simplify mole visual");
+        Undo.RecordObject(root, "Reset mole transform");
+        var motion = root.GetComponent<BurrowCharacterMotion>();
+        if (motion) Undo.DestroyObjectImmediate(motion);
+        foreach (Transform child in root.Cast<Transform>().ToArray()) Undo.DestroyObjectImmediate(child.gameObject);
+        root.name = "Mole - sphere placeholder";
+        root.localScale = Vector3.one;
+        root.rotation = Quaternion.identity;
+        var sphere = Primitive("Sphere", PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.5f,
+            Material(assetRoot, "Mole_fur", new Color(0.38f, 0.23f, 0.15f)));
+        UnityEngine.Object.DestroyImmediate(sphere.GetComponent<Collider>());
+        sphere.transform.SetParent(root, false);
+        Undo.RegisterCreatedObjectUndo(sphere, "Create sphere visual");
+        root.gameObject.SetActive(false);
+        game.moleMotion = null;
+        game.moleHiddenHeight = -0.45f;
+        game.moleSurfaceHeight = 0.32f;
+        EditorUtility.SetDirty(game);
     }
 
     static bool SetupTrackB(string assetRoot, string path)
@@ -278,15 +322,5 @@ public static class SetupMoleDemos
         int split = path.LastIndexOf('/');
         EnsureFolder(path.Substring(0, split));
         AssetDatabase.CreateFolder(path.Substring(0, split), path.Substring(split + 1));
-    }
-    static void Part(Transform root, string name, Vector3 position, Vector3 scale, Material material)
-    {
-        var part = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        part.name = name;
-        part.transform.SetParent(root, false);
-        part.transform.localPosition = position;
-        part.transform.localScale = scale;
-        part.GetComponent<Renderer>().sharedMaterial = material;
-        UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
     }
 }

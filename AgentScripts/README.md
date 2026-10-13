@@ -28,6 +28,7 @@ AgentScripts/
 
 ```powershell
 unity command run_script --file AgentScripts/Setup/SetupMoleDemos.cs --entry SetupMoleDemos.Apply
+unity command run_script --file AgentScripts/Setup/SetupMoleDemos.cs --entry SetupMoleDemos.ApplySphere
 unity command run_script --file AgentScripts/Verification/VerifyTrackAGame.cs --entry VerifyTrackAGame.Rules
 unity command run_script --file AgentScripts/Verification/VerifyTrackAGame.cs --entry VerifyTrackAGame.Scenes
 unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.Scenes
@@ -35,6 +36,8 @@ unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs 
 ```
 
 `SetupMoleDemos.Apply`는 없는 씬을 생성하고 기본 설정까지 한 번에 적용합니다. 기존 트랙 A에서는 누락된 외형과 장애물 재질만 보완하며, 연결된 토끼·사용자 재질·랜덤 배치 설정은 유지합니다. 기존 트랙 B 씬은 그대로 사용합니다. 수정할 씬에 저장하지 않은 변경사항이 있으면 중단합니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
+
+새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 이 구 외형을 사용합니다. 토끼 모델 적용 도구와 원본은 이후 모델링 작업을 위해 보관합니다.
 
 Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정은 공간 음향 처리기가 비어 있을 때 Steam Audio를 선택하고, 기존 선택과 SOFA 목록은 유지합니다. 별도의 업그레이드 명령은 필요하지 않습니다. 새 씬의 기본 외형을 토끼로 바꾸려면 아래의 `ApplyRabbitCharacter.Apply`를 실행합니다.
 검증 코드는 게임·캐릭터·음향/진동으로 구분합니다. 각 파일은 독립적으로 실행할 수 있습니다.

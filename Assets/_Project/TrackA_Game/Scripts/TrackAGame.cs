@@ -143,7 +143,9 @@ namespace MoleHunt.TrackA
                 float emergence = Simulation.Emergence;
                 moleVisual.gameObject.SetActive(emergence > 0.001f);
                 moleVisual.position = holes[Simulation.CurrentHole].position + Vector3.up * Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence);
-                moleVisual.localScale = new Vector3(1 + 0.08f * emergence, 1 - 0.05f * emergence, 1 + 0.08f * emergence);
+                moleVisual.localScale = moleMotion
+                    ? new Vector3(1 + 0.08f * emergence, 1 - 0.05f * emergence, 1 + 0.08f * emergence)
+                    : Vector3.one;
                 if (moleMotion) moleMotion.SetState(playerCamera.transform, Simulation.SurfaceProgress);
             }
             routeLine.enabled = reveal && Simulation.Moving;
