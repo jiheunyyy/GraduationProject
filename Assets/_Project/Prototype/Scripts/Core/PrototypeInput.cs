@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Core
+{
+    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested }
+    public enum PrototypeInputSource { Desktop, PhoneButton, Microphone, BackTap, Depth, TouchCorrection }
+
+    public readonly struct PlayerPose
+    {
+        public readonly Vector3 Position;
+        public readonly Quaternion Rotation;
+        public readonly bool Tracked;
+        public Vector2 Ground => new Vector2(Position.x, Position.z);
+        public PlayerPose(Vector3 position, Quaternion rotation, bool tracked)
+        { Position = position; Rotation = rotation; Tracked = tracked; }
+    }
+
+    public readonly struct PrototypeInput
+    {
+        public readonly PrototypeInputKind Kind;
+        public readonly PrototypeInputSource Source;
+        public readonly Vector2 GroundPosition;
+        public readonly PlayerPose Player;
+        public readonly double Timestamp;
+        public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
+            PlayerPose player, double timestamp)
+        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; }
+    }
+
+    public interface IPrototypeInputSink { void Submit(PrototypeInput input); }
+
+    /// <summary>One ordered input boundary for keyboard, touch and future sensor adapters.</summary>
+    public sealed class PrototypeInputQueue : IPrototypeInputSink
+    {
+        readonly Queue<PrototypeInput> pending = new Queue<PrototypeInput>();
+        public int Count => pending.Count;
+        public void Submit(PrototypeInput input) => pending.Enqueue(input);
+        public bool TryRead(out PrototypeInput input)
+        {
+            if (pending.Count == 0) { input = default; return false; }
+            input = pending.Dequeue(); return true;
+        }
+        public void Clear() => pending.Clear();
+    }
+}

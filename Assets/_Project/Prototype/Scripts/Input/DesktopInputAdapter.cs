@@ -1,0 +1,69 @@
+using MoleHunt.Prototype.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace MoleHunt.Prototype
+{
+    public sealed class DesktopInputAdapter : MonoBehaviour
+    {
+        public Camera playerCamera;
+        PrototypeSettings settings;
+        float yaw, pitch = 30;
+        bool looking;
+        public PlayerPose Pose { get; private set; }
+
+        public void Initialize(PrototypeSettings configuration, BoardFrame frame)
+        {
+            settings = configuration;
+            playerCamera.transform.SetPositionAndRotation(frame.ToWorld(new Vector3(0, settings.desktopEyeHeight,
+                -settings.desktopFloorSize.y * .5f - .4f)), frame.Rotation * Quaternion.Euler(pitch, 0, 0));
+            UpdatePose(frame);
+        }
+
+        public void Poll(BoardFrame frame, IPrototypeInputSink sink, bool pointerOverHud)
+        {
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame && !pointerOverHud)
+            { looking = true; Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+            if (mouse != null && mouse.rightButton.wasReleasedThisFrame || keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                ReleasePointer();
+            if (looking && mouse != null)
+            {
+                Vector2 delta = mouse.delta.ReadValue();
+                yaw += delta.x * settings.mouseSensitivity;
+                pitch = Mathf.Clamp(pitch - delta.y * settings.mouseSensitivity, -75, 80);
+            }
+            var local = frame.ToLocal(playerCamera.transform.position);
+            if (keyboard != null)
+            {
+                Vector2 axes = new Vector2((keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0),
+                    (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0));
+                local += Quaternion.Euler(0, yaw, 0) * new Vector3(axes.x, 0, axes.y).normalized * settings.desktopMoveSpeed * Time.deltaTime;
+            }
+            float margin = settings.walkableDistance;
+            local.x = Mathf.Clamp(local.x, -settings.desktopFloorSize.x * .5f - margin, settings.desktopFloorSize.x * .5f + margin);
+            local.z = Mathf.Clamp(local.z, -settings.desktopFloorSize.y * .5f - margin, settings.desktopFloorSize.y * .5f + margin);
+            local.y = settings.desktopEyeHeight;
+            playerCamera.transform.SetPositionAndRotation(frame.ToWorld(local), frame.Rotation * Quaternion.Euler(pitch, yaw, 0));
+            UpdatePose(frame);
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) Emit(PrototypeInputKind.Stomp, Pose.Ground, sink);
+            if (keyboard != null && keyboard.fKey.wasPressedThisFrame) Emit(PrototypeInputKind.FlashRequested, Pose.Ground, sink);
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverHud)
+            {
+                Vector2 screen = looking ? new Vector2(Screen.width * .5f, Screen.height * .5f) : mouse.position.ReadValue();
+                Ray ray = playerCamera.ScreenPointToRay(screen);
+                if (new Plane(Vector3.up, frame.Origin).Raycast(ray, out float distance) && distance <= settings.desktopReach)
+                    Emit(PrototypeInputKind.ObstacleRequested, frame.GroundPoint(ray.GetPoint(distance)), sink);
+            }
+        }
+
+        void UpdatePose(BoardFrame frame) => Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position),
+            frame.LocalRotation(playerCamera.transform.rotation), true);
+        void Emit(PrototypeInputKind kind, Vector2 point, IPrototypeInputSink sink) =>
+            sink.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, point, Pose, Time.realtimeSinceStartupAsDouble));
+        void OnApplicationFocus(bool focused) { if (!focused) ReleasePointer(); }
+        void OnDisable() => ReleasePointer();
+        void ReleasePointer() { looking = false; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+    }
+}

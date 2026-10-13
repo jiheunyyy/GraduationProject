@@ -1,0 +1,128 @@
+using System;
+using MoleHunt.Prototype.Core;
+using UnityEngine;
+
+namespace MoleHunt.Prototype
+{
+    public enum StompInputMode { MicrophoneWithMotion, BackDoubleTap }
+
+    [Serializable]
+    public sealed class MaterialFeedback
+    {
+        public FloorMaterial material;
+        public AudioClip movementLoop;
+        public int[] vibrationMilliseconds;
+        public float[] vibrationAmplitudes;
+        public MaterialFeedback(FloorMaterial material, int[] durations, float[] amplitudes)
+        { this.material = material; vibrationMilliseconds = durations; vibrationAmplitudes = amplitudes; }
+    }
+
+    [CreateAssetMenu(menuName = "Mole Hunt/Prototype Settings")]
+    public sealed class PrototypeSettings : ScriptableObject
+    {
+        [Header("게임판 (m / 제곱미터)")]
+        [Min(0.01f)] public float cellSize = 0.1f;
+        [Min(0)] public float mergeHeightTolerance = 0.05f;
+        [Min(0)] public float walkableDistance = 1f;
+        [Min(0)] public float boundsMargin = 0.1f;
+        public Vector2 desktopFloorSize = new Vector2(3, 3);
+        [Range(0, 1)] public float minimumObservationConfidence = 0.7f;
+        [Range(0, 1)] public float minimumColorConfidence = 0.6f;
+        [Min(0)] public float minimumArea = 4;
+        public float fourHoleArea = 6;
+        public float fiveHoleArea = 9;
+        public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
+        public int smallBoardObstacleLimit = 2, largeBoardObstacleLimit = 3;
+        [Min(0)] public float holeEdgeMargin = 0.3f;
+        [Min(0)] public float holeSpacing = 1;
+        [Min(0)] public float otherHoleAvoidanceRadius = 0.4f;
+
+        [Header("두더지 행동 / 숨 (후속 단계에서 연결)")]
+        public float confirmationSeconds = 3;
+        public float overlappingDirectionDegrees = 45;
+        public float escapePathSampleLength = 0.5f;
+        [Min(0.001f)] public float normalSpeed = 0.15f;
+        public float exhaustedSpeedMultiplier = 2;
+        public float fullBreathSeconds = 40;
+        [Range(0, 1)] public float scareBreathLoss = 0.2f;
+        [Range(0, 1)] public float exhaustedThreshold = 0.25f;
+        public float startledPauseSeconds = 2.5f;
+        public float destinationRetrySeconds = 1;
+        public float recoveryDelaySeconds = 3;
+
+        [Header("발 구르기 / 센서 (후속 단계에서 연결)")]
+        public StompInputMode inputMode = StompInputMode.MicrophoneWithMotion;
+        [Min(0.1f)] public float stompSensitivity = 1;
+        [Range(1, 2)] public int stompRequiredImpacts = 2;
+        public float consecutiveInputSeconds = 0.5f;
+        public float motionEvidenceSeconds = 0.15f;
+        public float stompRange = 1.2f;
+        public float ambientWindowSeconds = 3;
+
+        [Header("장애물 / 빛 (후속 단계에서 연결)")]
+        public float obstacleRadius = 0.3f;
+        public float obstacleMinimumHeight = 0.1f;
+        public int flashUses = 2;
+        public float surfaceWaitSeconds = 5;
+        public float noFlashEmergenceSeconds = 1.5f;
+        public float flashRange = 2;
+        [Range(0, 1)] public float recoveredBreath = 0.6f;
+        [Tooltip("화면 중앙 판정 사각형의 가로·세로 비율. 후속 단계에서 조정합니다.")]
+        public Vector2 flashCentralViewportSize = new Vector2(0.4f, 0.4f);
+        public bool skipOpening;
+
+        [Header("재질 색 분류 (후속 단계에서 연결)")]
+        [Range(0, 1)] public float lowSaturationThreshold = 0.22f;
+        [Range(0, 1)] public float sandBrightnessThreshold = 0.65f;
+        public float waterHue = 220, brickHue = 0, grassHue = 120, earthHue = 40;
+
+        [Header("소리 / 진동 패턴")]
+        [Range(0, 1)] public float movementVolume = 0.35f;
+        public float audioNearDistance = 0.2f, audioFarDistance = 8;
+        public float audioCrossfadeSeconds = 0.3f;
+        public float hapticNearDistance = 0.2f, hapticFarDistance = 3;
+        [Range(0, 1)] public float maximumHapticAmplitude = 0.85f;
+        public MaterialFeedback[] materials = {
+            new MaterialFeedback(FloorMaterial.Water, new[] { 100, 140, 100, 160 }, new[] { .25f, .55f, .25f, 0f }),
+            new MaterialFeedback(FloorMaterial.Brick, new[] { 45, 240 }, new[] { 1f, 0f }),
+            new MaterialFeedback(FloorMaterial.Grass, new[] { 20, 65, 25, 95, 18, 180 }, new[] { .3f, 0f, .4f, 0f, .25f, 0f }),
+            new MaterialFeedback(FloorMaterial.Earth, new[] { 180, 220 }, new[] { .65f, 0f }),
+            new MaterialFeedback(FloorMaterial.Sand, new[] { 12, 22, 12, 22, 12, 22, 12, 160 }, new[] { .4f, 0f, .4f, 0f, .4f, 0f, .4f, 0f }),
+            new MaterialFeedback(FloorMaterial.Stone, new[] { 25, 70, 25, 70, 25, 230 }, new[] { .9f, 0f, .9f, 0f, .9f, 0f })
+        };
+
+        [Header("PC 조작 / 1단계 확인 화면")]
+        public float desktopMoveSpeed = 1.5f;
+        public float desktopEyeHeight = 1.6f;
+        public float mouseSensitivity = 0.12f;
+        public float desktopReach = 7;
+        public float previewInset = 0.45f;
+        public float undergroundAudioHeight = -0.08f;
+        public bool debugInitiallyVisible = true;
+
+        public int HoleCountForArea(float area)
+        {
+            const float epsilon = 0.0001f;
+            if (area + epsilon < minimumArea) return 0;
+            return area + epsilon >= fiveHoleArea ? largeBoardHoleCount :
+                area + epsilon >= fourHoleArea ? mediumBoardHoleCount : smallBoardHoleCount;
+        }
+        public int ObstacleLimitForHoles(int count) => count == 0 ? 0 :
+            count <= smallBoardHoleCount ? smallBoardObstacleLimit : largeBoardObstacleLimit;
+        public MaterialFeedback Feedback(FloorMaterial material)
+        {
+            if (materials != null) foreach (var entry in materials) if (entry != null && entry.material == material) return entry;
+            return null;
+        }
+
+        public void ValidateFoundation()
+        {
+            if (cellSize < 0.01f || float.IsNaN(cellSize) || float.IsInfinity(cellSize)
+                || desktopFloorSize.x < cellSize * 2 || desktopFloorSize.y < cellSize * 2
+                || float.IsNaN(desktopFloorSize.x) || float.IsNaN(desktopFloorSize.y)
+                || float.IsInfinity(desktopFloorSize.x) || float.IsInfinity(desktopFloorSize.y)
+                || normalSpeed <= 0 || desktopEyeHeight <= 0 || audioFarDistance <= audioNearDistance)
+                throw new InvalidOperationException("PrototypeSettings: check cell size, floor size, speed, eye height and audio distances.");
+        }
+    }
+}
