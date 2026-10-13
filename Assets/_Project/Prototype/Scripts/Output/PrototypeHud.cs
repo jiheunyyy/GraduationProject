@@ -140,8 +140,8 @@ namespace MoleHunt.Prototype
                 GUI.color = saved;
                 DemoGui.Label(new Rect(box.x, box.y - 30, box.width + 150, 28), "나온 굴을 중앙에 · 가까이서 빛 [F]", 18);
             }
-            if (app.audioOutput.FlashPulse > 0)
-            { Color saved = GUI.color; GUI.color = new Color(1, 1, .8f, app.audioOutput.FlashPulse); GUI.DrawTexture(new Rect(0, 0, Width, Height), Texture2D.whiteTexture); GUI.color = saved; }
+            if (app.Torch.ScreenAlpha > 0)
+            { Color saved = GUI.color; GUI.color = new Color(1, 1, .8f, app.Torch.ScreenAlpha); GUI.DrawTexture(new Rect(0, 0, Width, Height), Texture2D.whiteTexture); GUI.color = saved; }
             DemoGui.Label(new Rect(Width * .5f - 8, Height * .5f - 17, 30, 35), "+", 24); DemoGui.End();
         }
     }

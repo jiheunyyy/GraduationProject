@@ -52,6 +52,18 @@ MonoBehaviour:
   motionEvidenceSeconds: 0.15
   stompRange: 1.2
   ambientWindowSeconds: 3
+  sensorWarmupSeconds: 1
+  minimumImpactRms: 0.008
+  impactNoiseRatio: 3
+  motionThresholdG: 0.1
+  motionThresholdDiscount: 0.65
+  minimumImpactSeconds: 0.01
+  maximumImpactSeconds: 0.16
+  impactQuietSeconds: 0.035
+  impactCooldownSeconds: 0.12
+  backTapThresholdG: 0.7
+  backTapMaximumSeconds: 0.1
+  backTapAxisRatio: 0.65
   obstacleRadius: 0.3
   obstacleMinimumHeight: 0.1
   flashUses: 2
@@ -63,6 +75,11 @@ MonoBehaviour:
   recoveredBreath: 0.6
   flashCentralViewportSize: {x: 0.4, y: 0.4}
   skipOpening: 0
+  torchPulseSeconds: 0.25
+  torchTestSeconds: 2
+  torchConfirmationTimeout: 1
+  screenFlashSeconds: 0.12
+  torchScreenOnly: 0
   scareClip: {fileID: 0}
   successClip: {fileID: 0}
   failureClip: {fileID: 0}

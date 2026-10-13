@@ -56,7 +56,7 @@ namespace MoleHunt.Prototype
         [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
 
-        [Header("발 구르기 / 센서 (후속 단계에서 연결)")]
+        [Header("발 구르기 / 센서")]
         public StompInputMode inputMode = StompInputMode.MicrophoneWithMotion;
         [Min(0.1f)] public float stompSensitivity = 1;
         [Range(1, 2)] public int stompRequiredImpacts = 2;
@@ -64,6 +64,31 @@ namespace MoleHunt.Prototype
         public float motionEvidenceSeconds = 0.15f;
         public float stompRange = 1.2f;
         public float ambientWindowSeconds = 3;
+        public float sensorWarmupSeconds = 1;
+        public float minimumImpactRms = .008f;
+        public float impactNoiseRatio = 3;
+        public float motionThresholdG = .10f;
+        [Range(.1f, 1)] public float motionThresholdDiscount = .65f;
+        public float minimumImpactSeconds = .01f;
+        public float maximumImpactSeconds = .16f;
+        public float impactQuietSeconds = .035f;
+        public float impactCooldownSeconds = .12f;
+        public float backTapThresholdG = .7f;
+        public float backTapMaximumSeconds = .10f;
+        [Range(.1f, 1)] public float backTapAxisRatio = .65f;
+
+        public ImpactRules CreateImpactRules(float sensitivity, int count)
+        {
+            var rules = new ImpactRules { Sensitivity = sensitivity, RequiredImpacts = count,
+                AmbientSeconds = ambientWindowSeconds, WarmupSeconds = sensorWarmupSeconds,
+                MinimumRms = minimumImpactRms, NoiseRatio = impactNoiseRatio,
+                MotionThreshold = motionThresholdG, MotionDiscount = motionThresholdDiscount,
+                MinimumDuration = minimumImpactSeconds, MaximumDuration = maximumImpactSeconds,
+                QuietSeconds = impactQuietSeconds, Cooldown = impactCooldownSeconds,
+                BackThreshold = backTapThresholdG, BackMaximumDuration = backTapMaximumSeconds,
+                BackAxisRatio = backTapAxisRatio, PairSeconds = consecutiveInputSeconds, EvidenceSeconds = motionEvidenceSeconds };
+            rules.Validate(); return rules;
+        }
 
         [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
@@ -78,6 +103,12 @@ namespace MoleHunt.Prototype
         [Tooltip("화면 중앙 판정 사각형의 가로·세로 비율")]
         public Vector2 flashCentralViewportSize = new Vector2(0.4f, 0.4f);
         public bool skipOpening;
+        [Header("실제 손전등 / 화면 효과")]
+        [Min(.01f)] public float torchPulseSeconds = .25f;
+        [Min(.01f)] public float torchTestSeconds = 2;
+        [Min(.1f)] public float torchConfirmationTimeout = 1;
+        [Min(.01f)] public float screenFlashSeconds = .12f;
+        public bool torchScreenOnly;
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;

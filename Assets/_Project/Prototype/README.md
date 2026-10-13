@@ -1,4 +1,4 @@
-# 프로토타입 — 3단계: PC 한 판
+# 프로토타입 — 5단계: 휴대폰 손전등 확인 시험
 
 준비 → 시작 → 굴/덫 3초 확인 → 두더지 추적 → 굴 등장 → 성공 또는 빛 만회/실패 → 결과 화면까지 진행합니다.
 제한시간은 없으며 결과용 경과 시간만 기록합니다. Unity 1유닛은 1m입니다.
@@ -65,8 +65,9 @@ PC/폰 입력은 카메라 자세와 투영 행렬을 담은 같은 이벤트를
 `HoleLayout`, `HuntNavigation`, `RouteMotion`, `FloorGrid`, `BoardFrame`은 공통 Core 어셈블리에 있습니다.
 
 PC 바닥은 합성 관측 격자이며 재질은 흙입니다. 임시 이동음과 2D 효과음 교체 조건은 `Audio/README.md`에 있습니다.
-AR에는 아직 실제 관측 격자가 없어 시작할 수 없습니다. 마이크·뒷면 톡톡·실제 손전등·깊이 인식·진동·바닥 색 지도·정식 오프닝은 후속 단계입니다.
-이번 단계는 PC에서 확인하며 APK는 만들지 않았습니다.
+4단계 Android 빌드에서는 실제 바닥 기준점에 합성 3×3m 테스트판을 고정해 센서와 위치 유지 시험을 합니다. 실제 관측 면적은 아니며, 정식 스캔 격자는 8단계입니다.
+마이크·움직임 기반 발 구르기와 뒷면 톡톡, 실제 손전등의 확인용 출력이 연결되었습니다. 깊이 인식·진동·바닥 색 지도·정식 오프닝은 후속 단계입니다.
+폰 설치와 반복 시험 순서는 `Documentation/Stage4-PhoneTest.md`를 참고하세요. APK는 `Builds/Android/Prototype_Stage4.apk`입니다.
 
 ## 검증
 
@@ -89,4 +90,6 @@ unity command eval 'return MoleHunt.Prototype.Editor.RoundVerification.LiveStatu
 검사는 판을 초기화하고 시간을 빠르게 진행시킵니다. 기초 격자 검사는 기본 3×3m 설정 기준입니다.
 결과와 변경 파일 목록은 `Documentation/Stage3-Report.md`에 있습니다.
 
-다음 4단계 추천: **아스트라 + 미디엄**. 마이크/흔들림 기반 발 구르기와 뒷면 톡톡, 실시간 신호 디버그, Android 테스트 빌드와 오인식 체크리스트를 준비합니다.
+4단계 변경과 검증 기록은 `Documentation/Stage4-Report.md`입니다. 센서 규칙 검사는 `ImpactVerification.Run()`, Play 중 공통 이벤트 전달 검사는 `ImpactVerification.LiveDelivery()`입니다.
+현재 APK는 `Builds/Android/Prototype_Stage5.apk`입니다. `Documentation/Stage5-PhoneTest.md` 순서로 실제 LED와 자동 소등, AR 추적을 확인하세요. 4단계 입력 시험은 상단 보기 버튼으로 유지됩니다. 결과는 `Documentation/Stage5-Report.md`에 있습니다.
+다음 6단계 추천: 조사·깊이 판정 설계는 **아스트라 + 미디엄**, 확정된 시험 화면·APK 제작은 **솔 + 라이트**. 먼저 5단계 폰 결과를 받고 LED/화면 효과의 기본 연출을 결정합니다.

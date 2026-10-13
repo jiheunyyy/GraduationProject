@@ -26,6 +26,8 @@ namespace MoleHunt.Prototype
         public string SetupMessage { get; private set; }
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
+        public PhoneImpactInput Sensors { get; private set; }
+        public PrototypeTorchOutput Torch { get; private set; }
         int lastInputCount;
         int roundNumber;
 
@@ -38,19 +40,32 @@ namespace MoleHunt.Prototype
             arRig.SetActive(!Desktop);
             arSession.SetActive(!Desktop);
             Inputs = new PrototypeInputQueue();
-            Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
+            // Stage 4 uses an explicitly synthetic board anchored on a detected plane.
+            // Observed-area production scanning remains stage 8.
+            Grid = DesktopFloorProvider.Create(settings);
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.Initialize(Grid, settings.debugInitiallyVisible);
             audioOutput.Initialize(settings);
+            Sensors = gameObject.AddComponent<PhoneImpactInput>();
+            Sensors.Initialize(this);
+            Torch = gameObject.AddComponent<PrototypeTorchOutput>();
+            Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
+            if (!Desktop)
+            {
+                Screen.orientation = ScreenOrientation.LandscapeLeft;
+                hud.enabled = false;
+                gameObject.AddComponent<PhoneTestHud>().app = this;
+            }
             Restart();
         }
 
         public void Restart()
         {
+            if (Torch) Torch.Stop("새 판 준비");
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();
-            if (Grid == null) { SetupMessage = "AR 관측 격자: 8단계 연결 예정 · 행동 시험은 PC에서 실행"; return; }
+            if (!Desktop && !arInput.BoardPlaced) { SetupMessage = "바닥을 비추고 테스트판 배치를 누르세요"; return; }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             var holes = HoleLayout.TryCreate(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
                 settings.otherHoleAvoidanceRadius, settings.obstacleRadius, settings.behaviourSeed + roundNumber, settings.placementAttempts);
@@ -64,7 +79,7 @@ namespace MoleHunt.Prototype
 
         public bool StartRound()
         {
-            if (Round == null || !Round.Start()) return false;
+            if ((!Desktop && !arInput.Tracking) || Round == null || !Round.Start()) return false;
             boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.otherHoleAvoidanceRadius);
             return true;
         }
@@ -82,12 +97,18 @@ namespace MoleHunt.Prototype
             else
             {
                 arInput.Poll();
+                boardRoot.gameObject.SetActive(arInput.Tracking);
+                if (arInput.BoardPlaced && Round == null) Restart();
                 if (Round != null) Round.Player = arInput.Pose;
             }
-            if (Round == null) { Inputs.Clear(); return; }
+            Sensors.Poll();
+            bool torchTracking = Desktop || UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
+            if (Round == null) { Torch.Present(null, torchTracking); Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
-            else Round.Tick(Time.deltaTime);
+            else if (Desktop || !Sensors.FreezeGame || Round.Phase == RoundPhase.Confirming) Round.Tick(Time.deltaTime);
+            else Inputs.Clear();
+            Torch.Present(Round, torchTracking);
             if (Simulation == null) return;
             if (Round.InputCount != lastInputCount)
             {
@@ -98,7 +119,7 @@ namespace MoleHunt.Prototype
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 boardView.ShowRequest(input.GroundPosition);
             }
-            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible, Ready);
+            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && (Desktop || !Sensors.FreezeGame), Ready);
             audioOutput.PresentCues(Round);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing);
