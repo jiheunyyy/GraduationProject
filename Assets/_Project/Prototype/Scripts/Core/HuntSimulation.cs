@@ -115,6 +115,10 @@ namespace MoleHunt.Prototype.Core
         HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition)
         {
             Vector2 away = (Motion.Position - soundPosition).normalized;
+            // Prefer a longer escape away from the player, with short paths as a fallback.
+            var longer = paths.FindAll(p => p.Length >= rules.MinimumEscapeDistance && p.Length > .00001f
+                && Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) <= 90);
+            if (rules.MinimumEscapeDistance > 0 && longer.Count > 0) paths = longer;
             HuntPath best = null; float bestAngle = 180;
             foreach (var p in paths)
                 if (p.Length >= .00001f) bestAngle = Mathf.Min(bestAngle, Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)));
@@ -198,7 +202,7 @@ namespace MoleHunt.Prototype.Core
             if (Navigation.Obstacles.Count >= rules.ObstacleLimit)
                 return RejectObstacle("장애물 거부: 개수 제한", "물건 등록 불가 · 개수 제한");
             foreach (var hole in Navigation.Holes)
-                if (Vector2.Distance(hole, point) < rules.HoleRadius + rules.ObstacleRadius)
+                if (Vector2.Distance(hole, point) < rules.HolePlacementExclusionRadius)
                     return RejectObstacle("장애물 거부: 굴 보호 범위와 겹침", "물건 등록 불가 · 굴과 너무 가까움");
             foreach (var obstacle in Navigation.Obstacles)
                 if (Vector2.Distance(obstacle, point) < rules.ObstacleRadius)

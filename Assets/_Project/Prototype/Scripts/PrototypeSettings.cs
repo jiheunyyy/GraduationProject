@@ -25,7 +25,8 @@ namespace MoleHunt.Prototype
         [Min(0)] public float mergeHeightTolerance = 0.05f;
         [Min(0)] public float walkableDistance = 1f;
         [Min(0)] public float boundsMargin = 0.1f;
-        public Vector2 desktopFloorSize = new Vector2(3, 3);
+        public Vector2 desktopFloorSize = new Vector2(6, 6);
+        public bool desktopMaterialZones = true;
         [Range(0, 1)] public float minimumObservationConfidence = 0.7f;
         [Range(0, 1)] public float minimumColorConfidence = 0.6f;
         [Min(0)] public float minimumArea = 4;
@@ -34,18 +35,20 @@ namespace MoleHunt.Prototype
         public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
         public int smallBoardObstacleLimit = 2, largeBoardObstacleLimit = 3;
         [Min(0)] public float holeEdgeMargin = 0.3f;
-        [Min(0)] public float holeSpacing = 1;
+        [Min(0)] public float holeSpacing = 2;
         [Min(0)] public float otherHoleAvoidanceRadius = 0.4f;
+        [Min(.001f)] public float holePlacementExclusionDiameter = .2f;
 
         [Header("두더지 행동 / 숨")]
         public float confirmationSeconds = 3;
         public float overlappingDirectionDegrees = 45;
         public float escapePathSampleLength = 0.5f;
+        [Min(0)] public float minimumEscapeDistance = 1.5f;
         [Tooltip("도망 방향의 최선 각도와 이 각도 이내면 경로가 짧은 굴을 선택합니다.")]
         [Range(0, 180)] public float escapeDirectionTieDegrees = 5;
-        [Min(0.001f)] public float normalSpeed = 0.15f;
+        [Min(0.001f)] public float normalSpeed = 0.1f;
         public float exhaustedSpeedMultiplier = 2;
-        public float fullBreathSeconds = 40;
+        public float fullBreathSeconds = 100;
         [Range(0, 1)] public float scareBreathLoss = 0.2f;
         [Range(0, 1)] public float exhaustedThreshold = 0.25f;
         public float startledPauseSeconds = 2.5f;
@@ -162,10 +165,14 @@ namespace MoleHunt.Prototype
 
         [Header("PC 조작 / 확인 화면")]
         public float desktopMoveSpeed = 1.5f;
-        public float desktopEyeHeight = 1.6f;
+        public float desktopEyeHeight = 1.2f;
+        [Range(-75, 80)] public float desktopInitialPitch = 15;
         public float mouseSensitivity = 0.12f;
         public float desktopReach = 7;
         public float undergroundAudioHeight = -0.08f;
+        [Header("굴 / 두더지 표시 크기 (m, 경로 회피 반경과 별도)")]
+        [Min(.01f)] public float holeVisualDiameter = .2f;
+        [Min(.01f)] public float moleVisualDiameter = .14f;
         public bool debugInitiallyVisible;
 
         public int HoleCountForArea(float area)
@@ -187,8 +194,10 @@ namespace MoleHunt.Prototype
         {
             var rules = new HuntRules {
                 HoleRadius = otherHoleAvoidanceRadius, ObstacleRadius = obstacleRadius,
+                HolePlacementExclusionRadius = holePlacementExclusionDiameter * .5f,
                 DirectionOverlap = overlappingDirectionDegrees, EscapeSampleLength = escapePathSampleLength,
                 EscapeTieDegrees = escapeDirectionTieDegrees,
+                MinimumEscapeDistance = minimumEscapeDistance,
                 Speed = normalSpeed, ExhaustedMultiplier = exhaustedSpeedMultiplier, BreathSeconds = fullBreathSeconds,
                 ScareLoss = scareBreathLoss, Threshold = exhaustedThreshold, PauseSeconds = startledPauseSeconds,
                 RetrySeconds = destinationRetrySeconds, RecoverySeconds = recoveryDelaySeconds,

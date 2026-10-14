@@ -16,7 +16,8 @@ MonoBehaviour:
   mergeHeightTolerance: 0.05
   walkableDistance: 1
   boundsMargin: 0.1
-  desktopFloorSize: {x: 3, y: 3}
+  desktopFloorSize: {x: 6, y: 6}
+  desktopMaterialZones: 1
   minimumObservationConfidence: 0.7
   minimumColorConfidence: 0.6
   minimumArea: 4
@@ -28,15 +29,17 @@ MonoBehaviour:
   smallBoardObstacleLimit: 2
   largeBoardObstacleLimit: 3
   holeEdgeMargin: 0.3
-  holeSpacing: 1
+  holeSpacing: 2
   otherHoleAvoidanceRadius: 0.4
+  holePlacementExclusionDiameter: 0.2
   confirmationSeconds: 3
   overlappingDirectionDegrees: 45
   escapePathSampleLength: 0.5
+  minimumEscapeDistance: 1.5
   escapeDirectionTieDegrees: 5
-  normalSpeed: 0.15
+  normalSpeed: 0.1
   exhaustedSpeedMultiplier: 2
-  fullBreathSeconds: 40
+  fullBreathSeconds: 100
   scareBreathLoss: 0.2
   exhaustedThreshold: 0.25
   startledPauseSeconds: 2.5
@@ -184,8 +187,11 @@ MonoBehaviour:
     - 0.9
     - 0
   desktopMoveSpeed: 1.5
-  desktopEyeHeight: 1.6
+  desktopEyeHeight: 1.2
+  desktopInitialPitch: 15
   mouseSensitivity: 0.12
   desktopReach: 7
   undergroundAudioHeight: -0.08
+  holeVisualDiameter: 0.2
+  moleVisualDiameter: 0.14
   debugInitiallyVisible: 0

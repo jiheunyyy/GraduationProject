@@ -104,10 +104,14 @@ namespace MoleHunt.Prototype.Editor
             Check(reveal.Phase == RoundPhase.Emerging && reveal.LightsUsed == 0, "Light pressed during the emergence reveal is not consumed", checks);
 
             var guided = Create(out queue, 2, new[] { new Vector2(-1, 0), new Vector2(-1, 1), new Vector2(1.2f, 0) });
-            Begin(guided); Stomp(guided, queue, new Vector2(-2, 0)); guided.Tick(12.5f);
+            // Reach the same 1.5m lure position when the configured movement speed changes.
+            Begin(guided); Stomp(guided, queue, new Vector2(-2, 0));
+            guided.Tick(Settings.startledPauseSeconds + 1.5f / Settings.normalSpeed);
             Stomp(guided, queue, guided.Simulation.Motion.Position - Vector2.right); guided.Tick(2.5f);
+            Stomp(guided, queue, guided.Simulation.Motion.Position - Vector2.right); guided.Tick(2.5f);
+            // Four scares cross the threshold even with the longer natural-breath duration.
             Stomp(guided, queue, guided.Simulation.Motion.Position - Vector2.right); guided.Tick(20);
-            Check(guided.Phase == RoundPhase.Won && guided.Result.Value.Won && guided.Result.Value.Stomps == 3
+            Check(guided.Phase == RoundPhase.Won && guided.Result.Value.Won && guided.Result.Value.Stomps == 4
                 && guided.Result.Value.Lights == 0, "Guided complete round wins at trap and records correct stats", checks);
 
             var once = Create(out _); var pieces = Create(out _); Begin(once); Begin(pieces);

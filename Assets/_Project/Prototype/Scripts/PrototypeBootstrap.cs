@@ -49,9 +49,9 @@ namespace MoleHunt.Prototype
             arSession.SetActive(!Desktop);
             Inputs = new PrototypeInputQueue();
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
-            if (Desktop && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
+            if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
-            boardView.Initialize(Grid, settings.debugInitiallyVisible);
+            boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
             audioOutput.Initialize(settings);
             Sensors = gameObject.AddComponent<PhoneImpactInput>();
             Sensors.Initialize(this);
@@ -127,7 +127,7 @@ namespace MoleHunt.Prototype
             if (!DiagnosticsOpen) Sensors.FreezeGame = false;
             if (!Desktop) FloorScanner.Freeze();
             UpdateHudVisibility();
-            boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.otherHoleAvoidanceRadius);
+            boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.holeVisualDiameter * .5f);
             return true;
         }
 
@@ -176,7 +176,7 @@ namespace MoleHunt.Prototype
                 string name = input.Kind == PrototypeInputKind.Stomp ? "발 구르기" :
                     input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" : "빛 사용 요청";
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
-                boardView.ShowRequest(input.GroundPosition);
+                if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
             audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !Sensors.FreezeGame, Ready, Grid.MaterialAt(Simulation.Motion.Position));
             audioOutput.PresentCues(Round);
@@ -208,6 +208,12 @@ namespace MoleHunt.Prototype
         {
             if (!Ready) return;
             if (!Desktop) { arInput.Submit(kind, Inputs); return; }
+            if (kind == PrototypeInputKind.ObstacleRequested)
+            {
+                if (Round.Phase == RoundPhase.Playing && !Sensors.FreezeGame)
+                    desktopInput.RequestObstacleAtCentre(Frame, Inputs);
+                return;
+            }
             var pose = desktopInput.Pose;
             Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, pose.Ground, pose, Time.realtimeSinceStartupAsDouble));
         }

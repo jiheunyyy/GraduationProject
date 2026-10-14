@@ -25,17 +25,20 @@ namespace MoleHunt.Prototype
         bool cameraBackground;
         public bool DebugVisible { get; private set; }
 
-        public void Initialize(FloorGrid grid, bool debugVisible)
+        public void Initialize(FloorGrid grid, bool debugVisible, float moleDiameter = .14f)
         {
             gridRoot = new GameObject("Debug floor cells - observed / movement only / excluded");
             gridRoot.transform.SetParent(transform, false);
+            SetGrid(grid);
             if (grid != null)
             {
-                CreateCellMesh("PC observed floor", grid, 0, floorMaterial, transform, 0, 0);
+                var floor = new GameObject("PC observed floor");
+                floor.transform.SetParent(transform, false);
+                for (int i = 0; i < 6; i++)
+                    CreateCellMesh("Floor " + (FloorMaterial)i, grid, 0, materialColors[i], floor.transform, 0, .002f, i);
             }
-            SetGrid(grid);
             marker = MakeMarker("Debug underground position", signalMaterial, .13f);
-            surface = MakeMarker("Surfaced mole - placeholder", floorMaterial, .3f);
+            surface = MakeMarker("Surfaced mole - placeholder", floorMaterial, moleDiameter);
             surface.SetActive(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
@@ -76,7 +79,8 @@ namespace MoleHunt.Prototype
             {
                 var cell = grid[i];
                 int kind = cell.Observed ? 0 : cell.Walkable ? 1 : 2;
-                if (materialIndex >= 0 ? !cell.Walkable || (int)cell.Material != materialIndex : kind != category) continue;
+                if (category >= 0 && kind != category) continue;
+                if (materialIndex >= 0 && (!cell.Walkable || (int)cell.Material != materialIndex)) continue;
                 Vector2 p = grid.Centre(i); float half = grid.CellSize * .5f - inset;
                 int n = vertices.Count;
                 vertices.Add(new Vector3(p.x - half, y, p.y - half));
@@ -112,7 +116,8 @@ namespace MoleHunt.Prototype
             if (marker) marker.SetActive(enabled && undergroundVisible);
             if (route) route.enabled = enabled && undergroundVisible;
             if (requestMarker) requestMarker.SetActive(enabled && requestRemaining > 0);
-            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(enabled || confirming || i == trap);
+            // Burrows are public landmarks; only the underground mole and route are debug-only.
+            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(true);
         }
 
         public void SetCameraBackground(bool value)
@@ -166,15 +171,27 @@ namespace MoleHunt.Prototype
         {
             var motion = simulation.Motion;
             confirming = showAllHoles; undergroundVisible = showUnderground;
-            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(DebugVisible || confirming || i == trap);
+            for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(tracking);
             marker.SetActive(DebugVisible && tracking && !simulation.Surfaced && showUnderground);
             float amount = surfaceAmount < 0 ? (simulation.Surfaced ? 1 : 0) : surfaceAmount;
             surface.SetActive(tracking && amount > 0);
-            surface.transform.localPosition = new Vector3(motion.Position.x, Mathf.Lerp(-.16f, .16f, Mathf.SmoothStep(0, 1, amount)), motion.Position.y);
+            float surfaceHeight = surface.transform.localScale.y * .5f + .01f;
+            surface.transform.localPosition = new Vector3(motion.Position.x, Mathf.Lerp(-surfaceHeight, surfaceHeight, Mathf.SmoothStep(0, 1, amount)), motion.Position.y);
             while (shownObstacles < simulation.Navigation.Obstacles.Count)
             {
                 Ring("Accepted obstacle " + (shownObstacles + 1), simulation.Navigation.Obstacles[shownObstacles],
                     obstacleRadius, requestMaterial, obstacleRoot.transform);
+                if (!cameraBackground)
+                {
+                    var point = simulation.Navigation.Obstacles[shownObstacles];
+                    var prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    prop.name = "Registered PC object " + (shownObstacles + 1);
+                    prop.transform.SetParent(obstacleRoot.transform, false);
+                    prop.transform.localPosition = new Vector3(point.x, .1f, point.y);
+                    prop.transform.localScale = new Vector3(obstacleRadius * 2, .1f, obstacleRadius * 2);
+                    prop.GetComponent<Renderer>().sharedMaterial = requestMaterial;
+                    Destroy(prop.GetComponent<Collider>());
+                }
                 shownObstacles++;
             }
             marker.transform.localPosition = new Vector3(motion.Position.x, .09f, motion.Position.y);

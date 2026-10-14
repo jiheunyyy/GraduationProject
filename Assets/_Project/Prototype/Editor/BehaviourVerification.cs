@@ -46,6 +46,18 @@ namespace MoleHunt.Prototype.Editor
         public static object Run()
         {
             var checks = new List<string>(); var grid = Floor(); var nav = new HuntNavigation(grid, Square, .4f, .3f);
+            var escapeRules = Rules(); escapeRules.MinimumEscapeDistance = 1.5f;
+            var escapeNav = new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(.8f, 0),
+                new Vector2(2, 1), new Vector2(-2, 0) }, .4f, .3f);
+            var longEscape = new HuntSimulation(escapeNav, escapeRules, new PrototypeInputQueue());
+            Check(longEscape.PreviewScare(new Vector2(-1, 0)).Hole == 2,
+                "Scare prefers a longer reachable route away from the player over a nearby hole", checks);
+            Check(longEscape.PreviewExhausted(true).Hole == 0,
+                "Minimum escape length does not change exhausted nearest-hole selection", checks);
+            var shortEscape = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero,
+                new Vector2(.8f, 0), new Vector2(-.8f, 0) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
+            Check(shortEscape.PreviewScare(new Vector2(-1, 0)).Hole == 1,
+                "Short away route remains available when no long away route exists", checks);
             var direct = nav.Find(Square[0], 1);
             Check(direct != null && direct.Points.Count == 2 && Mathf.Abs(direct.Length - 2) < .0001f,
                 "Clear A* route smooths to one exact segment", checks);
@@ -170,6 +182,14 @@ namespace MoleHunt.Prototype.Editor
             before = obstacleSim.Motion.Position; int oldDestination = obstacleSim.Destination;
             Check(!obstacleSim.RegisterObstacle(Square[0]) && obstacleSim.Navigation.Obstacles.Count == 0,
                 "Obstacle registration rejects hole overlap", checks);
+            var nearHole = Sim(grid, out _);
+            Check(!nearHole.RegisterObstacle(Square[0] + new Vector2(.09f, 0))
+                && nearHole.ObstacleDecision.Contains("보호"), "Placement inside the 10cm hole radius is refused", checks);
+            Check(nearHole.RegisterObstacle(Square[0] + new Vector2(.4f, 0)),
+                "Reachable placement 40cm from a hole is accepted instead of the old 70cm exclusion", checks);
+            var coveredHole = Sim(grid, out _);
+            Check(!coveredHole.RegisterObstacle(Square[0] + new Vector2(.11f, 0))
+                && coveredHole.ObstacleDecision.Contains("고립"), "Outside the visual hole, an object still cannot seal its entrance", checks);
             // One-cell corridor: an object between the only two holes cuts every route, so it must be refused.
             var corridorBuilder = new FloorGridBuilder(.1f);
             for (int x = -15; x < 15; x++) corridorBuilder.Observe(new Vector3((x + .5f) * .1f, 0, .05f), Color.white, 1, 1);

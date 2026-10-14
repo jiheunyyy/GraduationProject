@@ -40,8 +40,8 @@ namespace MoleHunt.Prototype.Editor
             var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
             if (!settings) throw new InvalidOperationException("Create the prototype scene first.");
             var grid = DesktopFloorProvider.Create(settings);
-            Check(grid.ObservedCount == 900 && Mathf.Abs(grid.ObservedArea - 9) < .0001f,
-                "Default PC floor has exactly 900 observed cells and 9 square metres", checks);
+            Check(grid.ObservedCount == 3600 && Mathf.Abs(grid.ObservedArea - 36) < .0001f,
+                "Default PC floor has exactly 3600 observed cells and 36 square metres", checks);
             Check(grid.WalkableCount > grid.ObservedCount && settings.HoleCountForArea(grid.ObservedArea) == 5,
                 "Movement halo does not inflate observed area or hole count", checks);
             Check(settings.HoleCountForArea(3.99f) == 0 && settings.HoleCountForArea(4) == 3

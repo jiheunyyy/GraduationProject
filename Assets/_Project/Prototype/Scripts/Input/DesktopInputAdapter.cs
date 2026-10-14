@@ -8,13 +8,15 @@ namespace MoleHunt.Prototype
     {
         public Camera playerCamera;
         PrototypeSettings settings;
-        float yaw, pitch = 30;
+        float yaw, pitch;
         bool looking;
         public PlayerPose Pose { get; private set; }
+        public string PlacementHint { get; private set; }
 
         public void Initialize(PrototypeSettings configuration, BoardFrame frame)
         {
             settings = configuration;
+            pitch = settings.desktopInitialPitch;
             playerCamera.transform.SetPositionAndRotation(frame.ToWorld(new Vector3(0, settings.desktopEyeHeight,
                 -settings.desktopFloorSize.y * .5f - .4f)), frame.Rotation * Quaternion.Euler(pitch, 0, 0));
             UpdatePose(frame);
@@ -49,13 +51,27 @@ namespace MoleHunt.Prototype
             UpdatePose(frame);
             if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) Emit(PrototypeInputKind.Stomp, Pose.Ground, sink);
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame) Emit(PrototypeInputKind.FlashRequested, Pose.Ground, sink);
+            if (keyboard != null && keyboard.eKey.wasPressedThisFrame) RequestObstacleAtCentre(frame, sink);
             if (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverHud)
             {
                 Vector2 screen = looking ? new Vector2(Screen.width * .5f, Screen.height * .5f) : mouse.position.ReadValue();
                 Ray ray = playerCamera.ScreenPointToRay(screen);
-                if (new Plane(Vector3.up, frame.Origin).Raycast(ray, out float distance) && distance <= settings.desktopReach)
-                    Emit(PrototypeInputKind.ObstacleRequested, frame.GroundPoint(ray.GetPoint(distance)), sink);
+                RequestObstacle(ray, frame, sink);
             }
+        }
+
+        public bool RequestObstacleAtCentre(BoardFrame frame, IPrototypeInputSink sink)
+        {
+            UpdatePose(frame);
+            return RequestObstacle(playerCamera.ViewportPointToRay(new Vector3(.5f, .5f)), frame, sink);
+        }
+        bool RequestObstacle(Ray ray, BoardFrame frame, IPrototypeInputSink sink)
+        {
+            if (!new Plane(Vector3.up, frame.Origin).Raycast(ray, out float distance) || distance > settings.desktopReach)
+            { PlacementHint = "물건을 놓을 가까운 바닥을 바라보세요"; return false; }
+            PlacementHint = null;
+            Emit(PrototypeInputKind.ObstacleRequested, frame.GroundPoint(ray.GetPoint(distance)), sink);
+            return true;
         }
 
         void UpdatePose(BoardFrame frame) => Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position),
