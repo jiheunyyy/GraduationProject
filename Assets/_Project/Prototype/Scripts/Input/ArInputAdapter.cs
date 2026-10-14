@@ -28,7 +28,11 @@ namespace MoleHunt.Prototype
         {
             HasSurface = ARSession.state == ARSessionState.SessionTracking && raycasts
                 && raycasts.Raycast(new Vector2(Screen.width * .5f, Screen.height * .5f), hits, TrackableType.PlaneWithinPolygon);
-            if (HasSurface) surface = hits[0].pose;
+            if (HasSurface)
+            {
+                surface = hits[0].pose;
+                HasSurface = Vector3.Dot(surface.rotation * Vector3.up, Vector3.up) > .98f;
+            }
             if (anchor)
             {
                 // Keep the board horizontal and metre-scaled while accepting anchor translation/yaw corrections.
@@ -40,7 +44,7 @@ namespace MoleHunt.Prototype
 
         public async void PlaceBoard()
         {
-            if (!HasSurface || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running) return;
+            if (BoardPlaced || !HasSurface || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running) return;
             Placing = true;
             int version = ++generation;
             try
@@ -55,7 +59,7 @@ namespace MoleHunt.Prototype
                 if (anchor) Destroy(anchor.gameObject);
                 anchor = result.value;
                 anchor.name = "Prototype board anchor";
-                Status = "기준점 배치 완료 · 실제 관측 격자는 8단계에서 연결합니다.";
+                Status = "기준점 배치 완료 · 바닥을 이어서 스캔하세요.";
                 Poll();
             }
             catch (System.Exception exception) { if (this) Status = "기준점 배치 오류: " + exception.Message; }

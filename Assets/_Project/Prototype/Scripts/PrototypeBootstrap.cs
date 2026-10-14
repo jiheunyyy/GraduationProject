@@ -30,6 +30,8 @@ namespace MoleHunt.Prototype
         public PrototypeTorchOutput Torch { get; private set; }
         public PhoneDepthInput Depth { get; private set; }
         public PrototypeHapticOutput Haptics { get; private set; }
+        public VirtualMaterialTrial MaterialTrial { get; private set; }
+        public ArFloorScanner FloorScanner { get; private set; }
         int lastInputCount;
         int roundNumber;
 
@@ -42,9 +44,8 @@ namespace MoleHunt.Prototype
             arRig.SetActive(!Desktop);
             arSession.SetActive(!Desktop);
             Inputs = new PrototypeInputQueue();
-            // Stage 4 uses an explicitly synthetic board anchored on a detected plane.
-            // Observed-area production scanning remains stage 8.
-            Grid = DesktopFloorProvider.Create(settings);
+            Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
+            if (Desktop && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.Initialize(Grid, settings.debugInitiallyVisible);
             audioOutput.Initialize(settings);
@@ -56,25 +57,30 @@ namespace MoleHunt.Prototype
             Depth.Initialize(this);
             Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
             Haptics.Initialize(settings);
+            FloorScanner = gameObject.AddComponent<ArFloorScanner>();
+            FloorScanner.Initialize(this);
+            MaterialTrial = gameObject.AddComponent<VirtualMaterialTrial>();
+            MaterialTrial.Initialize(this);
             if (!Desktop) boardView.SetCameraBackground(true);
             if (!Desktop)
             {
                 Screen.orientation = ScreenOrientation.LandscapeLeft;
                 hud.enabled = false;
-                gameObject.AddComponent<PhoneTestHud>().app = this;
+                var phoneHud = gameObject.AddComponent<PhoneTestHud>(); phoneHud.app = this; phoneHud.scanTab = true;
             }
             Restart();
         }
 
         public void Restart()
         {
+            if (MaterialTrial) MaterialTrial.Stop();
             if (Torch) Torch.Stop("새 판 준비");
             if (Depth) Depth.NewRound();
             if (Haptics) Haptics.Stop("새 판 준비");
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();
-            if (!Desktop && !arInput.BoardPlaced) { SetupMessage = "바닥을 비추고 테스트판 배치를 누르세요"; return; }
+            if (!Desktop && (!arInput.BoardPlaced || Grid == null)) { SetupMessage = "바닥 기준점 배치 후 실제 바닥을 스캔하세요"; return; }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             var holes = HoleLayout.TryCreate(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
                 settings.otherHoleAvoidanceRadius, settings.obstacleRadius, settings.behaviourSeed + roundNumber, settings.placementAttempts);
@@ -89,6 +95,7 @@ namespace MoleHunt.Prototype
         public bool StartRound()
         {
             if ((!Desktop && !arInput.Tracking) || Round == null || !Round.Start()) return false;
+            if (!Desktop) FloorScanner.Freeze();
             boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.otherHoleAvoidanceRadius);
             return true;
         }
@@ -99,6 +106,14 @@ namespace MoleHunt.Prototype
             {
                 desktopInput.Poll(Frame, Inputs, hud.PointerOverPanel);
                 if (Round != null) Round.Player = desktopInput.Pose;
+                if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame)
+                {
+                    var phoneHud = GetComponent<PhoneTestHud>();
+                    if (!phoneHud) { phoneHud = gameObject.AddComponent<PhoneTestHud>(); phoneHud.app = this; phoneHud.scanTab = true; }
+                    else phoneHud.enabled = !phoneHud.enabled;
+                    hud.enabled = !phoneHud.enabled;
+                    if (!phoneHud.enabled) MaterialTrial.Stop();
+                }
                 if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) ToggleDebug();
                 if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) Restart();
                 if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) StartRound();
@@ -107,7 +122,7 @@ namespace MoleHunt.Prototype
             {
                 arInput.Poll();
                 boardRoot.gameObject.SetActive(arInput.Tracking);
-                if (arInput.BoardPlaced && Round == null) Restart();
+
                 if (Round != null) Round.Player = arInput.Pose;
             }
             Sensors.Poll();
@@ -115,10 +130,10 @@ namespace MoleHunt.Prototype
             if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
-            else if (Desktop || !Sensors.FreezeGame || Round.Phase == RoundPhase.Confirming) Round.Tick(Time.deltaTime);
+            else if (!MaterialTrial.Running && (Desktop || !Sensors.FreezeGame || Round.Phase == RoundPhase.Confirming)) Round.Tick(Time.deltaTime);
             else Inputs.Clear();
             Torch.Present(Round, torchTracking);
-            Haptics.Present(Round, Grid, Ready, !Desktop && Sensors.FreezeGame, Time.realtimeSinceStartupAsDouble);
+            Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || (!Desktop && Sensors.FreezeGame), Time.realtimeSinceStartupAsDouble);
             if (Simulation == null) return;
             if (Round.InputCount != lastInputCount)
             {
@@ -129,17 +144,29 @@ namespace MoleHunt.Prototype
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 boardView.ShowRequest(input.GroundPosition);
             }
-            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && (Desktop || !Sensors.FreezeGame), Ready);
+            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && (Desktop || !Sensors.FreezeGame), Ready, Grid.MaterialAt(Simulation.Motion.Position));
             audioOutput.PresentCues(Round);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing);
         }
 
+        public void PrepareScannedBoard()
+        {
+            if (Desktop || !arInput.Tracking || FloorScanner.Frozen) return;
+            Grid = FloorScanner.Snapshot();
+            if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
+            Restart();
+        }
+        public void NewScan()
+        {
+            if (Desktop) return;
+            Grid = null; FloorScanner.ResetScan(); Restart();
+        }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
         public void TestHaptics(FloorMaterial material)
         {
             Sensors.FreezeGame = true; Inputs.Clear();
-            audioOutput.Source.Stop();
+            audioOutput.StopMovement();
             Haptics.Test(material);
         }
         public void SubmitButton(PrototypeInputKind kind)

@@ -61,7 +61,7 @@ namespace MoleHunt.Prototype
             }
             float right = 455, rw = width - right - 16;
             DemoGui.Panel(new Rect(right, 12, rw, 100));
-            DemoGui.Label(new Rect(right + 12, 20, rw - 24, 86), $"추적 {(app.arInput.Tracking ? "정상" : "대기")} · 바닥 기준 {(app.arInput.BoardPlaced ? "배치됨" : "미배치")}\n하늘색: 바닥 ±5cm / 노랑: 높은 점 / 초록: 3회 안정 후보\n가상 3×3m 시험판 · 실제 바닥 스캔 영역은 8단계", 16);
+            DemoGui.Label(new Rect(right + 12, 20, rw - 24, 86), $"추적 {(app.arInput.Tracking ? "정상" : "대기")} · 바닥 기준 {(app.arInput.BoardPlaced ? "배치됨" : "미배치")}\n하늘색: 바닥 ±5cm / 노랑: 높은 점 / 초록: 3회 안정 후보\n바닥 스캔 화면에서 실제 영역 준비 후 검사", 16);
             DemoGui.Label(new Rect(width * .5f - 10, 330, 30, 35), "+", 24);
             if (!app.arInput.BoardPlaced)
             {

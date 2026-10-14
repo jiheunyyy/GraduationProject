@@ -1,6 +1,8 @@
-# 프로토타입 — 7단계: 재질·거리 진동 시험
+# 프로토타입 — 8단계: 실제 바닥 스캔 · 재질 전환 · 픽셀 대응 시험
 
-최신 폰 빌드는 `Builds/Android/Prototype_Stage7.apk`입니다. 입력·손전등·깊이·진동 시험 화면을 함께 제공합니다.
+최신 폰 빌드는 `Builds/Android/Prototype_Stage8.apk`입니다. 실제 바닥 스캔과 기존 입력·손전등·깊이·진동 시험 화면을 함께 제공합니다.
+[8단계 확인 순서](Documentation/Stage8-PhoneTest.md) · [구현 보고](Documentation/Stage8-Report.md). PC는 Play 후 F8로 스캔/가상 재질 시험 화면을 엽니다.
+색 지도 게임 적용은 실제 픽셀 대응 확인 후 연결합니다. 현재는 진단용 RGB/분류 표시와 가상 구역 전환까지 준비했습니다.
 실제 폰 시험과 값 조정은 전체 기능 구현 후 한 번에 진행합니다. [7단계 진동 체크리스트](Documentation/Stage7-PhoneTest.md)를 참고하세요.
 깊이의 기본은 인식 표시만 하며 자동 등록 시험은 꺼져 있습니다.
 [6단계 폰 시험 순서](Documentation/Stage6-PhoneTest.md), [깊이 처리 설계](Documentation/Stage6-Design.md)를 참고하세요.

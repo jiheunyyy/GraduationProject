@@ -91,9 +91,13 @@ namespace MoleHunt.Prototype
             if (Diagnostic) return;
             bool moving = Foreground && isActiveAndEnabled && tracking && !frozen && round?.Phase == RoundPhase.Playing && round.Simulation.Moving;
             if (!moving) { if (Playing) Stop("이동/추적 중지 · 진동 끔"); return; }
-            if (Playing && now < until) return;
+            PresentMaterial(grid.MaterialAt(round.Simulation.Motion.Position), Vector2.Distance(round.Player.Ground, round.Simulation.Motion.Position), now);
+        }
+        public void PresentMaterial(FloorMaterial material, float distance, double now)
+        {
+            if (!Foreground || !isActiveAndEnabled || Diagnostic || (Playing && now < until)) return;
             Playing = false; HardwareRequested = false;
-            StartCycle(grid.MaterialAt(round.Simulation.Motion.Position), Vector2.Distance(round.Player.Ground, round.Simulation.Motion.Position), now, false);
+            StartCycle(material, distance, now, false);
         }
         public void Stop(string reason)
         {

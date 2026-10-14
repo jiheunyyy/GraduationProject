@@ -113,7 +113,19 @@ namespace MoleHunt.Prototype
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;
 
-        [Header("재질 색 분류 (후속 단계에서 연결)")]
+        [Header("AR 바닥 스캔 / 좌표 진단")]
+        [Min(.05f)] public float floorScanInterval = .2f;
+        [Range(8, 80)] public int floorScanColumns = 40;
+        [Range(8, 60)] public int floorScanRows = 30;
+        [Min(.2f)] public float floorScanRange = 3;
+        [Range(0, 255)] public int floorDepthConfidence = 192;
+        [Min(.001f)] public float floorFrameTolerance = .05f;
+        [Min(1)] public int floorStableFrames = 2;
+        [Min(1)] public float floorScanExtent = 20;
+        [Range(.01f, 1)] public float floorColorSpread = .15f;
+        public bool virtualMaterialZones;
+
+        [Header("재질 색 분류 (픽셀 대응 진단용 · 실측 전 게임 적용 보류)")]
         [Range(0, 1)] public float lowSaturationThreshold = 0.22f;
         [Range(0, 1)] public float sandBrightnessThreshold = 0.65f;
         public float waterHue = 220, brickHue = 0, grassHue = 120, earthHue = 40;

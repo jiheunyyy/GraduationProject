@@ -139,5 +139,17 @@ namespace MoleHunt.Prototype.Core
             int index = Index(point);
             return index >= 0 && cells[index].Observed ? cells[index].Material : FloorMaterial.Earth;
         }
+
+        public FloorGrid WithVirtualMaterials()
+        {
+            var copy = (FloorCell[])cells.Clone();
+            for (int i = 0; i < copy.Length; i++)
+            {
+                var c = copy[i]; var m = FloorMaterials.Virtual(Centre(i));
+                copy[i] = new FloorCell(c.Observed, c.Walkable, c.Color, c.Height,
+                    c.ObservationConfidence, c.ColorConfidence, m);
+            }
+            return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
+        }
     }
 }

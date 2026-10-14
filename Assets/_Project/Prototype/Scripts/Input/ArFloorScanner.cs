@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using MoleHunt.Prototype.Core;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
+
+namespace MoleHunt.Prototype
+{
+    // Plane detection establishes the origin only. Each observation needs fresh image AND depth evidence.
+    public sealed class ArFloorScanner : MonoBehaviour
+    {
+        PrototypeBootstrap app;
+        ARCameraManager cameraManager;
+        AROcclusionManager occlusion;
+        FloorGridBuilder builder;
+        readonly Dictionary<Vector2Int, Evidence> evidence = new Dictionary<Vector2Int, Evidence>();
+        readonly HashSet<Vector2Int> frameCells = new HashSet<Vector2Int>();
+        readonly List<Vector3> points = new List<Vector3>();
+        readonly List<Color> colors = new List<Color>();
+        struct Evidence { public int count; public double time; }
+        double nextFrame, lastTimestamp = double.NegativeInfinity;
+        public bool Frozen { get; private set; }
+        public int ObservedCount => builder?.ObservedCount ?? 0;
+        public float Area => builder?.ObservedArea ?? 0;
+        public int Frames { get; private set; }
+        public string Status { get; private set; } = "바닥 기준점 배치 후 천천히 스캔하세요.";
+        public Texture2D Image { get; private set; }
+        public IReadOnlyList<Vector3> Points => points;
+        public IReadOnlyList<Color> Colors => colors;
+        public Vector2 ProbeUv { get; private set; }
+        public Color ProbeColor { get; private set; }
+        public Vector3 ProbePoint { get; private set; }
+        public bool HasProbe { get; private set; }
+        public double ImageDepthDelta { get; private set; }
+        public void Initialize(PrototypeBootstrap owner)
+        {
+            app = owner; ResetScan();
+            if (app.Desktop) return;
+            cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
+            occlusion = cameraManager.GetComponent<AROcclusionManager>();
+            cameraManager.frameReceived += OnFrame;
+        }
+        public void ResetScan()
+        {
+            var s = app.settings;
+            builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance);
+            evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
+            lastTimestamp = double.NegativeInfinity;
+            Status = "바닥을 이어서 스캔하세요. 영상과 깊이가 함께 확인된 칸만 기록합니다.";
+        }
+        public FloorGrid Snapshot() => ObservedCount == 0 ? null : builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin);
+        public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
+        void OnFrame(ARCameraFrameEventArgs args)
+        {
+            if (Frozen || !isActiveAndEnabled || !app.arInput.Tracking) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < nextFrame) return;
+            nextFrame = now + Mathf.Max(.05f, app.settings.floorScanInterval);
+            HasProbe = false; points.Clear(); colors.Clear();
+            if (!args.displayMatrix.HasValue || !args.projectionMatrix.HasValue || !args.timestampNs.HasValue || !occlusion)
+            { Status = "카메라 좌표·깊이 준비 대기"; return; }
+            if (!cameraManager.TryAcquireLatestCpuImage(out var image)) { Status = "카메라 영상 대기"; return; }
+            using (image)
+            {
+                if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { Status = "신뢰할 수 있는 깊이 대기 · 천천히 옆으로 이동하세요"; return; }
+                using (depth)
+                {
+                    if (!occlusion.TryAcquireEnvironmentDepthConfidenceCpuImage(out var confidence)) { Status = "깊이 신뢰도 대기"; return; }
+                    using (confidence)
+                    {
+                        ImageDepthDelta = Math.Abs(image.timestamp - depth.timestamp);
+                        float tolerance = app.settings.floorFrameTolerance;
+                        if (ImageDepthDelta > tolerance || Math.Abs(args.timestampNs.Value * 1e-9 - image.timestamp) > tolerance
+                            || Math.Abs(depth.timestamp - confidence.timestamp) > .03)
+                        { Status = "촬영 시각이 다른 영상 제외 · 새 프레임 대기"; return; }
+                        if (depth.timestamp <= lastTimestamp) return;
+                        if (depth.format != XRCpuImage.Format.DepthUint16 || confidence.format != XRCpuImage.Format.OneComponent8
+                            || depth.width != confidence.width || depth.height != confidence.height
+                            || Math.Abs(image.width / (float)image.height - depth.width / (float)depth.height) > .02f)
+                        { Status = "깊이/카메라 형식 또는 종횡비 불일치 · 관측 제외"; return; }
+                        lastTimestamp = depth.timestamp;
+                        try { Read(image, depth, confidence, args.displayMatrix.Value, args.projectionMatrix.Value, now); }
+                        catch (Exception e) { Status = "스캔 처리 실패: " + e.Message; }
+                    }
+                }
+            }
+        }
+        void Read(XRCpuImage image, XRCpuImage depth, XRCpuImage confidence, Matrix4x4 display, Matrix4x4 projection, double now)
+        {
+            int width = Mathf.Min(320, image.width), height = Mathf.RoundToInt(width * image.height / (float)image.width);
+            var conversion = new XRCpuImage.ConversionParams {
+                inputRect = new RectInt(0, 0, image.width, image.height), outputDimensions = new Vector2Int(width, height),
+                outputFormat = TextureFormat.RGB24, transformation = XRCpuImage.Transformation.None };
+            using (var data = new NativeArray<byte>(image.GetConvertedDataSize(conversion), Allocator.Temp))
+            {
+                image.Convert(conversion, data);
+                if (!Image || Image.width != width || Image.height != height)
+                { if (Image) Destroy(Image); Image = new Texture2D(width, height, TextureFormat.RGB24, false); }
+                Image.LoadRawTextureData(data); Image.Apply(false);
+                var d = depth.GetPlane(0); var c = confidence.GetPlane(0);
+                if (d.pixelStride < 2 || c.pixelStride < 1) return;
+                var s = app.settings; var inverse = projection.inverse; var camera = app.arInput.playerCamera;
+                var frame = app.Frame; frameCells.Clear(); float best = float.PositiveInfinity;
+                int columns = Mathf.Clamp(s.floorScanColumns, 8, 80), rows = Mathf.Clamp(s.floorScanRows, 8, 60);
+                for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++)
+                {
+                    var viewport = new Vector2((x + .5f) / columns, (y + .5f) / rows);
+                    var uv = DepthObjectDetector.ImageUv(display, viewport);
+                    if (uv.x < .01f || uv.x >= .99f || uv.y < .01f || uv.y >= .99f) continue;
+                    int px = (int)(uv.x * depth.width), py = (int)(uv.y * depth.height);
+                    int di = py * d.rowStride + px * d.pixelStride, ci = py * c.rowStride + px * c.pixelStride;
+                    if (di + 1 >= d.data.Length || ci >= c.data.Length || c.data[ci] < s.floorDepthConfidence) continue;
+                    float distance = (d.data[di] | d.data[di + 1] << 8) * .001f;
+                    if (distance < .25f || distance > s.floorScanRange) continue;
+                    var local = DepthObjectDetector.CameraPoint(inverse, viewport, distance);
+                    var point = frame.ToLocal(camera.transform.TransformPoint(local));
+                    if (!DepthObjectDetector.Finite(point) || local.magnitude > s.floorScanRange
+                        || Mathf.Abs(point.y) > s.mergeHeightTolerance || Mathf.Abs(point.x) > s.floorScanExtent || Mathf.Abs(point.z) > s.floorScanExtent) continue;
+                    int ix = Mathf.Clamp((int)(uv.x * width), 1, width - 2), iy = Mathf.Clamp((int)(uv.y * height), 1, height - 2);
+                    Color color = Pixel(data, width, ix, iy); float spread = 0;
+                    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
+                    {
+                        var p = Pixel(data, width, ix + i, iy + j);
+                        spread = Mathf.Max(spread, Mathf.Abs(p.r - color.r), Mathf.Abs(p.g - color.g), Mathf.Abs(p.b - color.b));
+                    }
+                    if (spread > s.floorColorSpread) continue;
+                    var key = new Vector2Int(Mathf.FloorToInt(point.x / s.cellSize), Mathf.FloorToInt(point.z / s.cellSize));
+                    float score = (viewport - Vector2.one * .5f).sqrMagnitude;
+                    if (score < best) { best = score; HasProbe = true; ProbeUv = uv; ProbeColor = color; ProbePoint = point; }
+                    if (!frameCells.Add(key)) continue;
+                    evidence.TryGetValue(key, out var e);
+                    e.count = now - e.time <= 1 ? e.count + 1 : 1; e.time = now; evidence[key] = e;
+                    if (e.count < Mathf.Max(1, s.floorStableFrames)) continue;
+                    // Store raw color, but deliberately keep gameplay material Earth until physical mapping is verified.
+                    builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, FloorMaterial.Earth);
+                    points.Add(point); colors.Add(color);
+                }
+                Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 색 지도 게임 적용 보류";
+            }
+        }
+        static Color Pixel(NativeArray<byte> data, int width, int x, int y)
+        { int index = (y * width + x) * 3; return new Color(data[index] / 255f, data[index + 1] / 255f, data[index + 2] / 255f); }
+        void OnApplicationPause(bool paused) { if (paused) { evidence.Clear(); HasProbe = false; points.Clear(); colors.Clear(); } }
+        void OnDestroy() { if (cameraManager) cameraManager.frameReceived -= OnFrame; if (Image) Destroy(Image); }
+    }
+}

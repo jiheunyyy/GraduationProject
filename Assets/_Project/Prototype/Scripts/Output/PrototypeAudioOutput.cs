@@ -7,7 +7,11 @@ namespace MoleHunt.Prototype
     public sealed class PrototypeAudioOutput : MonoBehaviour
     {
         AudioSource source;
-        AudioClip placeholder;
+        readonly AudioSource[] loops = new AudioSource[6];
+        readonly AudioClip[] placeholders = new AudioClip[6];
+        readonly float[] weights = new float[6];
+        public FloorMaterial Material { get; private set; } = FloorMaterial.Earth;
+        public float Weight(FloorMaterial material) => weights[(int)material];
         PrototypeSettings settings;
         AudioSource uiSource;
         AudioClip[] uiPlaceholders;
@@ -21,29 +25,25 @@ namespace MoleHunt.Prototype
         public void Initialize(PrototypeSettings configuration)
         {
             settings = configuration;
-            source = gameObject.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.loop = true;
-            source.dopplerLevel = 0;
-            source.spatialBlend = 1;
-            source.spatialize = true;
-            source.rolloffMode = AudioRolloffMode.Linear;
-            source.minDistance = settings.audioNearDistance;
-            source.maxDistance = settings.audioFarDistance;
-            source.volume = settings.movementVolume;
-            // Temporary mono clip; Earth movementLoop in the one settings asset replaces it.
-            const int rate = 24000;
-            var samples = new float[rate];
-            for (int i = 0; i < rate; i++)
+            for (int m = 0; m < 6; m++)
             {
-                float t = i / (float)rate;
-                float envelope = Mathf.Pow(Mathf.Sin(t * Mathf.PI * 3), 2);
-                samples[i] = envelope * (.23f * Mathf.Sin(2 * Mathf.PI * 220 * t) + .08f * Mathf.Sin(2 * Mathf.PI * 440 * t));
+                var loop = gameObject.AddComponent<AudioSource>(); loops[m] = loop;
+                loop.playOnAwake = false; loop.loop = true; loop.dopplerLevel = 0;
+                loop.spatialBlend = 1; loop.spatialize = true; loop.rolloffMode = AudioRolloffMode.Linear;
+                loop.minDistance = settings.audioNearDistance; loop.maxDistance = settings.audioFarDistance; loop.volume = 0;
+                const int rate = 24000; var samples = new float[rate];
+                for (int i = 0; i < rate; i++)
+                {
+                    float t = i / (float)rate;
+                    float envelope = .25f + .75f * Mathf.Pow(Mathf.Sin(t * Mathf.PI * (m + 2)), 2);
+                    samples[i] = .2f * envelope * Mathf.Sin(2 * Mathf.PI * (140 + m * 70) * t);
+                }
+                placeholders[m] = AudioClip.Create("Temporary mono " + (FloorMaterial)m, rate, 1, rate, false);
+                placeholders[m].SetData(samples, 0);
+                loop.clip = settings.Feedback((FloorMaterial)m)?.movementLoop;
+                if (!loop.clip) loop.clip = placeholders[m];
             }
-            placeholder = AudioClip.Create("Prototype temporary earth loop (mono)", rate, 1, rate, false);
-            placeholder.SetData(samples, 0);
-            var configuredClip = settings.Feedback(FloorMaterial.Earth)?.movementLoop;
-            source.clip = configuredClip ? configuredClip : placeholder;
+            source = loops[(int)FloorMaterial.Earth];
             uiSource = gameObject.AddComponent<AudioSource>();
             uiSource.playOnAwake = false; uiSource.spatialBlend = 0; uiSource.spatialize = false;
             uiPlaceholders = new[] { Tone("Scare UI", 700, .12f), Tone("Success UI", 880, .4f),
@@ -59,7 +59,7 @@ namespace MoleHunt.Prototype
         }
         public void Silence()
         {
-            if (source) source.Stop(); if (uiSource) uiSource.Stop();
+            StopMovement(); if (uiSource) uiSource.Stop();
             previousRound = null; lastScare = lastFlash = 0; resultPlayed = false; FlashPulse = 0;
         }
         void Cue(AudioClip configured, int fallback) => uiSource.PlayOneShot(configured ? configured : uiPlaceholders[fallback], settings.uiVolume);
@@ -73,15 +73,31 @@ namespace MoleHunt.Prototype
             { resultPlayed = true; bool won = round.Phase == RoundPhase.Won; Cue(won ? settings.successClip : settings.failureClip, won ? 1 : 2); }
         }
 
-        public void Present(BoardFrame frame, Vector2 position, bool moving, bool tracking)
+        public void Present(BoardFrame frame, Vector2 position, bool moving, bool tracking, FloorMaterial material = FloorMaterial.Earth)
         {
             transform.position = frame.ToWorld(position, settings.undergroundAudioHeight);
             bool audible = moving && tracking && isActiveAndEnabled;
-            if (audible && !source.isPlaying) source.Play();
-            else if (!audible && source.isPlaying) source.Stop();
-            source.volume = settings.movementVolume;
+            Material = material; source = loops[(int)material];
+            if (!audible) { StopMovement(); return; }
+            float step = Time.deltaTime / Mathf.Max(.01f, settings.audioCrossfadeSeconds);
+            float sum = 0;
+            for (int i = 0; i < 6; i++) { weights[i] = Mathf.MoveTowards(weights[i], i == (int)material ? 1 : 0, step); sum += weights[i]; }
+            for (int i = 0; i < 6; i++)
+            {
+                loops[i].volume = settings.movementVolume * weights[i] / Mathf.Max(1, sum);
+                if (weights[i] > 0 && !loops[i].isPlaying) loops[i].Play();
+                else if (weights[i] <= 0 && loops[i].isPlaying) loops[i].Stop();
+            }
         }
-        void OnDisable() { if (source) source.Stop(); }
-        void OnDestroy() { if (placeholder) Destroy(placeholder); if (uiPlaceholders != null) foreach (var clip in uiPlaceholders) if (clip) Destroy(clip); }
+        public void StopMovement()
+        { for (int i = 0; i < loops.Length; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
+        void OnApplicationPause(bool paused) { if (paused) StopMovement(); }
+        void OnApplicationFocus(bool focused) { if (!focused && !Application.isEditor) StopMovement(); }
+        void OnDisable() => StopMovement();
+        void OnDestroy()
+        {
+            foreach (var clip in placeholders) if (clip) Destroy(clip);
+            if (uiPlaceholders != null) foreach (var clip in uiPlaceholders) if (clip) Destroy(clip);
+        }
     }
 }

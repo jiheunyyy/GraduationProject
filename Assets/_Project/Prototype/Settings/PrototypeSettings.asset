@@ -85,6 +85,16 @@ MonoBehaviour:
   failureClip: {fileID: 0}
   flashClip: {fileID: 0}
   uiVolume: 0.3
+  floorScanInterval: 0.2
+  floorScanColumns: 40
+  floorScanRows: 30
+  floorScanRange: 3
+  floorDepthConfidence: 192
+  floorFrameTolerance: 0.05
+  floorStableFrames: 2
+  floorScanExtent: 20
+  floorColorSpread: 0.15
+  virtualMaterialZones: 0
   lowSaturationThreshold: 0.22
   sandBrightnessThreshold: 0.65
   waterHue: 220

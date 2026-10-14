@@ -134,7 +134,7 @@ namespace MoleHunt.Prototype
                 Reliable++;
                 var local = DepthObjectDetector.CameraPoint(inverseProjection, viewport, metres);
                 var p = frame.ToLocal(camera.transform.TransformPoint(local));
-                if (!DepthObjectDetector.Finite(p) || local.magnitude > 3 || !app.Grid.IsWalkable(new Vector2(p.x, p.z))) continue;
+                if (!DepthObjectDetector.Finite(p) || local.magnitude > 3 || (app.Grid == null || !app.Grid.IsWalkable(new Vector2(p.x, p.z)))) continue;
                 if (Mathf.Abs(p.y) <= .05f) { if (floor.Count < 300) floor.Add(p); }
                 else if (p.y >= app.settings.obstacleMinimumHeight && p.y <= 1.2f) elevated.Add(p);
             }

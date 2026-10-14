@@ -8,6 +8,8 @@ namespace MoleHunt.Prototype
     public sealed class PhoneTestHud : MonoBehaviour
     {
         public PrototypeBootstrap app;
+        public bool scanTab;
+        readonly FloorScanPanel scanPanel = new FloorScanPanel();
         public bool torchTab = true;
         public bool depthTab = true;
         public bool hapticTab = true;
@@ -38,6 +40,8 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             if (!app || !app.Sensors) return;
+            if (GUI.Button(new Rect(Screen.width - 115, Screen.height - 32, 110, 28), "바닥 스캔")) scanTab = true;
+            if (scanTab) { scanPanel.Draw(app, this); return; }
             if (hapticTab) { hapticPanel.Draw(app, this); return; }
             if (depthTab) { depthPanel.Draw(app, this); return; }
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
@@ -76,13 +80,13 @@ namespace MoleHunt.Prototype
 
             float x = 485, w = width - x - 16;
             DemoGui.Panel(new Rect(x, 12, w, 115));
-            DemoGui.Label(new Rect(x + 12, 21, w - 24, 32), "AR 위치 시험 · 가상 3×3m 테스트판", 21, Color.yellow);
+            DemoGui.Label(new Rect(x + 12, 21, w - 24, 32), "AR 위치 시험 · 실제 관측 게임판", 21, Color.yellow);
             DemoGui.Label(new Rect(x + 12, 60, w - 24, 60),
-                $"실제로 스캔한 면적이 아닙니다.\n추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")} · {app.arInput.Status}", 16);
+                $"바닥 스캔 화면에서 면적을 준비하세요.\n추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")} · {app.arInput.Status}", 16);
             if (!app.arInput.BoardPlaced)
             {
                 GUI.enabled = app.arInput.HasSurface && !app.arInput.Placing;
-                if (GUI.Button(new Rect(x + 12, 140, w - 24, 50), "화면 중앙의 바닥에 테스트판 배치")) app.arInput.PlaceBoard();
+                if (GUI.Button(new Rect(x + 12, 140, w - 24, 50), "화면 중앙 바닥에 기준점 배치")) app.arInput.PlaceBoard();
                 GUI.enabled = true;
             }
             else
