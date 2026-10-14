@@ -29,6 +29,7 @@ namespace MoleHunt.Prototype
         public PhoneImpactInput Sensors { get; private set; }
         public PrototypeTorchOutput Torch { get; private set; }
         public PhoneDepthInput Depth { get; private set; }
+        public PrototypeHapticOutput Haptics { get; private set; }
         int lastInputCount;
         int roundNumber;
 
@@ -53,6 +54,8 @@ namespace MoleHunt.Prototype
             Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
             Depth = gameObject.AddComponent<PhoneDepthInput>();
             Depth.Initialize(this);
+            Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
+            Haptics.Initialize(settings);
             if (!Desktop) boardView.SetCameraBackground(true);
             if (!Desktop)
             {
@@ -67,6 +70,7 @@ namespace MoleHunt.Prototype
         {
             if (Torch) Torch.Stop("새 판 준비");
             if (Depth) Depth.NewRound();
+            if (Haptics) Haptics.Stop("새 판 준비");
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();
@@ -108,12 +112,13 @@ namespace MoleHunt.Prototype
             }
             Sensors.Poll();
             bool torchTracking = Desktop || UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
-            if (Round == null) { Torch.Present(null, torchTracking); Inputs.Clear(); return; }
+            if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
             else if (Desktop || !Sensors.FreezeGame || Round.Phase == RoundPhase.Confirming) Round.Tick(Time.deltaTime);
             else Inputs.Clear();
             Torch.Present(Round, torchTracking);
+            Haptics.Present(Round, Grid, Ready, !Desktop && Sensors.FreezeGame, Time.realtimeSinceStartupAsDouble);
             if (Simulation == null) return;
             if (Round.InputCount != lastInputCount)
             {
@@ -131,6 +136,12 @@ namespace MoleHunt.Prototype
         }
 
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
+        public void TestHaptics(FloorMaterial material)
+        {
+            Sensors.FreezeGame = true; Inputs.Clear();
+            audioOutput.Source.Stop();
+            Haptics.Test(material);
+        }
         public void SubmitButton(PrototypeInputKind kind)
         {
             if (!Ready) return;

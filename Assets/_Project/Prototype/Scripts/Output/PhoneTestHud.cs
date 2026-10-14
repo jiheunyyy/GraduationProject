@@ -10,6 +10,8 @@ namespace MoleHunt.Prototype
         public PrototypeBootstrap app;
         public bool torchTab = true;
         public bool depthTab = true;
+        public bool hapticTab = true;
+        readonly HapticTestPanel hapticPanel = new HapticTestPanel();
         readonly DepthTestPanel depthPanel = new DepthTestPanel();
         void DrawTorch()
         {
@@ -36,13 +38,15 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             if (!app || !app.Sensors) return;
+            if (hapticTab) { hapticPanel.Draw(app, this); return; }
             if (depthTab) { depthPanel.Draw(app, this); return; }
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
             float width = Screen.width / scale;
             var input = app.Sensors; var detector = input.Detector;
             DemoGui.Begin(1000, 700);
             DemoGui.Panel(new Rect(16, 12, 452, 675));
-            DemoGui.Label(new Rect(30, 22, 255, 35), "4·5단계 휴대폰 시험", 23, Color.cyan);
+            DemoGui.Label(new Rect(30, 22, 160, 35), "휴대폰 시험", 23, Color.cyan);
+            if (GUI.Button(new Rect(194, 22, 96, 36), "진동 시험")) hapticTab = true;
             if (GUI.Button(new Rect(300, 22, 152, 36), torchTab ? "입력 시험 보기" : "깊이 시험 보기"))
             { if (torchTab) torchTab = false; else depthTab = true; }
             if (torchTab) DrawTorch();

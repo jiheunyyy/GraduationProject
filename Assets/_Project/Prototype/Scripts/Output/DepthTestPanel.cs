@@ -43,7 +43,7 @@ namespace MoleHunt.Prototype
             DemoGui.Panel(new Rect(16, 12, 422, 49));
             DemoGui.Label(new Rect(28, 20, 190, 32), "6단계 깊이 시험", 22, Color.cyan);
             if (GUI.Button(new Rect(228, 20, 90, 32), details ? "패널 숨김" : "패널 표시")) details = !details;
-            if (GUI.Button(new Rect(328, 20, 98, 32), "손전등 시험")) { host.depthTab = false; host.torchTab = true; }
+            if (GUI.Button(new Rect(328, 20, 98, 32), "진동 시험")) { host.hapticTab = true; }
             if (details)
             {
                 DemoGui.Panel(new Rect(16, 70, 422, 540));

@@ -83,7 +83,7 @@ namespace MoleHunt.Prototype.Editor
                 if (!app || !app.Depth || app.Depth.CanDeliver) throw new Exception("PC depth adapter must not deliver physical input");
                 app.hud.enabled = false;
                 var hud = app.GetComponent<PhoneTestHud>(); if (!hud) hud = app.gameObject.AddComponent<PhoneTestHud>();
-                hud.app = app; hud.depthTab = true;
+                hud.app = app; hud.depthTab = true; hud.hapticTab = false;
                 app.Depth.CorrectAtCentre();
                 if (app.Depth.Requests != 0) throw new Exception("Unarmed correction delivered input");
                 LiveStatus = $"passed=3; frame advance={Time.frameCount - before}; preview ready; no physical depth verified";

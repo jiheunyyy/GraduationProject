@@ -62,7 +62,7 @@ namespace MoleHunt.Prototype.Editor
             var app = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
             if (!Application.isPlaying || !app) throw new Exception("Enter Play first");
             app.hud.enabled = false;
-            var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>(); ui.app = app; ui.depthTab = false; ui.torchTab = false;
+            var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>(); ui.app = app; ui.hapticTab = false; ui.depthTab = false; ui.torchTab = false;
             return "Phone HUD preview using desktop rendering; physical sensors/AR not simulated.";
         }
         public static object SaveSettings()

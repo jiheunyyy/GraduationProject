@@ -60,7 +60,7 @@ namespace MoleHunt.Prototype.Editor
             Check(app.Round.LightsUsed == 0 && app.Torch.ScreenAlpha == 0, "new round cancels old output without replay");
             app.Torch.FlashScreen(); Check(app.Torch.ScreenAlpha > 0 && app.Round.LightsUsed == 0, "diagnostic screen button does not consume game light");
             app.hud.enabled = false;
-            var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>(); ui.app = app; ui.torchTab = true; ui.depthTab = false;
+            var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>(); ui.app = app; ui.hapticTab = false; ui.torchTab = true; ui.depthTab = false;
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
         public static object SaveSettings()

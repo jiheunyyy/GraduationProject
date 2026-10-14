@@ -1,6 +1,8 @@
-# 프로토타입 — 6단계: 현실 물건 깊이 인식 시험
+# 프로토타입 — 7단계: 재질·거리 진동 시험
 
-최신 폰 빌드는 `Builds/Android/Prototype_Stage6.apk`입니다. 기본은 인식 표시만 하며 자동 등록 시험은 꺼져 있습니다.
+최신 폰 빌드는 `Builds/Android/Prototype_Stage7.apk`입니다. 입력·손전등·깊이·진동 시험 화면을 함께 제공합니다.
+실제 폰 시험과 값 조정은 전체 기능 구현 후 한 번에 진행합니다. [7단계 진동 체크리스트](Documentation/Stage7-PhoneTest.md)를 참고하세요.
+깊이의 기본은 인식 표시만 하며 자동 등록 시험은 꺼져 있습니다.
 [6단계 폰 시험 순서](Documentation/Stage6-PhoneTest.md), [깊이 처리 설계](Documentation/Stage6-Design.md)를 참고하세요.
 폰 시험 결과를 받은 뒤 자동 인식과 터치 등록 중 기본 방식을 사용자에게 물어 결정합니다.
 

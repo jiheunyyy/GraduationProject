@@ -1,0 +1,108 @@
+using System;
+using MoleHunt.Prototype.Core;
+using UnityEngine;
+
+namespace MoleHunt.Prototype
+{
+    public sealed class PrototypeHapticOutput : MonoBehaviour
+    {
+        PrototypeSettings settings;
+        IHapticDevice device;
+        AudioSource testAudio;
+        AudioClip[] tones;
+        bool paused, focused = true;
+        double until;
+        public bool Available => device?.Available ?? false;
+        public bool AmplitudeControl => device?.AmplitudeControl ?? false;
+        public string DeviceStatus => device?.Status ?? "초기화 대기";
+        public string Message { get; private set; } = "재질 버튼을 눌러 시험하세요.";
+        public float TestDistance = .2f;
+        public bool RepeatTest, WithSound;
+        public bool Diagnostic { get; private set; }
+        public bool Playing { get; private set; }
+        public bool HardwareRequested { get; private set; }
+        public FloorMaterial Material { get; private set; }
+        public HapticPattern Pattern { get; private set; }
+        public int Cycles { get; private set; }
+        public float SnapshotDistance { get; private set; }
+        public float NextStrength => HapticPattern.DistanceStrength(TestDistance, settings.hapticNearDistance, settings.hapticFarDistance, settings.maximumHapticAmplitude);
+        public AudioSource TestAudio => testAudio;
+        bool Foreground => !paused && (Application.isEditor || focused);
+        public void Initialize(PrototypeSettings configuration, IHapticDevice injected = null)
+        {
+            settings = configuration; device = injected ?? new AndroidHapticDevice();
+            TestDistance = settings.hapticNearDistance;
+            testAudio = gameObject.AddComponent<AudioSource>();
+            testAudio.playOnAwake = false; testAudio.spatialBlend = 0; testAudio.spatialize = false;
+            testAudio.volume = settings.uiVolume;
+            tones = new AudioClip[6];
+            foreach (FloorMaterial m in Enum.GetValues(typeof(FloorMaterial)))
+                try { tones[(int)m] = CreateTone(m); } catch (Exception e) { Message = "시험 소리 생성 실패: " + e.Message; }
+        }
+        AudioClip CreateTone(FloorMaterial material)
+        {
+            var feedback = settings.Feedback(material);
+            var shape = new HapticPattern(feedback.vibrationMilliseconds, feedback.vibrationAmplitudes, 1);
+            const int rate = 24000; var data = new float[(int)(shape.Seconds * rate)];
+            int cursor = 0;
+            for (int s = 0; s < shape.Count; s++)
+            {
+                int count = (int)(shape.Duration(s) * rate / 1000);
+                float level = shape.Amplitude(s) / 255f;
+                for (int j = 0; j < count && cursor < data.Length; j++, cursor++)
+                    data[cursor] = .15f * level * Mathf.Sin(2 * Mathf.PI * (180 + (int)material * 85) * cursor / rate)
+                        * Mathf.Min(1, Mathf.Min(j, count - j) / 100f);
+            }
+            var clip = AudioClip.Create("Temporary haptic test " + material, data.Length, 1, rate, false); clip.SetData(data, 0); return clip;
+        }
+        public void Test(FloorMaterial material)
+        {
+            Stop("새 진동 시험");
+            if (!Foreground || !isActiveAndEnabled) { Message = "앱 활성 상태에서 시험하세요."; return; }
+            Diagnostic = true; StartCycle(material, TestDistance, Time.realtimeSinceStartupAsDouble, WithSound);
+        }
+        void StartCycle(FloorMaterial material, float distance, double now, bool sound)
+        {
+            try
+            {
+                var feedback = settings.Feedback(material);
+                if (feedback == null) throw new ArgumentException("재질 패턴 없음");
+                var pattern = new HapticPattern(feedback.vibrationMilliseconds, feedback.vibrationAmplitudes,
+                    HapticPattern.DistanceStrength(distance, settings.hapticNearDistance, settings.hapticFarDistance, settings.maximumHapticAmplitude));
+                Pattern = pattern; SnapshotDistance = distance; Material = material;
+                HardwareRequested = device.Play(pattern); Playing = true; until = now + pattern.Seconds; Cycles++;
+                if (sound) { testAudio.clip = feedback.movementLoop ? feedback.movementLoop : tones[(int)material]; testAudio.Play(); }
+                Message = pattern.Silent ? "거리 범위 밖 · 진동 0" : HardwareRequested ? "진동 API 요청 전달 · 실제 느낌은 폰에서 확인" : "패턴 미리보기 · 실제 진동 요청 없음";
+            }
+            catch (Exception e) { Stop("패턴 오류: " + e.Message); }
+        }
+        void Update()
+        {
+            if (!Diagnostic) return;
+            if (!Foreground) { Stop("앱 비활성 · 시험 중지"); return; }
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (Playing && now < until) return;
+            Playing = false; HardwareRequested = false; testAudio.Stop();
+            if (RepeatTest) StartCycle(Material, TestDistance, now, WithSound);
+            else { Diagnostic = false; Message = "1회 시험 완료"; }
+        }
+        public void Present(HuntRound round, FloorGrid grid, bool tracking, bool frozen, double now)
+        {
+            if (Diagnostic) return;
+            bool moving = Foreground && isActiveAndEnabled && tracking && !frozen && round?.Phase == RoundPhase.Playing && round.Simulation.Moving;
+            if (!moving) { if (Playing) Stop("이동/추적 중지 · 진동 끔"); return; }
+            if (Playing && now < until) return;
+            Playing = false; HardwareRequested = false;
+            StartCycle(grid.MaterialAt(round.Simulation.Motion.Position), Vector2.Distance(round.Player.Ground, round.Simulation.Motion.Position), now, false);
+        }
+        public void Stop(string reason)
+        {
+            device?.Stop(); if (testAudio) testAudio.Stop();
+            Playing = HardwareRequested = Diagnostic = false; Message = reason;
+        }
+        void OnApplicationPause(bool value) { paused = value; if (value) Stop("백그라운드 · 진동 중지"); }
+        void OnApplicationFocus(bool value) { focused = value; if (!value) Stop("앱 포커스 해제 · 진동 중지"); }
+        void OnDisable() => Stop("출력 비활성 · 진동 중지");
+        void OnDestroy() { device?.Dispose(); if (tones != null) foreach (var clip in tones) if (clip) Destroy(clip); }
+    }
+}
