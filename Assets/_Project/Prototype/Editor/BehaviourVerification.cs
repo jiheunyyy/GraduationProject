@@ -170,8 +170,28 @@ namespace MoleHunt.Prototype.Editor
             before = obstacleSim.Motion.Position; int oldDestination = obstacleSim.Destination;
             Check(!obstacleSim.RegisterObstacle(Square[0]) && obstacleSim.Navigation.Obstacles.Count == 0,
                 "Obstacle registration rejects hole overlap", checks);
-            Check(!obstacleSim.RegisterObstacle(before) && obstacleSim.Navigation.Obstacles.Count == 0,
-                "Obstacle registration rejects trapping the mole and rolls back", checks);
+            // One-cell corridor: an object between the only two holes cuts every route, so it must be refused.
+            var corridorBuilder = new FloorGridBuilder(.1f);
+            for (int x = -15; x < 15; x++) corridorBuilder.Observe(new Vector3((x + .5f) * .1f, 0, .05f), Color.white, 1, 1);
+            var corridor = new HuntSimulation(new HuntNavigation(corridorBuilder.Freeze(0),
+                new[] { new Vector2(-1.45f, .05f), new Vector2(1.45f, .05f) }, .4f, .3f), Rules(), new PrototypeInputQueue());
+            Check(!corridor.RegisterObstacle(new Vector2(0, .05f)) && corridor.Navigation.Obstacles.Count == 0
+                && corridor.ObstacleDecision.Contains("고립"), "Obstacle registration rejects trapping the mole and rolls back", checks);
+
+            // Object dropped right on the mole: admitted, startles it, and the mole only digs outward.
+            var onMole = Sim(grid, out _); onMole.Tick(6); Vector2 drop = onMole.Motion.Position;
+            Check(onMole.RegisterObstacle(drop) && onMole.Navigation.Obstacles.Count == 1 && onMole.State == MoleState.Startled
+                && onMole.Destination >= 0, "Object placed on the mole is admitted, startles it and keeps an escape route", checks);
+            onMole.Tick(2.51f);
+            bool outward = true, exited = false; float previous = Vector2.Distance(onMole.Motion.Position, drop);
+            for (int i = 0; i < 400 && !onMole.Surfaced; i++)
+            {
+                onMole.Tick(.05f); float d = Vector2.Distance(onMole.Motion.Position, drop);
+                if (exited ? d < .3f - .0001f : d < previous - .0001f) outward = false;
+                if (d >= .3f) exited = true; previous = d;
+            }
+            Check(outward && exited, "Mole under an object only moves outward and never re-enters the circle", checks);
+
             Check(obstacleSim.RegisterObstacle(Vector2.zero) && obstacleSim.Motion.Position == before,
                 "Accepted obstacle replans from exact current position", checks);
             Check(obstacleSim.Destination == oldDestination && obstacleSim.State == MoleState.Normal,
@@ -180,7 +200,10 @@ namespace MoleHunt.Prototype.Editor
 
             // Obstacle fault around the moving mole: normal paths fail; only second recovery tier can escape.
             var recovery = Sim(grid, out _); recovery.Tick(2);
-            InjectObstacle(recovery.Navigation, recovery.Motion.Position);
+            // A sealed ring around (not on) the mole: the outward-exit exception cannot apply, so only recovery escapes.
+            for (int i = 0; i < 8; i++)
+                InjectObstacle(recovery.Navigation, recovery.Motion.Position
+                    + new Vector2(Mathf.Cos(i * Mathf.PI / 4), Mathf.Sin(i * Mathf.PI / 4)) * .35f);
             // Reach natural threshold without crossing the injected footprint through a stale route:
             recovery.Motion.Follow(Array.Empty<Vector2>());
             before = recovery.Motion.Position;

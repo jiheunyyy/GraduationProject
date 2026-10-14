@@ -64,6 +64,9 @@ namespace MoleHunt.Prototype.Editor
             Check(round.Simulation.Navigation.Obstacles.Count == 1 && round.LastInput.Source == PrototypeInputSource.Depth, "depth request passes shared round admission");
             queue.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.TouchCorrection, holes[1], pose, 1)); round.Tick(0);
             Check(round.Simulation.Navigation.Obstacles.Count == 1 && round.Simulation.LastDecision.Contains("굴 보호"), "touch correction cannot bypass hole protection");
+            Check(round.Simulation.ObstacleDecision.Contains("굴 보호") && round.Simulation.ObstacleFeedback == "물건 등록 불가 · 굴과 너무 가까움"
+                && round.Simulation.ObstacleDecisions == 2 && round.Simulation.LastObstaclePoint == holes[1],
+                "admission keeps a debug reason and a neutral player message for each request");
             queue.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.Depth, Vector2.zero, pose, 2)); round.Tick(0);
             Check(round.Simulation.Navigation.Obstacles.Count == 1, "reappearing depth object cannot duplicate existing obstacle");
             detector.Clear(); round.Tick(.01f);

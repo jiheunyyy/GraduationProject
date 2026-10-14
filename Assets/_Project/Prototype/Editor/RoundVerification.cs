@@ -94,7 +94,14 @@ namespace MoleHunt.Prototype.Editor
             Check(miss.Phase == RoundPhase.Lost && miss.LightsUsed == 1, "Last missed light is consumed and ends the round", checks);
             var early = Create(out queue); Begin(early);
             Send(early, queue, PrototypeInputKind.FlashRequested, new PlayerPose(Vector3.zero, Quaternion.identity, true));
-            Check(early.Phase == RoundPhase.Playing && early.LightsRemaining == 1, "Pressing light underground still consumes one use", checks);
+            Check(!early.LightEnabled && early.Phase == RoundPhase.Playing && early.LightsRemaining == 2 && early.LightsUsed == 0,
+                "Light is disabled underground and a press there spends nothing", checks);
+            Until(early, RoundPhase.AwaitingLight);
+            Check(early.LightEnabled, "Light becomes available once the mole waits at a non-trap hole", checks);
+            var reveal = Create(out queue); Begin(reveal); Until(reveal, RoundPhase.Emerging);
+            Check(!reveal.LightEnabled, "Light button is disabled during the emergence reveal", checks);
+            Send(reveal, queue, PrototypeInputKind.FlashRequested, Aim(reveal));
+            Check(reveal.Phase == RoundPhase.Emerging && reveal.LightsUsed == 0, "Light pressed during the emergence reveal is not consumed", checks);
 
             var guided = Create(out queue, 2, new[] { new Vector2(-1, 0), new Vector2(-1, 1), new Vector2(1.2f, 0) });
             Begin(guided); Stomp(guided, queue, new Vector2(-2, 0)); guided.Tick(12.5f);

@@ -64,6 +64,6 @@ namespace MoleHunt.Prototype
             sink.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, point, Pose, Time.realtimeSinceStartupAsDouble));
         void OnApplicationFocus(bool focused) { if (!focused) ReleasePointer(); }
         void OnDisable() => ReleasePointer();
-        void ReleasePointer() { looking = false; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+        public void ReleasePointer() { looking = false; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
     }
 }

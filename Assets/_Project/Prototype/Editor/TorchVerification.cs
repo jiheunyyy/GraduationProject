@@ -37,6 +37,9 @@ namespace MoleHunt.Prototype.Editor
             p.Start(4, .25); device.on = true; p.Tick(4.1); p.Stop(4.2, "pause"); p.Tick(5.21);
             Check(p.State == TorchState.Blocked, "Off timeout blocks further On");
             Check(!p.Start(5.3, .25), "blocked state cannot relight");
+            int offs = device.offRequests; p.Tick(5.35);
+            Check(device.offRequests == offs + 1 && p.State == TorchState.Blocked, "blocked state re-sends Off instead of only reporting a retry");
+            p.Tick(5.36); Check(device.offRequests == offs + 1, "Off retry waits for the timeout instead of every frame");
             p.Stop(5.4, "retry"); device.on = false; p.Tick(5.5); Check(p.State == TorchState.Idle, "explicit Off retry recovers");
             p.Start(6, 2); device.on = true; p.Tick(6.1); device.available = false; p.Tick(6.2);
             Check(p.State == TorchState.AwaitingOff, "device loss cancels pulse without claiming Off");
@@ -52,6 +55,9 @@ namespace MoleHunt.Prototype.Editor
             checks = new List<string>(); var app = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
             if (!Application.isPlaying || !app) throw new Exception("Enter Play first");
             app.Restart(); app.StartRound(); app.Round.Tick(3.01f);
+            // Light is usable only in the rescue window, so advance the no-input run until the mole waits at a hole.
+            for (int i = 0; i < 4000 && app.Round.Phase != RoundPhase.AwaitingLight && !app.Round.Finished; i++) app.Round.Tick(.05f);
+            Check(app.Round.Phase == RoundPhase.AwaitingLight, "no-input run reaches the light rescue window");
             var pose = app.desktopInput.Pose;
             app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.FlashRequested, PrototypeInputSource.Desktop, pose.Ground, pose, 0));
             app.Round.Tick(0); app.Torch.Present(app.Round, true);

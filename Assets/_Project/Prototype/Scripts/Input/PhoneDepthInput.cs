@@ -16,17 +16,24 @@ namespace MoleHunt.Prototype
         readonly List<Vector3> floor = new List<Vector3>();
         readonly HashSet<int> attempted = new HashSet<int>();
         readonly HashSet<int> pixels = new HashSet<int>();
+        readonly HashSet<int> outsideFloor = new HashSet<int>(), nearPlayer = new HashSet<int>();
+        readonly List<(Vector2 point, PrototypeInputSource source)> pending = new List<(Vector2, PrototypeInputSource)>();
+        readonly List<string> log = new List<string>();
+        int seenDecisions;
         double nextSample, lastFrameAt, lastDepthTimestamp = double.NegativeInfinity;
         int lastSound;
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
         public IReadOnlyList<Vector3> Elevated => elevated;
         public IReadOnlyList<Vector3> Floor => floor;
         public bool Running = true, AutoRegister, CorrectionArmed;
-        public int Confidence = 128;
+        public int Confidence { get => app.settings.obstacleDepthConfidence; set => app.settings.obstacleDepthConfidence = value; }
         public int Frames { get; private set; }
         public int Sampled { get; private set; }
         public int Reliable { get; private set; }
         public int Requests { get; private set; }
+        public int OutsideFloorSkips { get; private set; }
+        public int NearPlayerSkips { get; private set; }
+        public IReadOnlyList<string> Log => log;
         public double ProcessingMs { get; private set; }
         public string Status { get; private set; } = "바닥에 기준점을 배치하세요.";
         public string Delivery { get; private set; } = "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
@@ -37,6 +44,12 @@ namespace MoleHunt.Prototype
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner;
+            var s = app.settings;
+            Detector.Cell = Mathf.Max(.01f, s.obstacleClusterCell);
+            Detector.MaximumHeight = s.obstacleMaximumHeight; Detector.MaximumWidth = s.obstacleMaximumWidth;
+            Detector.MatchDistance = s.obstacleMatchDistance; Detector.HitGap = s.obstacleHitGap;
+            Detector.ExpirySeconds = s.obstacleExpirySeconds; Detector.MinimumSamples = s.obstacleMinimumSamples;
+            Detector.StableFrames = Mathf.Max(1, s.obstacleStableFrames); Detector.MaximumCandidates = s.obstacleMaximumCandidates;
             if (app.Desktop) { Status = "PC에서는 실제 깊이를 받을 수 없습니다."; return; }
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
@@ -54,26 +67,41 @@ namespace MoleHunt.Prototype
             Frames = Sampled = Reliable = Requests = 0;
             lastDepthTimestamp = double.NegativeInfinity; lastFrameAt = 0;
             CorrectionArmed = false;
+            outsideFloor.Clear(); nearPlayer.Clear(); OutsideFloorSkips = NearPlayerSkips = 0;
+            pending.Clear(); log.Clear(); seenDecisions = 0;
+        }
+        // Pairs each game admission result with the request this adapter sent, for the phone test record.
+        void RecordDecisions()
+        {
+            var sim = app.Simulation;
+            if (sim == null || sim.ObstacleDecisions == seenDecisions) return;
+            seenDecisions = sim.ObstacleDecisions;
+            int match = pending.FindIndex(p => (p.point - sim.LastObstaclePoint).sqrMagnitude < .000001f);
+            if (match < 0) return;
+            var request = pending[match]; pending.RemoveRange(0, match + 1);
+            log.Add($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
+            if (log.Count > 6) log.RemoveAt(0);
         }
         public void SetAutoRegister(bool value)
         {
             AutoRegister = value; attempted.Clear();
             Delivery = value ? "자동 등록 시험 켜짐 · 게임 진행 중 안정 후보만 요청합니다." : "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
         }
-        public void NewRound() { SetAutoRegister(false); CorrectionArmed = false; }
+        public void NewRound() { Running = true; ResetTrial(); SetAutoRegister(app.settings.automaticObstacleRegistration); CorrectionArmed = false; }
         void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); Reliable = Sampled = 0; }
         void Update()
         {
             if (!app) return;
             double now = Time.realtimeSinceStartupAsDouble;
+            RecordDecisions();
             if (app.Sensors.Detector.MicImpacts != lastSound)
             {
-                lastSound = app.Sensors.Detector.MicImpacts; priorityUntil = now + 1;
+                lastSound = app.Sensors.Detector.MicImpacts; priorityUntil = now + app.settings.obstacleSoundPrioritySeconds;
                 // Sound only speeds up the next depth inspection. It never creates an obstacle.
                 nextSample = 0;
             }
             Detector.Expire(now);
-            if (!Running || !app.arInput.Tracking || now - lastFrameAt > .75)
+            if (!Running || !app.arInput.Tracking || now - lastFrameAt > app.settings.obstacleExpirySeconds)
             {
                 ClearObservations();
                 if (!app.Desktop && (!Running || !app.arInput.Tracking))
@@ -86,7 +114,7 @@ namespace MoleHunt.Prototype
             if (!isActiveAndEnabled || !Running || !app.arInput.Tracking) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextSample) return;
-            nextSample = now + (SoundPriority ? .08 : .15);
+            nextSample = now + (SoundPriority ? app.settings.obstacleSoundSampleInterval : app.settings.obstacleSampleInterval);
             if (occlusion.descriptor?.environmentDepthImageSupported == Supported.Unsupported)
             { Status = "이 기기는 깊이 데이터를 지원하지 않습니다."; return; }
             if (!args.displayMatrix.HasValue || !args.timestampNs.HasValue) { Status = "카메라 좌표 / 시간 정보 대기"; return; }
@@ -100,7 +128,7 @@ namespace MoleHunt.Prototype
                     if (depth.format != XRCpuImage.Format.DepthUint16 || confidence.format != XRCpuImage.Format.OneComponent8
                         || depth.width != confidence.width || depth.height != confidence.height || depth.planeCount < 1 || confidence.planeCount < 1)
                     { Status = "지원하지 않는 깊이 / 신뢰도 형식"; return; }
-                    if (Math.Abs(depth.timestamp - confidence.timestamp) > .03 || Math.Abs(args.timestampNs.Value * 1e-9 - depth.timestamp) > .5)
+                    if (Math.Abs(depth.timestamp - confidence.timestamp) > app.settings.obstacleConfidenceTimeTolerance || Math.Abs(args.timestampNs.Value * 1e-9 - depth.timestamp) > app.settings.obstacleCameraTimeTolerance)
                     { Status = "오래되었거나 서로 맞지 않는 영상 제외"; return; }
                     if (depth.timestamp <= lastDepthTimestamp) return;
                     lastDepthTimestamp = depth.timestamp;
@@ -119,9 +147,9 @@ namespace MoleHunt.Prototype
             Matrix4x4 inverseProjection = camera.projectionMatrix.inverse;
             var frame = app.Frame;
             // Screen-aligned sampling uses the same crop/rotation as the AR background.
-            for (int y = 0; y < 60; y++) for (int x = 0; x < 80; x++)
+            for (int y = 0; y < app.settings.obstacleScanRows; y++) for (int x = 0; x < app.settings.obstacleScanColumns; x++)
             {
-                var viewport = new Vector2((x + .5f) / 80, (y + .5f) / 60);
+                var viewport = new Vector2((x + .5f) / app.settings.obstacleScanColumns, (y + .5f) / app.settings.obstacleScanRows);
                 var uv = DepthObjectDetector.ImageUv(display, viewport);
                 if (!(uv.x >= 0 && uv.x < 1 && uv.y >= 0 && uv.y < 1)) continue;
                 int px = (int)(uv.x * depth.width), py = (int)(uv.y * depth.height);
@@ -130,13 +158,13 @@ namespace MoleHunt.Prototype
                 if (di + 1 >= d.data.Length || ci >= c.data.Length) continue;
                 Sampled++;
                 float metres = (d.data[di] | d.data[di + 1] << 8) * .001f;
-                if (metres < .25f || metres > 3 || c.data[ci] < Confidence) continue;
+                if (metres < app.settings.obstacleMinimumDepth || metres > app.settings.obstacleScanRange || c.data[ci] < Confidence) continue;
                 Reliable++;
                 var local = DepthObjectDetector.CameraPoint(inverseProjection, viewport, metres);
                 var p = frame.ToLocal(camera.transform.TransformPoint(local));
-                if (!DepthObjectDetector.Finite(p) || local.magnitude > 3 || (app.Grid == null || !app.Grid.IsWalkable(new Vector2(p.x, p.z)))) continue;
-                if (Mathf.Abs(p.y) <= .05f) { if (floor.Count < 300) floor.Add(p); }
-                else if (p.y >= app.settings.obstacleMinimumHeight && p.y <= 1.2f) elevated.Add(p);
+                if (!DepthObjectDetector.Finite(p) || local.magnitude > app.settings.obstacleScanRange || (app.Grid == null || !app.Grid.IsWalkable(new Vector2(p.x, p.z)))) continue;
+                if (Mathf.Abs(p.y) <= app.settings.mergeHeightTolerance) { if (floor.Count < 300) floor.Add(p); }
+                else if (p.y >= app.settings.obstacleMinimumHeight && p.y <= app.settings.obstacleMaximumHeight) elevated.Add(p);
             }
             Detector.Observe(elevated, app.settings.obstacleMinimumHeight, depth.timestamp, now);
             Frames++; lastFrameAt = now;
@@ -145,9 +173,15 @@ namespace MoleHunt.Prototype
             {
                 // At most one expensive A* admission request per depth frame.
                 DepthCandidate selected = null; float best = float.PositiveInfinity;
+                var player = app.arInput.Pose.Ground;
                 foreach (var candidate in Detector.Candidates)
                 {
                     if (!candidate.Stable || attempted.Contains(candidate.Id)) continue;
+                    // Not marked as attempted: the player may step away or the cell may simply be out of reach for now.
+                    int cell = app.Grid.Index(candidate.Ground);
+                    if (cell < 0 || !app.Grid[cell].Observed) { if (outsideFloor.Add(candidate.Id)) OutsideFloorSkips++; continue; }
+                    if (Vector2.Distance(candidate.Ground, player) < app.settings.obstaclePlayerExclusionRadius)
+                    { if (nearPlayer.Add(candidate.Id)) NearPlayerSkips++; continue; }
                     bool registered = false;
                     foreach (var point in app.Simulation.Navigation.Obstacles)
                         if (Vector2.Distance(point, candidate.Ground) < app.settings.obstacleRadius) { registered = true; break; }
@@ -164,7 +198,7 @@ namespace MoleHunt.Prototype
         {
             if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요합니다."; return; }
             app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, source, point, app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
-            Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
+            pending.Add((point, source)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
         }
         public void CorrectAtCentre()
         {
@@ -172,12 +206,12 @@ namespace MoleHunt.Prototype
             var camera = app.arInput.playerCamera;
             var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f));
             var plane = new Plane(Vector3.up, app.Frame.Origin);
-            if (!plane.Raycast(ray, out float distance) || distance > 3)
+            if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange)
             { Delivery = "3m 이내 바닥의 물건 밑부분을 중앙에 맞추세요."; return; }
             Deliver(app.Frame.GroundPoint(ray.GetPoint(distance)), PrototypeInputSource.TouchCorrection);
         }
-        void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); SetAutoRegister(false); CorrectionArmed = false; } }
-        void OnDisable() { ClearObservations(); AutoRegister = false; }
+        void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); CorrectionArmed = false; } }
+        void OnDisable() { ClearObservations(); CorrectionArmed = false; }
         void OnDestroy() { if (cameraManager) cameraManager.frameReceived -= OnFrame; }
     }
 }

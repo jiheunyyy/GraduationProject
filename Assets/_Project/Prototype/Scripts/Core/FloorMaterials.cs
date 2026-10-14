@@ -5,18 +5,19 @@ namespace MoleHunt.Prototype.Core
     public static class FloorMaterials
     {
         public static FloorMaterial Classify(Color color, float saturation, float brightness,
-            float water, float brick, float grass, float earth)
+            float water, float brick, float grass, float earth, float ambiguityDegrees = 0)
         {
             Color.RGBToHSV(color, out float h, out float s, out float v);
             if (s < saturation) return v >= brightness ? FloorMaterial.Sand : FloorMaterial.Stone;
             float[] centres = { water, brick, grass, earth };
-            int best = 0; float distance = 361;
+            int best = 0; float distance = 361, second = 361;
             for (int i = 0; i < centres.Length; i++)
             {
                 float d = Mathf.Abs(Mathf.DeltaAngle(h * 360, centres[i]));
-                if (d < distance) { distance = d; best = i; }
+                if (d < distance) { second = distance; distance = d; best = i; }
+                else if (d < second) second = d;
             }
-            return (FloorMaterial)best;
+            return second - distance < ambiguityDegrees ? FloorMaterial.Earth : (FloorMaterial)best;
         }
 
         // Six repeating one-metre strips, including negative board coordinates.

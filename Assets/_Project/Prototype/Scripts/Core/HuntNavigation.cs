@@ -135,7 +135,13 @@ namespace MoleHunt.Prototype.Core
                 }
             if (safety != PathSafety.IgnoreObstacles)
                 foreach (var obstacle in obstacles)
+                {
+                    // Exit exception: a mole already under a newly placed object may only dig outward, never back in.
+                    // Only the start can lie inside a circle, since entering one from outside is always blocked below.
+                    if ((a - obstacle).sqrMagnitude < obstacleRadius * obstacleRadius
+                        && Vector2.Dot(a - obstacle, b - a) >= -.000001f) continue;
                     if (DistanceToSegment(obstacle, a, b) < obstacleRadius - .00001f) return false;
+                }
             return true;
         }
         static bool IntersectsBox(Vector2 a, Vector2 b, Vector2 min, Vector2 max)

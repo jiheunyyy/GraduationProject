@@ -14,6 +14,7 @@ namespace MoleHunt.Prototype
         public Material signalMaterial;
         public Material requestMaterial;
         readonly List<Mesh> meshes = new List<Mesh>();
+        readonly List<Material> materialColors = new List<Material>();
         GameObject gridRoot, marker, requestMarker;
         LineRenderer route;
         GameObject holesRoot, obstacleRoot, surface;
@@ -31,10 +32,8 @@ namespace MoleHunt.Prototype
             if (grid != null)
             {
                 CreateCellMesh("PC observed floor", grid, 0, floorMaterial, transform, 0, 0);
-                CreateCellMesh("Observed cells", grid, 0, observedMaterial, gridRoot.transform, .012f, .006f);
-                CreateCellMesh("Movement-only cells", grid, 1, walkableMaterial, gridRoot.transform, .012f, .006f);
-                CreateCellMesh("Excluded cells", grid, 2, outsideMaterial, gridRoot.transform, .012f, .006f);
             }
+            SetGrid(grid);
             marker = MakeMarker("Debug underground position", signalMaterial, .13f);
             surface = MakeMarker("Surfaced mole - placeholder", floorMaterial, .3f);
             surface.SetActive(false);
@@ -49,14 +48,35 @@ namespace MoleHunt.Prototype
             SetDebug(debugVisible);
         }
 
-        void CreateCellMesh(string name, FloorGrid grid, int category, Material material, Transform parent, float y, float inset)
+        public void SetGrid(FloorGrid grid)
+        {
+            foreach (var filter in gridRoot.GetComponentsInChildren<MeshFilter>(true))
+            { meshes.Remove(filter.sharedMesh); Destroy(filter.sharedMesh); }
+            foreach (Transform child in gridRoot.transform) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            if (grid == null) return;
+            CreateCellMesh("Observed cells", grid, 0, observedMaterial, gridRoot.transform, .012f, .006f);
+            CreateCellMesh("Movement-only cells", grid, 1, walkableMaterial, gridRoot.transform, .012f, .006f);
+            CreateCellMesh("Excluded cells", grid, 2, outsideMaterial, gridRoot.transform, .012f, .006f);
+            if (materialColors.Count == 0)
+                for (int i = 0; i < 6; i++)
+                {
+                    var mat = new Material(observedMaterial) { name = "Debug material " + (FloorMaterial)i };
+                    mat.color = FloorMaterials.Tint((FloorMaterial)i); materialColors.Add(mat);
+                }
+            for (int i = 0; i < 6; i++)
+                CreateCellMesh("Material " + (FloorMaterial)i, grid, -1, materialColors[i], gridRoot.transform,
+                    .016f, grid.CellSize * .22f, i);
+            gridRoot.SetActive(DebugVisible);
+        }
+
+        void CreateCellMesh(string name, FloorGrid grid, int category, Material material, Transform parent, float y, float inset, int materialIndex = -1)
         {
             var vertices = new List<Vector3>(); var indices = new List<int>();
             for (int i = 0; i < grid.Count; i++)
             {
                 var cell = grid[i];
                 int kind = cell.Observed ? 0 : cell.Walkable ? 1 : 2;
-                if (kind != category) continue;
+                if (materialIndex >= 0 ? !cell.Walkable || (int)cell.Material != materialIndex : kind != category) continue;
                 Vector2 p = grid.Centre(i); float half = grid.CellSize * .5f - inset;
                 int n = vertices.Count;
                 vertices.Add(new Vector3(p.x - half, y, p.y - half));
@@ -88,7 +108,7 @@ namespace MoleHunt.Prototype
         public void SetDebug(bool enabled)
         {
             DebugVisible = enabled;
-            if (gridRoot) gridRoot.SetActive(enabled && !cameraBackground);
+            if (gridRoot) gridRoot.SetActive(enabled);
             if (marker) marker.SetActive(enabled && undergroundVisible);
             if (route) route.enabled = enabled && undergroundVisible;
             if (requestMarker) requestMarker.SetActive(enabled && requestRemaining > 0);
@@ -100,7 +120,7 @@ namespace MoleHunt.Prototype
             cameraBackground = value;
             var floor = transform.Find("PC observed floor");
             if (floor) floor.gameObject.SetActive(!value);
-            if (gridRoot) gridRoot.SetActive(DebugVisible && !value);
+            if (gridRoot) gridRoot.SetActive(DebugVisible);
         }
 
         public void ClearRound()
@@ -170,6 +190,10 @@ namespace MoleHunt.Prototype
             requestRemaining -= Time.deltaTime;
             requestMarker.SetActive(DebugVisible && tracking && requestRemaining > 0);
         }
-        void OnDestroy() { foreach (var mesh in meshes) if (mesh) Destroy(mesh); }
+        void OnDestroy()
+        {
+            foreach (var mesh in meshes) if (mesh) Destroy(mesh);
+            foreach (var material in materialColors) if (material) Destroy(material);
+        }
     }
 }

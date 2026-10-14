@@ -62,6 +62,11 @@ namespace MoleHunt.Prototype
             StopMovement(); if (uiSource) uiSource.Stop();
             previousRound = null; lastScare = lastFlash = 0; resultPlayed = false; FlashPulse = 0;
         }
+        public void PauseOutputs()
+        {
+            StopMovement(); if (uiSource) uiSource.Stop(); FlashPulse = 0;
+            // Keep consumed cue counters so returning from diagnostics does not replay old events.
+        }
         void Cue(AudioClip configured, int fallback) => uiSource.PlayOneShot(configured ? configured : uiPlaceholders[fallback], settings.uiVolume);
         public void PresentCues(HuntRound round)
         {

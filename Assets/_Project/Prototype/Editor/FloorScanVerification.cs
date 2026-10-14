@@ -36,6 +36,18 @@ namespace MoleHunt.Prototype.Editor
             Check(FloorMaterials.Virtual(new Vector2(-1, 0)) == FloorMaterial.Stone, "negative virtual coordinate wraps correctly");
             foreach (FloorMaterial m in Enum.GetValues(typeof(FloorMaterial)))
                 Check(FloorMaterials.Classify(FloorMaterials.Tint(m), .22f, .65f, 220, 0, 120, 40) == m, "color classification " + m);
+            Check(FloorMaterials.Classify(Color.HSVToRGB(300f / 360, 1, 1), .22f, .65f, 220, 0, 120, 40, 5) == FloorMaterial.Brick,
+                "unlisted hue selects closest material");
+            Check(FloorMaterials.Classify(Color.HSVToRGB(290f / 360, 1, 1), .22f, .65f, 220, 0, 120, 40, 5) == FloorMaterial.Earth,
+                "ambiguous hue falls back to Earth");
+            var colored = new FloorGridBuilder(.1f);
+            colored.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, 1,
+                FloorMaterials.Classify(Color.red, .22f, .65f, 220, 0, 120, 40, 5));
+            var coloredGrid = colored.Freeze(1);
+            Check(coloredGrid.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Brick,
+                "classified observed material reaches gameplay grid");
+            Check(coloredGrid.MaterialAt(new Vector2(.15f, .05f)) == FloorMaterial.Earth,
+                "colored observation does not color unobserved halo");
             var display = Matrix4x4.zero; display.m10 = 1; display.m01 = -1; display.m21 = 1;
             Check((DepthObjectDetector.ImageUv(display, new Vector2(.2f, .3f)) - new Vector2(.3f, .8f)).magnitude < .0001f, "ARCore row-vector rotation and translation");
             var frame = new BoardFrame(new Vector3(4, .03f, -2), 70);

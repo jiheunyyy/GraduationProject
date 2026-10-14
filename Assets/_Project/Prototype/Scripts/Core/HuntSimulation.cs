@@ -35,6 +35,10 @@ namespace MoleHunt.Prototype.Core
         public IReadOnlyList<string> RecoveryLog => recoveryLog.AsReadOnly();
         public PathSafety ActiveSafety { get; private set; }
         public string LastDecision { get; private set; } = "평소 목적지 선택";
+        public string ObstacleFeedback { get; private set; }
+        public string ObstacleDecision { get; private set; }
+        public int ObstacleDecisions { get; private set; }
+        public Vector2 LastObstaclePoint { get; private set; }
         public int InputCount { get; private set; }
         public int StompInputs { get; private set; }
         public int ObstacleInputs { get; private set; }
@@ -183,18 +187,22 @@ namespace MoleHunt.Prototype.Core
             LastDecision = escape == null ? "놀람: 도망갈 굴 없음 · 정지 후 평소 복귀" : $"놀람 순간 도망 굴 {escape.Hole + 1} 결정";
         }
 
+        // Player-facing wording never names the mole, its route or a hole number; LastDecision stays debug-only.
+        bool RejectObstacle(string decision, string feedback)
+        { LastDecision = ObstacleDecision = decision; ObstacleFeedback = feedback; return false; }
         public bool RegisterObstacle(Vector2 point)
         {
+            ObstacleDecisions++; LastObstaclePoint = point;
             if (Surfaced || !HuntNavigation.Finite(point) || !Navigation.Grid.IsWalkable(point))
-            { LastDecision = "장애물 거부: 시험 종료 또는 이동 범위 밖"; return false; }
+                return RejectObstacle("장애물 거부: 시험 종료 또는 이동 범위 밖", "물건 등록 불가 · 게임판 밖");
             if (Navigation.Obstacles.Count >= rules.ObstacleLimit)
-            { LastDecision = "장애물 거부: 개수 제한"; return false; }
+                return RejectObstacle("장애물 거부: 개수 제한", "물건 등록 불가 · 개수 제한");
             foreach (var hole in Navigation.Holes)
                 if (Vector2.Distance(hole, point) < rules.HoleRadius + rules.ObstacleRadius)
-                { LastDecision = "장애물 거부: 굴 보호 범위와 겹침"; return false; }
+                    return RejectObstacle("장애물 거부: 굴 보호 범위와 겹침", "물건 등록 불가 · 굴과 너무 가까움");
             foreach (var obstacle in Navigation.Obstacles)
                 if (Vector2.Distance(obstacle, point) < rules.ObstacleRadius)
-                { LastDecision = "장애물 거부: 이미 등록된 물건"; return false; }
+                    return RejectObstacle("장애물 거부: 이미 등록된 물건", "이미 등록된 물건");
             Navigation.AddObstacle(point);
             // Admission never uses recovery. Preserve all directed hole connections and a route from the mole.
             bool valid = Paths(PathSafety.Normal).Count > 0;
@@ -203,9 +211,10 @@ namespace MoleHunt.Prototype.Core
                 if (a != b && Navigation.Find(Navigation.Holes[a], b) == null) valid = false;
             if (!valid)
             {
-                Navigation.UndoCandidateObstacle(); LastDecision = "장애물 거부: 굴 또는 두더지 고립"; return false;
+                Navigation.UndoCandidateObstacle();
+                return RejectObstacle("장애물 거부: 굴 또는 두더지 고립", "물건 등록 불가 · 이 위치에는 놓을 수 없음");
             }
-            LastDecision = "장애물 승인: 현재 위치에서 경로 재계산";
+            LastDecision = ObstacleDecision = "장애물 승인: 현재 위치에서 경로 재계산"; ObstacleFeedback = "물건 등록됨";
             if (State == MoleState.Startled)
             {
                 // Keep the instant-of-scare destination; update only its route after topology changes.

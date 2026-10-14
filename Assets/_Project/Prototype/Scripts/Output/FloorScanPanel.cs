@@ -56,7 +56,7 @@ namespace MoleHunt.Prototype
             { trial.Stop(); app.Sensors.FreezeGame = !app.Sensors.FreezeGame; }
             float rx = 470, rw = width - rx - 14;
             DemoGui.Panel(new Rect(rx, 12, rw, 676));
-            DemoGui.Label(new Rect(rx + 12, 22, rw - 24, 54), "원본 카메라 픽셀 ↔ 바닥 위치 비교\n색 지도는 실기기 대응 확인 후 연결합니다.", 18, Color.yellow);
+            DemoGui.Label(new Rect(rx + 12, 22, rw - 24, 54), "원본 카메라 픽셀 ↔ 바닥 위치 비교\n실제 색 재질 적용 중 · 폰 좌표 검증 대기", 18, Color.yellow);
             var imageRect = new Rect(rx + 12, 84, Mathf.Min(320, rw - 24), 240);
             if (scan.Image)
             {
@@ -72,10 +72,10 @@ namespace MoleHunt.Prototype
             else DemoGui.Label(imageRect, "카메라 CPU 영상 대기\nPC에서는 실제 영상이 없습니다.", 18);
             var color = scan.ProbeColor;
             var material = FloorMaterials.Classify(color, app.settings.lowSaturationThreshold, app.settings.sandBrightnessThreshold,
-                app.settings.waterHue, app.settings.brickHue, app.settings.grassHue, app.settings.earthHue);
+                app.settings.waterHue, app.settings.brickHue, app.settings.grassHue, app.settings.earthHue, app.settings.materialHueAmbiguityDegrees);
             DemoGui.Label(new Rect(rx + 12, 334, rw - 24, 90),
                 $"표본 {(scan.HasProbe ? material.ToString() : "없음")} · RGB {color.r:F2}, {color.g:F2}, {color.b:F2}\n원본 UV {scan.ProbeUv.x:F3}, {scan.ProbeUv.y:F3} · 시각 차 {scan.ImageDepthDelta * 1000:F0}ms\n바닥 좌표 {scan.ProbePoint.x:F2}, {scan.ProbePoint.z:F2}m", 17);
-            DemoGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n아래 지도: 초록 관측 / 하늘색 이동만 가능", 17);
+            DemoGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n지도 테두리: 초록 관측 / 하늘 이동 / 회색 제외 · 중심: 재질", 17);
             DrawMap(app.Grid, new Rect(rx + 12, 486, rw - 24, 120));
             GUI.enabled = app.Round != null && app.Round.LightEnabled && !app.Sensors.FreezeGame;
             if (GUI.Button(new Rect(rx + 12, 616, rw - 24, 40), "손전등 / 빛 만회")) app.SubmitButton(PrototypeInputKind.FlashRequested);
@@ -102,9 +102,15 @@ namespace MoleHunt.Prototype
             var previous = GUI.color;
             for (int i = 0; i < grid.Count; i++)
             {
-                if (!grid[i].Walkable) continue;
-                GUI.color = grid[i].Observed ? Color.green : new Color(.2f, .55f, .7f);
-                GUI.DrawTexture(new Rect(rect.x + i % grid.Width * size, rect.yMax - (i / grid.Width + 1) * size, size, size), Texture2D.whiteTexture);
+
+                GUI.color = grid[i].Observed ? Color.green : grid[i].Walkable ? new Color(.2f, .55f, .7f) : Color.gray;
+                var cell = new Rect(rect.x + i % grid.Width * size, rect.yMax - (i / grid.Width + 1) * size, size, size);
+                GUI.DrawTexture(cell, Texture2D.whiteTexture);
+                if (grid[i].Walkable)
+                {
+                    GUI.color = FloorMaterials.Tint(grid[i].Material);
+                    GUI.DrawTexture(new Rect(cell.x + size * .22f, cell.y + size * .22f, size * .56f, size * .56f), Texture2D.whiteTexture);
+                }
             }
             GUI.color = previous;
         }

@@ -62,6 +62,11 @@ namespace MoleHunt.Prototype
             float right = 455, rw = width - right - 16;
             DemoGui.Panel(new Rect(right, 12, rw, 100));
             DemoGui.Label(new Rect(right + 12, 20, rw - 24, 86), $"추적 {(app.arInput.Tracking ? "정상" : "대기")} · 바닥 기준 {(app.arInput.BoardPlaced ? "배치됨" : "미배치")}\n하늘색: 바닥 ±5cm / 노랑: 높은 점 / 초록: 3회 안정 후보\n바닥 스캔 화면에서 실제 영역 준비 후 검사", 16);
+            DemoGui.Panel(new Rect(right, 120, rw, 200));
+            DemoGui.Label(new Rect(right + 12, 126, rw - 24, 190),
+                $"등록 기록 · 자동 {(depth.AutoRegister ? "켜짐" : "꺼짐")} · 인식 {(depth.Running ? "실행" : "중지")}\n" +
+                $"제외: 관측 바닥 밖 {depth.OutsideFloorSkips}개 · 플레이어 {app.settings.obstaclePlayerExclusionRadius:F1}m 안 {depth.NearPlayerSkips}개\n" +
+                (depth.Log.Count == 0 ? "아직 게임에 보낸 등록 요청이 없습니다." : string.Join("\n", depth.Log)), 15);
             DemoGui.Label(new Rect(width * .5f - 10, 330, 30, 35), "+", 24);
             if (!app.arInput.BoardPlaced)
             {

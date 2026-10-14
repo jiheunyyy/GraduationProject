@@ -93,6 +93,20 @@ namespace MoleHunt.Prototype
         [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
         public float obstacleMinimumHeight = 0.1f;
+        [Header("현실 물건 인식 · 폰 시험 전 임시값")]
+        public bool automaticObstacleRegistration = true;
+        [Range(0, 255)] public int obstacleDepthConfidence = 128;
+        [Min(.01f)] public float obstacleSampleInterval = .15f, obstacleSoundSampleInterval = .08f;
+        [Min(.01f)] public float obstacleSoundPrioritySeconds = 1;
+        [Min(.01f)] public float obstacleMinimumDepth = .25f, obstacleScanRange = 3;
+        [Min(.01f)] public float obstacleMaximumHeight = 1.2f;
+        [Min(.01f)] public float obstacleConfidenceTimeTolerance = .03f, obstacleCameraTimeTolerance = .1f;
+        [Tooltip("자동 등록에서 제외할 플레이어 바닥 위치 주변 반경. 폰을 든 사람의 다리 오인식 방지")]
+        [Min(0)] public float obstaclePlayerExclusionRadius = .5f;
+        [Min(1)] public int obstacleScanColumns = 80, obstacleScanRows = 60;
+        [Min(.01f)] public float obstacleClusterCell = .1f, obstacleMaximumWidth = .8f;
+        [Min(1)] public int obstacleMinimumSamples = 5, obstacleStableFrames = 3, obstacleMaximumCandidates = 24;
+        [Min(.01f)] public float obstacleMatchDistance = .25f, obstacleHitGap = .4f, obstacleExpirySeconds = .75f;
         public int flashUses = 2;
         public float surfaceWaitSeconds = 5;
         public float noFlashEmergenceSeconds = 1.5f;
@@ -125,7 +139,8 @@ namespace MoleHunt.Prototype
         [Range(.01f, 1)] public float floorColorSpread = .15f;
         public bool virtualMaterialZones;
 
-        [Header("재질 색 분류 (픽셀 대응 진단용 · 실측 전 게임 적용 보류)")]
+        [Header("재질 색 분류 · 실제 색 연결됨 / 폰 좌표 검증 대기")]
+        [Range(0, 30)] public float materialHueAmbiguityDegrees = 5;
         [Range(0, 1)] public float lowSaturationThreshold = 0.22f;
         [Range(0, 1)] public float sandBrightnessThreshold = 0.65f;
         public float waterHue = 220, brickHue = 0, grassHue = 120, earthHue = 40;
@@ -151,7 +166,7 @@ namespace MoleHunt.Prototype
         public float mouseSensitivity = 0.12f;
         public float desktopReach = 7;
         public float undergroundAudioHeight = -0.08f;
-        public bool debugInitiallyVisible = true;
+        public bool debugInitiallyVisible;
 
         public int HoleCountForArea(float area)
         {

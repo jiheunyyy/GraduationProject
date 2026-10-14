@@ -54,7 +54,7 @@ namespace MoleHunt.Prototype
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
         void OnFrame(ARCameraFrameEventArgs args)
         {
-            if (Frozen || !isActiveAndEnabled || !app.arInput.Tracking) return;
+            if (app.Opening || Frozen || !isActiveAndEnabled || !app.arInput.Tracking) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextFrame) return;
             nextFrame = now + Mathf.Max(.05f, app.settings.floorScanInterval);
@@ -133,11 +133,13 @@ namespace MoleHunt.Prototype
                     evidence.TryGetValue(key, out var e);
                     e.count = now - e.time <= 1 ? e.count + 1 : 1; e.time = now; evidence[key] = e;
                     if (e.count < Mathf.Max(1, s.floorStableFrames)) continue;
-                    // Store raw color, but deliberately keep gameplay material Earth until physical mapping is verified.
-                    builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, FloorMaterial.Earth);
+                    // Provisional camera mapping: physical pixel/world alignment still needs phone verification.
+                    var material = FloorMaterials.Classify(color, s.lowSaturationThreshold, s.sandBrightnessThreshold,
+                        s.waterHue, s.brickHue, s.grassHue, s.earthHue, s.materialHueAmbiguityDegrees);
+                    builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material);
                     points.Add(point); colors.Add(color);
                 }
-                Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 색 지도 게임 적용 보류";
+                Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 실제 색 재질 적용 (폰 검증 대기)";
             }
         }
         static Color Pixel(NativeArray<byte> data, int width, int x, int y)

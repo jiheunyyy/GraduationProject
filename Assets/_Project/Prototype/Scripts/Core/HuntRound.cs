@@ -50,7 +50,8 @@ namespace MoleHunt.Prototype.Core
         public string Message { get; private set; }
         public RoundResult? Result { get; private set; }
         public PlayerPose Player { get; set; }
-        public bool LightEnabled => !Finished && Phase != RoundPhase.Ready && Phase != RoundPhase.Confirming && LightsRemaining > 0;
+        // Light exists only for the rescue window: presses at any other time are ignored and never spend a use.
+        public bool LightEnabled => Phase == RoundPhase.AwaitingLight && LightsRemaining > 0;
         public bool Audible => Phase == RoundPhase.Playing && Simulation.Moving;
         public float SurfaceAmount => Phase == RoundPhase.Emerging ? 1 - Remaining / phaseDuration :
             Phase == RoundPhase.Submerging ? Remaining / phaseDuration :
@@ -102,13 +103,12 @@ namespace MoleHunt.Prototype.Core
         {
             if (!LightEnabled) return;
             LightsUsed++; LightsRemaining--;
-            bool waiting = Phase == RoundPhase.AwaitingLight;
-            if (waiting && CanHitLight(input.Player))
+            if (CanHitLight(input.Player))
             { SetPhase(RoundPhase.Submerging, rules.Submerge); Message = "빛 만회 성공 · 다시 땅속으로"; }
             else
             {
-                Message = "빛 사용 · 굴의 위치와 거리를 확인하세요";
-                if (waiting && LightsRemaining == 0) Finish(false);
+                Message = "빛이 빗나갔습니다 · 굴을 화면 중앙에 맞추고 가까이서";
+                if (LightsRemaining == 0) Finish(false);
             }
         }
         public void Tick(float seconds)

@@ -66,6 +66,27 @@ MonoBehaviour:
   backTapAxisRatio: 0.65
   obstacleRadius: 0.3
   obstacleMinimumHeight: 0.1
+  automaticObstacleRegistration: 1
+  obstacleDepthConfidence: 128
+  obstacleSampleInterval: 0.15
+  obstacleSoundSampleInterval: 0.08
+  obstacleSoundPrioritySeconds: 1
+  obstacleMinimumDepth: 0.25
+  obstacleScanRange: 3
+  obstacleMaximumHeight: 1.2
+  obstacleConfidenceTimeTolerance: 0.03
+  obstacleCameraTimeTolerance: 0.1
+  obstaclePlayerExclusionRadius: 0.5
+  obstacleScanColumns: 80
+  obstacleScanRows: 60
+  obstacleClusterCell: 0.1
+  obstacleMaximumWidth: 0.8
+  obstacleMinimumSamples: 5
+  obstacleStableFrames: 3
+  obstacleMaximumCandidates: 24
+  obstacleMatchDistance: 0.25
+  obstacleHitGap: 0.4
+  obstacleExpirySeconds: 0.75
   flashUses: 2
   surfaceWaitSeconds: 5
   noFlashEmergenceSeconds: 1.5
@@ -95,6 +116,7 @@ MonoBehaviour:
   floorScanExtent: 20
   floorColorSpread: 0.15
   virtualMaterialZones: 0
+  materialHueAmbiguityDegrees: 5
   lowSaturationThreshold: 0.22
   sandBrightnessThreshold: 0.65
   waterHue: 220
@@ -166,4 +188,4 @@ MonoBehaviour:
   mouseSensitivity: 0.12
   desktopReach: 7
   undergroundAudioHeight: -0.08
-  debugInitiallyVisible: 1
+  debugInitiallyVisible: 0

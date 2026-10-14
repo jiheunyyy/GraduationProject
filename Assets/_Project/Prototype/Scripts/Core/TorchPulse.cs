@@ -15,7 +15,7 @@ namespace MoleHunt.Prototype.Core
     {
         readonly ITorchDevice device;
         readonly double timeout;
-        double deadline, hold;
+        double deadline, hold, nextRetry;
         bool offSent;
         public TorchState State { get; private set; }
         public string Message { get; private set; } = "대기";
@@ -41,13 +41,14 @@ namespace MoleHunt.Prototype.Core
         public void Stop(double now, string reason)
         {
             State = TorchState.AwaitingOff; LastOffReason = reason; Message = reason + " · 끄기 확인 중";
-            requestedAt = now; deadline = now + timeout; offSent = false;
+            requestedAt = now; deadline = now + timeout; nextRetry = now; offSent = false;
             SendOff();
         }
         void SendOff()
         {
             try { if (!offSent && device.Available) { device.Request(false); offSent = true; } }
-            catch (Exception e) { State = TorchState.Blocked; Message = "소등 요청 오류: " + e.Message; }
+            // A failing request is retried only after the timeout, never every frame.
+            catch (Exception e) { State = TorchState.Blocked; nextRetry = deadline; Message = "소등 요청 오류: " + e.Message; }
         }
         public void Tick(double now)
         {
@@ -67,9 +68,14 @@ namespace MoleHunt.Prototype.Core
                 else if (State == TorchState.Holding && now >= deadline) Stop(now, "점등 시간 종료");
                 else if (State == TorchState.AwaitingOff || State == TorchState.Blocked)
                 {
-                    if (!offSent && State != TorchState.Blocked) { requestedAt = now; deadline = now + timeout; SendOff(); }
+                    if (!offSent && now >= nextRetry) { requestedAt = now; deadline = now + timeout; SendOff(); }
                     if (!device.IsOn && offSent) { OffLatency = now - requestedAt; State = TorchState.Idle; Message = "API 꺼짐 확인"; }
-                    else if (now >= deadline) { State = TorchState.Blocked; Message = "소등 미확인 · 즉시 끄기로 재시도"; }
+                    else if (offSent && now >= deadline)
+                    {
+                        // Blocked still refuses new pulses, but keeps re-sending Off once per timeout until confirmed.
+                        State = TorchState.Blocked; offSent = false; nextRetry = now;
+                        Message = "소등 미확인 · 끄기 재요청 중";
+                    }
                 }
             }
             catch (Exception e)

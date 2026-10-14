@@ -10,13 +10,16 @@ namespace MoleHunt.Prototype.Core
         public Vector2 Ground;
         public float Height, Width;
         public double LastSeen;
-        public bool Stable => Hits >= 3;
+        public int RequiredHits = 3;
+        public bool Stable => Hits >= RequiredHits;
     }
 
     /// <summary>Board-space geometry only. Candidates are observations, never game obstacles.</summary>
     public sealed class DepthObjectDetector
     {
-        const float Cell = .1f;
+        public float Cell = .1f, MaximumHeight = 1.2f, MaximumWidth = .8f;
+        public float MatchDistance = .25f, HitGap = .4f, ExpirySeconds = .75f;
+        public int MinimumSamples = 5, StableFrames = 3, MaximumCandidates = 24;
         readonly Dictionary<Vector2Int, List<Vector3>> bins = new Dictionary<Vector2Int, List<Vector3>>();
         readonly List<DepthCandidate> candidates = new List<DepthCandidate>();
         readonly HashSet<int> matched = new HashSet<int>();
@@ -24,7 +27,7 @@ namespace MoleHunt.Prototype.Core
         double lastTimestamp = double.NegativeInfinity;
         public IReadOnlyList<DepthCandidate> Candidates => candidates;
         public void Clear() { candidates.Clear(); bins.Clear(); lastTimestamp = double.NegativeInfinity; }
-        public void Expire(double now) => candidates.RemoveAll(c => now - c.LastSeen > .75);
+        public void Expire(double now) => candidates.RemoveAll(c => now - c.LastSeen > ExpirySeconds);
 
         public bool Observe(IReadOnlyList<Vector3> points, float minimumHeight, double timestamp, double now)
         {
@@ -33,7 +36,7 @@ namespace MoleHunt.Prototype.Core
             lastTimestamp = timestamp; bins.Clear(); matched.Clear();
             foreach (var p in points)
             {
-                if (!Finite(p) || p.y < minimumHeight || p.y > 1.2f) continue;
+                if (!Finite(p) || p.y < minimumHeight || p.y > MaximumHeight) continue;
                 var key = new Vector2Int(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell));
                 if (!bins.TryGetValue(key, out var list)) bins[key] = list = new List<Vector3>();
                 list.Add(p);
@@ -57,9 +60,9 @@ namespace MoleHunt.Prototype.Core
                 }
                 // Broad surfaces (e.g. walls) are not small-object candidates. This is not semantic recognition.
                 float width = Mathf.Max(max.x - min.x, max.z - min.z);
-                if (count < 5 || width > .8f) continue;
+                if (count < MinimumSamples || width > MaximumWidth) continue;
                 var ground = new Vector2(sum.x / count, sum.z / count);
-                DepthCandidate match = null; float distance = .25f;
+                DepthCandidate match = null; float distance = MatchDistance;
                 foreach (var c in candidates)
                 {
                     float d = Vector2.Distance(c.Ground, ground);
@@ -67,10 +70,11 @@ namespace MoleHunt.Prototype.Core
                 }
                 if (match == null)
                 {
-                    if (candidates.Count >= 24) continue;
+                    if (candidates.Count >= MaximumCandidates) continue;
                     match = new DepthCandidate { Id = ++nextId }; candidates.Add(match);
                 }
-                match.Hits = now - match.LastSeen > .4 ? 1 : match.Hits + 1;
+                match.RequiredHits = StableFrames;
+                match.Hits = now - match.LastSeen > HitGap ? 1 : match.Hits + 1;
                 match.Ground = ground; match.Height = max.y; match.Width = width; match.Samples = count; match.LastSeen = now;
                 matched.Add(match.Id);
             }
