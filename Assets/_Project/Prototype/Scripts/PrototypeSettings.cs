@@ -44,6 +44,14 @@ namespace MoleHunt.Prototype
         public float overlappingDirectionDegrees = 45;
         public float escapePathSampleLength = 0.5f;
         [Min(0)] public float minimumEscapeDistance = 1.5f;
+        [Tooltip("놀랐을 때 소리 반대 방향 좌우 이 각도 안의 굴 중 경로가 가장 긴 굴로 도망갑니다. 안에 굴이 없으면 방향이 가장 잘 맞는 굴.")]
+        [Range(0, 180)] public float escapeConeDegrees = 60;
+        [Tooltip("소리 반대 방향 좌우 이 각도 안에 덫 굴이 있으면 거리와 상관없이 덫으로 도망갑니다.")]
+        [Range(0, 180)] public float trapEscapeConeDegrees = 30;
+        [Tooltip("두더지에서 볼 때 물건 방향 좌우 이 각도 안에 있고 물건보다 먼 굴은 목적지로 고르지 않습니다(다른 선택지가 없을 때만 허용).")]
+        [Range(0, 180)] public float obstacleBlockDegrees = 30;
+        [Tooltip("놀라서 덫 굴로 향하던 두더지가 덫 반경에 들어갈 때 숨이 이 값 이하이면 성공. 초과면 지나쳐 계속 이동합니다.")]
+        [Range(.01f, 1)] public float trapCaptureBreath = .5f;
         [Tooltip("도망 방향의 최선 각도와 이 각도 이내면 경로가 짧은 굴을 선택합니다.")]
         [Range(0, 180)] public float escapeDirectionTieDegrees = 5;
         [Min(0.001f)] public float normalSpeed = 0.1f;
@@ -65,7 +73,7 @@ namespace MoleHunt.Prototype
         [Range(1, 2)] public int stompRequiredImpacts = 2;
         public float consecutiveInputSeconds = 0.5f;
         public float motionEvidenceSeconds = 0.15f;
-        public float stompRange = 1.2f;
+        public float stompRange = 2f;
         public float ambientWindowSeconds = 3;
         public float sensorWarmupSeconds = 1;
         public float minimumImpactRms = .008f;
@@ -197,7 +205,8 @@ namespace MoleHunt.Prototype
                 HolePlacementExclusionRadius = holePlacementExclusionDiameter * .5f,
                 DirectionOverlap = overlappingDirectionDegrees, EscapeSampleLength = escapePathSampleLength,
                 EscapeTieDegrees = escapeDirectionTieDegrees,
-                MinimumEscapeDistance = minimumEscapeDistance,
+                MinimumEscapeDistance = minimumEscapeDistance, EscapeConeDegrees = escapeConeDegrees, TrapConeDegrees = trapEscapeConeDegrees,
+                ObstacleBlockDegrees = obstacleBlockDegrees, TrapCaptureBreath = trapCaptureBreath,
                 Speed = normalSpeed, ExhaustedMultiplier = exhaustedSpeedMultiplier, BreathSeconds = fullBreathSeconds,
                 ScareLoss = scareBreathLoss, Threshold = exhaustedThreshold, PauseSeconds = startledPauseSeconds,
                 RetrySeconds = destinationRetrySeconds, RecoverySeconds = recoveryDelaySeconds,

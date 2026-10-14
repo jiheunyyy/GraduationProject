@@ -36,6 +36,10 @@ MonoBehaviour:
   overlappingDirectionDegrees: 45
   escapePathSampleLength: 0.5
   minimumEscapeDistance: 1.5
+  escapeConeDegrees: 60
+  trapEscapeConeDegrees: 30
+  obstacleBlockDegrees: 30
+  trapCaptureBreath: 0.5
   escapeDirectionTieDegrees: 5
   normalSpeed: 0.1
   exhaustedSpeedMultiplier: 2
@@ -53,7 +57,7 @@ MonoBehaviour:
   stompRequiredImpacts: 2
   consecutiveInputSeconds: 0.5
   motionEvidenceSeconds: 0.15
-  stompRange: 1.2
+  stompRange: 2
   ambientWindowSeconds: 3
   sensorWarmupSeconds: 1
   minimumImpactRms: 0.008

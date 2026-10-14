@@ -182,6 +182,7 @@ namespace MoleHunt.Prototype
             audioOutput.PresentCues(Round);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing);
+            boardView.ShowStompRange(Round.Player.Ground, settings.stompRange, Ready && Round.Phase == RoundPhase.Playing);
         }
 
         public void PrepareScannedBoard()

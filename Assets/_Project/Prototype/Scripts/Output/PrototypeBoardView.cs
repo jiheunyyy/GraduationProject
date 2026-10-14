@@ -17,7 +17,8 @@ namespace MoleHunt.Prototype
         readonly List<Material> materialColors = new List<Material>();
         GameObject gridRoot, marker, requestMarker;
         LineRenderer route;
-        GameObject holesRoot, obstacleRoot, surface;
+        GameObject holesRoot, obstacleRoot, surface, stompRing;
+        float stompRingRadius;
         readonly List<GameObject> holeObjects = new List<GameObject>();
         int shownObstacles, trap;
         float requestRemaining;
@@ -135,6 +136,7 @@ namespace MoleHunt.Prototype
             holeObjects.Clear(); shownObstacles = 0; requestRemaining = 0;
             undergroundVisible = confirming = false; route.positionCount = 0;
             marker.SetActive(false); surface.SetActive(false); requestMarker.SetActive(false); route.enabled = false;
+            if (stompRing) stompRing.SetActive(false);
         }
 
         public void SetHoles(IReadOnlyList<Vector2> holes, int trapHole, float radius)
@@ -158,6 +160,18 @@ namespace MoleHunt.Prototype
             for (int i = 0; i < 48; i++)
             { float angle = i * Mathf.PI * 2 / 48; line.SetPosition(i, new Vector3(p.x + Mathf.Cos(angle) * radius, .035f, p.y + Mathf.Sin(angle) * radius)); }
             return go;
+        }
+
+        // Debug-only circle on the floor around the player: stomps inside it can startle the mole.
+        public void ShowStompRange(Vector2 centre, float radius, bool visible)
+        {
+            if (!stompRing || !Mathf.Approximately(radius, stompRingRadius))
+            {
+                if (stompRing) Destroy(stompRing);
+                stompRing = Ring("Debug stomp range", Vector2.zero, radius, signalMaterial, transform); stompRingRadius = radius;
+            }
+            stompRing.transform.localPosition = new Vector3(centre.x, 0, centre.y);
+            stompRing.SetActive(visible && DebugVisible);
         }
 
         public void ShowRequest(Vector2 point)

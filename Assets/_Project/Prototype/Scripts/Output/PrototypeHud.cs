@@ -44,6 +44,10 @@ namespace MoleHunt.Prototype
             text.AppendLine($"목적지 {Hole(sim.Destination)} · 현재/직전 {Hole(sim.CurrentHole)}/{Hole(sim.PreviousHole)}");
             text.AppendLine($"숨 참 원인: {Cause(sim.Cause)}");
             text.AppendLine($"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 발 구르기 {bootstrap.settings.stompRange:F1}m");
+            // Stomps after surfacing never reach the simulation, so the round phase explains them.
+            string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "발 구르기 무시: 두더지가 굴 밖에 있음"
+                : sim.LastSoundResult ?? "아직 소리 없음";
+            text.AppendLine(sound);
             text.AppendLine("각 굴까지 경로 거리 (정상 회피 기준)");
             for (int i = 0; i < sim.Navigation.Holes.Count; i++)
             {
