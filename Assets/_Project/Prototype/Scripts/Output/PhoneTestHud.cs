@@ -9,6 +9,8 @@ namespace MoleHunt.Prototype
     {
         public PrototypeBootstrap app;
         public bool torchTab = true;
+        public bool depthTab = true;
+        readonly DepthTestPanel depthPanel = new DepthTestPanel();
         void DrawTorch()
         {
             var torch = app.Torch;
@@ -34,13 +36,15 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             if (!app || !app.Sensors) return;
+            if (depthTab) { depthPanel.Draw(app, this); return; }
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
             float width = Screen.width / scale;
             var input = app.Sensors; var detector = input.Detector;
             DemoGui.Begin(1000, 700);
             DemoGui.Panel(new Rect(16, 12, 452, 675));
             DemoGui.Label(new Rect(30, 22, 255, 35), "4·5단계 휴대폰 시험", 23, Color.cyan);
-            if (GUI.Button(new Rect(300, 22, 152, 36), torchTab ? "입력 시험 보기" : "손전등 시험 보기")) torchTab = !torchTab;
+            if (GUI.Button(new Rect(300, 22, 152, 36), torchTab ? "입력 시험 보기" : "깊이 시험 보기"))
+            { if (torchTab) torchTab = false; else depthTab = true; }
             if (torchTab) DrawTorch();
             else
             {

@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Core
+{
+    public sealed class DepthCandidate
+    {
+        public int Id, Samples, Hits;
+        public Vector2 Ground;
+        public float Height, Width;
+        public double LastSeen;
+        public bool Stable => Hits >= 3;
+    }
+
+    /// <summary>Board-space geometry only. Candidates are observations, never game obstacles.</summary>
+    public sealed class DepthObjectDetector
+    {
+        const float Cell = .1f;
+        readonly Dictionary<Vector2Int, List<Vector3>> bins = new Dictionary<Vector2Int, List<Vector3>>();
+        readonly List<DepthCandidate> candidates = new List<DepthCandidate>();
+        readonly HashSet<int> matched = new HashSet<int>();
+        int nextId;
+        double lastTimestamp = double.NegativeInfinity;
+        public IReadOnlyList<DepthCandidate> Candidates => candidates;
+        public void Clear() { candidates.Clear(); bins.Clear(); lastTimestamp = double.NegativeInfinity; }
+        public void Expire(double now) => candidates.RemoveAll(c => now - c.LastSeen > .75);
+
+        public bool Observe(IReadOnlyList<Vector3> points, float minimumHeight, double timestamp, double now)
+        {
+            Expire(now);
+            if (double.IsNaN(timestamp) || double.IsInfinity(timestamp) || timestamp <= lastTimestamp) return false;
+            lastTimestamp = timestamp; bins.Clear(); matched.Clear();
+            foreach (var p in points)
+            {
+                if (!Finite(p) || p.y < minimumHeight || p.y > 1.2f) continue;
+                var key = new Vector2Int(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell));
+                if (!bins.TryGetValue(key, out var list)) bins[key] = list = new List<Vector3>();
+                list.Add(p);
+            }
+            var pending = new Queue<Vector2Int>();
+            var keys = new List<Vector2Int>(bins.Keys);
+            foreach (var key in keys)
+            {
+                if (!bins.ContainsKey(key)) continue;
+                int count = 0; Vector3 sum = Vector3.zero;
+                Vector3 min = Vector3.one * float.PositiveInfinity, max = Vector3.one * float.NegativeInfinity;
+                pending.Enqueue(key);
+                while (pending.Count > 0)
+                {
+                    var k = pending.Dequeue();
+                    if (!bins.TryGetValue(k, out var samples)) continue;
+                    bins.Remove(k);
+                    foreach (var p in samples) { count++; sum += p; min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+                    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+                        if (x != 0 || z != 0) { var n = k + new Vector2Int(x, z); if (bins.ContainsKey(n)) pending.Enqueue(n); }
+                }
+                // Broad surfaces (e.g. walls) are not small-object candidates. This is not semantic recognition.
+                float width = Mathf.Max(max.x - min.x, max.z - min.z);
+                if (count < 5 || width > .8f) continue;
+                var ground = new Vector2(sum.x / count, sum.z / count);
+                DepthCandidate match = null; float distance = .25f;
+                foreach (var c in candidates)
+                {
+                    float d = Vector2.Distance(c.Ground, ground);
+                    if (!matched.Contains(c.Id) && d < distance) { match = c; distance = d; }
+                }
+                if (match == null)
+                {
+                    if (candidates.Count >= 24) continue;
+                    match = new DepthCandidate { Id = ++nextId }; candidates.Add(match);
+                }
+                match.Hits = now - match.LastSeen > .4 ? 1 : match.Hits + 1;
+                match.Ground = ground; match.Height = max.y; match.Width = width; match.Samples = count; match.LastSeen = now;
+                matched.Add(match.Id);
+            }
+            foreach (var c in candidates) if (!matched.Contains(c.Id)) c.Hits = 0;
+            return true;
+        }
+
+        public static bool Finite(Vector3 p) => !(float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z)
+            || float.IsInfinity(p.x) || float.IsInfinity(p.y) || float.IsInfinity(p.z));
+
+        // Exactly the row-vector multiply used by the ARCore background shader, including its orientation/crop.
+        public static Vector2 ImageUv(Matrix4x4 display, Vector2 viewport) => new Vector2(
+            viewport.x * display.m00 + viewport.y * display.m10 + display.m20,
+            viewport.x * display.m01 + viewport.y * display.m11 + display.m21);
+
+        // Depth is camera-axis Z, not distance along a normalized ray. Unity view space points forward along -Z.
+        public static Vector3 CameraPoint(Matrix4x4 inverseProjection, Vector2 viewport, float depth)
+        {
+            Vector4 h = inverseProjection * new Vector4(viewport.x * 2 - 1, viewport.y * 2 - 1, 1, 1);
+            Vector3 direction = new Vector3(h.x, h.y, -h.z);
+            return direction * (depth / direction.z);
+        }
+    }
+}

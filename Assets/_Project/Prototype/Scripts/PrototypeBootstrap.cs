@@ -28,6 +28,7 @@ namespace MoleHunt.Prototype
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
         public PhoneImpactInput Sensors { get; private set; }
         public PrototypeTorchOutput Torch { get; private set; }
+        public PhoneDepthInput Depth { get; private set; }
         int lastInputCount;
         int roundNumber;
 
@@ -50,6 +51,9 @@ namespace MoleHunt.Prototype
             Sensors.Initialize(this);
             Torch = gameObject.AddComponent<PrototypeTorchOutput>();
             Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
+            Depth = gameObject.AddComponent<PhoneDepthInput>();
+            Depth.Initialize(this);
+            if (!Desktop) boardView.SetCameraBackground(true);
             if (!Desktop)
             {
                 Screen.orientation = ScreenOrientation.LandscapeLeft;
@@ -62,6 +66,7 @@ namespace MoleHunt.Prototype
         public void Restart()
         {
             if (Torch) Torch.Stop("새 판 준비");
+            if (Depth) Depth.NewRound();
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();

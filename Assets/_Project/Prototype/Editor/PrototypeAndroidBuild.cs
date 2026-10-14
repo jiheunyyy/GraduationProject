@@ -8,7 +8,7 @@ namespace MoleHunt.Prototype.Editor
 {
     public static class PrototypeAndroidBuild
     {
-        public const string Output = "Builds/Android/Prototype_Stage5.apk";
+        public const string Output = "Builds/Android/Prototype_Stage6.apk";
         public static string Status { get; private set; } = "idle";
         public static string Begin()
         {
@@ -18,7 +18,7 @@ namespace MoleHunt.Prototype.Editor
         }
         static void BuildScheduled()
         { EditorApplication.update -= BuildScheduled; Build(); }
-        [MenuItem("Mole Hunt/Prototype/Build Stage 5 Android APK")]
+        [MenuItem("Mole Hunt/Prototype/Build Stage 6 Android APK")]
         public static void Build()
         {
             EditorApplication.delayCall -= Build;
@@ -38,7 +38,7 @@ namespace MoleHunt.Prototype.Editor
                     scenes = new[] { PrototypeSceneSetup.ScenePath }, locationPathName = Output,
                     target = BuildTarget.Android, options = BuildOptions.None });
                 Status = $"{report.summary.result}: errors={report.summary.totalErrors}, bytes={report.summary.totalSize}, path={Output}";
-                File.WriteAllText("Builds/Android/Prototype_Stage5-build.txt", Status);
+                File.WriteAllText("Builds/Android/Prototype_Stage6-build.txt", Status);
                 if (report.summary.result != BuildResult.Succeeded) Debug.LogError(Status);
             }
             catch (Exception e) { Status = "failed: " + e; Debug.LogException(e); }

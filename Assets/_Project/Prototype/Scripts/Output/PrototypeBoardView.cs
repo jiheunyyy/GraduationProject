@@ -21,6 +21,7 @@ namespace MoleHunt.Prototype
         int shownObstacles, trap;
         float requestRemaining;
         bool confirming, undergroundVisible = true;
+        bool cameraBackground;
         public bool DebugVisible { get; private set; }
 
         public void Initialize(FloorGrid grid, bool debugVisible)
@@ -87,11 +88,19 @@ namespace MoleHunt.Prototype
         public void SetDebug(bool enabled)
         {
             DebugVisible = enabled;
-            if (gridRoot) gridRoot.SetActive(enabled);
+            if (gridRoot) gridRoot.SetActive(enabled && !cameraBackground);
             if (marker) marker.SetActive(enabled && undergroundVisible);
             if (route) route.enabled = enabled && undergroundVisible;
             if (requestMarker) requestMarker.SetActive(enabled && requestRemaining > 0);
             for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(enabled || confirming || i == trap);
+        }
+
+        public void SetCameraBackground(bool value)
+        {
+            cameraBackground = value;
+            var floor = transform.Find("PC observed floor");
+            if (floor) floor.gameObject.SetActive(!value);
+            if (gridRoot) gridRoot.SetActive(DebugVisible && !value);
         }
 
         public void ClearRound()
