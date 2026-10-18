@@ -1,19 +1,32 @@
 using MoleHunt.Prototype.Core;
-using MoleHunt.Shared;
 using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    /// <summary>Opening and scan presentation; the shared round remains the owner of gameplay.</summary>
+    /// <summary>
+    /// Opening and preparation flow: 게임 시작 → ① 둘러보기 스캔 → ② 놀래킬 말 정하기 → ③ 몰이 시작.
+    /// Compact cards at the bottom so the camera view stays open. The shared round remains the owner of gameplay.
+    /// </summary>
     public sealed class PrototypeFlowHud : MonoBehaviour
     {
         public PrototypeBootstrap app;
 #if UNITY_EDITOR
-        public bool PreviewPhoneScan;
+        /// <summary>Editor preview of the phone preparation screens (0 scan, 1 voice, 2 ready).</summary>
+        public int PreviewStep = -1;
 #endif
         int checkedCells = -1;
         float nextCheck;
-        public const string OpeningText = "이어폰을 착용해주세요.\n\n소리 = 방향 · 진동 = 거리\n\n여러 방을 사용할 때는 바닥을 이어서 스캔해주세요.\n이동할 때 놓은 물건과 문턱에 걸리지 않게 발밑을 살펴주세요.\n놓은 물건은 게임이 끝날 때까지 그대로 두세요.";
+        static readonly string[] StepNames = { "필드 스캔", "음성 등록", "몰이 시작" };
+        public const string GameTitle = "두더지 몰이";
+        /// <summary>How to play, one line per numbered step on the opening screen.</summary>
+        public static readonly string[] HowToPlay =
+        {
+            "땅속을 돌아다니는 두더지를 소리로 쫓아가 보세요.",
+            "두더지는 숨이 차면 땅 위로 고개를 내밀어요.",
+            "장애물과 목소리로 깜짝 놀라게 해서 덫이 놓인 굴로 몰면 승리!",
+            "다른 굴로 나와도 걱정 마세요. 손전등을 비추면 다시 쏙 들어가요."
+        };
+
         void Update()
         {
             if (!app || app.Opening || app.Desktop || app.DiagnosticsOpen || app.FloorScanner.Frozen || !app.arInput.Tracking) return;
@@ -24,69 +37,191 @@ namespace MoleHunt.Prototype
             if (app.FloorScanner.Area < app.settings.minimumArea) return;
             checkedCells = count; app.PrepareScannedBoard();
         }
+        /// <summary>Opening button: the player's current spot becomes the board centre.</summary>
+        public void StartGame()
+        {
+            if (!app.Opening) return;
+            app.BeginScanning();
+            if (!app.Desktop) app.arInput.PlaceAtStart();
+        }
         public bool StartFromScan()
         {
             if (app.Opening || app.DiagnosticsOpen || (!app.Desktop && !app.arInput.Tracking)) return false;
             if (!app.Desktop) app.PrepareScannedBoard();
             return app.StartRound();
         }
+        bool ScanDone => app.arInput.BoardPlaced && app.FloorScanner.Area >= app.settings.minimumArea
+            && app.FloorScanner.LookAroundDone && app.Round != null && app.Round.CanStart;
+        /// <summary>True while the editor previews the phone preparation screens.</summary>
+        public bool Previewing
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return PreviewStep >= 0;
+#else
+                return false;
+#endif
+            }
+        }
+        int Step
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (PreviewStep >= 0) return PreviewStep;
+#endif
+                return !ScanDone ? 0 : !app.Sensors.VoiceReady ? 1 : 2;
+            }
+        }
+
         void OnGUI()
         {
             if (!app) return;
             GUI.depth = -100;
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
-            float width = Screen.width / scale, height = Screen.height / scale;
-            DemoGui.Begin(1000, 700);
-            if (app.Opening)
-            {
-                var old = GUI.color; GUI.color = new Color(.035f, .07f, .09f, 1);
-                GUI.DrawTexture(new Rect(0, 0, width, height), Texture2D.whiteTexture); GUI.color = old;
-                float x = width * .5f - 380, y = height * .5f - 250;
-                DemoGui.Label(new Rect(x, y, 760, 58), "소리로 찾는 두더지", 36, new Color(.3f, .95f, .8f));
-                DemoGui.Label(new Rect(x, y + 86, 760, 300), OpeningText, 24);
-                DemoGui.Label(new Rect(x, y + 410, 760, 55), app.Desktop ? "화면을 클릭하거나 Enter를 눌러 시작하세요" : "화면을 터치하면 바닥 스캔을 시작합니다", 22, Color.yellow);
-                if (Event.current.type == EventType.MouseUp && Event.current.button == 0)
-                { Event.current.Use(); app.BeginScanning(); }
-                DemoGui.End(); return;
-            }
+            CozyGui.Begin();
+            float w = CozyGui.Width, h = CozyGui.Height;
+            if (MolePortrait.Instance && (app.Opening || Previewing || !app.Desktop && app.Simulation == null)) MolePortrait.Instance.Calm = false;
+            if (app.Opening) { DrawOpening(w, h); CozyGui.End(); return; }
             if (app.DiagnosticsOpen)
             {
-                if (GUI.Button(new Rect(16, height - 40, 200, 34), "플레이 화면으로 돌아가기")) app.SetDiagnostics(false);
-                DemoGui.End(); return;
+                if (CozyGui.IconButton(new Rect(w - 100, 24, 76, 76), CozyIcon.Close, CozyGui.Peach, CozyGui.PeachDark)) app.SetDiagnostics(false);
+                CozyGui.End(); return;
             }
-            if (GUI.Button(new Rect(width - 190, 20, 170, 36), "시험 화면 / 일시 정지")) app.SetDiagnostics(true);
-#if UNITY_EDITOR
-            if (PreviewPhoneScan) DrawScan(width, height);
-            else
-#endif
-            if (!app.Desktop && app.Simulation == null) DrawScan(width, height);
-            DemoGui.End();
+            if (!app.Desktop && app.Simulation == null || Previewing) DrawPreparation(w, h);
+            CozyGui.End();
         }
-        void DrawScan(float width, float height)
+
+        void DrawOpening(float w, float h)
         {
-            float x = 24, w = Mathf.Min(620, width - 48);
-            DemoGui.Panel(new Rect(x, 78, w, height - 110));
-            DemoGui.Label(new Rect(x + 20, 94, w - 40, 42), "바닥을 천천히 이어서 스캔해주세요", 25, Color.cyan);
-            float area = app.FloorScanner.Area;
-            DemoGui.Label(new Rect(x + 20, 146, w - 40, 44), $"관측된 바닥 {area:F2}㎡ · 굴 {app.settings.HoleCountForArea(area)}개", 27);
-            DemoGui.Label(new Rect(x + 20, 204, w - 40, 54), $"최소 {app.settings.minimumArea:F1}㎡가 필요합니다.\n굴 간격과 연결 경로까지 확인되면 시작할 수 있습니다.", 19);
-            if (!app.arInput.BoardPlaced)
+            CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color32(255, 241, 214, 255));
+            CozyGui.Box(new Rect(-40, h * .66f, w + 80, h * .4f), new Color32(170, 214, 128, 255));
+            CozyGui.Circle(new Rect(w * .5f - 190, h * .66f - 46, 380, 96), new Color32(150, 110, 72, 255));
+            CozyGui.Mole(new Rect(w * .5f - 150, h * .66f - 215, 300, 300));
+            CozyGui.Text(new Rect(30, h * .06f, w - 60, 80), GameTitle, 60, CozyGui.Ink, TextAnchor.MiddleCenter, true);
+            // Numbered how-to-play: small leaf-green number dots with one short line each.
+            float y = h * .06f + 100;
+            for (int i = 0; i < HowToPlay.Length; i++)
             {
-                GUI.enabled = app.arInput.HasSurface && !app.arInput.Placing;
-                if (GUI.Button(new Rect(x + 20, 274, w - 40, 48), app.arInput.Placing ? "바닥 기준을 잡는 중…" : "화면 중앙의 바닥에서 스캔 시작")) app.arInput.PlaceBoard();
-                GUI.enabled = true;
+                CozyGui.Circle(new Rect(56, y + 4, 40, 40), CozyGui.Leaf);
+                CozyGui.Text(new Rect(56, y + 4, 40, 40), (i + 1).ToString(), 22, Color.white, TextAnchor.MiddleCenter, true);
+                float lines = CozyGui.Style(24).CalcHeight(new GUIContent(HowToPlay[i]), w - 160);
+                CozyGui.Text(new Rect(110, y + 8, w - 160, lines), HowToPlay[i], 24, CozyGui.Ink, TextAnchor.UpperLeft);
+                y += Mathf.Max(48, lines + 8) + 18;
             }
-            else DemoGui.Label(new Rect(x + 20, 274, w - 40, 52), app.arInput.Tracking ? "바닥 기준을 잡았습니다. 주변과 옆 방을 이어서 비춰주세요." : "위치를 다시 찾는 중입니다. 전에 비춘 바닥을 천천히 비춰주세요.", 19);
-            DemoGui.Label(new Rect(x + 20, 340, w - 40, 72), app.Desktop ? "PC 화면 미리보기 · 실제 바닥 관측은 폰에서 확인합니다." : app.SetupMessage ?? "", 18, Color.yellow);
-            DemoGui.Label(new Rect(x + 20, 422, w - 40, 46), app.Sensors.Status, 18);
-            if (GUI.Button(new Rect(x + 20, 474, (w - 50) / 2, 40), "센서 / 마이크 재시도")) app.Sensors.StartSensors();
-            if (GUI.Button(new Rect(x + 30 + (w - 50) / 2, 474, (w - 50) / 2, 40), app.Sensors.Mode == StompInputMode.BackDoubleTap ? "발 구르기로 전환" : "조용한 뒷면 톡톡으로 전환"))
-            { app.Sensors.Configure(app.Sensors.Mode == StompInputMode.BackDoubleTap ? StompInputMode.MicrophoneWithMotion : StompInputMode.BackDoubleTap, app.Sensors.Sensitivity, app.Sensors.RequiredImpacts); if (!app.Sensors.Running) app.Sensors.StartSensors(); }
-            GUI.enabled = app.arInput.Tracking && app.Round != null && app.Round.CanStart;
-            if (GUI.Button(new Rect(x + 20, 540, w - 40, 56), "게임 시작")) StartFromScan();
-            GUI.enabled = true;
-            if (GUI.Button(new Rect(x + 20, 608, w - 40, 36), "바닥 스캔 다시 하기")) { app.NewScan(); checkedCells = -1; }
-            DemoGui.Label(new Rect(width * .5f - 12, height * .5f - 20, 30, 40), "+", 24);
+            CozyGui.Text(new Rect(30, y + 6, w - 60, 34), "이어폰을 끼면 더 잘 들려요 · 발밑을 조심하세요", 20, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            if (CozyGui.Primary(new Rect(90, h - 210, w - 180, 110), "게임 시작", true, CozyIcon.Play)
+                || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
+                StartGame();
+            CozyGui.Text(new Rect(30, h - 84, w - 60, 40), app.Desktop ? "PC: Enter" : "지금 서 있는 곳이 게임판 가운데가 돼요", 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+        }
+
+        void DrawPreparation(float w, float h)
+        {
+            int step = Step;
+            var header = new Rect(24, 24, w - 48 - 92, 84);
+            CozyGui.Card(header);
+            CozyGui.Steps(new Rect(header.x + 6, header.y + 8, header.width - 12, 72), StepNames, step);
+            if (CozyGui.IconButton(new Rect(w - 100, 28, 76, 76), CozyIcon.Gear, CozyGui.Disabled, CozyGui.DisabledDark)) app.SetDiagnostics(true);
+            DrawExistingMarks();
+            if (step == 0) DrawScanStep(w, h);
+            else if (step == 1) DrawVoiceStep(w, h);
+            else DrawReadyStep(w, h);
+            CozyGui.Text(new Rect(w * .5f - 20, h * .45f - 30, 40, 60), "+", 40, Color.white, TextAnchor.MiddleCenter, true);
+        }
+
+        void DrawScanStep(float w, float h)
+        {
+            var scan = app.FloorScanner;
+            var card = new Rect(24, h - 254, w - 48, 230);
+            CozyGui.Card(card);
+            float x = card.x + 26, cw = card.width - 52;
+            CozyGui.Text(new Rect(x, card.y + 16, cw - 80, 44), "필드를 천천히 스캔해요", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 12, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; }
+            string hint = !app.arInput.BoardPlaced ? app.arInput.Status
+                : !app.arInput.Tracking ? "위치를 다시 찾고 있어요"
+                : scan.TooFast ? "조금만 더 천천히!"
+                : scan.Area < app.settings.minimumArea ? "바닥이 보이게 비춰 주세요"
+                : !scan.LookAroundDone ? "주변 가구도 보이게 빙 둘러봐요"
+                : app.SetupMessage ?? "굴 자리를 고르는 중이에요";
+            CozyGui.Text(new Rect(x, card.y + 62, cw, 34), hint, 22, scan.TooFast ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            float area = scan.Area, need = app.settings.minimumArea;
+            CozyGui.Progress(new Rect(x, card.y + 108, cw, 44), CozyIcon.Floor, area / need, $"{area:F1}/{need:F0}㎡", CozyGui.Sky);
+            CozyGui.Progress(new Rect(x, card.y + 164, cw, 44), CozyIcon.LookAround, scan.RequiredSectors == 0 ? 1 : scan.CoveredSectors / (float)scan.RequiredSectors,
+                $"{Mathf.Min(scan.CoveredSectors, scan.RequiredSectors)}/{scan.RequiredSectors}", CozyGui.Sun);
+        }
+
+        void DrawVoiceStep(float w, float h)
+        {
+            var sensors = app.Sensors;
+            var card = new Rect(24, h - 284, w - 48, 260);
+            CozyGui.Card(card);
+            float x = card.x + 20, cw = card.width - 40;
+            CozyGui.Mole(new Rect(x + 8, card.y + 30, 122, 122));
+            if (sensors.Enrolling)
+            {
+                CozyGui.Text(new Rect(x + 150, card.y + 22, cw - 240, 44), "듣고 있어요…", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                string say = sensors.RecentlyMissed ? "잘 못 알아들었어요 · 한 번 더!" : "원하는 말을 크게 외쳐요";
+                CozyGui.Text(new Rect(x + 150, card.y + 66, cw - 150, 70), say, 22, sensors.RecentlyMissed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
+                if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 14, 64, 64), CozyIcon.Close, CozyGui.Disabled, CozyGui.DisabledDark)) sensors.CancelEnrollment();
+                // Mic bubble: breathes while waiting, turns green while speech is heard.
+                float pulse = 96 * (1 + .08f * Mathf.Sin(Time.unscaledTime * 5));
+                var centre = new Vector2(card.center.x, card.y + 196);
+                CozyGui.Circle(new Rect(centre.x - pulse * .5f - 10, centre.y - pulse * .5f - 10, pulse + 20, pulse + 20), new Color(1, 1, 1, .85f));
+                CozyGui.Circle(new Rect(centre.x - pulse * .5f, centre.y - pulse * .5f, pulse, pulse), sensors.SpeechActive ? CozyGui.Leaf : CozyGui.Peach);
+                CozyIcons.Draw(new Rect(centre.x - 28, centre.y - 28, 56, 56), CozyIcon.Mic, Color.white);
+                return;
+            }
+            CozyGui.Text(new Rect(x + 150, card.y + 22, cw - 150, 44), "음성 등록", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            CozyGui.Text(new Rect(x + 150, card.y + 66, cw - 150, 40), "두더지를 깜짝 놀라게 만들 단어를 정해 주세요.", 22, CozyGui.InkSoft, TextAnchor.UpperLeft);
+            // The word heard last (or saved earlier), confirmed with 결정.
+            string candidate = sensors.Candidate;
+            bool has = !string.IsNullOrEmpty(candidate);
+            var pill = new Rect(x + 150, card.y + 104, Mathf.Min(cw - 150, 300), 44);
+            CozyGui.Box(pill, has ? new Color32(226, 243, 214, 255) : new Color32(240, 232, 214, 255));
+            CozyIcons.Draw(new Rect(pill.x + 10, pill.y + 7, 30, 30), CozyIcon.Mic, has ? CozyGui.LeafDark : CozyGui.InkSoft);
+            CozyGui.Text(new Rect(pill.x + 48, pill.y, pill.width - 54, pill.height), has ? $"‘{Short(First(candidate))}’" : "아직 없어요",
+                22, has ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft, true);
+            float main = cw * .58f;
+            if (CozyGui.Primary(new Rect(x, card.y + 164, main, 76), "말하기", true, CozyIcon.Mic)) sensors.BeginEnrollment();
+            if (CozyGui.Secondary(new Rect(x + main + 16, card.y + 164, cw - main - 16, 76), "결정", has, CozyIcon.Check)) sensors.ConfirmCandidate();
+        }
+
+        void DrawReadyStep(float w, float h)
+        {
+            var sensors = app.Sensors;
+            var card = new Rect(24, h - 264, w - 48, 240);
+            CozyGui.Card(card);
+            float x = card.x + 20, cw = card.width - 40;
+            CozyGui.Mole(new Rect(x + 8, card.y + 26, 114, 114));
+            CozyGui.Text(new Rect(x + 140, card.y + 18, cw - 300, 44), "준비 완료!", 32, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            var pill = new Rect(x + 140, card.y + 72, Mathf.Min(cw - 300, 260), 48);
+            CozyGui.Box(pill, new Color32(226, 243, 214, 255));
+            CozyIcons.Draw(new Rect(pill.x + 10, pill.y + 8, 32, 32), CozyIcon.Mic, CozyGui.LeafDark);
+            CozyGui.Text(new Rect(pill.x + 50, pill.y, pill.width - 56, pill.height), $"‘{Short(First(sensors.Keyword.Keyword))}’", 24, CozyGui.LeafDark, TextAnchor.MiddleLeft, true);
+            if (CozyGui.IconButton(new Rect(card.xMax - 160, card.y + 16, 64, 64), CozyIcon.Mic, CozyGui.Sky, CozyGui.SkyDark)) sensors.BeginEnrollment();
+            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 16, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; }
+            bool canStart = app.Round != null && app.Round.CanStart && (app.Desktop || app.arInput.Tracking);
+            if (CozyGui.Warm(new Rect(x, card.y + 142, cw, 82), "몰이 시작", canStart, CozyIcon.Play)) StartFromScan();
+        }
+        static string First(string phrase) { int comma = phrase.IndexOf(','); return comma < 0 ? phrase : phrase.Substring(0, comma); }
+        static string Short(string text) => text.Length <= 8 ? text : text.Substring(0, 7) + "…";
+
+        // Small tags over furniture recorded before the game: these never become obstacles.
+        void DrawExistingMarks()
+        {
+            if (app.Desktop || !app.arInput.Tracking) return;
+            var camera = app.arInput.playerCamera;
+            foreach (var m in app.Depth.ExistingMarks)
+            {
+                var p = camera.WorldToScreenPoint(app.Frame.ToWorld(new Vector3(m.x, m.y, m.z)));
+                if (p.z <= 0) continue;
+                var g = CozyGui.ToGui(p);
+                var tag = new Rect(g.x - 46, g.y - 20, 92, 40);
+                CozyGui.Box(tag, new Color(1, .97f, .88f, .85f));
+                CozyIcons.Draw(new Rect(tag.x + 8, tag.y + 7, 26, 26), CozyIcon.Box, CozyGui.InkSoft);
+                CozyGui.Text(new Rect(tag.x + 36, tag.y, 52, tag.height), "원래", 18, CozyGui.InkSoft, TextAnchor.MiddleLeft, true);
+            }
         }
     }
 }

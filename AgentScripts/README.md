@@ -76,7 +76,9 @@ unity command run_script --file AgentScripts/Verification/VerifyMoleCharacter.cs
 
 ## 빨간 테두리 흙 굴 (트랙 A)
 
-`두더지굴/dirt--hole/source/Dirt_Hole.glb` 원본의 빨간 테두리를 유지합니다. `ExportDirtHole.py`는 중앙 흙을 8조각으로 분리하고 FBX로 내보냅니다. `ApplyDirtBurrows.Apply`는 여섯 굴에 프리팹과 선택 콜라이더를 연결합니다. 중앙 흙은 움직이거나 사라지지 않으며 검은 구멍도 표시하지 않습니다. `BurrowSoilMotion`은 등장 초반에 흙 입자만 방출합니다. 두더지는 등장 높이 -0.55m로 상반신만 흙 위에 나타납니다. 굴 외형과 선택 영역은 지름 0.75m로 줄였습니다. 나무 덫은 선택한 굴 위를 덮도록 배치하고, 지면에 닿는 받침대와 상자 끝은 빨간 테두리 밖에 둡니다. 외형의 로컬 위치는 (0.12, -0.16, 0.12)m입니다. 주변의 다른 굴과의 간격만 확인해 방향을 조정합니다. 게임 재시작 시 입자를 초기화합니다.
+통합 프로토타입에도 같은 모델을 연결하려면 `ApplyPrototypeModels.Apply`를 실행합니다. 트랙 A의 두더지를 `Prototype/Prefabs/AnimatedMole.prefab`으로 저장하고 통합 씬에 굴·트랩 프리팹을 연결합니다. 통합본의 기존 굴 지름에 맞게 모델을 비례 축소하며, 라운드 단계에 따라 등장·대기·퇴장을 재생합니다. `VerifyPrototypeModels.Live`는 Play 중 실제 모델, AR 크기, 트랩 방향, 추적 상태와 재시작 정리를 확인합니다.
+
+`두더지굴/dirt--hole/source/Dirt_Hole.glb` 원본의 빨간 테두리를 유지합니다. `ExportDirtHole.py`는 중앙 흙을 8조각으로 분리하고 FBX로 내보냅니다. `ApplyDirtBurrows.Apply`는 여섯 굴에 프리팹과 선택 콜라이더를 연결합니다. 중앙 흙은 움직이거나 사라지지 않으며 검은 구멍도 표시하지 않습니다. `BurrowSoilMotion`은 등장 초반에 흙 입자만 방출합니다. 두더지 모델은 전체 높이 0.7m로 축소하고, 등장 높이 -0.505m로 상반신만 흙 위에 나타납니다. 굴 외형과 선택 영역은 지름 0.75m로 줄였습니다. 나무 덫은 선택한 굴 위를 덮도록 배치하고, 지면에 닿는 받침대와 상자 끝은 빨간 테두리 밖에 둡니다. 외형의 로컬 위치는 (0.12, -0.16, 0.12)m입니다. 설치 순간 열린 앞면이 플레이어를 향하며, 설치 후에는 방향을 유지합니다. 게임 재시작 시 입자를 초기화합니다.
 
 ```powershell
 blender --background --disable-autoexec --python AgentScripts/Export/ExportDirtHole.py

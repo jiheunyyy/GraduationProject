@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
+using MoleHunt.TrackA;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,6 +14,17 @@ namespace MoleHunt.Prototype
         public Material outsideMaterial;
         public Material signalMaterial;
         public Material requestMaterial;
+        public GameObject molePrefab;
+        public GameObject burrowPrefab;
+        public GameObject trapPrefab;
+        /// <summary>Height above the anchored floor for burrow visuals (AR depth occlusion margin).</summary>
+        [System.NonSerialized] public float HoleLift;
+        public float moleHiddenHeight = -.84f;
+        public float moleSurfaceHeight = -.505f;
+        Transform viewer;
+        BurrowCharacterMotion characterMotion;
+        readonly List<BurrowSoilMotion> soils = new List<BurrowSoilMotion>();
+        float characterScale = 1;
         readonly List<Mesh> meshes = new List<Mesh>();
         readonly List<Material> materialColors = new List<Material>();
         GameObject gridRoot, marker, requestMarker;
@@ -39,7 +51,9 @@ namespace MoleHunt.Prototype
                     CreateCellMesh("Floor " + (FloorMaterial)i, grid, 0, materialColors[i], floor.transform, 0, .002f, i);
             }
             marker = MakeMarker("Debug underground position", signalMaterial, .13f);
-            surface = MakeMarker("Surfaced mole - placeholder", floorMaterial, moleDiameter);
+            surface = molePrefab ? Instantiate(molePrefab, transform, false)
+                : MakeMarker("Surfaced mole - placeholder", floorMaterial, moleDiameter);
+            characterMotion = surface.GetComponent<BurrowCharacterMotion>();
             surface.SetActive(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
@@ -131,6 +145,8 @@ namespace MoleHunt.Prototype
 
         public void ClearRound()
         {
+            foreach (var soil in soils) if (soil) soil.ResetSoil();
+            soils.Clear();
             if (holesRoot) Destroy(holesRoot);
             if (obstacleRoot) Destroy(obstacleRoot);
             holeObjects.Clear(); shownObstacles = 0; requestRemaining = 0;
@@ -145,12 +161,48 @@ namespace MoleHunt.Prototype
             if (obstacleRoot) Destroy(obstacleRoot);
             holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
             obstacleRoot = new GameObject("Accepted obstacles"); obstacleRoot.transform.SetParent(transform, false);
-            holeObjects.Clear(); shownObstacles = 0; trap = trapHole;
+            holeObjects.Clear(); soils.Clear(); shownObstacles = 0; trap = trapHole;
+            characterScale = radius * 2 / .75f;
             for (int i = 0; i < holes.Count; i++)
-                holeObjects.Add(Ring($"Hole {i + 1}" + (i == trap ? " - TRAP" : ""), holes[i], radius,
-                    i == trap ? requestMaterial : signalMaterial, holesRoot.transform));
+            {
+                if (!burrowPrefab)
+                {
+                    holeObjects.Add(Ring($"Hole {i + 1}" + (i == trap ? " - TRAP" : ""), holes[i], radius,
+                        i == trap ? requestMaterial : signalMaterial, holesRoot.transform));
+                    continue;
+                }
+                var hole = Instantiate(burrowPrefab, holesRoot.transform, false);
+                hole.name = $"Hole {i + 1}" + (i == trap ? " - TRAP" : "");
+                // Slightly above the real floor so noisy floor depth does not flicker over it; hands still cover it.
+                hole.transform.localPosition = new Vector3(holes[i].x, HoleLift, holes[i].y);
+                // The dirt prefab is one metre across; retain the configured AR footprint.
+                hole.transform.localScale = Vector3.one * radius * 2;
+                holeObjects.Add(hole);
+                var soil = hole.GetComponent<BurrowSoilMotion>();
+                soils.Add(soil);
+                if (soil && soil.dust)
+                {
+                    var particles = soil.dust.main;
+                    particles.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                }
+                if (i == trap && trapPrefab)
+                {
+                    var holder = new GameObject("Preinstalled wooden trap").transform;
+                    holder.SetParent(hole.transform, false);
+                    // Trap proportions and offsets match the 0.75m Track A burrow.
+                    holder.localScale = Vector3.one / .75f;
+                    var visual = Instantiate(trapPrefab, holder, false).transform;
+                    visual.localPosition = new Vector3(.12f, 0, .12f);
+                    Vector3 towardViewer = viewer ? viewer.position - holder.position : -transform.forward;
+                    towardViewer.y = 0;
+                    if (towardViewer.sqrMagnitude < .0001f) towardViewer = -transform.forward;
+                    holder.rotation = Quaternion.LookRotation(towardViewer) * Quaternion.Euler(0, 135, 0);
+                }
+            }
             surface.SetActive(false); SetDebug(DebugVisible);
         }
+
+        public void SetViewer(Transform cameraTransform) { viewer = cameraTransform; }
         GameObject Ring(string name, Vector2 p, float radius, Material material, Transform parent)
         {
             var go = new GameObject(name); go.transform.SetParent(parent, false);
@@ -181,7 +233,7 @@ namespace MoleHunt.Prototype
         }
 
         public void Present(HuntSimulation simulation, bool tracking, float obstacleRadius, float surfaceAmount = -1,
-            bool showAllHoles = false, bool showUnderground = true)
+            bool showAllHoles = false, bool showUnderground = true, RoundPhase phase = RoundPhase.Playing)
         {
             var motion = simulation.Motion;
             confirming = showAllHoles; undergroundVisible = showUnderground;
@@ -189,8 +241,25 @@ namespace MoleHunt.Prototype
             marker.SetActive(DebugVisible && tracking && !simulation.Surfaced && showUnderground);
             float amount = surfaceAmount < 0 ? (simulation.Surfaced ? 1 : 0) : surfaceAmount;
             surface.SetActive(tracking && amount > 0);
-            float surfaceHeight = surface.transform.localScale.y * .5f + .01f;
-            surface.transform.localPosition = new Vector3(motion.Position.x, Mathf.Lerp(-surfaceHeight, surfaceHeight, Mathf.SmoothStep(0, 1, amount)), motion.Position.y);
+            float emergence = Mathf.SmoothStep(0, 1, amount);
+            if (characterMotion)
+            {
+                Vector2 holeCenter = simulation.Navigation.Holes[simulation.CurrentHole];
+                surface.transform.localScale = new Vector3(1 + .08f * emergence, 1 - .05f * emergence,
+                    1 + .08f * emergence) * characterScale;
+                surface.transform.localPosition = new Vector3(holeCenter.x,
+                    Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence) * characterScale, holeCenter.y);
+                float animationPhase = phase == RoundPhase.Emerging ? .12f : phase == RoundPhase.Submerging ? .88f : .5f;
+                characterMotion.SetState(viewer, animationPhase);
+                for (int i = 0; i < soils.Count; i++)
+                    if (soils[i]) soils[i].Present(tracking && i == simulation.CurrentHole ? amount : 0, animationPhase);
+            }
+            else
+            {
+                float surfaceHeight = surface.transform.localScale.y * .5f + .01f;
+                surface.transform.localPosition = new Vector3(motion.Position.x,
+                    Mathf.Lerp(-surfaceHeight, surfaceHeight, emergence), motion.Position.y);
+            }
             while (shownObstacles < simulation.Navigation.Obstacles.Count)
             {
                 Ring("Accepted obstacle " + (shownObstacles + 1), simulation.Navigation.Obstacles[shownObstacles],

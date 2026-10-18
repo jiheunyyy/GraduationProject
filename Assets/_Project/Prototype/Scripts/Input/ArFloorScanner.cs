@@ -14,6 +14,8 @@ namespace MoleHunt.Prototype
         PrototypeBootstrap app;
         ARCameraManager cameraManager;
         AROcclusionManager occlusion;
+        ARSession session;
+        readonly ArCameraImageMapping imageMapping = new ArCameraImageMapping();
         FloorGridBuilder builder;
         readonly Dictionary<Vector2Int, Evidence> evidence = new Dictionary<Vector2Int, Evidence>();
         readonly HashSet<Vector2Int> frameCells = new HashSet<Vector2Int>();
@@ -21,6 +23,8 @@ namespace MoleHunt.Prototype
         readonly List<Color> colors = new List<Color>();
         struct Evidence { public int count; public double time; }
         double nextFrame, lastTimestamp = double.NegativeInfinity;
+        float nextDiagnostic;
+        string frameDetails = "카메라 프레임 대기";
         public bool Frozen { get; private set; }
         public int ObservedCount => builder?.ObservedCount ?? 0;
         public float Area => builder?.ObservedArea ?? 0;
@@ -33,12 +37,19 @@ namespace MoleHunt.Prototype
         public Color ProbeColor { get; private set; }
         public Vector3 ProbePoint { get; private set; }
         public bool HasProbe { get; private set; }
+        public Vector2 ProbeDepthUv { get; private set; }
+        public float ProbeDistance { get; private set; }
+        public FloorMaterial ProbeMaterial { get; private set; }
+        public string ProbeReason { get; private set; } = "";
+        double nextProbeLog;
+        int summaryCells = -1; double nextSummary;
         public double ImageDepthDelta { get; private set; }
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner; ResetScan();
             if (app.Desktop) return;
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
+            session = app.arSession.GetComponent<ARSession>();
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
             cameraManager.frameReceived += OnFrame;
         }
@@ -47,11 +58,19 @@ namespace MoleHunt.Prototype
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance);
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
+            Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
             lastTimestamp = double.NegativeInfinity;
             Status = "바닥을 이어서 스캔하세요. 영상과 깊이가 함께 확인된 칸만 기록합니다.";
         }
         public FloorGrid Snapshot() => ObservedCount == 0 ? null : builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin);
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
+        void Update()
+        {
+            if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic) return;
+            nextDiagnostic = Time.unscaledTime + 5;
+            var planes = app.arRig.GetComponent<ARPlaneManager>();
+            Debug.Log($"[FloorScan] session={ARSession.state}, reason={ARSession.notTrackingReason}, planes={planes?.trackables.count}, surface={app.arInput.HasSurface}, placed={app.arInput.BoardPlaced}, tracking={app.arInput.Tracking}, depth={occlusion?.currentEnvironmentDepthMode}, cells={ObservedCount}, status={Status}, {frameDetails}");
+        }
         void OnFrame(ARCameraFrameEventArgs args)
         {
             if (app.Opening || Frozen || !isActiveAndEnabled || !app.arInput.Tracking) return;
@@ -71,15 +90,17 @@ namespace MoleHunt.Prototype
                     using (confidence)
                     {
                         ImageDepthDelta = Math.Abs(image.timestamp - depth.timestamp);
+                        frameDetails = $"image={image.width}x{image.height}, depth={depth.width}x{depth.height}/{depth.format}, delta={ImageDepthDelta:F3}s";
                         float tolerance = app.settings.floorFrameTolerance;
                         if (ImageDepthDelta > tolerance || Math.Abs(args.timestampNs.Value * 1e-9 - image.timestamp) > tolerance
                             || Math.Abs(depth.timestamp - confidence.timestamp) > .03)
                         { Status = "촬영 시각이 다른 영상 제외 · 새 프레임 대기"; return; }
                         if (depth.timestamp <= lastTimestamp) return;
                         if (depth.format != XRCpuImage.Format.DepthUint16 || confidence.format != XRCpuImage.Format.OneComponent8
-                            || depth.width != confidence.width || depth.height != confidence.height
-                            || Math.Abs(image.width / (float)image.height - depth.width / (float)depth.height) > .02f)
-                        { Status = "깊이/카메라 형식 또는 종횡비 불일치 · 관측 제외"; return; }
+                            || depth.width != confidence.width || depth.height != confidence.height)
+                        { Status = "깊이/신뢰도 형식 불일치 · 관측 제외"; return; }
+                        if (!imageMapping.Update(session, cameraManager, app.arInput.playerCamera))
+                        { Status = "카메라 영상 좌표 변환 준비 대기"; return; }
                         lastTimestamp = depth.timestamp;
                         try { Read(image, depth, confidence, args.displayMatrix.Value, args.projectionMatrix.Value, now); }
                         catch (Exception e) { Status = "스캔 처리 실패: " + e.Message; }
@@ -109,6 +130,8 @@ namespace MoleHunt.Prototype
                     var viewport = new Vector2((x + .5f) / columns, (y + .5f) / rows);
                     var uv = DepthObjectDetector.ImageUv(display, viewport);
                     if (uv.x < .01f || uv.x >= .99f || uv.y < .01f || uv.y >= .99f) continue;
+                    var colorUv = imageMapping.CameraUv(uv);
+                    if (colorUv.x < .01f || colorUv.x >= .99f || colorUv.y < .01f || colorUv.y >= .99f) continue;
                     int px = (int)(uv.x * depth.width), py = (int)(uv.y * depth.height);
                     int di = py * d.rowStride + px * d.pixelStride, ci = py * c.rowStride + px * c.pixelStride;
                     if (di + 1 >= d.data.Length || ci >= c.data.Length || c.data[ci] < s.floorDepthConfidence) continue;
@@ -118,7 +141,7 @@ namespace MoleHunt.Prototype
                     var point = frame.ToLocal(camera.transform.TransformPoint(local));
                     if (!DepthObjectDetector.Finite(point) || local.magnitude > s.floorScanRange
                         || Mathf.Abs(point.y) > s.mergeHeightTolerance || Mathf.Abs(point.x) > s.floorScanExtent || Mathf.Abs(point.z) > s.floorScanExtent) continue;
-                    int ix = Mathf.Clamp((int)(uv.x * width), 1, width - 2), iy = Mathf.Clamp((int)(uv.y * height), 1, height - 2);
+                    int ix = Mathf.Clamp((int)(colorUv.x * width), 1, width - 2), iy = Mathf.Clamp((int)(colorUv.y * height), 1, height - 2);
                     Color color = Pixel(data, width, ix, iy); float spread = 0;
                     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
                     {
@@ -128,19 +151,73 @@ namespace MoleHunt.Prototype
                     if (spread > s.floorColorSpread) continue;
                     var key = new Vector2Int(Mathf.FloorToInt(point.x / s.cellSize), Mathf.FloorToInt(point.z / s.cellSize));
                     float score = (viewport - Vector2.one * .5f).sqrMagnitude;
-                    if (score < best) { best = score; HasProbe = true; ProbeUv = uv; ProbeColor = color; ProbePoint = point; }
+                    if (score < best) { best = score; HasProbe = true; ProbeUv = colorUv; ProbeDepthUv = uv; ProbeColor = color; ProbePoint = point; ProbeDistance = distance; }
                     if (!frameCells.Add(key)) continue;
                     evidence.TryGetValue(key, out var e);
                     e.count = now - e.time <= 1 ? e.count + 1 : 1; e.time = now; evidence[key] = e;
                     if (e.count < Mathf.Max(1, s.floorStableFrames)) continue;
                     // Provisional camera mapping: physical pixel/world alignment still needs phone verification.
-                    var material = FloorMaterials.Classify(color, s.lowSaturationThreshold, s.sandBrightnessThreshold,
-                        s.waterHue, s.brickHue, s.grassHue, s.earthHue, s.materialHueAmbiguityDegrees);
+                    var material = FloorMaterials.Explain(color, s.ColorRule, out _);
                     builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material);
                     points.Add(point); colors.Add(color);
                 }
-                Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 실제 색 재질 적용 (폰 검증 대기)";
+                Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 카메라 색 규칙으로 재질 분류";
+                RecordHeading(camera, frame, now);
+                if (HasProbe)
+                {
+                    ProbeMaterial = FloorMaterials.Explain(ProbeColor, s.ColorRule, out string reason); ProbeReason = reason;
+                    if (now >= nextProbeLog)
+                    {
+                        // Compare these numbers with the floor under the on-screen white marker.
+                        nextProbeLog = now + 1;
+                        Debug.Log($"[FloorColor] probe board=({ProbePoint.x:F2}, {ProbePoint.z:F2})m dist={ProbeDistance:F2}m depthUv=({ProbeDepthUv.x:F3}, {ProbeDepthUv.y:F3}) cameraUv=({ProbeUv.x:F3}, {ProbeUv.y:F3}) {FloorMaterials.Rgb(ProbeColor)} → {ProbeMaterial}({FloorMaterials.Korean(ProbeMaterial)}) [{reason}] frameCells={frameCells.Count} timeDelta={ImageDepthDelta * 1000:F0}ms");
+                    }
+                }
             }
+        }
+        // Look-around guidance: existing furniture is only recorded if the camera has faced it before the game.
+        public const int SectorCount = 12;
+        readonly int[] sectorFrames = new int[SectorCount];
+        float lastYaw; double lastYawTime;
+        public int CoveredSectors { get; private set; }
+        public bool TooFast { get; private set; }
+        public bool SectorCovered(int sector) => sectorFrames[sector] >= 3;
+        public int RequiredSectors => Mathf.Clamp(app.settings.scanLookAroundSectors, 0, SectorCount);
+        public bool LookAroundDone => CoveredSectors >= RequiredSectors;
+        void RecordHeading(Camera camera, BoardFrame frame, double now)
+        {
+            var forward = frame.LocalRotation(camera.transform.rotation) * Vector3.forward;
+            float yaw = (Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg + 360) % 360;
+            // A fast turn smears depth/colour; such frames do not count towards coverage.
+            TooFast = lastYawTime > 0 && Mathf.Abs(Mathf.DeltaAngle(lastYaw, yaw)) / Mathf.Max(.05f, (float)(now - lastYawTime)) > app.settings.scanMaximumTurnDegreesPerSecond;
+            lastYaw = yaw; lastYawTime = now;
+            if (TooFast || frameCells.Count < 5) return;
+            int sector = Mathf.Min(SectorCount - 1, (int)(yaw / (360f / SectorCount)));
+            if (++sectorFrames[sector] == 3)
+            {
+                CoveredSectors++;
+                Debug.Log($"[FloorScan] look-around sector {sector} ({sector * 30}°) covered · {CoveredSectors}/{RequiredSectors}");
+            }
+        }
+        /// <summary>Material counts and average camera colour of the board, logged when the scan changes.</summary>
+        public void LogMaterialSummary(FloorGrid grid, bool force = false)
+        {
+            if (grid == null || app == null) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (!force && (grid.ObservedCount == summaryCells || now < nextSummary)) return;
+            summaryCells = grid.ObservedCount; nextSummary = now + 5;
+            var counts = new int[6]; var sums = new Color[6];
+            for (int i = 0; i < grid.Count; i++)
+                if (grid[i].Observed) { int m = (int)grid[i].Material; counts[m]++; sums[m] += grid[i].Color; }
+            var text = new System.Text.StringBuilder();
+            text.Append($"[FloorColor] board {grid.ObservedCount} cells ({grid.ObservedArea:F2}㎡) source={(app.settings.virtualMaterialZones ? "virtual zones (not camera)" : "camera colour rule")}:");
+            for (int m = 0; m < counts.Length; m++)
+            {
+                if (counts[m] == 0) continue;
+                var mean = sums[m] / counts[m];
+                text.Append($" {(FloorMaterial)m}={counts[m]} ({100f * counts[m] / grid.ObservedCount:F0}%, mean {FloorMaterials.Rgb(mean)})");
+            }
+            Debug.Log(text.ToString());
         }
         static Color Pixel(NativeArray<byte> data, int width, int x, int y)
         { int index = (y * width + x) * 3; return new Color(data[index] / 255f, data[index + 1] / 255f, data[index + 2] / 255f); }

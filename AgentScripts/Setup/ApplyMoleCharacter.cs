@@ -100,7 +100,7 @@ public static class ApplyMoleCharacter
             skin.updateWhenOffscreen = true;
             skin.sharedMaterials = skin.sharedMaterials.Select(ConvertMaterial).ToArray();
         }
-        float scale = 1.0f / bounds.size.y;
+        float scale = .7f / bounds.size.y;
         model.transform.localScale *= scale;
         model.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * scale;
         var motion = Undo.AddComponent<BurrowCharacterMotion>(root.gameObject);
@@ -113,8 +113,8 @@ public static class ApplyMoleCharacter
         motion.gazeHeadRest = gazeHead;
         motion.gazeNeckRest = gazeNeck;
         game.moleMotion = motion;
-        game.moleHiddenHeight = -1.2f;
-        game.moleSurfaceHeight = -0.55f;
+        game.moleHiddenHeight = -.84f;
+        game.moleSurfaceHeight = -.505f;
         root.gameObject.SetActive(false);
         EditorUtility.SetDirty(motion);
         EditorUtility.SetDirty(game);
@@ -124,6 +124,24 @@ public static class ApplyMoleCharacter
         Undo.CollapseUndoOperations(group);
         return new { model = Model, meshes = skins.Length, bones = skins[0].bones.Length, idle = idle.name,
             height = bounds.size.y * scale, width = bounds.size.x * scale };
+    }
+
+    public static object Resize()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Stop Play first.");
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        var model = game.moleVisual.Find("Mole model");
+        float ratio = -.84f / game.moleHiddenHeight;
+        Undo.RecordObject(model, "Resize mole to fit burrow");
+        Undo.RecordObject(game, "Adjust mole emergence height");
+        model.localScale *= ratio;
+        model.localPosition *= ratio;
+        game.moleHiddenHeight = -.84f;
+        game.moleSurfaceHeight = -.505f;
+        EditorUtility.SetDirty(game);
+        EditorSceneManager.MarkSceneDirty(game.gameObject.scene);
+        EditorSceneManager.SaveScene(game.gameObject.scene);
+        return new { scaleRatio = ratio, surfaceHeight = game.moleSurfaceHeight };
     }
 
     static Material ConvertMaterial(Material source)

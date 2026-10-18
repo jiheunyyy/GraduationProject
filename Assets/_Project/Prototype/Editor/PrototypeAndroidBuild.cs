@@ -30,6 +30,7 @@ namespace MoleHunt.Prototype.Editor
             try
             {
                 Directory.CreateDirectory("Builds/Android");
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
                 // Existing project toolchain uses Activity to avoid the GameActivity CMake failure.
                 PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
                 PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.graduationproject.molehunt.prototype");

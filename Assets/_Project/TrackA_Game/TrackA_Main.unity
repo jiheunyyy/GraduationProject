@@ -168,8 +168,8 @@ MonoBehaviour:
   debugMarker: {fileID: 639486445}
   moleVisual: {fileID: 655738745}
   moleMotion: {fileID: 655738746}
-  moleHiddenHeight: -1.2
-  moleSurfaceHeight: -0.55
+  moleHiddenHeight: -0.84
+  moleSurfaceHeight: -0.505
   obstacleMaterial: {fileID: 2100000, guid: fff3002e48f5e834d887596827218dbe, type: 2}
   randomizeEachSession: 1
   trapReach: 4
@@ -3798,7 +3798,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1954029327}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 0.38268346, z: 0, w: -0.92387956}
   m_LocalPosition: {x: 0, y: 0.185, z: 2.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -4409,8 +4409,8 @@ Transform:
   m_GameObject: {fileID: 1175246012767403691}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.9103179, z: -0.052360203}
-  m_LocalScale: {x: 0.13211161, y: 0.13211161, z: 0.13211161}
+  m_LocalPosition: {x: 0, y: 0.63722247, z: -0.036652137}
+  m_LocalScale: {x: 0.09247812, y: 0.09247812, z: 0.09247812}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7472692222378013839}

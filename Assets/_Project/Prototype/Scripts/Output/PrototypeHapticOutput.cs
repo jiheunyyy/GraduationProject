@@ -91,7 +91,22 @@ namespace MoleHunt.Prototype
             if (Diagnostic) return;
             bool moving = Foreground && isActiveAndEnabled && tracking && !frozen && round?.Phase == RoundPhase.Playing && round.Simulation.Moving;
             if (!moving) { if (Playing) Stop("이동/추적 중지 · 진동 끔"); return; }
-            PresentMaterial(grid.MaterialAt(round.Simulation.Motion.Position), Vector2.Distance(round.Player.Ground, round.Simulation.Motion.Position), now);
+            var position = round.Simulation.Motion.Position;
+            var material = grid.MaterialAt(position);
+            LogMoleMaterial(grid, position, material, now);
+            PresentMaterial(material, Vector2.Distance(round.Player.Ground, position), now);
+        }
+        FloorGrid loggedGrid; FloorMaterial? loggedMaterial; double nextMaterialLog;
+        // Which scanned cell (and its camera colour) chose the sound/vibration under the moving mole.
+        void LogMoleMaterial(FloorGrid grid, Vector2 position, FloorMaterial material, double now)
+        {
+            if (grid != loggedGrid) { loggedGrid = grid; loggedMaterial = null; }
+            if (loggedMaterial == material || now < nextMaterialLog) return;
+            loggedMaterial = material; nextMaterialLog = now + .5;
+            int index = grid.Index(position);
+            var cell = index >= 0 ? grid[index] : default;
+            string source = index < 0 || !cell.Observed ? "미관측 칸 → 기본 흙" : settings.virtualMaterialZones ? "가상 구역(카메라 색 아님)" : "카메라 색 규칙";
+            Debug.Log($"[MoleMaterial] mole=({position.x:F2}, {position.y:F2})m cell={index} {(cell.Observed ? FloorMaterials.Rgb(cell.Color) : "RGB 없음")} → {material}({FloorMaterials.Korean(material)}) · {source} · 진동/소리 패턴 {material}");
         }
         public void PresentMaterial(FloorMaterial material, float distance, double now)
         {

@@ -6,6 +6,50 @@ using MoleHunt.TrackA;
 
 public static class VerifyMoleCharacter
 {
+    public static async Task<object> RetreatHands()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        Check(Application.isPlaying && game, "Track A running");
+        bool enabled = game.enabled;
+        try
+        {
+            game.enabled = false;
+            game.moleVisual.gameObject.SetActive(true);
+            var center = game.holes[0].position;
+            game.moleVisual.position = center + Vector3.up * game.moleSurfaceHeight;
+            game.moleMotion.SetState(game.playerCamera.transform, .85f);
+            var hands = game.moleVisual.GetComponentsInChildren<SkinnedMeshRenderer>()
+                .Where(s => s.name.StartsWith("Mão") || s.name.StartsWith("Garra")).ToArray();
+            Check(hands.Length == 2, "Hand and claw meshes found");
+            float maximum = 0;
+            await Task.Delay(180);
+            for (int sample = 0; sample < 40; sample++)
+            {
+                await Task.Delay(30);
+                foreach (var hand in hands)
+                {
+                    var source = hand.sharedMesh;
+                    var vertices = source.vertices;
+                    var weights = source.boneWeights;
+                    var matrices = hand.bones.Select((bone, i) => bone.localToWorldMatrix * source.bindposes[i]).ToArray();
+                    for (int i = 0; i < vertices.Length; i++)
+                    {
+                        var v = vertices[i]; var w = weights[i];
+                        var point = matrices[w.boneIndex0].MultiplyPoint3x4(v) * w.weight0
+                            + matrices[w.boneIndex1].MultiplyPoint3x4(v) * w.weight1
+                            + matrices[w.boneIndex2].MultiplyPoint3x4(v) * w.weight2
+                            + matrices[w.boneIndex3].MultiplyPoint3x4(v) * w.weight3 - center;
+                        if (point.y < 0) continue;
+                        maximum = Mathf.Max(maximum, new Vector2(point.x, point.z).magnitude);
+                    }
+                }
+            }
+            Check(maximum < .32f, "Retreat hands stay inside soil surface: " + maximum);
+            return new { passed = true, samples = 40, visibleHandRadius = maximum };
+        }
+        finally { game.enabled = enabled; game.Restart(25); }
+    }
+
     static void Check(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

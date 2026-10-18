@@ -13,16 +13,17 @@ namespace MoleHunt.Prototype
         ARCameraManager cameraManager;
         AROcclusionManager occlusion;
         readonly List<Vector3> elevated = new List<Vector3>();
-        readonly List<Vector3> floor = new List<Vector3>();
-        readonly HashSet<int> attempted = new HashSet<int>();
+        readonly List<Vector3> floor = new List<Vector3>(), heightPoints = new List<Vector3>();
+        double nextSummary, nextMarks, nextNearLog;
         readonly HashSet<int> pixels = new HashSet<int>();
-        readonly HashSet<int> outsideFloor = new HashSet<int>(), nearPlayer = new HashSet<int>();
         readonly List<(Vector2 point, PrototypeInputSource source)> pending = new List<(Vector2, PrototypeInputSource)>();
         readonly List<string> log = new List<string>();
         int seenDecisions;
         double nextSample, lastFrameAt, lastDepthTimestamp = double.NegativeInfinity;
         int lastSound;
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
+        /// <summary>Scanned room heights; objects are cells that rose above it during the game. Kept across rounds of the same scan.</summary>
+        public readonly DepthHeightMap Heights = new DepthHeightMap();
         public IReadOnlyList<Vector3> Elevated => elevated;
         public IReadOnlyList<Vector3> Floor => floor;
         public bool Running = true, AutoRegister, CorrectionArmed;
@@ -50,24 +51,29 @@ namespace MoleHunt.Prototype
             Detector.MatchDistance = s.obstacleMatchDistance; Detector.HitGap = s.obstacleHitGap;
             Detector.ExpirySeconds = s.obstacleExpirySeconds; Detector.MinimumSamples = s.obstacleMinimumSamples;
             Detector.StableFrames = Mathf.Max(1, s.obstacleStableFrames); Detector.MaximumCandidates = s.obstacleMaximumCandidates;
+            Heights.Cell = Detector.Cell; Heights.Rise = s.obstacleMinimumHeight; Heights.PersistSeconds = s.obstacleChangePersistSeconds;
+            Heights.MinimumFraction = s.obstacleChangeFraction; Heights.MinimumCells = Mathf.Max(1, s.obstacleChangeMinimumCells);
+            Heights.ReferenceFrames = Mathf.Max(1, s.obstacleReferenceFrames);
             if (app.Desktop) { Status = "PC에서는 실제 깊이를 받을 수 없습니다."; return; }
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
             if (!occlusion) occlusion = cameraManager.gameObject.AddComponent<AROcclusionManager>();
-            occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Fastest;
-            occlusion.environmentDepthTemporalSmoothingRequested = false;
-            // Read depth without hiding the diagnostic markers behind the objects being inspected.
-            occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.NoOcclusion;
+            // Real hands and objects in front of a hole must hide it: the camera background writes environment depth.
+            // Smoothing only affects that occlusion texture; obstacle and floor detection read the raw depth image.
+            occlusion.requestedEnvironmentDepthMode = s.arOcclusionDepthMode;
+            occlusion.environmentDepthTemporalSmoothingRequested = true;
+            occlusion.requestedOcclusionPreferenceMode = s.arOcclusion ? OcclusionPreferenceMode.PreferEnvironmentOcclusion : OcclusionPreferenceMode.NoOcclusion;
+            Debug.Log($"[AR] occlusion={occlusion.requestedOcclusionPreferenceMode} depth={occlusion.requestedEnvironmentDepthMode} smoothing=true");
             cameraManager.frameReceived += OnFrame;
         }
 
         public void ResetTrial()
         {
-            Detector.Clear(); elevated.Clear(); floor.Clear(); attempted.Clear();
+            Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear();
             Frames = Sampled = Reliable = Requests = 0;
             lastDepthTimestamp = double.NegativeInfinity; lastFrameAt = 0;
             CorrectionArmed = false;
-            outsideFloor.Clear(); nearPlayer.Clear(); OutsideFloorSkips = NearPlayerSkips = 0;
+            OutsideFloorSkips = NearPlayerSkips = 0;
             pending.Clear(); log.Clear(); seenDecisions = 0;
         }
         // Pairs each game admission result with the request this adapter sent, for the phone test record.
@@ -79,16 +85,31 @@ namespace MoleHunt.Prototype
             int match = pending.FindIndex(p => (p.point - sim.LastObstaclePoint).sqrMagnitude < .000001f);
             if (match < 0) return;
             var request = pending[match]; pending.RemoveRange(0, match + 1);
-            log.Add($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
-            if (log.Count > 6) log.RemoveAt(0);
+            AddLog($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
         }
+        void AddLog(string line)
+        {
+            Debug.Log("[DepthObstacle] " + line);
+            log.Add(line); if (log.Count > 6) log.RemoveAt(0);
+        }
+        /// <summary>Starts a new environment record (new scan or new board origin).</summary>
+        public void ClearBaseline() { Heights.Clear(); existingMarks.Clear(); Debug.Log("[DepthObstacle] height map cleared (new scan)"); }
+        readonly List<Vector3> existingMarks = new List<Vector3>();
+        /// <summary>Board positions (x, height, z) of raised furniture in the scanned environment, for the scan screen.</summary>
+        public IReadOnlyList<Vector3> ExistingMarks => existingMarks;
         public void SetAutoRegister(bool value)
         {
-            AutoRegister = value; attempted.Clear();
-            Delivery = value ? "자동 등록 시험 켜짐 · 게임 진행 중 안정 후보만 요청합니다." : "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
+            AutoRegister = value;
+            Delivery = value ? "자동 등록 켜짐 · 스캔 때보다 1초 이상 높아진 곳만 요청합니다." : "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
         }
-        public void NewRound() { Running = true; ResetTrial(); SetAutoRegister(app.settings.automaticObstacleRegistration); CorrectionArmed = false; }
-        void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); Reliable = Sampled = 0; }
+        public void NewRound()
+        {
+            // Objects placed during the previous round are still on the floor: they become the next round's environment.
+            int committed = Heights.CommitEnvironment(Time.realtimeSinceStartupAsDouble);
+            if (committed > 0) Debug.Log($"[DepthObstacle] {committed} changed cell(s) from the previous round added to the environment");
+            Running = true; ResetTrial(); SetAutoRegister(app.settings.automaticObstacleRegistration); CorrectionArmed = false;
+        }
+        void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); Reliable = Sampled = 0; }
         void Update()
         {
             if (!app) return;
@@ -142,7 +163,7 @@ namespace MoleHunt.Prototype
         {
             var d = depth.GetPlane(0); var c = confidence.GetPlane(0);
             if (d.pixelStride < 2 || c.pixelStride < 1) { Status = "깊이 픽셀 간격 오류"; return; }
-            elevated.Clear(); floor.Clear(); pixels.Clear(); Sampled = Reliable = 0;
+            elevated.Clear(); floor.Clear(); heightPoints.Clear(); pixels.Clear(); Sampled = Reliable = 0;
             var camera = app.arInput.playerCamera;
             Matrix4x4 inverseProjection = camera.projectionMatrix.inverse;
             var frame = app.Frame;
@@ -162,36 +183,59 @@ namespace MoleHunt.Prototype
                 Reliable++;
                 var local = DepthObjectDetector.CameraPoint(inverseProjection, viewport, metres);
                 var p = frame.ToLocal(camera.transform.TransformPoint(local));
-                if (!DepthObjectDetector.Finite(p) || local.magnitude > app.settings.obstacleScanRange || (app.Grid == null || !app.Grid.IsWalkable(new Vector2(p.x, p.z)))) continue;
+                // Before the board exists the whole view is recorded, so the environment also covers the scanning phase.
+                if (!DepthObjectDetector.Finite(p) || local.magnitude > app.settings.obstacleScanRange) continue;
+                if (Vector2.Distance(new Vector2(p.x, p.z), app.arInput.Pose.Ground) < app.settings.obstaclePlayerExclusionRadius) continue;
+                if (p.y >= -.15f && p.y <= app.settings.obstacleMaximumHeight) heightPoints.Add(p);
                 if (Mathf.Abs(p.y) <= app.settings.mergeHeightTolerance) { if (floor.Count < 300) floor.Add(p); }
                 else if (p.y >= app.settings.obstacleMinimumHeight && p.y <= app.settings.obstacleMaximumHeight) elevated.Add(p);
             }
+            bool preparing = app.Simulation == null || app.Round?.Phase == RoundPhase.Confirming;
+            Heights.Learning = preparing;
+            Heights.ObserveFrame(heightPoints, now);
             Detector.Observe(elevated, app.settings.obstacleMinimumHeight, depth.timestamp, now);
             Frames++; lastFrameAt = now;
             Status = "깊이 수신 중 · 노랑 후보 / 초록 안정 / 하늘색 바닥";
-            if (AutoRegister && CanDeliver)
+            if (now >= nextMarks) { nextMarks = now + 1; RefreshMarks(); }
+            if (now >= nextSummary)
             {
-                // At most one expensive A* admission request per depth frame.
-                DepthCandidate selected = null; float best = float.PositiveInfinity;
-                var player = app.arInput.Pose.Ground;
-                foreach (var candidate in Detector.Candidates)
-                {
-                    if (!candidate.Stable || attempted.Contains(candidate.Id)) continue;
-                    // Not marked as attempted: the player may step away or the cell may simply be out of reach for now.
-                    int cell = app.Grid.Index(candidate.Ground);
-                    if (cell < 0 || !app.Grid[cell].Observed) { if (outsideFloor.Add(candidate.Id)) OutsideFloorSkips++; continue; }
-                    if (Vector2.Distance(candidate.Ground, player) < app.settings.obstaclePlayerExclusionRadius)
-                    { if (nearPlayer.Add(candidate.Id)) NearPlayerSkips++; continue; }
-                    bool registered = false;
-                    foreach (var point in app.Simulation.Navigation.Obstacles)
-                        if (Vector2.Distance(point, candidate.Ground) < app.settings.obstacleRadius) { registered = true; break; }
-                    if (registered) { attempted.Add(candidate.Id); continue; }
-                    var v = camera.WorldToViewportPoint(frame.ToWorld(candidate.Ground));
-                    float score = (new Vector2(v.x, v.y) - new Vector2(.5f, .5f)).sqrMagnitude;
-                    if (score < best) { best = score; selected = candidate; }
-                }
-                if (selected != null) { attempted.Add(selected.Id); Deliver(selected.Ground, PrototypeInputSource.Depth); }
+                nextSummary = now + 5;
+                Debug.Log($"[DepthObstacle] summary phase={app.Round?.Phase.ToString() ?? "none"} learning={preparing} frames={Frames} reliable={Reliable}/{Sampled} knownCells={Heights.KnownCells} environmentObjects={existingMarks.Count} requests={Requests} nearPlayerSkips={NearPlayerSkips} outsideFloorSkips={OutsideFloorSkips}");
             }
+            if (AutoRegister && CanDeliver) DeliverChange(camera, frame, now);
+        }
+        // Registers at most one change per depth frame: the one nearest the screen centre.
+        void DeliverChange(Camera camera, BoardFrame frame, double now)
+        {
+            var player = app.arInput.Pose.Ground;
+            HeightChange selected = null; float best = float.PositiveInfinity;
+            foreach (var change in Heights.FindChanges(now))
+            {
+                string where = $"({change.Ground.x:F2}, {change.Ground.y:F2})m 상승 {change.Rise:F2}m 칸 {change.Cells.Count} 지속 {change.Seconds:F1}s 관측 {change.Observations}";
+                int cell = app.Grid.Index(change.Ground);
+                if (cell < 0 || !app.Grid[cell].Observed)
+                { Heights.Consume(change); OutsideFloorSkips++; AddLog("제외 · 게임판 밖 변화 " + where); continue; }
+                // The phone holder's own legs: not consumed, the player may step away.
+                if (Vector2.Distance(change.Ground, player) < app.settings.obstacleChangePlayerRadius)
+                { NearPlayerSkips++; if (now >= nextNearLog) { nextNearLog = now + 2; AddLog("보류 · 플레이어 발밑 변화 " + where); } continue; }
+                bool registered = false;
+                foreach (var point in app.Simulation.Navigation.Obstacles)
+                    if (Vector2.Distance(point, change.Ground) < app.settings.obstacleRadius) { registered = true; break; }
+                if (registered) { Heights.Consume(change); continue; }
+                var v = camera.WorldToViewportPoint(frame.ToWorld(change.Ground));
+                float score = (new Vector2(v.x, v.y) - new Vector2(.5f, .5f)).sqrMagnitude;
+                if (score < best) { best = score; selected = change; }
+            }
+            if (selected == null) return;
+            Heights.Consume(selected);
+            Debug.Log($"[DepthObstacle] 스캔 대비 변화 → 등록 요청 ({selected.Ground.x:F2}, {selected.Ground.y:F2})m 상승 {selected.Rise:F2}m 칸 {selected.Cells.Count} 지속 {selected.Seconds:F1}s 관측 {selected.Observations}");
+            Deliver(selected.Ground, PrototypeInputSource.Depth);
+        }
+        void RefreshMarks()
+        {
+            existingMarks.Clear();
+            foreach (var item in Heights.Environment(app.settings.obstacleMinimumHeight))
+                existingMarks.Add(new Vector3(item.Ground.x, item.Rise, item.Ground.y));
         }
         public bool CanDeliver => app && app.arInput.Tracking && !app.Sensors.FreezeGame && app.Round?.Phase == RoundPhase.Playing;
         void Deliver(Vector2 point, PrototypeInputSource source)

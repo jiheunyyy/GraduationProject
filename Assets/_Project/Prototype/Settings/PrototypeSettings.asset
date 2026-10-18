@@ -20,7 +20,7 @@ MonoBehaviour:
   desktopMaterialZones: 1
   minimumObservationConfidence: 0.7
   minimumColorConfidence: 0.6
-  minimumArea: 4
+  minimumArea: 3
   fourHoleArea: 6
   fiveHoleArea: 9
   smallBoardHoleCount: 3
@@ -52,7 +52,7 @@ MonoBehaviour:
   behaviourSeed: 17
   placementAttempts: 120
   debugRefreshSeconds: 0.25
-  inputMode: 0
+  inputMode: 2
   stompSensitivity: 1
   stompRequiredImpacts: 2
   consecutiveInputSeconds: 0.5
@@ -63,6 +63,8 @@ MonoBehaviour:
   minimumImpactRms: 0.008
   impactNoiseRatio: 3
   motionThresholdG: 0.1
+  stompMotionConfirmedImpacts: 1
+  motionBaselineSeconds: 1
   motionThresholdDiscount: 0.65
   minimumImpactSeconds: 0.01
   maximumImpactSeconds: 0.16
@@ -94,6 +96,10 @@ MonoBehaviour:
   obstacleMatchDistance: 0.25
   obstacleHitGap: 0.4
   obstacleExpirySeconds: 0.75
+  obstacleBaselineFreeFrames: 3
+  obstacleNewObjectFreeFraction: 0.6
+  obstacleExistingOverlap: 0.25
+  obstacleBaselineDilationCells: 1
   flashUses: 2
   surfaceWaitSeconds: 5
   noFlashEmergenceSeconds: 1.5

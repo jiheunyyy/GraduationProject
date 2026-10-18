@@ -96,6 +96,15 @@ namespace MoleHunt.TrackA
                 Vector3 lowerTarget = new Vector3(side * 0.08f,
                     -0.3f + blend * direction * scoop * 0.38f,
                     0.85f + blend * reach * 0.16f);
+                if (sinking)
+                {
+                    // Tuck the arms down alongside the body before sinking past the rim.
+                    // Keep a small alternating stroke without sweeping across the burrow wall.
+                    upperTarget = new Vector3(side * .08f,
+                        -.95f + blend * reach * .08f, .12f);
+                    lowerTarget = new Vector3(-side * .12f,
+                        -.7f + blend * scoop * .08f, .25f + blend * reach * .06f);
+                }
                 upper.Aim(root, upperTarget);
                 lower.Aim(root, lowerTarget);
                 hand.Offset(root, Quaternion.Euler(blend * (15 + reach * 22), 0, 0));

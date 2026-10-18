@@ -130,7 +130,7 @@ namespace MoleHunt.TrackA
                 if (explorer.Captured && !explorer.CapturedThisFrame &&
                     (Mouse.current?.leftButton.wasPressedThisFrame ?? false))
                 {
-                    if (selected >= 0) { Simulation.PlaceTrap(selected, trapLifetime); Notify($"{selected + 1}번 굴에 덫을 설치했습니다. 두더지가 도착하면 포획합니다."); }
+                    if (selected >= 0) { Simulation.PlaceTrap(selected, trapLifetime); displayedTrapHole = -1; Notify($"{selected + 1}번 굴에 덫을 설치했습니다. 두더지가 도착하면 포획합니다."); }
                     else Notify("4m 이내의 굴을 조준한 뒤 좌클릭하세요.");
                 }
             }
@@ -144,7 +144,7 @@ namespace MoleHunt.TrackA
             if (Simulation.TrapHole != displayedTrapHole)
             {
                 displayedTrapHole = Simulation.TrapHole;
-                if (displayedTrapHole >= 0) PositionTrapClearOfHoles();
+                if (displayedTrapHole >= 0) OrientTrapToPlayer();
             }
             debugMarker.gameObject.SetActive(reveal);
             debugMarker.position = Simulation.Position + Vector3.up * 0.35f;
@@ -175,32 +175,16 @@ namespace MoleHunt.TrackA
 
         void Notify(string text) { Debug.Log(text); }
 
-        void PositionTrapClearOfHoles()
+        void OrientTrapToPlayer()
         {
-            var renderer = trapMarker.GetComponentInChildren<Renderer>();
-            if (!renderer) return;
-            float bestClearance = float.NegativeInfinity, bestAngle = 0;
-            // Prefer behind the hole, then try nearby directions if another burrow occupies that space.
-            for (int step = 0; step < 16; step++)
-            {
-                float angle = step == 0 ? 0 : ((step + 1) / 2) * 22.5f * (step % 2 == 1 ? 1 : -1);
-                trapMarker.rotation = Quaternion.Euler(0, angle, 0);
-                Bounds bounds = renderer.bounds;
-                float clearance = float.PositiveInfinity;
-                foreach (var hole in holes)
-                {
-                    // The selected burrow belongs beneath the raised box.
-                    if (Vector3.Distance(hole.position + Vector3.up * .16f, trapMarker.position) < .01f) continue;
-                    float dx = Mathf.Max(bounds.min.x - hole.position.x, 0, hole.position.x - bounds.max.x);
-                    float dz = Mathf.Max(bounds.min.z - hole.position.z, 0, hole.position.z - bounds.max.z);
-                    clearance = Mathf.Min(clearance, Mathf.Sqrt(dx * dx + dz * dz) - .375f);
-                }
-                if (clearance > bestClearance) { bestClearance = clearance; bestAngle = angle; }
-                if (clearance >= .025f) break;
-            }
-            trapMarker.rotation = Quaternion.Euler(0, bestAngle, 0);
+            Vector3 direction = playerCamera.transform.position - trapMarker.position;
+            direction.y = 0;
+            if (direction.sqrMagnitude < .0001f) direction = -playerCamera.transform.forward;
+            direction.y = 0;
+            if (direction.sqrMagnitude < .0001f) direction = Vector3.forward;
+            // The imported box opens toward local (-X, -Z), beside its support stick.
+            trapMarker.rotation = Quaternion.LookRotation(direction) * Quaternion.Euler(0, 135, 0);
         }
-
         void OnGUI()
         {
             if (Simulation == null) return;

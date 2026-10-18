@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum StompInputMode { MicrophoneWithMotion, BackDoubleTap }
+    public enum StompInputMode { MicrophoneWithMotion, BackDoubleTap, VoiceCall }
 
     [Serializable]
     public sealed class MaterialFeedback
@@ -29,7 +29,7 @@ namespace MoleHunt.Prototype
         public bool desktopMaterialZones = true;
         [Range(0, 1)] public float minimumObservationConfidence = 0.7f;
         [Range(0, 1)] public float minimumColorConfidence = 0.6f;
-        [Min(0)] public float minimumArea = 4;
+        [Min(0)] public float minimumArea = 3;
         public float fourHoleArea = 6;
         public float fiveHoleArea = 9;
         public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
@@ -68,7 +68,9 @@ namespace MoleHunt.Prototype
         [Min(.05f)] public float debugRefreshSeconds = .25f;
 
         [Header("발 구르기 / 센서")]
-        public StompInputMode inputMode = StompInputMode.MicrophoneWithMotion;
+        public StompInputMode inputMode = StompInputMode.VoiceCall;
+        [Tooltip("등록한 놀래킬 말과 들은 말의 자모 유사도가 이 값 이상이면 인정합니다. 낮을수록 넓게 허용")]
+        [Range(.3f, 1)] public float voiceSimilarity = .6f;
         [Min(0.1f)] public float stompSensitivity = 1;
         [Range(1, 2)] public int stompRequiredImpacts = 2;
         public float consecutiveInputSeconds = 0.5f;
@@ -78,7 +80,12 @@ namespace MoleHunt.Prototype
         public float sensorWarmupSeconds = 1;
         public float minimumImpactRms = .008f;
         public float impactNoiseRatio = 3;
+        [Tooltip("발 구르기 소리와 같은 시각(±motionEvidenceSeconds)에 평소 흔들림보다 이만큼 더 큰 휴대폰 충격이 있어야 흔들림 동반으로 봅니다.")]
         public float motionThresholdG = .10f;
+        [Tooltip("발 구르기 1회(소리 2회) 중 흔들림 동반이 필요한 소리 수. 0이면 소리만으로 인정(주변 소음 오인 가능), 2면 가장 엄격")]
+        [Range(0, 2)] public int stompMotionConfirmedImpacts = 1;
+        [Tooltip("평소 손 흔들림 평균을 구하는 시간. 걷기처럼 계속되는 흔들림은 충격으로 보지 않습니다.")]
+        [Min(.1f)] public float motionBaselineSeconds = 1;
         [Range(.1f, 1)] public float motionThresholdDiscount = .65f;
         public float minimumImpactSeconds = .01f;
         public float maximumImpactSeconds = .16f;
@@ -97,7 +104,8 @@ namespace MoleHunt.Prototype
                 MinimumDuration = minimumImpactSeconds, MaximumDuration = maximumImpactSeconds,
                 QuietSeconds = impactQuietSeconds, Cooldown = impactCooldownSeconds,
                 BackThreshold = backTapThresholdG, BackMaximumDuration = backTapMaximumSeconds,
-                BackAxisRatio = backTapAxisRatio, PairSeconds = consecutiveInputSeconds, EvidenceSeconds = motionEvidenceSeconds };
+                BackAxisRatio = backTapAxisRatio, PairSeconds = consecutiveInputSeconds, EvidenceSeconds = motionEvidenceSeconds,
+                MotionConfirmedImpacts = stompMotionConfirmedImpacts, MotionBaselineSeconds = motionBaselineSeconds };
             rules.Validate(); return rules;
         }
 
@@ -106,6 +114,11 @@ namespace MoleHunt.Prototype
         public float obstacleMinimumHeight = 0.1f;
         [Header("현실 물건 인식 · 폰 시험 전 임시값")]
         public bool automaticObstacleRegistration = true;
+        [Tooltip("실제 손·물건이 굴과 두더지 앞에 오면 가려지게 합니다(AR 깊이 가림).")]
+        public bool arOcclusion = true;
+        [Tooltip("가림을 켤 때 굴 모델을 실제 바닥보다 이만큼 띄워 바닥 깊이 잡음에 깜빡이지 않게 합니다(m).")]
+        [Range(0, .05f)] public float holeOcclusionLift = .015f;
+        public UnityEngine.XR.ARSubsystems.EnvironmentDepthMode arOcclusionDepthMode = UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Medium;
         [Range(0, 255)] public int obstacleDepthConfidence = 128;
         [Min(.01f)] public float obstacleSampleInterval = .15f, obstacleSoundSampleInterval = .08f;
         [Min(.01f)] public float obstacleSoundPrioritySeconds = 1;
@@ -118,6 +131,16 @@ namespace MoleHunt.Prototype
         [Min(.01f)] public float obstacleClusterCell = .1f, obstacleMaximumWidth = .8f;
         [Min(1)] public int obstacleMinimumSamples = 5, obstacleStableFrames = 3, obstacleMaximumCandidates = 24;
         [Min(.01f)] public float obstacleMatchDistance = .25f, obstacleHitGap = .4f, obstacleExpirySeconds = .75f;
+        [Tooltip("스캔 때의 높이보다 obstacleMinimumHeight 이상 높아진 상태가 이 시간 이상 유지되어야 새 물건으로 봅니다.")]
+        [Min(.1f)] public float obstacleChangePersistSeconds = 1;
+        [Tooltip("최근 관측 중 이 비율 이상이 높아져 있어야 합니다. 순간 잡음 제거")]
+        [Range(.5f, 1)] public float obstacleChangeFraction = .75f;
+        [Tooltip("붙어 있는 변화 칸(10cm)이 이 개수 이상이어야 물건으로 봅니다.")]
+        [Min(1)] public int obstacleChangeMinimumCells = 3;
+        [Tooltip("스캔 때 이 프레임 수 이상 본 칸만 비교합니다. 그 밖의 칸은 기존 환경으로 학습")]
+        [Min(1)] public int obstacleReferenceFrames = 3;
+        [Tooltip("휴대폰을 든 사람의 다리로 보고 등록을 보류하는 반경")]
+        [Min(0)] public float obstacleChangePlayerRadius = .7f;
         public int flashUses = 2;
         public float surfaceWaitSeconds = 5;
         public float noFlashEmergenceSeconds = 1.5f;
@@ -149,12 +172,18 @@ namespace MoleHunt.Prototype
         [Min(1)] public float floorScanExtent = 20;
         [Range(.01f, 1)] public float floorColorSpread = .15f;
         public bool virtualMaterialZones;
+        [Tooltip("게임 시작 전 둘러봐야 하는 방향 수(30° 12칸 중). 기존 가구를 미리 기록해 새 물건과 구분합니다. 0이면 안내만 하지 않음")]
+        [Range(0, 12)] public int scanLookAroundSectors = 8;
+        [Tooltip("이보다 빠르게 돌면 둘러보기로 세지 않고 천천히 하라고 안내합니다.")]
+        [Min(10)] public float scanMaximumTurnDegreesPerSecond = 60;
 
         [Header("재질 색 분류 · 실제 색 연결됨 / 폰 좌표 검증 대기")]
         [Range(0, 30)] public float materialHueAmbiguityDegrees = 5;
         [Range(0, 1)] public float lowSaturationThreshold = 0.22f;
         [Range(0, 1)] public float sandBrightnessThreshold = 0.65f;
         public float waterHue = 220, brickHue = 0, grassHue = 120, earthHue = 40;
+        public PrototypeColorRule ColorRule => new PrototypeColorRule(lowSaturationThreshold, sandBrightnessThreshold,
+            waterHue, brickHue, grassHue, earthHue, materialHueAmbiguityDegrees);
 
         [Header("소리 / 진동 패턴")]
         [Range(0, 1)] public float movementVolume = 0.35f;
@@ -182,6 +211,8 @@ namespace MoleHunt.Prototype
         [Min(.01f)] public float holeVisualDiameter = .2f;
         [Min(.01f)] public float moleVisualDiameter = .14f;
         public bool debugInitiallyVisible;
+
+        public float HoleSpacingForArea(float area) => area < 4 ? Mathf.Min(holeSpacing, 1f) : holeSpacing;
 
         public int HoleCountForArea(float area)
         {

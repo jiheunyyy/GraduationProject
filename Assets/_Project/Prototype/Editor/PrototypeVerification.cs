@@ -44,9 +44,17 @@ namespace MoleHunt.Prototype.Editor
                 "Default PC floor has exactly 3600 observed cells and 36 square metres", checks);
             Check(grid.WalkableCount > grid.ObservedCount && settings.HoleCountForArea(grid.ObservedArea) == 5,
                 "Movement halo does not inflate observed area or hole count", checks);
-            Check(settings.HoleCountForArea(3.99f) == 0 && settings.HoleCountForArea(4) == 3
+            Check(settings.HoleCountForArea(2.99f) == 0 && settings.HoleCountForArea(3) == 3
                 && settings.HoleCountForArea(6) == 4 && settings.HoleCountForArea(9) == 5,
-                "Area table preserves 4 / 6 / 9 boundaries", checks);
+                "Area table preserves 3 / 6 / 9 boundaries", checks);
+            var compact = new FloorGridBuilder(settings.cellSize);
+            for (int x = 0; x < 15; x++) for (int z = 0; z < 20; z++)
+                compact.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
+            var compactGrid = compact.Freeze(settings.walkableDistance, settings.boundsMargin);
+            Check(HoleLayout.TryCreate(compactGrid, 3, settings.holeEdgeMargin,
+                settings.HoleSpacingForArea(compactGrid.ObservedArea), settings.otherHoleAvoidanceRadius,
+                settings.obstacleRadius, settings.behaviourSeed, settings.placementAttempts) != null,
+                "Three connected holes fit in a 1.5 by 2 metre observed floor", checks);
 
             var builder = new FloorGridBuilder(.1f);
             Check(!builder.Observe(new Vector3(.05f, 0, .05f), Color.red, .2f, 1)

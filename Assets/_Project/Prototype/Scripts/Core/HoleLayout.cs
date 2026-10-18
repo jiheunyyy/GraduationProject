@@ -9,11 +9,40 @@ namespace MoleHunt.Prototype.Core
         // Bounded, reproducible placement for the behaviour harness; stage 3 will add the start flow.
         public static Vector2[] TryCreate(FloorGrid grid, int count, float edgeMargin, float spacing,
             float holeRadius, float obstacleRadius, int seed, int attempts)
+            => TryCreate(grid, count, edgeMargin, spacing, holeRadius, obstacleRadius, seed, attempts, out _);
+
+        public static Vector2[] TryCreatePlayable(FloorGrid grid, int desiredCount, float edgeMargin,
+            float spacing, float footprintRadius, float holeRadius, float obstacleRadius, int seed,
+            int attempts, out string diagnostic)
         {
+            diagnostic = "면적 부족";
+            if (desiredCount < 3) return null;
+            // Prefer the authored layout, then fit the available room. Observed footprint
+            // and normal path connectivity remain required in every fallback.
+            float compactSpacing = Mathf.Min(spacing, Mathf.Max(1f, holeRadius * 2 + grid.CellSize));
+            for (int count = desiredCount; count >= 3; count--)
+            {
+                var holes = TryCreate(grid, count, edgeMargin, spacing, holeRadius, obstacleRadius,
+                    seed, attempts, out diagnostic);
+                if (holes != null) return holes;
+                holes = TryCreate(grid, count, Mathf.Min(edgeMargin, footprintRadius), compactSpacing,
+                    holeRadius, obstacleRadius, seed, attempts, out diagnostic);
+                if (holes != null) return holes;
+            }
+            return null;
+        }
+
+        static Vector2[] TryCreate(FloorGrid grid, int count, float edgeMargin, float spacing,
+            float holeRadius, float obstacleRadius, int seed, int attempts, out string diagnostic)
+        {
+            diagnostic = "굴 개수 부족";
             if (count < 2) return null;
             var candidates = new List<Vector2>();
             for (int i = 0; i < grid.Count; i++)
                 if (grid[i].Observed && HasMargin(grid, grid.Centre(i), edgeMargin)) candidates.Add(grid.Centre(i));
+            diagnostic = $"굴을 놓을 바닥 부족: 후보 {candidates.Count} / 필요 {count}";
+            if (candidates.Count < count) return null;
+            int mostSelected = 0, disconnected = 0;
             var random = new System.Random(seed);
             for (int attempt = 0; attempt < attempts; attempt++)
             {
@@ -25,14 +54,23 @@ namespace MoleHunt.Prototype.Core
                     if (selected.Exists(h => Vector2.Distance(h, p) < spacing)) continue;
                     selected.Add(p); if (selected.Count == count) break;
                 }
+                mostSelected = Mathf.Max(mostSelected, selected.Count);
                 if (selected.Count != count) continue;
                 var nav = new HuntNavigation(grid, selected, holeRadius, obstacleRadius);
                 bool connected = true;
                 for (int a = 0; connected && a < count; a++)
                 for (int b = 0; connected && b < count; b++)
                     if (a != b && nav.Find(selected[a], b) == null) connected = false;
-                if (connected) return selected.ToArray();
+                if (connected)
+                {
+                    diagnostic = $"배치 성공: 굴 {count}, 후보 {candidates.Count}, 간격 {spacing:F2}m, 여유 {edgeMargin:F2}m";
+                    return selected.ToArray();
+                }
+                disconnected++;
             }
+            diagnostic = disconnected > 0
+                ? $"굴 사이 경로가 끊김: 후보 {candidates.Count}, 연결 실패 {disconnected}회"
+                : $"굴 간격 확보 부족: 후보 {candidates.Count}, 배치 가능 {mostSelected} / 필요 {count}, 간격 {spacing:F2}m";
             return null;
         }
         static bool HasMargin(FloorGrid grid, Vector2 p, float margin)

@@ -40,6 +40,15 @@ namespace MoleHunt.Prototype.Editor
                 "unlisted hue selects closest material");
             Check(FloorMaterials.Classify(Color.HSVToRGB(290f / 360, 1, 1), .22f, .65f, 220, 0, 120, 40, 5) == FloorMaterial.Earth,
                 "ambiguous hue falls back to Earth");
+            var rule = new PrototypeColorRule(.22f, .65f, 220, 0, 120, 40, 5);
+            var grey = new Color(200 / 255f, 200 / 255f, 195 / 255f);
+            Check(FloorMaterials.Explain(grey, rule, out string why) == FloorMaterial.Sand && why.Contains("무채색") && why.Contains("모래"),
+                "bright neutral floor explains the colour rule (Sand)");
+            Check(FloorMaterials.Explain(new Color(.25f, .25f, .27f), rule, out why) == FloorMaterial.Stone && why.Contains("어두움"),
+                "dark neutral floor explains the colour rule (Stone)");
+            Check(FloorMaterials.Explain(Color.HSVToRGB(290f / 360, 1, 1), rule, out why) == FloorMaterial.Earth && why.Contains("경계"),
+                "ambiguous hue reason is reported");
+            Check(FloorMaterials.Rgb(grey) == "RGB(200, 200, 195)", "logged RGB uses 0-255 camera values");
             var colored = new FloorGridBuilder(.1f);
             colored.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, 1,
                 FloorMaterials.Classify(Color.red, .22f, .65f, 220, 0, 120, 40, 5));

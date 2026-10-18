@@ -17,6 +17,19 @@ namespace MoleHunt.Prototype.Editor
             for (int z = 0; z < 4; z++) for (int i = 0; i < 4; i++) points.Add(new Vector3(x + i * .04f, height, z * .04f));
             return points;
         }
+        static List<Vector2Int> Square(int x0, int z0, int size)
+        { var cells = new List<Vector2Int>(); for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) cells.Add(new Vector2Int(x0 + x, z0 + z)); return cells; }
+        // Four depth points per 10 cm cell: floor everywhere, raised where an object stands.
+        static void HeightFrame(DepthHeightMap map, List<Vector2Int> floor, List<Vector2Int> a, float aHeight, List<Vector2Int> b, float bHeight, double time)
+        {
+            var points = new List<Vector3>();
+            foreach (var c in floor)
+            {
+                float h = a != null && a.Contains(c) ? aHeight : b != null && b.Contains(c) ? bHeight : 0;
+                for (int i = 0; i < 4; i++) points.Add(new Vector3(c.x * .1f + .02f + i * .02f, h, c.y * .1f + .05f));
+            }
+            map.ObserveFrame(points, time);
+        }
         public static object Run()
         {
             checks = new List<string>();
@@ -53,6 +66,48 @@ namespace MoleHunt.Prototype.Editor
             detector.Clear(); detector.Observe(new[] { new Vector3(float.NaN, .2f, 0), new Vector3(0, float.PositiveInfinity, 0), Vector3.zero }, .1f, 9, 6);
             Check(detector.Candidates.Count == 0, "invalid coordinates and floor rejected");
             detector.Observe(box.GetRange(0, 4), .1f, 10, 6.15); Check(detector.Candidates.Count == 0, "four isolated samples are insufficient");
+
+            // Height map: the scanned room is the reference; only lasting rises above it are new objects.
+            var map = new DepthHeightMap();
+            var room = new List<Vector2Int>(); for (int x = -10; x < 10; x++) for (int z = -10; z < 10; z++) room.Add(new Vector2Int(x, z));
+            var furniture = Square(-6, -1, 3); var placed = Square(4, 4, 3);
+            double time = 0;
+            for (int i = 0; i < 5; i++) HeightFrame(map, room, furniture, .4f, null, 0, time += .15);
+            Check(map.KnownCells == 400, "scan records every observed cell as environment");
+            var groups = map.Environment(.1f);
+            Check(groups.Count == 1 && groups[0].Cells.Count == 9 && groups[0].Ground.x < 0, "existing furniture is part of the scanned environment");
+            map.Learning = false;
+            for (int i = 0; i < 4; i++) HeightFrame(map, room, furniture, .4f, null, 0, time += .15);
+            Check(map.FindChanges(time).Count == 0, "unchanged room (including furniture) reports nothing");
+            double placedAt = time;
+            HeightFrame(map, room, furniture, .4f, placed, .25f, time += .15);
+            Check(map.FindChanges(time).Count == 0, "a single frame is not a change");
+            while (time < placedAt + .8) HeightFrame(map, room, furniture, .4f, placed, .25f, time += .15);
+            Check(map.FindChanges(time).Count == 0, "change must persist before it counts");
+            while (time < placedAt + 1.4) HeightFrame(map, room, furniture, .4f, placed, .25f, time += .15);
+            var changes = map.FindChanges(time);
+            Check(changes.Count == 1 && changes[0].Cells.Count == 9 && Vector2.Distance(changes[0].Ground, new Vector2(.55f, .55f)) < .01f
+                && Mathf.Abs(changes[0].Rise - .25f) < .01f, "object placed on scanned floor is found where it was placed");
+            map.Consume(changes[0]);
+            Check(map.FindChanges(time).Count == 0, "consumed change is not reported twice");
+            var flicker = new DepthHeightMap(); time = 0;
+            for (int i = 0; i < 5; i++) HeightFrame(flicker, room, null, 0, null, 0, time += .15);
+            flicker.Learning = false;
+            for (int i = 0; i < 16; i++) HeightFrame(flicker, room, null, 0, placed, i % 2 == 0 ? .3f : 0, time += .15);
+            Check(flicker.FindChanges(time).Count == 0, "flickering depth noise (half the frames) is not an object");
+            var tiny = Square(0, 0, 1); tiny.Add(new Vector2Int(1, 0));
+            for (int i = 0; i < 12; i++) HeightFrame(flicker, room, null, 0, tiny, .3f, time += .15);
+            Check(flicker.FindChanges(time).Count == 0, "two-cell blip is below the minimum object size");
+            var unseen = Square(30, 30, 3); var outside = new List<Vector2Int>(room); outside.AddRange(unseen);
+            for (int i = 0; i < 12; i++) HeightFrame(flicker, outside, unseen, .5f, null, 0, time += .15);
+            Check(flicker.FindChanges(time).Count == 0 && flicker.IsKnown(new Vector2(3.05f, 3.05f)),
+                "objects in never-scanned cells are learned as environment, not reported");
+            Check(map.CommitEnvironment(time) == 9, "next round: last round's object becomes environment");
+            for (int i = 0; i < 12; i++) HeightFrame(map, room, furniture, .4f, placed, .25f, time += .15);
+            Check(map.FindChanges(time).Count == 0 && map.Environment(.1f).Count == 2, "committed object is not a new change next round");
+            for (int i = 0; i < 12; i++) HeightFrame(map, room, null, 0, placed, .25f, time += .15);
+            Check(map.FindChanges(time).Count == 0, "removing furniture (height drop) is not an object");
+            map.Clear(); Check(map.KnownCells == 0 && map.Learning, "new scan clears the height map");
 
             var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
             var queue = new PrototypeInputQueue();

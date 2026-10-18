@@ -56,7 +56,7 @@ namespace MoleHunt.Prototype
             { trial.Stop(); app.Sensors.FreezeGame = !app.Sensors.FreezeGame; }
             float rx = 470, rw = width - rx - 14;
             DemoGui.Panel(new Rect(rx, 12, rw, 676));
-            DemoGui.Label(new Rect(rx + 12, 22, rw - 24, 54), "원본 카메라 픽셀 ↔ 바닥 위치 비교\n실제 색 재질 적용 중 · 폰 좌표 검증 대기", 18, Color.yellow);
+            DemoGui.Label(new Rect(rx + 12, 22, rw - 24, 54), "원본 카메라 픽셀 ↔ 바닥 위치 비교\n카메라 RGB → HSV 색 규칙 분류 · 실제 재질 인식 아님", 18, Color.yellow);
             var imageRect = new Rect(rx + 12, 84, Mathf.Min(320, rw - 24), 240);
             if (scan.Image)
             {
@@ -71,10 +71,9 @@ namespace MoleHunt.Prototype
             }
             else DemoGui.Label(imageRect, "카메라 CPU 영상 대기\nPC에서는 실제 영상이 없습니다.", 18);
             var color = scan.ProbeColor;
-            var material = FloorMaterials.Classify(color, app.settings.lowSaturationThreshold, app.settings.sandBrightnessThreshold,
-                app.settings.waterHue, app.settings.brickHue, app.settings.grassHue, app.settings.earthHue, app.settings.materialHueAmbiguityDegrees);
+            var material = FloorMaterials.Explain(color, app.settings.ColorRule, out string reason);
             DemoGui.Label(new Rect(rx + 12, 334, rw - 24, 90),
-                $"표본 {(scan.HasProbe ? material.ToString() : "없음")} · RGB {color.r:F2}, {color.g:F2}, {color.b:F2}\n원본 UV {scan.ProbeUv.x:F3}, {scan.ProbeUv.y:F3} · 시각 차 {scan.ImageDepthDelta * 1000:F0}ms\n바닥 좌표 {scan.ProbePoint.x:F2}, {scan.ProbePoint.z:F2}m", 17);
+                $"표본 {(scan.HasProbe ? material.ToString() : "없음")} · {FloorMaterials.Rgb(color)} · 색 규칙 분류(재질 인식 아님)\n{reason}\n원본 UV {scan.ProbeUv.x:F3}, {scan.ProbeUv.y:F3} · 깊이 UV {scan.ProbeDepthUv.x:F3}, {scan.ProbeDepthUv.y:F3} · 시각 차 {scan.ImageDepthDelta * 1000:F0}ms\n바닥 좌표 {scan.ProbePoint.x:F2}, {scan.ProbePoint.z:F2}m · 거리 {scan.ProbeDistance:F2}m", 14);
             DemoGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n지도 테두리: 초록 관측 / 하늘 이동 / 회색 제외 · 중심: 재질", 17);
             DrawMap(app.Grid, new Rect(rx + 12, 486, rw - 24, 120));
             GUI.enabled = app.Round != null && app.Round.LightEnabled && !app.Sensors.FreezeGame;

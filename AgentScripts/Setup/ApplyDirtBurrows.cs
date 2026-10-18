@@ -98,7 +98,7 @@ public static class ApplyDirtBurrows
             instance.transform.localScale = Vector3.one * .75f;
             game.holeSoil[i] = instance.GetComponent<BurrowSoilMotion>();
         }
-        game.moleSurfaceHeight = -.55f;
+        game.moleSurfaceHeight = -.505f;
         foreach (Transform trap in game.trapMarker) {
             Undo.RecordObject(trap, "Move trap behind the rim");
             trap.localPosition = new Vector3(.12f, -.16f, .12f);

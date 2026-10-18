@@ -51,7 +51,10 @@ namespace MoleHunt.Prototype
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
             if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
+            boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
+            gameObject.AddComponent<MolePortrait>().Initialize(boardView.molePrefab);
+            boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             audioOutput.Initialize(settings);
             Sensors = gameObject.AddComponent<PhoneImpactInput>();
             Sensors.Initialize(this);
@@ -68,7 +71,7 @@ namespace MoleHunt.Prototype
             if (!Desktop) boardView.SetCameraBackground(true);
             if (!Desktop)
             {
-                Screen.orientation = ScreenOrientation.LandscapeLeft;
+                Screen.orientation = ScreenOrientation.Portrait;
                 hud.enabled = false;
                 var phoneHud = gameObject.AddComponent<PhoneTestHud>(); phoneHud.app = this; phoneHud.scanTab = true; phoneHud.enabled = false;
             }
@@ -111,10 +114,13 @@ namespace MoleHunt.Prototype
             boardView.ClearRound(); audioOutput.Silence();
             if (!Desktop && (!arInput.BoardPlaced || Grid == null)) { SetupMessage = "바닥 기준점 배치 후 실제 바닥을 스캔하세요"; return; }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
-            var holes = HoleLayout.TryCreate(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
-                settings.otherHoleAvoidanceRadius, settings.obstacleRadius, settings.behaviourSeed + roundNumber, settings.placementAttempts);
+            var holes = HoleLayout.TryCreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
+                settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+                settings.behaviourSeed + roundNumber, settings.placementAttempts, out string placement);
+            if (holes != null) count = holes.Length;
+            Debug.Log($"[BoardSetup] area={Grid.ObservedArea:F2}, {placement}");
             SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주세요" :
-                holes == null ? "굴 간격·가장자리·연결 조건을 만족하지 못했습니다. 바닥을 더 넓게 스캔해주세요" :
+                holes == null ? placement + " · 빈 부분을 이어서 비춰주세요" :
                 $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
             Round = new HuntRound(Grid, holes, settings.CreateHuntRules(count), settings.CreateRoundRules(), Inputs,
                 settings.behaviourSeed + roundNumber, SetupMessage);
@@ -123,9 +129,10 @@ namespace MoleHunt.Prototype
 
         public bool StartRound()
         {
-            if (Opening || (!Desktop && !arInput.Tracking) || Round == null || !Round.Start()) return false;
+            if (Opening || (!Desktop && (!arInput.Tracking || !Sensors.VoiceReady || !FloorScanner.LookAroundDone)) || Round == null || !Round.Start()) return false;
+            Debug.Log($"[BoardSetup] game started: area={Grid.ObservedArea:F2}, holes={Simulation.Navigation.Holes.Count}");
             if (!DiagnosticsOpen) Sensors.FreezeGame = false;
-            if (!Desktop) FloorScanner.Freeze();
+            if (!Desktop) { FloorScanner.Freeze(); FloorScanner.LogMaterialSummary(Grid, true); }
             UpdateHudVisibility();
             boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.holeVisualDiameter * .5f);
             return true;
@@ -173,7 +180,7 @@ namespace MoleHunt.Prototype
             {
                 lastInputCount = Round.InputCount;
                 var input = Round.LastInput;
-                string name = input.Kind == PrototypeInputKind.Stomp ? "발 구르기" :
+                string name = input.Kind == PrototypeInputKind.Stomp ? "놀래키기" :
                     input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" : "빛 사용 요청";
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
@@ -181,7 +188,7 @@ namespace MoleHunt.Prototype
             audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !Sensors.FreezeGame, Ready, Grid.MaterialAt(Simulation.Motion.Position));
             audioOutput.PresentCues(Round);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
-                Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing);
+                Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);
             boardView.ShowStompRange(Round.Player.Ground, settings.stompRange, Ready && Round.Phase == RoundPhase.Playing);
         }
 
@@ -190,13 +197,14 @@ namespace MoleHunt.Prototype
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen) return;
             Grid = FloorScanner.Snapshot();
             if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
+            FloorScanner.LogMaterialSummary(Grid);
             boardView.SetGrid(Grid);
             Restart();
         }
         public void NewScan()
         {
             if (Desktop) return;
-            Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Restart();
+            Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
         public void TestHaptics(FloorMaterial material)

@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MoleHunt.Prototype
+{
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert }
+
+    /// <summary>
+    /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
+    /// so the phone UI needs no image assets. Coordinates: x right, y up, unit square [-1, 1].
+    /// </summary>
+    public static class CozyIcons
+    {
+        const int Size = 128;
+        static readonly Dictionary<CozyIcon, Texture2D> cache = new Dictionary<CozyIcon, Texture2D>();
+
+        public static void Draw(Rect rect, CozyIcon icon, Color color)
+        {
+            var previous = GUI.color; GUI.color = color;
+            GUI.DrawTexture(rect, Get(icon), ScaleMode.ScaleToFit, true);
+            GUI.color = previous;
+        }
+
+        public static Texture2D Get(CozyIcon icon)
+        {
+            if (cache.TryGetValue(icon, out var texture) && texture) return texture;
+            texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave, name = "Icon " + icon };
+            var pixels = new Color32[Size * Size];
+            float pixel = 2f / Size;
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                var p = new Vector2((x + .5f) * pixel - 1, (y + .5f) * pixel - 1);
+                float alpha = Mathf.Clamp01(.5f - Distance(icon, p) / pixel);
+                pixels[y * Size + x] = new Color(1, 1, 1, alpha);
+            }
+            texture.SetPixels32(pixels); texture.Apply(false, true);
+            return cache[icon] = texture;
+        }
+
+        // Negative inside the shape.
+        static float Distance(CozyIcon icon, Vector2 p)
+        {
+            const float line = .11f;
+            switch (icon)
+            {
+                case CozyIcon.Gear:
+                {
+                    float angle = Mathf.Atan2(p.y, p.x), sector = Mathf.PI * 2 / 8;
+                    float a = Mathf.Repeat(angle + sector * .5f, sector) - sector * .5f;
+                    var q = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * p.magnitude;
+                    float teeth = Box(q - new Vector2(.68f, 0), new Vector2(.2f, .14f), .05f);
+                    float body = Mathf.Min(Circle(p, .66f), teeth);
+                    return Mathf.Max(body, -Circle(p, .28f));
+                }
+                case CozyIcon.Flashlight:
+                {
+                    var r = Rotate(p, -35);
+                    float handle = Box(r - new Vector2(-.32f, 0), new Vector2(.38f, .17f), .08f);
+                    float head = Box(r - new Vector2(.22f, 0), new Vector2(.18f, .3f), .08f);
+                    float rays = Mathf.Min(Segment(r, new Vector2(.55f, 0), new Vector2(.85f, 0)),
+                        Mathf.Min(Segment(r, new Vector2(.52f, .38f), new Vector2(.75f, .6f)), Segment(r, new Vector2(.52f, -.38f), new Vector2(.75f, -.6f)))) - line * .8f;
+                    return Mathf.Min(Mathf.Min(handle, head), rays);
+                }
+                case CozyIcon.Clock:
+                    return Mathf.Min(Ring(p, .7f, line),
+                        Mathf.Min(Segment(p, Vector2.zero, new Vector2(0, .42f)), Segment(p, Vector2.zero, new Vector2(.3f, -.12f))) - line);
+                case CozyIcon.Box:
+                {
+                    float outline = Mathf.Abs(Box(p - new Vector2(0, -.08f), new Vector2(.68f, .58f), .14f)) - line;
+                    float lid = Segment(p, new Vector2(-.68f, .2f), new Vector2(.68f, .2f)) - line;
+                    float tape = Segment(p, new Vector2(0, .2f), new Vector2(0, .5f)) - line;
+                    return Mathf.Min(outline, Mathf.Min(lid, tape));
+                }
+                case CozyIcon.Mic:
+                {
+                    float capsule = Segment(p, new Vector2(0, .1f), new Vector2(0, .45f)) - .27f;
+                    float cup = p.y < .12f ? Ring(p - new Vector2(0, .12f), .5f, line * .9f) : 1;
+                    float stand = Segment(p, new Vector2(0, -.4f), new Vector2(0, -.72f)) - line;
+                    float foot = Segment(p, new Vector2(-.3f, -.75f), new Vector2(.3f, -.75f)) - line;
+                    return Mathf.Min(Mathf.Min(capsule, cup), Mathf.Min(stand, foot));
+                }
+                case CozyIcon.Refresh:
+                case CozyIcon.LookAround:
+                {
+                    float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
+                    float arc = angle > 20 && angle < 75 ? 1 : Ring(p, .58f, line);
+                    // Arrow head at the arc's end (20°), pointing clockwise.
+                    var tip = Rotate(new Vector2(.58f, 0), 20);
+                    var local = Rotate(p - tip, -20 + 90);
+                    float head = Triangle(local, new Vector2(-.3f, 0), new Vector2(.3f, 0), new Vector2(0, -.32f));
+                    float result = Mathf.Min(arc, head);
+                    if (icon == CozyIcon.LookAround) result = Mathf.Min(result, Circle(p, .16f));
+                    return result;
+                }
+                case CozyIcon.Close:
+                    return Mathf.Min(Segment(p, new Vector2(-.55f, -.55f), new Vector2(.55f, .55f)), Segment(p, new Vector2(-.55f, .55f), new Vector2(.55f, -.55f))) - line * 1.2f;
+                case CozyIcon.Check:
+                    return Mathf.Min(Segment(p, new Vector2(-.6f, 0), new Vector2(-.15f, -.45f)), Segment(p, new Vector2(-.15f, -.45f), new Vector2(.65f, .5f))) - line * 1.3f;
+                case CozyIcon.Target:
+                    return Mathf.Min(Ring(p, .55f, line * .9f), Mathf.Min(
+                        Mathf.Min(Segment(p, new Vector2(0, .3f), new Vector2(0, .85f)), Segment(p, new Vector2(0, -.3f), new Vector2(0, -.85f))),
+                        Mathf.Min(Segment(p, new Vector2(.3f, 0), new Vector2(.85f, 0)), Segment(p, new Vector2(-.3f, 0), new Vector2(-.85f, 0)))) - line * .9f);
+                case CozyIcon.Alert:
+                    return Mathf.Min(Segment(p, new Vector2(0, -.02f), new Vector2(0, .58f)) - .15f, Circle(p - new Vector2(0, -.56f), .16f));
+                case CozyIcon.Play:
+                    return Triangle(p, new Vector2(-.4f, .62f), new Vector2(-.4f, -.62f), new Vector2(.65f, 0)) - .06f;
+                case CozyIcon.Floor:
+                {
+                    // Floor tile in perspective: a flattened rounded diamond outline with a grid line.
+                    var q = new Vector2(p.x, p.y * 1.8f);
+                    float diamond = Mathf.Abs(Diamond(q, .78f)) - line * 1.2f;
+                    float grid = Mathf.Max(Mathf.Min(Mathf.Abs(q.x + q.y), Mathf.Abs(q.x - q.y)) - line * .9f, Diamond(q, .78f));
+                    return Mathf.Min(diamond, grid);
+                }
+                default: return 1;
+            }
+        }
+        static Vector2 Rotate(Vector2 p, float degrees)
+        { float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r); return new Vector2(c * p.x - s * p.y, s * p.x + c * p.y); }
+        static float Circle(Vector2 p, float r) => p.magnitude - r;
+        static float Ring(Vector2 p, float r, float half) => Mathf.Abs(p.magnitude - r) - half;
+        static float Box(Vector2 p, Vector2 half, float radius)
+        {
+            var d = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)) - half + Vector2.one * radius;
+            return new Vector2(Mathf.Max(d.x, 0), Mathf.Max(d.y, 0)).magnitude + Mathf.Min(Mathf.Max(d.x, d.y), 0) - radius;
+        }
+        static float Diamond(Vector2 p, float r) => (Mathf.Abs(p.x) + Mathf.Abs(p.y) - r) * .7071f;
+        static float Segment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a; float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Vector2.Dot(ab, ab));
+            return (p - a - ab * t).magnitude;
+        }
+        static float Triangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float d = Mathf.Min(Segment(p, a, b), Mathf.Min(Segment(p, b, c), Segment(p, c, a)));
+            float s1 = Cross(b - a, p - a), s2 = Cross(c - b, p - b), s3 = Cross(a - c, p - c);
+            bool inside = (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+            return inside ? -d : d;
+        }
+        static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+    }
+}

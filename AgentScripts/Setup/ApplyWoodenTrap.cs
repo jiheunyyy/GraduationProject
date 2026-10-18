@@ -22,7 +22,7 @@ public static class ApplyWoodenTrap
         Undo.RecordObject(root, "Position trap preview");
         root.gameObject.SetActive(true);
         root.position = game.holes[0].position + Vector3.up * .16f;
-        game.SendMessage("PositionTrapClearOfHoles");
+        game.SendMessage("OrientTrapToPlayer");
         EditorSceneManager.MarkSceneDirty(game.gameObject.scene);
         EditorSceneManager.SaveScene(game.gameObject.scene);
         Selection.activeGameObject = root.gameObject;

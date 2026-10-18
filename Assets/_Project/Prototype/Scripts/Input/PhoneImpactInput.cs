@@ -20,6 +20,76 @@ namespace MoleHunt.Prototype
         Vector3 gravity;
         bool gravityReady, paused, requested, running, wasTracked;
         public ImpactDetector Detector { get; private set; }
+        /// <summary>Scare phrase registered by speaking it; matched loosely in Android speech-recogniser text.</summary>
+        public KeywordSpotter Keyword { get; } = new KeywordSpotter();
+        readonly AndroidKeywordListener speech = new AndroidKeywordListener();
+        const string KeywordPref = "MoleHunt.ScarePhrase";
+        int pendingVoice;
+        string lastLoggedText = "";
+        /// <summary>Listening for the phrase the player wants to use (the next recognised utterance becomes the candidate).</summary>
+        public bool Enrolling { get; private set; }
+        /// <summary>A phrase has been registered in this session (required before the hunt).</summary>
+        public bool VoiceRegistered { get; private set; }
+        public bool VoiceReady => Mode != StompInputMode.VoiceCall || VoiceRegistered;
+        /// <summary>Phrase waiting for 결정: the last one spoken during enrollment, else the one saved from an earlier session.</summary>
+        public string Candidate { get; private set; }
+        /// <summary>Confirms the candidate phrase (the 결정 button).</summary>
+        public void ConfirmCandidate() { if (!string.IsNullOrEmpty(Candidate)) SetKeyword(Candidate); }
+        /// <summary>Phrase saved from an earlier session, offered for reuse.</summary>
+        public string SavedPhrase => PlayerPrefs.GetString(KeywordPref, "");
+        public string SpeechState => speech.State;
+        public bool SpeechOnDevice => speech.OnDevice;
+        public bool SpeechActive => speech.SpeechActive;
+        /// <summary>The recogniser recently heard sound it could not turn into words.</summary>
+        public bool RecentlyMissed => Time.realtimeSinceStartupAsDouble - speech.LastMissAt < 2.5;
+        /// <summary>Registers a phrase directly (reuse of the saved phrase, tests).</summary>
+        public void SetKeyword(string text)
+        {
+            text = (text ?? "").Trim();
+            if (KeywordSpotter.Letters(text).Length == 0) return;
+            Keyword.SetKeyword(text); Keyword.Similarity = app.settings.voiceSimilarity;
+            VoiceRegistered = true; Enrolling = false;
+            PlayerPrefs.SetString(KeywordPref, text); PlayerPrefs.Save();
+            Debug.Log($"[Voice] phrase registered \"{text}\" similarity≥{Keyword.Similarity:F2}");
+        }
+        /// <summary>Starts listening; the next words the player says become the candidate phrase.</summary>
+        public void BeginEnrollment()
+        {
+            if (Mode != StompInputMode.VoiceCall) Configure(StompInputMode.VoiceCall, Sensitivity, RequiredImpacts);
+            Enrolling = true; VoiceRegistered = false; pendingVoice = 0;
+            StartSensors();
+            Debug.Log("[Voice] enrollment started");
+        }
+        public void CancelEnrollment() { Enrolling = false; Debug.Log("[Voice] enrollment cancelled"); }
+        void OnHeard(string text, bool final, int session)
+        {
+            if (Enrolling)
+            {
+                // Wait for the final text so the whole phrase is captured; all alternatives are kept for looser matching.
+                if (!final || KeywordSpotter.Letters(text).Length == 0) return;
+                var alternatives = new System.Collections.Generic.List<string>();
+                foreach (var part in text.Split('|'))
+                {
+                    var t = part.Trim();
+                    if (t.Length > 0 && t.Length <= 20 && !alternatives.Contains(t)) alternatives.Add(t);
+                }
+                if (alternatives.Count == 0) return;
+                Candidate = string.Join(", ", alternatives); Enrolling = false;
+                Debug.Log($"[Voice] candidate phrase \"{Candidate}\" (waiting for 결정)");
+                return;
+            }
+            int added = Keyword.Hear(text, session);
+            double latency = speech.SpeechStartedAt > 0 ? Time.realtimeSinceStartupAsDouble - speech.SpeechStartedAt : 0;
+            if (added > 0 || final && text != lastLoggedText)
+                Debug.Log($"[Voice] {(final ? "final" : "partial")} #{session} \"{text}\" phrase=\"{Keyword.Keyword}\" " +
+                    (added > 0 ? $"MATCH \"{Keyword.LastMatch}\" score={Keyword.LastScore:F2} +{added} ({latency:F2}s after speech start)" : "no match") +
+                    $" phase={app.Round?.Phase.ToString() ?? "scan"} onDevice={speech.OnDevice}");
+            if (final) lastLoggedText = text;
+            if (added > 0) pendingVoice += added;
+        }
+        /// <summary>Editor/test hook: behaves as if the recogniser produced this text.</summary>
+        public void SimulateHeard(string text, bool final = true) => OnHeard(text, final, -++simulatedSessions);
+        int simulatedSessions;
         public StompInputMode Mode { get; private set; }
         public float Sensitivity { get; private set; }
         public int RequiredImpacts { get; private set; }
@@ -35,6 +105,10 @@ namespace MoleHunt.Prototype
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner; Mode = app.settings.inputMode; Sensitivity = app.settings.stompSensitivity;
+            Keyword.Similarity = app.settings.voiceSimilarity;
+            Candidate = SavedPhrase;
+            speech.Heard += OnHeard;
+            speech.Logged += line => Debug.Log("[Voice] " + line);
             RequiredImpacts = app.settings.stompRequiredImpacts;
             ResetTrial(); EnableMotion();
         }
@@ -69,9 +143,25 @@ namespace MoleHunt.Prototype
             ResetDetector(); Accepted = Delivered = 0;
             Delivery = "시험 횟수 초기화";
         }
+        readonly System.Collections.Generic.List<string> records = new System.Collections.Generic.List<string>();
+        /// <summary>Latest stomp judgements with the sound and motion values they were based on.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> Records => records;
+        ImpactDetector CreateDetector()
+        {
+            var detector = new ImpactDetector(app.settings.CreateImpactRules(Sensitivity, RequiredImpacts));
+            detector.Recorded += OnRecorded; return detector;
+        }
+        void OnRecorded(ImpactRecord record)
+        {
+            bool vibrating = app.Haptics && app.Haptics.Playing;
+            string line = $"{record} · 진동 출력 {(vibrating ? "중" : "없음")} · 단계 {app.Round?.Phase.ToString() ?? "없음"}";
+            Debug.Log("[Stomp] " + line);
+            records.Add(line); if (records.Count > 4) records.RemoveAt(0);
+        }
         void ResetDetector()
         {
-            Detector = new ImpactDetector(app.settings.CreateImpactRules(Sensitivity, RequiredImpacts));
+            pendingVoice = 0;
+            Detector = CreateDetector();
             lastMic = lastBack = 0; gravityReady = false;
             lastPoll = Time.realtimeSinceStartupAsDouble;
             if (recording) cursor = Microphone.GetPosition(device);
@@ -79,6 +169,8 @@ namespace MoleHunt.Prototype
         public void StartSensors()
         {
             running = true; EnableMotion();
+            var rules = app.settings;
+            Debug.Log($"[Stomp] sensors start mode={Mode} accelerometer={(Accelerometer.current != null ? Accelerometer.current.samplingFrequency + "Hz" : "none")} sensitivity={Sensitivity:F2} impacts={RequiredImpacts} motionThreshold={rules.motionThresholdG:F3}g motionConfirmed={rules.stompMotionConfirmedImpacts} evidence={rules.motionEvidenceSeconds:F2}s");
             if (Mode == StompInputMode.BackDoubleTap)
             { Status = Accelerometer.current == null ? "가속도 센서 없음" : "뒷면 톡톡 측정 중 · 마이크 꺼짐"; return; }
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -87,7 +179,7 @@ namespace MoleHunt.Prototype
                 if (requested) return;
                 requested = true; Status = "마이크 권한을 허용해주세요";
                 var callbacks = new PermissionCallbacks();
-                callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused && Mode == StompInputMode.MicrophoneWithMotion) OpenMicrophone(); };
+                callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused && Mode != StompInputMode.BackDoubleTap) OpenMicrophone(); };
                 callbacks.PermissionDenied += _ => { requested = false; if (this) Status = "마이크 권한 거부 · 설정에서 허용하거나 뒷면 톡톡 선택"; };
                 Permission.RequestUserPermission(Permission.Microphone, callbacks); return;
             }
@@ -96,6 +188,8 @@ namespace MoleHunt.Prototype
         }
         void OpenMicrophone()
         {
+            // The system speech recogniser owns the microphone in keyword mode; Unity must not open it as well.
+            if (Mode == StompInputMode.VoiceCall) { speech.Start(); return; }
             if (recording) return;
             if (Microphone.devices.Length == 0) { Status = "마이크 없음 · 뒷면 톡톡 사용 가능"; return; }
             try
@@ -104,7 +198,7 @@ namespace MoleHunt.Prototype
                 if (!recording) { Status = "마이크 시작 실패 · 다시 시작"; return; }
                 block = Math.Max(1, recording.frequency / 100); channels = recording.channels;
                 samples = new float[block * channels]; cursor = 0; micStarted = Time.realtimeSinceStartupAsDouble;
-                Detector = new ImpactDetector(app.settings.CreateImpactRules(Sensitivity, RequiredImpacts));
+                Detector = CreateDetector();
                 lastMic = lastBack = 0; Status = "주변 소음 측정 중 · 1초간 조용히";
             }
             catch (Exception e) { StopMicrophone(); Status = "마이크 오류: " + e.Message; }
@@ -134,7 +228,15 @@ namespace MoleHunt.Prototype
                 }
                 Status = now - micStarted < 1.1 ? "주변 소음 측정 중 · 잠시 조용히" : "마이크 측정 중";
             }
-            int count = Mode == StompInputMode.MicrophoneWithMotion ? Detector.MicrophoneEvents - lastMic : Detector.BackEvents - lastBack;
+            if (Mode == StompInputMode.VoiceCall)
+            {
+                speech.Update(now);
+                Status = Enrolling ? $"놀래킬 말을 기다리는 중 · {speech.State}"
+                    : VoiceRegistered ? $"“{Keyword.Keyword}” 듣는 중 · {speech.State}"
+                    : "놀래킬 말을 아직 정하지 않았어요";
+            }
+            int count = Mode == StompInputMode.VoiceCall ? pendingVoice : Mode == StompInputMode.MicrophoneWithMotion ? Detector.MicrophoneEvents - lastMic : Detector.BackEvents - lastBack;
+            pendingVoice = 0;
             lastMic = Detector.MicrophoneEvents; lastBack = Detector.BackEvents;
             for (int i = 0; i < count; i++)
             {
@@ -143,15 +245,17 @@ namespace MoleHunt.Prototype
                 if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !FreezeGame)
                 {
                     app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.Stomp,
-                        Mode == StompInputMode.MicrophoneWithMotion ? PrototypeInputSource.Microphone : PrototypeInputSource.BackTap,
+                        Mode == StompInputMode.BackDoubleTap ? PrototypeInputSource.BackTap : PrototypeInputSource.Microphone,
                         pose.Ground, pose, now));
-                    Delivered++; Delivery = "게임에 발 구르기 전달";
+                    Delivered++; Delivery = Mode == StompInputMode.VoiceCall ? "게임에 음성 놀래키기 전달" : "게임에 발 구르기 전달";
                 }
                 else Delivery = "센서 인정 · 시험 정지/추적 상태/게임 상태로 전달 보류";
+                Debug.Log($"[Stomp] accepted #{Accepted} → {Delivery}");
             }
         }
         void StopMicrophone()
         {
+            speech.Stop();
             if (!recording) return;
             Microphone.End(device); Destroy(recording); recording = null;
         }

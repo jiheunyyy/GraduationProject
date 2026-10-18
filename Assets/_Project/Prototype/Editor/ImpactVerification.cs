@@ -11,33 +11,65 @@ namespace MoleHunt.Prototype.Editor
         static readonly List<string> checks = new List<string>();
         static void Check(bool value, string label)
         { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
-        static void Feed(ImpactDetector d, ref double t, float rms, int blocks)
-        { for (int i = 0; i < blocks; i++) { d.MicrophoneSample(rms, t, .01f); t += .01; } }
-        static ImpactDetector Warm(out double t, int count = 2)
-        { var d = new ImpactDetector(new ImpactRules { RequiredImpacts = count }); t = 0; Feed(d, ref t, .001f, 120); return d; }
-        static void Hit(ImpactDetector d, ref double t, float rms = .04f)
-        { Feed(d, ref t, rms, 3); Feed(d, ref t, .001f, 15); }
+        // Each 10 ms microphone block comes with one accelerometer sample (hand tremor by default), as on a phone.
+        // motion < 0: no accelerometer sample at all.
+        static void Feed(ImpactDetector d, ref double t, float rms, int blocks, float motion = .01f)
+        {
+            for (int i = 0; i < blocks; i++)
+            {
+                if (motion >= 0) d.MotionSample(Vector3.up * motion, t, .01f);
+                d.MicrophoneSample(rms, t, .01f); t += .01;
+            }
+        }
+        static ImpactDetector Warm(out double t, int count = 2, int motionImpacts = 1, float tremor = .01f)
+        {
+            var d = new ImpactDetector(new ImpactRules { RequiredImpacts = count, MotionConfirmedImpacts = motionImpacts });
+            t = 0; Feed(d, ref t, .001f, 120, tremor); return d;
+        }
+        // A 30 ms sound; jolt is the phone acceleration at its start (tremor = no jolt).
+        static void Hit(ImpactDetector d, ref double t, float rms = .04f, float jolt = .01f, float tremor = .01f)
+        { Feed(d, ref t, rms, 1, jolt); Feed(d, ref t, rms, 2, tremor); Feed(d, ref t, .001f, 15, tremor); }
         static void Tap(ImpactDetector d, double t, Vector3 axis)
         { d.MotionSample(axis, t, .01f); d.MotionSample(Vector3.zero, t + .02, .01f); }
         public static object Run()
         {
             checks.Clear(); double t; var d = Warm(out t);
             Check(d.MicrophoneEvents == 0, "ambient/warmup produces no event");
-            Hit(d, ref t); Check(d.MicrophoneEvents == 0, "first stomp waits");
-            Hit(d, ref t); Check(d.MicrophoneEvents == 1, "two impulses produce one stomp without motion");
-            Hit(d, ref t); Check(d.MicrophoneEvents == 1, "third impulse starts new pair");
-            Feed(d, ref t, .001f, 60); Hit(d, ref t);
+            // Reported problem: two short sounds without any phone movement used to count as one stomp.
+            Hit(d, ref t); Hit(d, ref t);
+            Check(d.MicrophoneEvents == 0 && d.MicImpacts == 2 && d.Last.Reason.Contains("주변 소음"), "two sounds without phone motion are ambient noise (reported case)");
+            d = Warm(out t); Hit(d, ref t, .04f, .3f); Check(d.MicrophoneEvents == 0, "first stomp waits");
+            Hit(d, ref t, .04f, .3f); Check(d.MicrophoneEvents == 1, "two sounds with phone jolts produce one stomp");
+            Hit(d, ref t, .04f, .3f); Check(d.MicrophoneEvents == 1, "third impulse starts new pair");
+            Feed(d, ref t, .001f, 60); Hit(d, ref t, .04f, .3f);
             Check(d.MicrophoneEvents == 1, "expired pair does not count");
-            d = Warm(out t, 1); Hit(d, ref t); Check(d.MicrophoneEvents == 1, "single impact mode");
-            d = Warm(out t, 1); Feed(d, ref t, .08f, 80); Feed(d, ref t, .001f, 15);
+            d = Warm(out t); Hit(d, ref t, .04f, .3f); Hit(d, ref t);
+            Check(d.MicrophoneEvents == 1, "one jolt in the pair is enough by default (hand-held tolerance)");
+            d = Warm(out t, 2, 2); Hit(d, ref t, .04f, .3f); Hit(d, ref t);
+            Check(d.MicrophoneEvents == 0, "strict setting needs a jolt on both sounds");
+            d = Warm(out t, 2, 0); Hit(d, ref t); Hit(d, ref t);
+            Check(d.MicrophoneEvents == 1, "motion requirement 0 restores sound-only behaviour");
+            d = Warm(out t); Hit(d, ref t); Hit(d, ref t); Hit(d, ref t, .04f, .3f);
+            Check(d.MicrophoneEvents == 1, "a real stomp right after a rejected noise pair still pairs");
+            d = Warm(out t); Feed(d, ref t, .001f, 400, .25f); Hit(d, ref t, .04f, .25f, .25f); Hit(d, ref t, .04f, .25f, .25f);
+            Check(d.MicrophoneEvents == 0 && d.MotionBaseline > .2f, "sustained shaking (walking) is not a jolt");
+            d = Warm(out t, 1); Hit(d, ref t, .04f, .3f); Check(d.MicrophoneEvents == 1, "single impact mode with jolt");
+            d = Warm(out t, 1); Hit(d, ref t); Check(d.MicrophoneEvents == 0, "single sound without motion rejected");
+            d = Warm(out t, 1); Feed(d, ref t, .08f, 80, .3f); Feed(d, ref t, .001f, 15);
             Check(d.MicrophoneEvents == 0, "sustained loud sound rejected");
             d = Warm(out t, 1); Hit(d, ref t, .006f); Check(d.MicrophoneEvents == 0, "weak sound without motion rejected");
-            d = Warm(out t, 1); d.MotionSample(Vector3.up * .2f, t, .01f); Hit(d, ref t, .006f);
+            d = Warm(out t, 1); Hit(d, ref t, .006f, .2f);
             Check(d.MicrophoneEvents == 1, "motion assists weak impulse");
-            d = Warm(out t, 1); Feed(d, ref t, .006f, 3); d.MotionSample(Vector3.up * .2f, t, .01f); Feed(d, ref t, .001f, 15);
+            d = Warm(out t, 1); Feed(d, ref t, .006f, 3); Feed(d, ref t, .001f, 1, .2f); Feed(d, ref t, .001f, 15);
             Check(d.MicrophoneEvents == 1, "slightly later motion assists impulse");
             d = Warm(out t, 1); d.MotionSample(Vector3.up * .2f, t - .3, .01f); Hit(d, ref t, .006f);
             Check(d.MicrophoneEvents == 0, "old motion is not evidence");
+            d = Warm(out t, 2, 1, -1); Hit(d, ref t, .04f, -1, -1); Hit(d, ref t, .04f, -1, -1);
+            Check(d.MicrophoneEvents == 1 && !d.Last.MotionAvailable && d.Last.Reason.Contains("가속도 없음"), "no accelerometer stream falls back to sound only and says so");
+            d = Warm(out t); ImpactRecord? seen = null; d.Recorded += r => seen = r; Hit(d, ref t, .04f, .3f);
+            Check(seen.HasValue && seen.Value.Peak > .039f && seen.Value.Threshold > 0 && seen.Value.MotionPeak > .25f
+                && seen.Value.MotionAvailable && seen.Value.MotionConfirmed && seen.Value.ToString().Contains("흔들림 최고"),
+                "each judgement records sound peak, threshold and motion values");
             d = Warm(out t); Tap(d, 2, Vector3.forward); Tap(d, 2.3, Vector3.forward);
             Check(d.BackEvents == 1 && d.MicrophoneEvents == 0, "back pair is independent of microphone");
             d = Warm(out t); Tap(d, 2, Vector3.right); Tap(d, 2.3, Vector3.right);

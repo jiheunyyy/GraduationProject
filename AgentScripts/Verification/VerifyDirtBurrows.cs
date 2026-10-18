@@ -7,6 +7,34 @@ using MoleHunt.TrackA;
 
 public static class VerifyDirtBurrows
 {
+    public static object TrapFacing()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        Check(Application.isPlaying && game, "Track A running");
+        var camera = game.playerCamera.transform;
+        var originalPosition = camera.position;
+        try
+        {
+            game.Restart(25);
+            for (int i = 0; i < 8; i++)
+            {
+                int hole = i % 2;
+                var direction = Quaternion.Euler(0, i * 45, 0) * Vector3.forward;
+                camera.position = game.holes[hole].position + direction * 2 + Vector3.up;
+                game.Simulation.PlaceTrap(hole, 10);
+                game.SendMessage("Update");
+                var front = game.trapMarker.TransformDirection(new Vector3(-1, 0, -1).normalized);
+                Check(Vector3.Dot(front, direction) > .999f, "Trap opening faces player at " + i * 45);
+                var rotation = game.trapMarker.rotation;
+                camera.position += Vector3.right;
+                game.SendMessage("Update");
+                Check(Quaternion.Angle(rotation, game.trapMarker.rotation) < .01f, "Placed trap keeps its rotation");
+            }
+            return new { passed = true, directions = 8 };
+        }
+        finally { camera.position = originalPosition; game.Restart(25); }
+    }
+
     public static object TrapClearance()
     {
         var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();

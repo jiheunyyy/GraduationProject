@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace MoleHunt.Prototype
 {
-    public sealed class PrototypeHud : MonoBehaviour
+    public sealed partial class PrototypeHud : MonoBehaviour
     {
         public PrototypeBootstrap bootstrap;
         float Scale => Mathf.Max(.1f, Mathf.Min(Screen.width / 1000f, Screen.height / 700f));
@@ -40,12 +40,14 @@ namespace MoleHunt.Prototype
         {
             var paths = sim.DebugPaths();
             var text = new StringBuilder(); var p = sim.Motion.Position;
-            text.AppendLine($"위치 ({p.x:F2}, {p.y:F2})m · 재질 {bootstrap.Grid.MaterialAt(p)}");
+            int cellIndex = bootstrap.Grid.Index(p);
+            string rgb = cellIndex >= 0 && bootstrap.Grid[cellIndex].Observed ? FloorMaterials.Rgb(bootstrap.Grid[cellIndex].Color) : "미관측";
+            text.AppendLine($"위치 ({p.x:F2}, {p.y:F2})m · 재질 {bootstrap.Grid.MaterialAt(p)} · 칸 {rgb}");
             text.AppendLine($"목적지 {Hole(sim.Destination)} · 현재/직전 {Hole(sim.CurrentHole)}/{Hole(sim.PreviousHole)}");
             text.AppendLine($"숨 참 원인: {Cause(sim.Cause)}");
-            text.AppendLine($"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 발 구르기 {bootstrap.settings.stompRange:F1}m");
+            text.AppendLine($"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 놀래키기 {bootstrap.settings.stompRange:F1}m");
             // Stomps after surfacing never reach the simulation, so the round phase explains them.
-            string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "발 구르기 무시: 두더지가 굴 밖에 있음"
+            string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "놀래키기 무시: 두더지가 굴 밖에 있음"
                 : sim.LastSoundResult ?? "아직 소리 없음";
             text.AppendLine(sound);
             text.AppendLine("각 굴까지 경로 거리 (정상 회피 기준)");
@@ -66,6 +68,8 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             var app = bootstrap; if (!app) return;
+            if (!app.Desktop || PhonePreview) { DrawPhone(app); return; }
+            if (app.FlowHud && app.FlowHud.Previewing) return; // editor preview of the phone screens
             DemoGui.Begin(1000, 700); DemoGui.Panel(TopPanel);
             var sim = app.Simulation;
             var round = app.Round;
@@ -76,7 +80,7 @@ namespace MoleHunt.Prototype
                 GUI.enabled = round != null && round.CanStart;
                 if (GUI.Button(new Rect(Width * .5f - 110, Height - 135, 220, 48), "게임 시작 [Enter]")) app.StartRound();
                 GUI.enabled = true;
-                DemoGui.Label(new Rect(Width * .5f - 245, Height - 70, 490, 50), "WASD 이동 · 우클릭 시점 · Space 발 구르기 · F 빛\nE / 바닥 클릭 물건 등록 · Q 디버그 · R 새 판 준비", 16);
+                DemoGui.Label(new Rect(Width * .5f - 245, Height - 70, 490, 50), "WASD 이동 · 우클릭 시점 · Space 놀래키기 · F 빛\nE / 바닥 클릭 물건 등록 · Q 디버그 · R 새 판 준비", 16);
                 DemoGui.End(); return;
             }
             if (round.Phase == RoundPhase.Confirming)
@@ -95,7 +99,7 @@ namespace MoleHunt.Prototype
                 DemoGui.Label(new Rect(Width * .5f - 205, 177, 410, 55), result.Won ? "성공!" : "아쉬워요 · 다시 도전", 32,
                     result.Won ? new Color(.3f, .95f, .8f) : new Color(1, .65f, .4f));
                 DemoGui.Label(new Rect(Width * .5f - 205, 246, 410, 150),
-                    $"걸린 시간  {result.Seconds:F1}초\n발 구르기  {result.Stomps}회\n놓은 물건  {result.Objects}개\n사용한 빛  {result.Lights}회", 23);
+                    $"걸린 시간  {result.Seconds:F1}초\n놀래키기  {result.Stomps}회\n놓은 물건  {result.Objects}개\n사용한 빛  {result.Lights}회", 23);
                 if (GUI.Button(new Rect(Width * .5f - 120, 425, 240, 45), app.Desktop ? "새 판 준비 [R]" : "바닥 다시 스캔")) { if (app.Desktop) app.Restart(); else app.NewScan(); refreshAt = 0; }
                 DemoGui.End(); return;
             }
@@ -135,10 +139,10 @@ namespace MoleHunt.Prototype
             }
             float top = BottomPanel.y; DemoGui.Panel(BottomPanel);
             DemoGui.Label(new Rect(28, top + 7, Width - 56, 24), app.LastInputLabel, 16);
-            DemoGui.Label(new Rect(28, top + 32, Width - 56, 24), debug ? $"발 구르기 {round.Stomps}회 / 놀람 인정 {sim.ScareCount}회 · {sim.LastDecision}"
-                : $"발 구르기 {round.Stomps}회{(sim.ObstacleFeedback == null ? "" : " · " + sim.ObstacleFeedback)}", 15);
+            DemoGui.Label(new Rect(28, top + 32, Width - 56, 24), debug ? $"놀래키기 {round.Stomps}회 / 놀람 인정 {sim.ScareCount}회 · {sim.LastDecision}"
+                : $"놀래키기 {round.Stomps}회{(sim.ObstacleFeedback == null ? "" : " · " + sim.ObstacleFeedback)}", 15);
             if (GUI.Button(new Rect(28, top + 61, 175, 30), app.boardView.DebugVisible ? "디버그 끄기 [Q]" : "디버그 켜기 [Q]")) app.ToggleDebug();
-            if (app.Desktop && GUI.Button(new Rect(215, top + 61, 160, 30), "발 구르기 [Space]")) app.SubmitButton(PrototypeInputKind.Stomp);
+            if (app.Desktop && GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]")) app.SubmitButton(PrototypeInputKind.Stomp);
             // Grey while unusable; lights up (gently pulsing yellow) only during the rescue window.
             bool lightReady = round.LightEnabled && app.Ready && !app.Sensors.FreezeGame;
             var lightRect = new Rect(387, top + 61, 160, 30);
