@@ -2,11 +2,12 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
-using UnityEngine;
 
-public static class BuildTrackAWindows
+/// <summary>Builds of the two finished tracks. The integrated prototype builds from Prototype/Editor/PrototypeAndroidBuild.</summary>
+public static class BuildDemos
 {
-    public static object Build()
+    /// <summary>Track A for Windows (switch the build target to Windows first): Builds/Windows/TrackA.exe.</summary>
+    public static object TrackAWindows()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Stop Play mode before building.");
@@ -33,5 +34,12 @@ public static class BuildTrackAWindows
             PlayerSettings.SetPreloadedAssets(previousPreloads);
             AssetDatabase.SaveAssets();
         }
+    }
+
+    /// <summary>Track B for Android (same as the Mole Hunt build menu): Builds/Android/TrackB_ARSound.apk.</summary>
+    public static object TrackBAndroid()
+    {
+        MoleHunt.Editor.DemoBuildMenu.BuildAndroid();
+        return new { apk = "Builds/Android/TrackB_ARSound.apk", result = File.ReadAllText("Builds/Android/build-result.txt") };
     }
 }

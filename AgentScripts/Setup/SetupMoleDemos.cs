@@ -323,4 +323,31 @@ public static class SetupMoleDemos
         EnsureFolder(path.Substring(0, split));
         AssetDatabase.CreateFolder(path.Substring(0, split), path.Substring(split + 1));
     }
+
+    /// <summary>Track B: distance vibration on at strength 0.85 (follows the final audio). Play must be stopped.</summary>
+    public static object ConfigureTrackBHaptics()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Stop Play first.");
+        var original = SceneManager.GetActiveScene();
+        var scene = SceneManager.GetSceneByPath(MoleHunt.Editor.DemoBuildMenu.TrackB);
+        bool opened = !scene.IsValid() || !scene.isLoaded;
+        if (opened) scene = EditorSceneManager.OpenScene(MoleHunt.Editor.DemoBuildMenu.TrackB, OpenSceneMode.Additive);
+        if (scene.isDirty) throw new Exception("Save the current Track B edits first.");
+        try
+        {
+            var demo = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<ARSoundDemo>(true)).Single();
+            Undo.RecordObject(demo, "Enable distance vibration");
+            demo.useVibration = true;
+            demo.vibrationStrength = 0.85f;
+            EditorUtility.SetDirty(demo);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return new { scene = scene.path, demo.useVibration, demo.vibrationStrength, followsFinalAudio = true };
+        }
+        finally
+        {
+            if (opened) EditorSceneManager.CloseScene(scene, true);
+            SceneManager.SetActiveScene(original);
+        }
+    }
 }

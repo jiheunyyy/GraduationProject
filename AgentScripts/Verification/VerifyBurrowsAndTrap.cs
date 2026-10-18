@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using MoleHunt.TrackA;
 
-public static class VerifyDirtBurrows
+public static class VerifyBurrowsAndTrap
 {
     public static object TrapFacing()
     {
@@ -139,5 +139,55 @@ public static class VerifyDirtBurrows
             File.WriteAllBytes(".utmp/burrows-" + name + ".png", image.EncodeToPNG());
         }
         finally { camera.targetTexture = old; RenderTexture.active = active; target.Release(); UnityEngine.Object.DestroyImmediate(target); UnityEngine.Object.DestroyImmediate(image); }
+    }
+
+    /// <summary>Track A Play mode: trap placement, single mesh, no raycast obstruction, rim clearance and expiry.</summary>
+    public static async Task<object> TrapLive()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        if (!Application.isPlaying || !game) throw new Exception("Enter Track A Play mode.");
+        int frames = Time.frameCount;
+        game.Restart(25);
+        int hole = (game.Simulation.CurrentHole + 1) % game.holes.Length;
+        game.Simulation.PlaceTrap(hole, .8f);
+        await Task.Delay(150);
+        if (Time.frameCount <= frames || !game.trapMarker.gameObject.activeSelf) throw new Exception("Trap did not appear.");
+        if (Vector3.Distance(game.trapMarker.position, game.holes[hole].position + Vector3.up * .16f) > .001f)
+            throw new Exception("Trap is not positioned at the selected hole.");
+        if (game.trapMarker.GetComponentsInChildren<MeshRenderer>().Length != 1 || game.trapMarker.GetComponentsInChildren<Collider>().Length != 0)
+            throw new Exception("Trap must contain only the selected mesh and must not block hole selection.");
+        var bounds = game.trapMarker.GetComponentInChildren<MeshRenderer>().bounds;
+        var holePosition = game.holes[hole].position;
+        float dx = Mathf.Max(bounds.min.x - holePosition.x, 0, holePosition.x - bounds.max.x);
+        float dz = Mathf.Max(bounds.min.z - holePosition.z, 0, holePosition.z - bounds.max.z);
+        if (dx > .001f || dz > .001f) throw new Exception("Raised trap must cover the selected hole.");
+        var filter = game.trapMarker.GetComponentInChildren<MeshFilter>();
+        foreach (var vertex in filter.sharedMesh.vertices)
+        {
+            var world = filter.transform.TransformPoint(vertex);
+            if (world.y > holePosition.y + .105f) continue;
+            if (new Vector2(world.x - holePosition.x, world.z - holePosition.z).magnitude < .4f)
+                throw new Exception("Trap base intersects the burrow rim.");
+        }
+        await Task.Delay(1000);
+        if (game.trapMarker.gameObject.activeSelf) throw new Exception("Expired trap remained visible.");
+        return new { passed = true, frames = Time.frameCount - frames, checks = "placement, selected mesh only, no raycast obstruction, expiry" };
+    }
+
+    /// <summary>Track A Play mode: close-up of a placed trap for screenshots (disables the game afterwards).</summary>
+    public static async Task<object> TrapPreview()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        if (!Application.isPlaying || !game) throw new Exception("Enter Track A Play mode.");
+        game.Restart(25);
+        int hole = (game.Simulation.CurrentHole + 1) % game.holes.Length;
+        game.Simulation.PlaceTrap(hole, 60);
+        game.playerCamera.GetComponent<DesktopExplorer>().enabled = false;
+        var position = game.holes[hole].position;
+        game.playerCamera.transform.position = position + new Vector3(-1.6f, 1.2f, 1.6f);
+        game.playerCamera.transform.LookAt(position + Vector3.up * .45f);
+        await Task.Delay(100);
+        game.enabled = false;
+        return new { visible = game.trapMarker.gameObject.activeSelf, hole };
     }
 }

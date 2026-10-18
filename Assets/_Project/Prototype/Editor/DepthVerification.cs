@@ -30,6 +30,20 @@ namespace MoleHunt.Prototype.Editor
             }
             map.ObserveFrame(points, time);
         }
+        // Three 10 cm cells in a row (or on a diagonal), `points` depth points each, at one height.
+        static List<Vector3> Strip(float height, bool diagonal = false, int points = 4)
+        {
+            var result = new List<Vector3>();
+            for (int x = 0; x < 3; x++) for (int j = 0; j < points; j++)
+                result.Add(new Vector3(x * .1f + .02f + j * .01f, height, (diagonal ? x * .1f : 0) + .02f));
+            return result;
+        }
+        static DepthHeightMap TunedBaseline(bool diagonal = false)
+        {
+            var map = new DepthHeightMap { ReferenceFrames = 5, MinimumPoints = 4 };
+            for (int i = 0; i < 5; i++) map.ObserveFrame(Strip(0, diagonal), i * .15);
+            map.Learning = false; return map;
+        }
         public static object Run()
         {
             checks = new List<string>();
@@ -126,6 +140,38 @@ namespace MoleHunt.Prototype.Editor
             Check(round.Simulation.Navigation.Obstacles.Count == 1, "reappearing depth object cannot duplicate existing obstacle");
             detector.Clear(); round.Tick(.01f);
             Check(round.Simulation.Navigation.Obstacles.Count == 1, "clearing observations never removes admitted obstacles");
+
+            // Device-tuned height map (4 points per cell, 5 reference frames): real objects pass, depth noise does not.
+            var tuned = TunedBaseline();
+            for (int i = 0; i < 9; i++) tuned.ObserveFrame(Strip(.25f), 1 + i * .15);
+            Check(tuned.FindChanges(2.2).Count == 1, "stable new object is still accepted");
+            tuned.ObserveFrame(Strip(0), 2.35);
+            Check(tuned.FindChanges(2.35).Count == 0, "current empty floor overrides historical high majority");
+            tuned = TunedBaseline();
+            for (int i = 0; i < 5; i++) tuned.ObserveFrame(Strip(.25f), 1 + i * .15);
+            for (int i = 0; i < 4; i++) tuned.ObserveFrame(Strip(.25f), 2.2 + i * .15);
+            Check(tuned.FindChanges(2.65).Count == 0, "unobserved gap does not count as persistent height");
+            tuned = TunedBaseline();
+            for (int i = 0; i < 9; i++) tuned.ObserveFrame(Strip(.25f), 1 + i * .15);
+            tuned.ObserveFrame(new Vector3[0], 2.35);
+            Check(tuned.FindChanges(2.35).Count == 0, "old cells cannot be registered in an empty frame");
+            tuned = TunedBaseline(true);
+            for (int i = 0; i < 9; i++) tuned.ObserveFrame(Strip(.25f, true), 1 + i * .15);
+            Check(tuned.FindChanges(2.2).Count == 0, "diagonal noise does not join into an object");
+            tuned = new DepthHeightMap { ReferenceFrames = 5, MinimumPoints = 4 };
+            for (int i = 0; i < 8; i++) tuned.ObserveFrame(Strip(i % 2 == 0 ? 0 : .25f), i * .15);
+            Check(tuned.KnownCells == 0, "unstable reference heights are not trusted");
+            tuned = TunedBaseline();
+            for (int i = 0; i < 9; i++) tuned.ObserveFrame(Strip(.25f, false, 2), 1 + i * .15);
+            Check(tuned.FindChanges(2.2).Count == 0, "sparse depth noise is not accepted");
+            tuned = TunedBaseline();
+            var noisy = Strip(0);
+            for (int i = 3; i < noisy.Count; i += 4) noisy[i] += Vector3.up * .3f;
+            for (int i = 0; i < 9; i++) tuned.ObserveFrame(noisy, 1 + i * .15);
+            Check(tuned.FindChanges(2.2).Count == 0, "one raised outlier per cell cannot lift an empty floor");
+            tuned = new DepthHeightMap { ReferenceFrames = 5, MinimumPoints = 4 };
+            for (int i = 0; i < 5; i++) tuned.ObserveFrame(Strip(i == 2 ? .4f : 0), i * .15);
+            Check(tuned.Environment(.1f).Count == 0, "one noisy scan frame does not create furniture (median of frames)");
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
         public static string LiveStatus { get; private set; }

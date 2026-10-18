@@ -41,7 +41,62 @@ namespace MoleHunt.Prototype.Editor
                 var f = settings.Feedback(m); var p = new HapticPattern(f.vibrationMilliseconds, f.vibrationAmplitudes, settings.maximumHapticAmplitude);
                 Check(!p.Silent && p.Seconds > 0 && p.Seconds < 1, "configured material waveform valid " + m);
             }
+            // In-game vibration follows the movement sound's distance gain.
+            Check(PrototypeAudioOutput.GroundGain(.2f, .2f, 3) == 1 && PrototypeAudioOutput.GroundGain(3, .2f, 3) == 0, "distance volume endpoints");
+            Check(Mathf.Abs(PrototypeAudioOutput.GroundGain(1.6f, .2f, 3) - .25f) < .0001f, "midrange audio gain is a quarter");
+            Check(PrototypeHapticOutput.GainStrength(0, .85f) == 0, "zero distance gain gives zero vibration");
+            Check(Mathf.Abs(PrototypeHapticOutput.GainStrength(.5f, .85f) - .425f) < .0001f, "half distance gain gives half strength");
+            Check(PrototypeHapticOutput.GainStrength(1.4f, .85f) == .85f && Mathf.Abs(PrototypeHapticOutput.GainStrength(1, .85f, .5f) - .425f) < .0001f,
+                "strength is capped; optional envelope scales it");
+            Check(PrototypeHapticOutput.GainStrength(float.NaN, .85f) == 0, "invalid gain is silent");
             return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+        public static string LiveDistanceStatus { get; private set; } = "idle";
+        /// <summary>Starts LiveDistance from a command; read LiveDistanceStatus about two seconds later.</summary>
+        public static string BeginLiveDistance()
+        {
+            LiveDistanceStatus = "running";
+            LiveDistance().ContinueWith(t => LiveDistanceStatus = t.IsFaulted ? "failed: " + t.Exception.GetBaseException().Message
+                : UnityEngine.JsonUtility.ToJson(new Summary { passed = checks.Count, checks = checks.ToArray() }),
+                TaskScheduler.FromCurrentSynchronizationContext());
+            return LiveDistanceStatus;
+        }
+        [Serializable] class Summary { public int passed; public string[] checks; }
+        /// <summary>Play mode: the real movement sound (with Steam Audio attached) drives vibration by distance.</summary>
+        public static async Task<object> LiveDistance()
+        {
+            if (!Application.isPlaying) throw new Exception("Enter Play first");
+            checks = new List<string>();
+            int before = Time.frameCount;
+            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            app.Sensors.FreezeGame = true; app.audioOutput.Silence(); app.Haptics.Stop("verification");
+            var go = new GameObject("Distance haptics verification disposable");
+            var settings = UnityEngine.Object.Instantiate(app.settings);
+            settings.audioCrossfadeSeconds = .001f;
+            try
+            {
+                var audio = go.AddComponent<PrototypeAudioOutput>(); audio.Initialize(settings);
+                audio.Listener = app.desktopInput.playerCamera.transform;
+                var haptics = go.AddComponent<PrototypeHapticOutput>(); var device = new Device();
+                haptics.Initialize(settings, device); haptics.MovementAudio = audio;
+                var frame = new BoardFrame(audio.Listener.position - Vector3.up * 1.2f, 0);
+                for (int i = 0; i < 20; i++) { audio.Present(frame, new Vector2(0, .2f), true, true); await Task.Delay(25); }
+                haptics.PresentDistance(FloorMaterial.Earth, .2f, Time.realtimeSinceStartupAsDouble);
+                float near = audio.DistanceGain, strength = haptics.CurrentStrength;
+                Check(Time.frameCount > before + 3, "play frames advance");
+                Check(audio.SpatializerAttached, "native Steam Audio DSP is attached during playback");
+                Check(near > 0 && strength > 0 && device.calls > 0, $"playing movement sound drives vibration requests (gain={near}, strength={strength}, calls={device.calls})");
+                audio.Present(frame, new Vector2(0, 1.6f), true, true);
+                await Task.Delay(500);
+                haptics.PresentDistance(FloorMaterial.Earth, 1.6f, Time.realtimeSinceStartupAsDouble);
+                float far = audio.DistanceGain;
+                Check(far < near && haptics.CurrentStrength < strength, "farther sound lowers distance gain and vibration strength");
+                audio.StopMovement();
+                haptics.PresentDistance(FloorMaterial.Earth, 1.6f, Time.realtimeSinceStartupAsDouble);
+                Check(!haptics.Playing && haptics.CurrentStrength == 0, "stopping movement immediately stops vibration");
+                return new { passed = checks.Count, checks = checks.ToArray(), nearGain = near, farGain = far };
+            }
+            finally { UnityEngine.Object.Destroy(go); UnityEngine.Object.Destroy(settings); }
         }
         sealed class Device : IHapticDevice
         {

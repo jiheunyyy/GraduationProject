@@ -4,27 +4,30 @@
 
 ```text
 AgentScripts/
-├─ Setup/                           씬 생성·설정 적용
-│  ├─ SetupMoleDemos.cs              트랙 A/B 씬 생성 및 기본 설정 통합
-│  ├─ ApplyRabbitCharacter.cs        토끼 모델·재질·뼈대 연결
-│  └─ ConfigureTrackBHaptics.cs      트랙 B 진동 설정 적용
-├─ Export/                          외부 모델 변환
-│  └─ ExportRabbit.py               Blender 원본을 FBX로 내보내기
-├─ Verification/                    규칙·연결·실행 동작 검사
-│  ├─ VerifyTrackAGame.cs           게임 규칙·경로 탐색·장애물·씬 연결 검사
-│  ├─ VerifyRabbitCharacter.cs      리깅·시선·팔 동작 검사 및 미리보기
-│  └─ VerifyAudioHaptics.cs         두 트랙 음향·AR 배치·진동 연동 검사
-├─ Build/                           배포 파일 생성
-│  ├─ BuildTrackAWindows.cs         트랙 A Windows 실행 파일 빌드
-│  └─ BuildTrackBAndroid.cs         트랙 B Android APK 빌드
+├─ Setup/                           씬 생성·모델 적용 (Play 종료 상태에서 실행)
+│  ├─ SetupMoleDemos.cs              트랙 A/B 씬 생성·기본 설정, 트랙 B 진동 설정(ConfigureTrackBHaptics)
+│  ├─ ApplyMoleCharacter.cs          리깅 두더지 모델 연결 (트랙 A)
+│  ├─ ApplyDirtBurrows.cs            빨간 테두리 흙 굴 연결 (트랙 A)
+│  ├─ ApplyWoodenTrap.cs             나무 덫 모델 추출·연결 (트랙 A)
+│  └─ ApplyPrototypeModels.cs        두더지·굴·덫 프리팹을 통합 프로토타입에 연결
+├─ Export/                          외부 모델 변환 (Blender)
+│  └─ ExportDirtHole.py             흙 굴 원본을 FBX로 내보내기
+├─ Verification/                    트랙 A·B와 모델 연결 검사
+│  ├─ VerifyTrackAGame.cs           트랙 A 규칙·경로 탐색·장애물·씬 연결
+│  ├─ VerifyMoleCharacter.cs        두더지 리깅·시선·팔 동작
+│  ├─ VerifyBurrowsAndTrap.cs       흙 굴 등장·퇴장과 나무 덫 배치·방향·간격·만료
+│  ├─ VerifyPrototypeModels.cs      통합 프로토타입의 모델 연결 (Play)
+│  └─ VerifyAudioHaptics.cs         두 트랙 음향·AR 배치·진동 연동
+├─ Build/
+│  └─ BuildDemos.cs                 트랙 A Windows / 트랙 B Android 빌드
 └─ README.md                        실행 방법과 설명
 ```
 
-설정은 `ConfigureTrackBHaptics.Apply`, 음향·진동 검사는 `VerifyAudioHaptics`, APK 빌드는 `BuildTrackBAndroid.Build`에서 실행합니다. 각 C# 파일은 다른 개발용 스크립트를 먼저 실행하지 않아도 독립적으로 컴파일할 수 있습니다.
+각 C# 파일은 다른 개발용 스크립트를 먼저 실행하지 않아도 독립적으로 컴파일할 수 있습니다. 프로젝트 루트에서 unity-cli로 실행하며, `Assets` 밖에 있어 게임 빌드에 포함되지 않습니다.
 
-프로젝트 루트에서 unity-cli로 실행합니다. C# 스크립트는 `Assets` 밖에 있어 게임 빌드에 포함되지 않습니다.
+**통합 프로토타입의 규칙·실행 검증과 APK 빌드는 여기 없고 `Assets/_Project/Prototype/Editor/`에 있습니다** (아래 "통합 프로토타입 검증" 참고). 이 폴더에는 트랙 A·B와 모델 적용 도구만 둡니다.
 
-트랙 A는 Windows 플랫폼으로 전환한 뒤 `BuildTrackAWindows.Build`를 실행하면 `Builds/Windows/TrackA.exe`가 생성됩니다. 배포할 때는 실행 파일과 데이터·라이브러리를 함께 압축합니다. 트랙 B는 Android 플랫폼에서 `BuildTrackBAndroid.Build`를 실행하며, `Builds/Android/TrackB_ARSound.apk` 한 파일로 배포합니다.
+트랙 A는 Windows 플랫폼으로 전환한 뒤 `BuildDemos.TrackAWindows`를 실행하면 `Builds/Windows/TrackA.exe`가 생성됩니다. 배포할 때는 실행 파일과 데이터·라이브러리를 함께 압축합니다. 트랙 B는 Android 플랫폼에서 `BuildDemos.TrackBAndroid`를 실행하며, `Builds/Android/TrackB_ARSound.apk` 한 파일로 배포합니다.
 
 ```powershell
 unity command run_script --file AgentScripts/Setup/SetupMoleDemos.cs --entry SetupMoleDemos.Apply
@@ -37,10 +40,10 @@ unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs 
 
 `SetupMoleDemos.Apply`는 없는 씬을 생성하고 기본 설정까지 한 번에 적용합니다. 기존 트랙 A에서는 누락된 외형과 장애물 재질만 보완하며, 연결된 토끼·사용자 재질·랜덤 배치 설정은 유지합니다. 기존 트랙 B 씬은 그대로 사용합니다. 수정할 씬에 저장하지 않은 변경사항이 있으면 중단합니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
 
-새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 다운로드한 리깅 두더지 외형을 사용합니다. 토끼 모델 적용 도구와 원본은 이후 모델링 작업을 위해 보관합니다.
+새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 다운로드한 리깅 두더지 외형을 사용합니다. (예전 토끼 모델 적용·검사·내보내기 도구는 2026-10-19 정리 때 삭제했습니다. 토끼 원본 파일은 남아 있습니다.)
 
-Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정은 공간 음향 처리기가 비어 있을 때 Steam Audio를 선택하고, 기존 선택과 SOFA 목록은 유지합니다. 별도의 업그레이드 명령은 필요하지 않습니다. 새 씬의 기본 외형을 토끼로 바꾸려면 아래의 `ApplyRabbitCharacter.Apply`를 실행합니다.
-검증 코드는 게임·캐릭터·음향/진동으로 구분합니다. 각 파일은 독립적으로 실행할 수 있습니다.
+Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정은 공간 음향 처리기가 비어 있을 때 Steam Audio를 선택하고, 기존 선택과 SOFA 목록은 유지합니다. 별도의 업그레이드 명령은 필요하지 않습니다.
+검증 코드는 게임·캐릭터·모델·음향/진동으로 구분합니다. 각 파일은 독립적으로 실행할 수 있습니다.
 
 | 파일 | 함수 | 실행 조건과 검사 내용 |
 |---|---|---|
@@ -50,7 +53,11 @@ Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정�
 | `VerifyTrackAGame` | `Live` | 트랙 A Play 중 한 번 이상 굴에 도착한 뒤 게임 초기화·이동·표시 상태 검사 |
 | `VerifyTrackAGame` | `LiveRedirect` | 트랙 A Play 중 세션 초기화 후 실제 장애물 설치에 따른 목적지 변경 검사 |
 | `VerifyTrackAGame` | `Exercise` | 트랙 A Play 중 세션 초기화, 장애물 설치·제거, 등장·포획 검사. 성공 시 촬영용으로 일시 정지하므로 이후 Play 종료 |
-| `VerifyRabbitCharacter` | `Motion`, `Preview` | 토끼 리깅·시선·팔 동작 검사 및 촬영용 미리보기. 아래 설명 참조 |
+| `VerifyMoleCharacter` | `Motion`, `RetreatHands`, `Preview` | 트랙 A Play 중 두더지 리깅(메시·뼈대)·시선·팔 동작 검사, 촬영용 미리보기(일시 정지) |
+| `VerifyBurrowsAndTrap` | `Live` | 트랙 A Play 중 흙 굴 등장·퇴장·재시작·선택 영역 |
+| `VerifyBurrowsAndTrap` | `TrapFacing`, `TrapClearance` | 트랙 A Play 중 덫 앞면이 플레이어를 향하는지, 300개 배치에서 덫 받침과 굴 테두리 간격 |
+| `VerifyBurrowsAndTrap` | `TrapLive`, `TrapPreview` | 트랙 A Play 중 덫 설치 위치·단일 메시·조준 비차단·만료 / 덫 근접 촬영(이후 게임 정지) |
+| `VerifyPrototypeModels` | `Live` | 통합 프로토타입 Play 중 실제 모델, AR 크기, 덫 방향, 추적 상태, 재시작 정리 |
 | `VerifyAudioHaptics` | `Rules` | 방향 감쇠·좌우 RMS·진동 길이·강도 미지원 시 간격·Android 권한 검사 |
 | `VerifyAudioHaptics` | `Scenes` | Play 종료 상태에서 트랙 B의 AR 연결·평면 감지·오디오 리스너 검사 |
 | `VerifyAudioHaptics` | `TrackAPlayback` | 트랙 A Play 중 탐지음의 위치 추적·모노 3D 재생·Steam Audio/HRTF·네이티브 DSP 연결 검사 |
@@ -84,7 +91,7 @@ unity command run_script --file AgentScripts/Verification/VerifyMoleCharacter.cs
 blender --background --disable-autoexec --python AgentScripts/Export/ExportDirtHole.py
 unity command run_script --file AgentScripts/Setup/ApplyDirtBurrows.cs --entry ApplyDirtBurrows.Apply
 # Track A Play 중 등장·퇴장·재시작·선택 영역 검사:
-unity command run_script --file AgentScripts/Verification/VerifyDirtBurrows.cs --entry VerifyDirtBurrows.Live
+unity command run_script --file AgentScripts/Verification/VerifyBurrowsAndTrap.cs --entry VerifyBurrowsAndTrap.Live
 ```
 
 ## 나무 덫 (트랙 A)
@@ -94,30 +101,17 @@ unity command run_script --file AgentScripts/Verification/VerifyDirtBurrows.cs -
 ```powershell
 # Track A를 열고 Play 종료 상태에서 적용:
 unity command run_script --file AgentScripts/Setup/ApplyWoodenTrap.cs --entry ApplyWoodenTrap.Apply
-# Play 중 설치 위치·표시·만료 확인:
-unity command run_script --file AgentScripts/Setup/ApplyWoodenTrap.cs --entry ApplyWoodenTrap.VerifyLive
+# Play 중 설치 위치·표시·만료, 방향, 테두리 간격 확인:
+unity command run_script --file AgentScripts/Verification/VerifyBurrowsAndTrap.cs --entry VerifyBurrowsAndTrap.TrapLive
+unity command run_script --file AgentScripts/Verification/VerifyBurrowsAndTrap.cs --entry VerifyBurrowsAndTrap.TrapFacing
+unity command run_script --file AgentScripts/Verification/VerifyBurrowsAndTrap.cs --entry VerifyBurrowsAndTrap.TrapClearance
 ```
 
-## 보관된 토끼 리깅 캐릭터 (트랙 A)
+`ApplyWoodenTrap`에는 모델을 고르고 적용하는 도구(`Inspect`, `Preview`, `ShowInScene`, `Apply`)만 있습니다. `ShowInScene`은 덫을 씬에 보이게 저장하므로, 확인 후 덫 표시를 다시 숨겨야 `VerifyTrackAGame.Scenes`가 통과합니다.
 
-프로젝트 루트의 `rabbit.blend`는 원본으로 보관합니다. `ExportRabbit.py`를 Blender의 background 모드에서 실행하면 토끼 메시와 뼈대만 `Assets/_Project/TrackA_Game/Models/Rabbit/Rabbit.fbx`로 내보냅니다. 원본에 있는 Jump/Run은 수정하지 않으며, 트랙 A의 땅 파기와 시선 추적은 `BurrowCharacterMotion`이 직접 뼈대를 움직입니다.
-
-```powershell
-blender --background --disable-autoexec --python AgentScripts/Export/ExportRabbit.py
-unity command run_script --file AgentScripts/Setup/ApplyRabbitCharacter.cs --entry ApplyRabbitCharacter.Apply
-```
-
-`Apply`는 Play 종료 상태에서 기존 두더지 외형을 토끼로 바꾸고, URP 재질·조명·머리와 팔 참조·등장 높이를 저장합니다. 토끼의 Animator는 비활성화하여 절차적 동작과 충돌하지 않도록 합니다. 씬을 원래 생성 도구로 다시 만든 경우 이 명령을 실행하면 토끼 외형을 다시 연결할 수 있습니다.
-
-트랙 A Play 중 아래 검사를 실행할 수 있습니다. 카메라 좌우/후방 추적, 고개 회전 제한, 등장·하강 팔 움직임, 지상 대기 자세, 숨기 초기화와 실제 프레임 진행을 확인합니다.
-
-```powershell
-unity command run_script --file AgentScripts/Verification/VerifyRabbitCharacter.cs --entry VerifyRabbitCharacter.Motion
-```
+## 캐릭터 동작 조절 (트랙 A)
 
 캐릭터 루트의 `BurrowCharacterMotion`에서 몸 회전 속도, 시선 반응 속도와 회전 제한, 땅 파기 속도를 조절할 수 있습니다. `TrackAGame`의 `moleHiddenHeight`와 `moleSurfaceHeight`는 땅 아래/위 높이를 조절합니다.
-
-`VerifyRabbitCharacter.Preview`는 가까이서 캐릭터를 촬영하기 위한 검사 도구입니다. 실제 도착 상태까지 진행한 뒤 카메라를 옮기고 시간을 멈춥니다. 실행 후에는 Play를 종료하여 원래 플레이 상태로 돌아갑니다.
 
 ## 트랙 B 소리 연동 진동
 
@@ -130,7 +124,7 @@ unity command run_script --file AgentScripts/Verification/VerifyRabbitCharacter.
 Android 빌드 시 `VibrationPermission`이 생성된 매니페스트에 `android.permission.VIBRATE`를 추가합니다. 같은 권한을 중복 추가하거나 AR 카메라 설정을 덮어쓰지 않습니다.
 
 ```powershell
-unity command run_script --file AgentScripts/Setup/ConfigureTrackBHaptics.cs --entry ConfigureTrackBHaptics.Apply
+unity command run_script --file AgentScripts/Setup/SetupMoleDemos.cs --entry SetupMoleDemos.ConfigureTrackBHaptics
 unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.Rules
 # LiveHaptics는 Play 중에 실행합니다. 실제 진동 감각과 기기별 강도는 휴대폰에서 확인합니다.
 unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.LiveHaptics
@@ -140,15 +134,39 @@ unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs 
 
 현재 트랙 B는 단일 비콘 음원을 사용합니다. 이후 배경음 등 다른 소리를 추가하면 최종 출력에 섞이므로 진동용 믹서 버스를 분리해야 합니다.
 
-## Android APK 빌드
+## 빌드
 
-Play를 종료하고 Android 빌드 대상으로 전환한 상태에서 프로젝트 루트에서 실행합니다.
+Play를 종료하고 해당 빌드 대상으로 전환한 상태에서 프로젝트 루트에서 실행합니다.
 
 ```powershell
-unity command run_script --timeout 600 -- --file AgentScripts/Build/BuildTrackBAndroid.cs --entry BuildTrackBAndroid.Build --timeout_ms 600000
+# 트랙 A (Windows 대상): Builds/Windows/TrackA.exe
+unity command run_script --timeout 600 -- --file AgentScripts/Build/BuildDemos.cs --entry BuildDemos.TrackAWindows --timeout_ms 600000
+# 트랙 B (Android 대상): Builds/Android/TrackB_ARSound.apk
+unity command run_script --timeout 600 -- --file AgentScripts/Build/BuildDemos.cs --entry BuildDemos.TrackBAndroid --timeout_ms 600000
+# 통합 프로토타입 (Android 대상): Builds/Android/Prototype_Integrated.apk — 결과는 Builds/Android/Prototype_Integrated-build.txt
+unity command eval "return MoleHunt.Prototype.Editor.PrototypeAndroidBuild.Begin();"
 ```
 
-`BuildTrackBAndroid`는 `Assets/_Project/Shared/Editor/DemoBuildMenu.cs`의 빌드 기능을 호출합니다. 결과 APK는 `Builds/Android/TrackB_ARSound.apk`, 결과 요약은 `Builds/Android/build-result.txt`에 저장됩니다. 개발용 스크립트의 컴파일만 확인하려면 `unity command run_script -- --file <파일 경로> --dry_run true`를 사용합니다.
+`BuildDemos.TrackBAndroid`는 `Assets/_Project/Shared/Editor/DemoBuildMenu.cs`의 빌드 기능을 호출하고, 결과 요약은 `Builds/Android/build-result.txt`에 저장됩니다. 개발용 스크립트의 컴파일만 확인하려면 `unity command run_script -- --file <파일 경로> --dry_run true`를 사용합니다.
+
+## 통합 프로토타입 검증 (`Assets/_Project/Prototype/Editor/`)
+
+에디터 어셈블리에 들어 있어 `unity command eval`로 바로 실행합니다. Play가 필요 없는 규칙 검사:
+
+```powershell
+unity command eval "return MoleHunt.Prototype.Editor.ImpactVerification.Run();"     # 발 구르기·뒷면 톡톡
+unity command eval "return MoleHunt.Prototype.Editor.VoiceVerification.Run();"      # 음성 단어 유사도 판정
+unity command eval "return MoleHunt.Prototype.Editor.DepthVerification.Run();"      # 깊이 좌표·높이 지도 변화 감지·장애물 승인
+unity command eval "return MoleHunt.Prototype.Editor.FloorScanVerification.Run();"  # 바닥 격자·색 분류·굴 배치
+unity command eval "return MoleHunt.Prototype.Editor.HapticVerification.Run();"     # 재질 패턴·거리 음량·진동 세기
+unity command eval "return MoleHunt.Prototype.Editor.BehaviourVerification.Run();"  # 두더지 행동
+unity command eval "return MoleHunt.Prototype.Editor.RoundVerification.Run();"      # 한 판 흐름
+unity command eval "return MoleHunt.Prototype.Editor.TorchVerification.Run();"      # 빛 만회·손전등
+unity command eval "return MoleHunt.Prototype.Editor.PrototypeVerification.Rules();"
+unity command eval "return MoleHunt.Prototype.Editor.PrototypeVerification.Scene();" # Play 종료 상태
+```
+
+Play 중 검사(통합 씬): `VoiceVerification.Live()`(음성 등록 → 결정 → 게임 전달), `HapticVerification.Live()`, `HapticVerification.BeginLiveDistance()` 후 `LiveDistanceStatus`(실제 이동 소리의 거리 음량이 진동을 결정), `PrototypeVerification.BeginLive()` 후 `LiveStatus()`, `DepthVerification.BeginLive()` 후 `LiveStatus`, `FloorScanVerification.BeginLive()` 후 `Status`, `OpeningVerification.CheckSkip()`. `PrototypeVerification.PhonePlayPreview()`는 휴대폰 플레이 화면을 디버그 표시와 함께 멈춰 보여 주는 촬영용 도구입니다.
 
 ## 에디터 멈춤 복구 기록
 

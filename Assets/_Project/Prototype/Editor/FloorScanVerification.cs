@@ -68,6 +68,47 @@ namespace MoleHunt.Prototype.Editor
             var clip = projection * new Vector4(cameraPoint.x, cameraPoint.y, -cameraPoint.z, 1);
             var restored = new Vector2(clip.x / clip.w * .5f + .5f, clip.y / clip.w * .5f + .5f);
             Check((restored - viewport).magnitude < .0001f, "depth projection returns original viewport pixel");
+
+            // Colours logged on the phone (camera renders green as teal; near-black gets noisy saturation).
+            var phone = new PrototypeColorRule(.22f, .65f, 220, 0, 120, 40, 5);
+            Check(FloorMaterials.Explain(new Color(83 / 255f, 106 / 255f, 89 / 255f), phone, out _) == FloorMaterial.Grass, "logged muted green is grass");
+            Check(FloorMaterials.Explain(new Color(53 / 255f, 89 / 255f, 95 / 255f), phone, out _) == FloorMaterial.Grass
+                && FloorMaterials.Explain(new Color(55 / 255f, 86 / 255f, 92 / 255f), phone, out _) == FloorMaterial.Grass,
+                "phone teal-tinted green RGB(53,89,95) is grass, not water");
+            Check(FloorMaterials.Explain(new Color(45 / 255f, 50 / 255f, 60 / 255f), phone, out _) == FloorMaterial.Stone
+                && FloorMaterials.Explain(new Color(27 / 255f, 39 / 255f, 43 / 255f), phone, out _) == FloorMaterial.Stone
+                && FloorMaterials.Explain(new Color(.02f, .14f, .10f), phone, out _) == FloorMaterial.Stone,
+                "near-black (RGB(45,50,60), board mean RGB(27,39,43)) is stone, not water");
+            Check(FloorMaterials.Explain(new Color(40 / 255f, 80 / 255f, 180 / 255f), phone, out _) == FloorMaterial.Water
+                && FloorMaterials.Explain(new Color(40 / 255f, 90 / 255f, 115 / 255f), phone, out _) == FloorMaterial.Water
+                && FloorMaterials.Explain(Color.blue, phone, out _) == FloorMaterial.Water, "clearly blue colours stay water");
+            Check(FloorMaterials.Explain(Color.gray, phone, out _) == FloorMaterial.Stone && FloorMaterials.Explain(new Color(.8f, .8f, .79f), phone, out _) == FloorMaterial.Sand,
+                "neutral grey/white unchanged");
+
+            // Hole layout on real scans: regular gaps and small separate patches.
+            var gappy = new FloorGridBuilder(.1f);
+            for (int x = 0; x < 25; x++) for (int z = 0; z < 25; z++)
+                if (x % 5 != 0 && z % 5 != 0) gappy.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
+            var gappyGrid = gappy.Freeze(1);
+            Check(HoleLayout.TryCreate(gappyGrid, 3, .3f, 2, .4f, .3f, 17, 120) == null, "strict layout rejects a scan with regular gaps");
+            bool allSeeds = true;
+            for (int seed = 0; seed < 12; seed++)
+            {
+                var holes = HoleLayout.TryCreatePlayable(gappyGrid, 3, .3f, 2, .1f, .4f, .3f, seed, 120, out _);
+                if (holes == null) { allSeeds = false; break; }
+                foreach (var hole in holes) if (!gappyGrid[gappyGrid.Index(hole)].Observed) allSeeds = false;
+            }
+            Check(allSeeds, "4 square metres with regular scan gaps starts for 12 seeds, holes only on observed cells");
+            foreach (bool separated in new[] { false, true })
+            {
+                var patches = new FloorGridBuilder(.1f);
+                var centres = new[] { Vector2.zero, new Vector2(separated ? 5 : 1.3f, 0), new Vector2(0, separated ? 5 : 1.3f) };
+                foreach (var c in centres) for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++)
+                    patches.Observe(new Vector3(c.x + (x + .5f) * .1f, 0, c.y + (z + .5f) * .1f), Color.gray, 1, 1);
+                var holes = HoleLayout.TryCreatePlayable(patches.Freeze(1), 5, .3f, 2, .1f, .4f, .3f, 17, 20, out _);
+                Check(separated ? holes == null : holes != null && holes.Length == 3,
+                    separated ? "disconnected patches remain rejected" : "fits three holes when five cannot fit");
+            }
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
         public static string BeginLive() { Status = "running"; _ = Live(); return Status; }

@@ -142,11 +142,25 @@ namespace MoleHunt.Prototype.Editor
             return new { passed = checks.Count, checks };
         }
 
+        /// <summary>Play mode: show the phone play HUD with debug on, frozen, for screenshots on the desktop.</summary>
+        public static object PhonePlayPreview()
+        {
+            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            if (!Application.isPlaying || !app) throw new Exception("Enter Play first");
+            app.BeginScanning(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
+            app.Sensors.FreezeGame = true; app.hud.PhonePreview = true;
+            app.boardView.SetDebug(true);
+            return new { frame = Time.frameCount, app.Round.Phase };
+        }
+
         public static async Task<object> Live()
         {
             if (!EditorApplication.isPlaying) throw new InvalidOperationException("Enter Play first.");
             var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
             var checks = new List<string>();
+            // Independent of the opening setting and of earlier tests that leave the game frozen.
+            if (app.Opening) app.BeginScanning();
+            app.Sensors.FreezeGame = false;
             app.Restart();
             app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds);
             int firstFrame = Time.frameCount;
@@ -166,8 +180,9 @@ namespace MoleHunt.Prototype.Editor
             int stomps = app.Simulation.StompInputs, flashes = app.Round.LightsUsed;
             app.SubmitButton(PrototypeInputKind.Stomp); app.SubmitButton(PrototypeInputKind.FlashRequested);
             await Task.Delay(150);
-            Check(app.Simulation.StompInputs == stomps + 1 && app.Round.LightsUsed == flashes + 1,
-                "HUD input reaches the same core queue", checks);
+            // The flashlight only counts while the mole is out (rescue window); during roaming it is ignored.
+            Check(app.Simulation.StompInputs == stomps + 1 && app.Round.LightsUsed == flashes,
+                "HUD input reaches the same core queue; light outside the rescue window is not spent", checks);
             bool initialDebug = app.boardView.DebugVisible;
             int inputCount = app.Simulation.InputCount;
             app.ToggleDebug();
