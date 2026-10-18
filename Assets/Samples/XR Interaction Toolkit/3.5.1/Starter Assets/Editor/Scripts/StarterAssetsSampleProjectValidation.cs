@@ -73,7 +73,7 @@ namespace UnityEditor.XR.Interaction.Toolkit.Samples
                         IsRuleEnabled = () => s_ShaderGraphPackageAddRequest == null || s_ShaderGraphPackageAddRequest.IsCompleted,
                         Message = $"[{k_StarterAssetsSampleName}] Shader Graph ({k_ShaderGraphPackageName}) package must be installed for materials used in this sample.",
                         Category = k_Category,
-                        CheckPredicate = () => PackageVersionUtility.IsPackageInstalled(k_ShaderGraphPackageName),
+                        CheckPredicate = () => GetRegisteredPackageVersion(k_ShaderGraphPackageName) != default,
                         FixIt = () =>
                         {
                             s_ShaderGraphPackageAddRequest = Client.Add(k_ShaderGraphPackageName);
@@ -92,7 +92,7 @@ namespace UnityEditor.XR.Interaction.Toolkit.Samples
                         IsRuleEnabled = () => s_InputSystemPackageAddRequest == null || s_InputSystemPackageAddRequest.IsCompleted,
                         Message = $"[{k_StarterAssetsSampleName}] Input System ({k_InputSystemPackageName}) package must be at version {s_RecommendedPackageVersion} or higher to use Project-wide Actions with {k_InputActionAssetName}.",
                         Category = k_Category,
-                        CheckPredicate = () => InputSystem.actions == null || PackageVersionUtility.GetPackageVersion(k_InputSystemPackageName) >= s_RecommendedPackageVersion,
+                        CheckPredicate = () => InputSystem.actions == null || GetRegisteredPackageVersion(k_InputSystemPackageName) >= s_RecommendedPackageVersion,
                         FixIt = () =>
                         {
                             if (s_InputSystemPackageAddRequest == null || s_InputSystemPackageAddRequest.IsCompleted)
@@ -122,6 +122,14 @@ namespace UnityEditor.XR.Interaction.Toolkit.Samples
             }
 
             ShowWindowIfIssuesExist();
+        }
+
+        // Client.List's synchronous wait can deadlock during editor startup.
+        // These checks only need the packages already registered with this project.
+        static PackageVersion GetRegisteredPackageVersion(string name)
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p => p.name == name);
+            return package == null ? default : new PackageVersion(package.version);
         }
 
         static void ShowWindowIfIssuesExist()

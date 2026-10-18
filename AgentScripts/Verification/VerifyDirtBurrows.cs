@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using MoleHunt.TrackA;
+
+public static class VerifyDirtBurrows
+{
+    public static object TrapClearance()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        Check(Application.isPlaying && game, "Track A running");
+        float timeScale = Time.timeScale;
+        Time.timeScale = 0;
+        float minimum = float.PositiveInfinity;
+        try
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                game.Restart(seed);
+                for (int index = 0; index < game.holes.Length; index++)
+                {
+                    game.Simulation.PlaceTrap(index, 10);
+                    game.SendMessage("Update");
+                    var bounds = game.trapMarker.GetComponentInChildren<Renderer>().bounds;
+                    foreach (var hole in game.holes)
+                    {
+                        if (hole == game.holes[index]) continue;
+                        float dx = Mathf.Max(bounds.min.x-hole.position.x,0,hole.position.x-bounds.max.x);
+                        float dz = Mathf.Max(bounds.min.z-hole.position.z,0,hole.position.z-bounds.max.z);
+                        float gap = Mathf.Sqrt(dx*dx+dz*dz)-.375f;
+                        minimum = Mathf.Min(minimum,gap);
+                        Check(gap >= .015f, "Trap/rim clearance seed " + seed + " hole " + index);
+                    }
+                }
+            }
+            return new { placements = 300, minimumClearance = minimum };
+        }
+        finally { game.Restart(25); Time.timeScale = timeScale; }
+    }
+    static void Check(bool condition, string text) { if (!condition) throw new Exception(text); Debug.Log("SOIL PASS: " + text); }
+    public static async Task<object> Live()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<TrackAGame>();
+        Check(Application.isPlaying && game, "Track A running");
+        int frame = Time.frameCount;
+        await Task.Delay(120);
+        Check(Time.frameCount > frame, "Frames advance");
+        game.Restart(25);
+        Check(game.holeSoil.Length == 6 && game.holeSoil.All(s => s && s.soilPieces.Length == 8), "Six holes retain eight soil sections each");
+        game.enabled = false;
+        float previousScale = Time.timeScale;
+        Time.timeScale = 0;
+        try
+        {
+            for (int i = 0; i < 10000 && game.Simulation.Arrivals == 0; i++) game.Simulation.Tick(.025f);
+            int index = game.Simulation.CurrentHole;
+            var soil = game.holeSoil[index];
+            var rim = soil.GetComponentsInChildren<Transform>().Single(t => t.name == "RedRim");
+            var rimPosition = rim.position; var rimRotation = rim.rotation;
+            var rest = soil.soilPieces.Select(p => p.localPosition).ToArray();
+            var camera = game.playerCamera;
+            camera.GetComponent<DesktopExplorer>().enabled = false;
+            camera.transform.position = game.holes[index].position + new Vector3(1.15f,1.05f,1.35f);
+            camera.transform.LookAt(game.holes[index].position + Vector3.up * .2f);
+            game.SendMessage("Update");
+            Capture(camera,"closed");
+            bool moved = false, fullyOpen = false, restored = false;
+            for (int i = 0; i < 300; i++)
+            {
+                game.Simulation.Tick(.025f);
+                game.SendMessage("Update");
+                if (!moved && game.Simulation.Emergence > .15f && game.Simulation.Emergence < .8f)
+                {
+                    Check(soil.soilPieces.Select((p,n) => Vector3.Distance(p.localPosition, rest[n])).Max() < .0001f, "Soil stays fixed during emergence");
+                    Capture(camera,"opening"); moved = true;
+                }
+                if (!fullyOpen && game.Simulation.Emergence > .99f)
+                {
+                    Check(soil.soilPieces.All(p => p.gameObject.activeSelf), "Soil remains visible beneath the surfaced mole");
+                    Check(game.holeSoil.Where((s,n) => n != index).All(s => s.Opening == 0), "Other holes remain covered");
+                    Capture(camera,"surfaced"); fullyOpen = true;
+                }
+                if (fullyOpen && game.Simulation.Moving)
+                {
+                    Check(soil.soilPieces.All(p => p.gameObject.activeSelf), "Soil covers hole after retreat");
+                    Check(soil.soilPieces.Select((p,n) => Vector3.Distance(p.localPosition, rest[n])).Max() < .0001f, "Soil returns exactly to its original surface");
+                    restored = true; break;
+                }
+            }
+            Check(moved && fullyOpen && restored, "Full simulation emergence and retreat cycle");
+            Check(rim.position == rimPosition && rim.rotation == rimRotation, "Red rim remains fixed");
+            Physics.SyncTransforms();
+            Check(Physics.Raycast(game.holes[index].position + Vector3.up * 2,Vector3.down,out var hit,3) && hit.collider.GetComponent<HoleTarget>(), "Hole selection collider remains reachable");
+            game.Restart(44);
+            Check(game.holeSoil.All(s => s.Opening == 0 && s.dust.particleCount == 0), "Restart closes soil and clears dust");
+            return new { passed = true, captures = ".utmp/burrows-closed.png, burrows-opening.png, burrows-surfaced.png" };
+        }
+        finally { Time.timeScale = previousScale; game.enabled = true; }
+    }
+    static void Capture(Camera camera, string name)
+    {
+        var old = camera.targetTexture; var active = RenderTexture.active;
+        var target = new RenderTexture(1000,700,24);
+        var image = new Texture2D(1000,700,TextureFormat.RGB24,false);
+        try
+        {
+            camera.targetTexture = target; camera.Render(); RenderTexture.active = target;
+            image.ReadPixels(new Rect(0,0,1000,700),0,0); image.Apply();
+            File.WriteAllBytes(".utmp/burrows-" + name + ".png", image.EncodeToPNG());
+        }
+        finally { camera.targetTexture = old; RenderTexture.active = active; target.Release(); UnityEngine.Object.DestroyImmediate(target); UnityEngine.Object.DestroyImmediate(image); }
+    }
+}

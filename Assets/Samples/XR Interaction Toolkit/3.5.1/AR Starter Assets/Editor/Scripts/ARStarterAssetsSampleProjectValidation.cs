@@ -40,7 +40,9 @@ namespace UnityEditor.XR.Interaction.Toolkit.Samples.ARStarterAssets.Editor
                 IsRuleEnabled = () => s_ARFPackageAddRequest == null || s_ARFPackageAddRequest.IsCompleted,
                 Message = $"[{k_SampleDisplayName}] AR Foundation ({k_ARFPackageName}) package must be installed or updated to use this sample.",
                 Category = k_Category,
-                CheckPredicate = () => PackageVersionUtility.GetPackageVersion(k_ARFPackageName) >= s_ARFPackageMinVersion,
+                // Read registered packages without blocking the editor on Client.List.
+                CheckPredicate = () => UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(p =>
+                    p.name == k_ARFPackageName && new PackageVersion(p.version) >= s_ARFPackageMinVersion),
                 FixIt = () =>
                 {
                     var packString = k_ARFPackageName;

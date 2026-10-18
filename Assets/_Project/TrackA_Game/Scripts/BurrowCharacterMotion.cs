@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MoleHunt.TrackA
 {
-    /// <summary>Camera gaze and digging poses on the rabbit's existing skeleton.</summary>
+    /// <summary>Camera gaze and digging poses, optionally layered over an imported animation.</summary>
     public sealed class BurrowCharacterMotion : MonoBehaviour
     {
         public Transform head;
@@ -14,6 +14,10 @@ namespace MoleHunt.TrackA
         public Transform rightUpperArm;
         public Transform rightForearm;
         public Transform rightHand;
+        public Animator authoredAnimator;
+        public bool useGazeRestPose;
+        public Quaternion gazeHeadRest = Quaternion.identity;
+        public Quaternion gazeNeckRest = Quaternion.identity;
         public float bodyTurnSpeed = 100;
         public float gazeResponse = 9;
         public float maxHeadYaw = 65;
@@ -26,6 +30,9 @@ namespace MoleHunt.TrackA
         float gazeYaw, gazePitch, diggingBlend, diggingTime;
         bool digging, descending;
         bool initialized;
+        Transform[] animatedBones;
+        Quaternion[] animatedRotations;
+        bool hasAnimatedPose;
 
         public float DiggingBlend => diggingBlend;
         public Vector2 GazeAngles => new Vector2(gazeYaw, gazePitch);
@@ -106,6 +113,9 @@ namespace MoleHunt.TrackA
             spinePose = new BonePose(spine, transform);
             leftArm = new ArmPose(transform, leftUpperArm, leftForearm, leftHand);
             rightArm = new ArmPose(transform, rightUpperArm, rightForearm, rightHand);
+            animatedBones = new[] { spine, neck, head, leftUpperArm, leftForearm, leftHand,
+                rightUpperArm, rightForearm, rightHand };
+            animatedRotations = new Quaternion[animatedBones.Length];
             initialized = true;
         }
 
@@ -127,8 +137,28 @@ namespace MoleHunt.TrackA
         void RestorePose()
         {
             if (!initialized) return;
+            if (authoredAnimator)
+            {
+                RestoreAnimatedPose();
+                return;
+            }
             spinePose.Reset(); neckPose.Reset(); headPose.Reset();
             leftArm.Reset(); rightArm.Reset();
+        }
+
+        void RestoreAnimatedPose()
+        {
+            if (!hasAnimatedPose) return;
+            for (int i = 0; i < animatedBones.Length; i++)
+                animatedBones[i].localRotation = animatedRotations[i];
+            hasAnimatedPose = false;
+        }
+
+        void Update()
+        {
+            // Constant animation curves may not be rewritten by Animator every frame.
+            // Remove last frame's procedural offsets before animation evaluation.
+            if (authoredAnimator) RestoreAnimatedPose();
         }
 
         void LateUpdate()
@@ -138,6 +168,12 @@ namespace MoleHunt.TrackA
             float dt = Time.deltaTime;
             if (dt <= 0) return;
             RestorePose();
+            if (authoredAnimator && authoredAnimator.isActiveAndEnabled)
+            {
+                for (int i = 0; i < animatedBones.Length; i++)
+                    animatedRotations[i] = animatedBones[i].localRotation;
+                hasAnimatedPose = true;
+            }
 
             if (viewer)
             {
@@ -159,10 +195,36 @@ namespace MoleHunt.TrackA
             diggingTime += dt;
             float cycle = diggingTime * diggingCyclesPerSecond * Mathf.PI * 2;
             spinePose.Offset(transform, Quaternion.Euler(diggingBlend * (8 + 3 * Mathf.Sin(cycle * 2)), 0, 0));
+            if (useGazeRestPose)
+            {
+                neck.localRotation = gazeNeckRest;
+            }
             neckPose.Offset(transform, Quaternion.Euler(gazePitch * 0.3f, gazeYaw * 0.3f, 0));
             headPose.Offset(transform, Quaternion.Euler(gazePitch * 0.7f, gazeYaw * 0.7f, 0));
-            leftArm.Pose(transform, cycle, diggingBlend, descending);
-            rightArm.Pose(transform, cycle + Mathf.PI, diggingBlend, descending);
+            if (useGazeRestPose)
+                head.rotation = transform.rotation * Quaternion.Euler(gazePitch, gazeYaw, 0) * gazeHeadRest;
+            if (authoredAnimator && authoredAnimator.isActiveAndEnabled)
+            {
+                LayerDigging(leftArm, cycle);
+                LayerDigging(rightArm, cycle + Mathf.PI);
+            }
+            else
+            {
+                leftArm.Pose(transform, cycle, diggingBlend, descending);
+                rightArm.Pose(transform, cycle + Mathf.PI, diggingBlend, descending);
+            }
+        }
+
+        void LayerDigging(ArmPose arm, float cycle)
+        {
+            if (diggingBlend <= 0) return;
+            var upper = arm.upper.bone.localRotation;
+            var lower = arm.lower.bone.localRotation;
+            var hand = arm.hand.bone.localRotation;
+            arm.Pose(transform, cycle, diggingBlend, descending);
+            arm.upper.bone.localRotation = Quaternion.Slerp(upper, arm.upper.bone.localRotation, diggingBlend);
+            arm.lower.bone.localRotation = Quaternion.Slerp(lower, arm.lower.bone.localRotation, diggingBlend);
+            arm.hand.bone.localRotation = Quaternion.Slerp(hand, arm.hand.bone.localRotation, diggingBlend);
         }
 
         void OnDisable() { ResetMotion(); }
