@@ -1,15 +1,15 @@
 # 프로토타입 — 9단계: 안내 → 스캔 → 게임 → 결과
 
-최신 폰 빌드는 `Builds/Android/Prototype_Integrated.apk`입니다. [통합 보완 기록](Documentation/Integration-Report.md)을 참고하세요. 안내 한 장을 터치해 스캔으로 진행합니다. 설정의 Skip Opening으로 안내를 건너뛸 수 있습니다.
+최신 폰 빌드는 `Builds/Android/Prototype_Integrated.apk`입니다. [통합 보완 기록](../../../Docs/Prototype/Integration-Report.md)을 참고하세요. 안내 한 장을 터치해 스캔으로 진행합니다. 설정의 Skip Opening으로 안내를 건너뛸 수 있습니다.
 
 통합 씬의 두더지·굴·덫은 트랙 A에서 조정한 리깅 두더지, 빨간 테두리와 고정 흙 표면, 받침대가 있는 나무 덫을 사용합니다. 굴의 AR 지름 20cm를 유지하며 두더지·덫·흙먼지도 같은 비율로 축소합니다. 등장·퇴장은 라운드 단계에 맞춰 재생하고, 미리 설치된 덫의 열린 앞면은 게임 시작 당시 플레이어를 향합니다. 재시작하면 덫과 굴을 새로 배치합니다. 모델 연결 재생성은 `AgentScripts/Setup/ApplyPrototypeModels.cs`의 `ApplyPrototypeModels.Apply`를 사용합니다.
-[마지막 폰 통합 시험 순서](Documentation/Final-PhoneTest.md) · [9단계 구현 보고](Documentation/Stage9-Report.md).
+[마지막 폰 통합 시험 순서](../../../Docs/Prototype/Final-PhoneTest.md) · [9단계 구현 보고](../../../Docs/Prototype/Stage9-Report.md).
 오른쪽 위 시험 화면 버튼 또는 PC F8로 기존 시험 화면을 엽니다. 왼쪽 아래 플레이 화면으로 돌아가기 버튼으로 복귀합니다.
-[8단계 확인 순서](Documentation/Stage8-PhoneTest.md) · [구현 보고](Documentation/Stage8-Report.md). PC는 Play 후 F8로 스캔/가상 재질 시험 화면을 엽니다.
+[8단계 확인 순서](../../../Docs/Prototype/Stage8-PhoneTest.md) · [구현 보고](../../../Docs/Prototype/Stage8-Report.md). PC는 Play 후 F8로 스캔/가상 재질 시험 화면을 엽니다.
 사용자 요청에 따라 실제 색 지도를 임시 연결했습니다. 색 분류 경계에서는 흙으로 처리합니다. 픽셀↔바닥 좌표 정확도는 아직 폰 검증 전입니다.
-실제 폰 시험과 값 조정은 전체 기능 구현 후 한 번에 진행합니다. [7단계 진동 체크리스트](Documentation/Stage7-PhoneTest.md)를 참고하세요.
+실제 폰 시험과 값 조정은 전체 기능 구현 후 한 번에 진행합니다. [7단계 진동 체크리스트](../../../Docs/Prototype/Stage7-PhoneTest.md)를 참고하세요.
 일반 게임의 물건 자동 등록은 기본 ON입니다. 인식 실패 시 플레이 화면의 보정 버튼으로 중앙 물건을 등록합니다.
-[6단계 폰 시험 순서](Documentation/Stage6-PhoneTest.md), [깊이 처리 설계](Documentation/Stage6-Design.md)를 참고하세요.
+[6단계 폰 시험 순서](../../../Docs/Prototype/Stage6-PhoneTest.md), [깊이 처리 설계](../../../Docs/Prototype/Stage6-Design.md)를 참고하세요.
 인식 수치는 단일 설정 파일에서 조정합니다. 두더지·경로·격자는 기본 숨김이며 디버그 버튼으로 켭니다. 아래 단계별 기록은 당시 상태이며 최신 동작은 위 통합 기록을 기준으로 합니다.
 
 준비 → 시작 → 굴/덫 3초 확인 → 두더지 추적 → 굴 등장 → 성공 또는 빛 만회/실패 → 결과 화면까지 진행합니다.
@@ -97,7 +97,7 @@ PC/폰 입력은 카메라 자세와 투영 행렬을 담은 같은 이벤트를
 PC 바닥은 6×6m 합성 관측 격자이며 1m 폭의 6색 재질 구역입니다. Desktop Material Zones는 PC 전용이며 폰의 실제 바닥 분류와 별개입니다. 임시 이동음과 2D 효과음 교체 조건은 `Audio/README.md`에 있습니다.
 4단계 Android 빌드에서는 실제 바닥 기준점에 합성 3×3m 테스트판을 고정해 센서와 위치 유지 시험을 합니다. 실제 관측 면적은 아니며, 정식 스캔 격자는 8단계입니다.
 마이크·움직임 기반 발 구르기와 뒷면 톡톡, 실제 손전등의 확인용 출력이 연결되었습니다. 깊이 인식·진동·바닥 색 지도·정식 오프닝은 후속 단계입니다.
-폰 설치와 반복 시험 순서는 `Documentation/Stage4-PhoneTest.md`를 참고하세요. APK는 `Builds/Android/Prototype_Stage4.apk`입니다.
+폰 설치와 반복 시험 순서는 `Docs/Prototype/Stage4-PhoneTest.md`를 참고하세요. APK는 `Builds/Android/Prototype_Stage4.apk`입니다.
 
 ## 검증
 
@@ -118,10 +118,10 @@ unity command eval 'return MoleHunt.Prototype.Editor.RoundVerification.LiveStatu
 ```
 
 검사는 판을 초기화하고 시간을 빠르게 진행시킵니다. 기초 격자 검사는 기본 6×6m 설정 기준입니다.
-결과와 변경 파일 목록은 `Documentation/Stage3-Report.md`에 있습니다.
+결과와 변경 파일 목록은 `Docs/Prototype/Stage3-Report.md`에 있습니다.
 
-4단계 변경과 검증 기록은 `Documentation/Stage4-Report.md`입니다. 센서 규칙 검사는 `ImpactVerification.Run()`, Play 중 공통 이벤트 전달 검사는 `ImpactVerification.LiveDelivery()`입니다.
-현재 APK는 `Builds/Android/Prototype_Stage5.apk`입니다. `Documentation/Stage5-PhoneTest.md` 순서로 실제 LED와 자동 소등, AR 추적을 확인하세요. 4단계 입력 시험은 상단 보기 버튼으로 유지됩니다. 결과는 `Documentation/Stage5-Report.md`에 있습니다.
+4단계 변경과 검증 기록은 `Docs/Prototype/Stage4-Report.md`입니다. 센서 규칙 검사는 `ImpactVerification.Run()`, Play 중 공통 이벤트 전달 검사는 `ImpactVerification.LiveDelivery()`입니다.
+현재 APK는 `Builds/Android/Prototype_Stage5.apk`입니다. `Docs/Prototype/Stage5-PhoneTest.md` 순서로 실제 LED와 자동 소등, AR 추적을 확인하세요. 4단계 입력 시험은 상단 보기 버튼으로 유지됩니다. 결과는 `Docs/Prototype/Stage5-Report.md`에 있습니다.
 다음 6단계 추천: 조사·깊이 판정 설계는 **아스트라 + 미디엄**, 확정된 시험 화면·APK 제작은 **솔 + 라이트**. 먼저 5단계 폰 결과를 받고 LED/화면 효과의 기본 연출을 결정합니다.
 
 ## PC 추적·재질 비교 조정

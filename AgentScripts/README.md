@@ -38,9 +38,9 @@ unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs 
 unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs --entry VerifyAudioHaptics.Rules
 ```
 
-`SetupMoleDemos.Apply`는 없는 씬을 생성하고 기본 설정까지 한 번에 적용합니다. 기존 트랙 A에서는 누락된 외형과 장애물 재질만 보완하며, 연결된 토끼·사용자 재질·랜덤 배치 설정은 유지합니다. 기존 트랙 B 씬은 그대로 사용합니다. 수정할 씬에 저장하지 않은 변경사항이 있으면 중단합니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
+`SetupMoleDemos.Apply`는 없는 씬을 생성하고 기본 설정까지 한 번에 적용합니다. 기존 트랙 A에서는 누락된 외형과 장애물 재질만 보완하며, 연결된 외형·사용자 재질·랜덤 배치 설정은 유지합니다. 기존 트랙 B 씬은 그대로 사용합니다. 수정할 씬에 저장하지 않은 변경사항이 있으면 중단합니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
 
-새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 다운로드한 리깅 두더지 외형을 사용합니다. (예전 토끼 모델 적용·검사·내보내기 도구는 2026-10-19 정리 때 삭제했습니다. 토끼 원본 파일은 남아 있습니다.)
+새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 다운로드한 리깅 두더지 외형을 사용합니다. (예전 토끼 모델과 적용·검사·내보내기 도구는 2026-10-19 정리 때 삭제했습니다. Blender 원본 `rabbit.blend`만 저장소 루트에 남아 있습니다.)
 
 Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정은 공간 음향 처리기가 비어 있을 때 Steam Audio를 선택하고, 기존 선택과 SOFA 목록은 유지합니다. 별도의 업그레이드 명령은 필요하지 않습니다.
 검증 코드는 게임·캐릭터·모델·음향/진동으로 구분합니다. 각 파일은 독립적으로 실행할 수 있습니다.

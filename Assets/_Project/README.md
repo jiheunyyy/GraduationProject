@@ -56,10 +56,8 @@ Assets/_Project/
     Materials/
       Floor.mat
       Grid.mat
-      Hole.mat
-      Hole_rim.mat
+      Obstacle.mat
       Signal.mat
-      Trap.mat
 
 AgentScripts/
   README.md
@@ -69,7 +67,7 @@ AgentScripts/
   Build/          Android APK 빌드
 ```
 
-추가 의존성은 `Assets/Plugins/SteamAudio`이며 전체 공식 패키지를 보존했습니다. 앱에도 포함할 라이선스 고지는 `Assets/StreamingAssets/ThirdParty/SteamAudio/`에 있습니다. 새 머티리얼은 Mole_fur, Mole_nose, Mole_eyes, Obstacle입니다.
+추가 의존성은 `Assets/Plugins/SteamAudio`이며 전체 공식 패키지를 보존했습니다. 앱에도 포함할 라이선스 고지는 `Assets/StreamingAssets/ThirdParty/SteamAudio/`에 있습니다. 옛 단색 자리표시 머티리얼(Hole, Hole_rim, Trap, Mole_*)은 실제 모델로 바뀌어 2026-10-19에 지웠습니다. `SetupMoleDemos`가 씬을 새로 만들 때 필요하면 다시 생성합니다.
 
 Unity가 각 에셋과 폴더의 `.meta` 파일도 생성합니다. `.meta`도 함께 버전 관리하세요.
 APK, 빌드 리포트, 진단 로그·화면 캡처는 `Builds`/`Logs` 아래에 있으며 기존 `.gitignore` 대상입니다.
