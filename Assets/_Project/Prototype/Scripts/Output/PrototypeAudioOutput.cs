@@ -21,6 +21,17 @@ namespace MoleHunt.Prototype
         public float FlashPulse { get; private set; }
         public AudioSource Source => source;
         public bool SpatializerSelected => AudioSettings.GetSpatializerPluginName() == "Steam Audio Spatializer";
+        public bool SpatializerAttached => SpatializerSelected && source && source.isPlaying && source.GetSpatializerFloat(0, out _);
+        public bool MovementPlaying { get; private set; }
+        public bool CuePlaying => uiSource && uiSource.isPlaying;
+        public Transform Listener { get; set; }
+        public float GroundDistance { get; private set; }
+        public float DistanceGain { get; private set; }
+        public static float GroundGain(float distance, float near, float far)
+        {
+            float linear = 1 - Mathf.InverseLerp(near, far, distance);
+            return linear * linear;
+        }
 
         public void Initialize(PrototypeSettings configuration)
         {
@@ -29,7 +40,10 @@ namespace MoleHunt.Prototype
             {
                 var loop = gameObject.AddComponent<AudioSource>(); loops[m] = loop;
                 loop.playOnAwake = false; loop.loop = true; loop.dopplerLevel = 0;
-                loop.spatialBlend = 1; loop.spatialize = true; loop.rolloffMode = AudioRolloffMode.Linear;
+                loop.spatialBlend = 1; loop.spatialize = true;
+                // Distance is applied once, in board space below. HRTF still uses the actual 3D direction.
+                loop.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+                loop.rolloffMode = AudioRolloffMode.Custom;
                 loop.minDistance = settings.audioNearDistance; loop.maxDistance = settings.audioFarDistance; loop.volume = 0;
                 const int rate = 24000; var samples = new float[rate];
                 for (int i = 0; i < rate; i++)
@@ -84,18 +98,42 @@ namespace MoleHunt.Prototype
             bool audible = moving && tracking && isActiveAndEnabled;
             Material = material; source = loops[(int)material];
             if (!audible) { StopMovement(); return; }
+            if (!Listener)
+            {
+                var listener = FindFirstObjectByType<AudioListener>();
+                if (listener) Listener = listener.transform;
+            }
+            GroundDistance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
+            // A quiet floor keeps a far mole audible instead of falling silent past audioFarDistance.
+            DistanceGain = Mathf.Max(settings.audioMinimumGain, GroundGain(GroundDistance, settings.audioNearDistance, settings.audioFarDistance));
+            MovementPlaying = true;
             float step = Time.deltaTime / Mathf.Max(.01f, settings.audioCrossfadeSeconds);
             float sum = 0;
             for (int i = 0; i < 6; i++) { weights[i] = Mathf.MoveTowards(weights[i], i == (int)material ? 1 : 0, step); sum += weights[i]; }
             for (int i = 0; i < 6; i++)
             {
-                loops[i].volume = settings.movementVolume * weights[i] / Mathf.Max(1, sum);
-                if (weights[i] > 0 && !loops[i].isPlaying) loops[i].Play();
+                loops[i].volume = settings.movementVolume * DistanceGain * weights[i] / Mathf.Max(1, sum);
+                if (weights[i] > 0 && !loops[i].isPlaying) { loops[i].Play(); ConfigureSpatializer(loops[i]); }
                 else if (weights[i] <= 0 && loops[i].isPlaying) loops[i].Stop();
             }
         }
+        // Steam Audio spatializer parameters (see SteamAudio UnityAudioEngineSource): 0 = its own distance
+        // attenuation, 30 = binaural HRTF. Distance is already applied once above, so Steam Audio only adds direction.
+        const int SteamDistanceAttenuation = 0, SteamBinaural = 30;
+        bool loggedSpatializer;
+        void ConfigureSpatializer(AudioSource loop)
+        {
+            if (!loop.spatialize || !SpatializerSelected) return;
+            loop.SetSpatializerFloat(SteamDistanceAttenuation, 0);
+            loop.SetSpatializerFloat(SteamBinaural, 1);
+            if (loggedSpatializer) return;
+            loggedSpatializer = true;
+            loop.GetSpatializerFloat(SteamBinaural, out float binaural);
+            loop.GetSpatializerFloat(SteamDistanceAttenuation, out float attenuation);
+            Debug.Log($"[Audio] spatializer={AudioSettings.GetSpatializerPluginName()} hrtfLoaded={SteamAudio.SteamAudioManager.CurrentHRTF != null} binaural={binaural} steamDistanceAttenuation={attenuation} output={AudioSettings.speakerMode} sampleRate={AudioSettings.outputSampleRate}");
+        }
         public void StopMovement()
-        { for (int i = 0; i < loops.Length; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
+        { MovementPlaying = false; DistanceGain = 0; for (int i = 0; i < loops.Length; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
         void OnApplicationPause(bool paused) { if (paused) StopMovement(); }
         void OnApplicationFocus(bool focused) { if (!focused && !Application.isEditor) StopMovement(); }
         void OnDisable() => StopMovement();

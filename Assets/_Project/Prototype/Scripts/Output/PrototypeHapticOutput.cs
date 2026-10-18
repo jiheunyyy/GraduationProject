@@ -12,6 +12,17 @@ namespace MoleHunt.Prototype
         AudioClip[] tones;
         bool paused, focused = true;
         double until;
+        public PrototypeAudioOutput MovementAudio { get; set; }
+        public float CurrentStrength { get; private set; }
+        double nextPulse;
+        /// <summary>
+        /// Vibration strength from the movement sound's distance gain (the same value that sets its volume),
+        /// so vibration tracks distance exactly regardless of direction, material loop or the clip's own loudness.
+        /// `envelope` (0–1) is an optional future hook for a mono clip's loudness pattern; 1 = distance only.
+        /// </summary>
+        public static float GainStrength(float distanceGain, float maximum, float envelope = 1) =>
+            float.IsNaN(distanceGain) || float.IsInfinity(distanceGain) || float.IsNaN(envelope) ? 0
+                : Mathf.Clamp01(distanceGain) * Mathf.Clamp01(envelope) * Mathf.Clamp01(maximum);
         public bool Available => device?.Available ?? false;
         public bool AmplitudeControl => device?.AmplitudeControl ?? false;
         public string DeviceStatus => device?.Status ?? "초기화 대기";
@@ -94,7 +105,23 @@ namespace MoleHunt.Prototype
             var position = round.Simulation.Motion.Position;
             var material = grid.MaterialAt(position);
             LogMoleMaterial(grid, position, material, now);
-            PresentMaterial(material, Vector2.Distance(round.Player.Ground, position), now);
+            PresentDistance(material, Vector2.Distance(round.Player.Ground, position), now);
+        }
+        // Pulses while the movement sound plays; strength follows its distance gain. Amplitude-capable devices
+        // refresh every 100 ms, others pulse more often the closer the mole is.
+        public void PresentDistance(FloorMaterial material, float distance, double now)
+        {
+            if (Diagnostic) return;
+            if (!Foreground || !isActiveAndEnabled || !MovementAudio || !MovementAudio.MovementPlaying || AudioListener.pause)
+            { Stop("이동 소리 대기"); return; }
+            if (now < nextPulse) return;
+            CurrentStrength = GainStrength(MovementAudio.DistanceGain, settings.maximumHapticAmplitude);
+            if (CurrentStrength < .005f) { Stop("거리 밖 · 진동 끔"); return; }
+            Material = material; SnapshotDistance = distance;
+            Pattern = new HapticPattern(new[] { 35 }, new[] { 1f }, CurrentStrength);
+            HardwareRequested = device.Play(Pattern); Playing = true; Cycles++;
+            nextPulse = now + (AmplitudeControl ? .1 : Mathf.Lerp(1.6f, .25f, CurrentStrength / Mathf.Max(.001f, settings.maximumHapticAmplitude)));
+            Message = $"거리 {distance:F2}m · 거리 음량 {MovementAudio.DistanceGain:P0} · 진동 {CurrentStrength:P0}";
         }
         FloorGrid loggedGrid; FloorMaterial? loggedMaterial; double nextMaterialLog;
         // Which scanned cell (and its camera colour) chose the sound/vibration under the moving mole.
@@ -118,6 +145,7 @@ namespace MoleHunt.Prototype
         {
             device?.Stop(); if (testAudio) testAudio.Stop();
             Playing = HardwareRequested = Diagnostic = false; Message = reason;
+            CurrentStrength = 0; nextPulse = 0;
         }
         void OnApplicationPause(bool value) { paused = value; if (value) Stop("백그라운드 · 진동 중지"); }
         void OnApplicationFocus(bool value) { focused = value; if (!value) Stop("앱 포커스 해제 · 진동 중지"); }

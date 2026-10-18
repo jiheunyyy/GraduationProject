@@ -73,6 +73,12 @@ namespace MoleHunt.Prototype
         {
             var previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, circle); GUI.color = previous;
         }
+        /// <summary>Translucent cream panel for overlays that should not hide the camera view (debug).</summary>
+        public static void Glass(Rect rect)
+        {
+            Box(rect, new Color(CreamEdge.r, CreamEdge.g, CreamEdge.b, .75f));
+            Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), new Color(1, .97f, .89f, .78f));
+        }
         /// <summary>Cream card with a soft shadow and a warm edge.</summary>
         public static void Card(Rect rect)
         {

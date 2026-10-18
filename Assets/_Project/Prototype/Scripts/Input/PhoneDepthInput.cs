@@ -53,7 +53,8 @@ namespace MoleHunt.Prototype
             Detector.StableFrames = Mathf.Max(1, s.obstacleStableFrames); Detector.MaximumCandidates = s.obstacleMaximumCandidates;
             Heights.Cell = Detector.Cell; Heights.Rise = s.obstacleMinimumHeight; Heights.PersistSeconds = s.obstacleChangePersistSeconds;
             Heights.MinimumFraction = s.obstacleChangeFraction; Heights.MinimumCells = Mathf.Max(1, s.obstacleChangeMinimumCells);
-            Heights.ReferenceFrames = Mathf.Max(1, s.obstacleReferenceFrames);
+            Heights.ReferenceFrames = Mathf.Max(5, s.obstacleReferenceFrames);
+            Heights.MinimumPoints = 4;
             if (app.Desktop) { Status = "PC에서는 실제 깊이를 받을 수 없습니다."; return; }
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
@@ -211,6 +212,19 @@ namespace MoleHunt.Prototype
             HeightChange selected = null; float best = float.PositiveInfinity;
             foreach (var change in Heights.FindChanges(now))
             {
+                // A room-wide depth shift is not a newly placed object. Every occupied cell must be
+                // inside the observed board and outside the player's exclusion zone, not just its centre.
+                Vector2 min = new Vector2(float.PositiveInfinity, float.PositiveInfinity), max = -min;
+                bool supported = true;
+                foreach (var key in change.Cells)
+                {
+                    var centre = Heights.Centre(key);
+                    min = Vector2.Min(min, centre); max = Vector2.Max(max, centre);
+                    int index = app.Grid.Index(centre);
+                    if (index < 0 || !app.Grid[index].Observed || Vector2.Distance(centre, player) < app.settings.obstacleChangePlayerRadius)
+                        supported = false;
+                }
+                if (!supported || Mathf.Max(max.x - min.x, max.y - min.y) + Heights.Cell > app.settings.obstacleMaximumWidth) continue;
                 string where = $"({change.Ground.x:F2}, {change.Ground.y:F2})m 상승 {change.Rise:F2}m 칸 {change.Cells.Count} 지속 {change.Seconds:F1}s 관측 {change.Observations}";
                 int cell = app.Grid.Index(change.Ground);
                 if (cell < 0 || !app.Grid[cell].Observed)
@@ -223,6 +237,7 @@ namespace MoleHunt.Prototype
                     if (Vector2.Distance(point, change.Ground) < app.settings.obstacleRadius) { registered = true; break; }
                 if (registered) { Heights.Consume(change); continue; }
                 var v = camera.WorldToViewportPoint(frame.ToWorld(change.Ground));
+                if (v.z <= 0 || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1) continue;
                 float score = (new Vector2(v.x, v.y) - new Vector2(.5f, .5f)).sqrMagnitude;
                 if (score < best) { best = score; selected = change; }
             }

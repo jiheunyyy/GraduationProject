@@ -73,7 +73,7 @@ namespace MoleHunt.Prototype.Editor
                 var mole = round.Simulation.Motion.Position;
                 round.Player = new PlayerPose(new Vector3(mole.x, 20, mole.y), Quaternion.identity, true);
                 output.Present(round, DesktopFloorProvider.Create(settings), true, false, 10);
-                Check(output.Playing && output.Pattern.Strength == settings.maximumHapticAmplitude, "game uses horizontal distance despite camera height");
+                Check(!output.Playing && output.CurrentStrength == 0, "game without movement audio never invents distance vibration");
                 output.Present(round, DesktopFloorProvider.Create(settings), false, false, 10.01);
                 Check(!output.Playing, "tracking loss immediately cancels current pattern");
                 output.Present(round, DesktopFloorProvider.Create(settings), true, true, 11);

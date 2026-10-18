@@ -101,11 +101,32 @@ namespace MoleHunt.Prototype
             }
             lastMoleState = sim.State;
 
-            // Bottom: nothing unless needed. Flashlight while the mole is out, or the confirm button while registering.
+            // Debug toggle: third button in the right-hand column, under settings and object registration.
+            bool debug = app.boardView.DebugVisible;
+            if (CozyGui.IconButton(new Rect(w - 16 - buttonSize, top + (buttonSize + buttonGap) * 2, buttonSize, buttonSize), CozyIcon.Bug,
+                debug ? CozyGui.Leaf : CozyGui.Disabled, debug ? CozyGui.LeafDark : CozyGui.DisabledDark)) app.ToggleDebug();
+            // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
+            float bottom = h - 16;
+            if (debug)
+            {
+                if (Time.unscaledTime >= refreshAt || debugText == null)
+                { RefreshDebug(sim); refreshAt = Time.unscaledTime + Mathf.Max(.05f, app.settings.debugRefreshSeconds); }
+                var panel = new Rect(16, h - 16 - Mathf.Min(380, h * .26f), w - 32, Mathf.Min(380, h * .26f));
+                CozyGui.Glass(panel);
+                var view = new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20);
+                float content = CozyGui.Style(18).CalcHeight(new GUIContent(debugText), view.width - 20);
+                phoneDebugScroll = GUI.BeginScrollView(view, phoneDebugScroll, new Rect(0, 0, view.width - 20, content));
+                CozyGui.Text(new Rect(0, 0, view.width - 20, content), debugText, 18, CozyGui.Ink, TextAnchor.UpperLeft);
+                GUI.EndScrollView();
+                bottom = panel.y - 12;
+            }
+
+            // Bottom: nothing unless needed. Flashlight while the mole is out, or the confirm button while registering
+            // (kept above the debug panel when it is open).
             if (round.LightEnabled && app.Ready && !app.Sensors.FreezeGame)
             {
                 float d = 190, pulse = .5f + .5f * Mathf.PingPong(Time.unscaledTime * 2, 1);
-                var light = new Rect(w * .5f - d * .5f, h - d - 60, d, d);
+                var light = new Rect(w * .5f - d * .5f, Mathf.Min(h - d - 60, bottom - d - 24), d, d);
                 CozyGui.Circle(new Rect(light.x - 18, light.y - 18, d + 36, d + 36), new Color(1, .85f, .3f, .35f + .4f * pulse));
                 if (CozyGui.IconButton(light, CozyIcon.Flashlight, CozyGui.Sun, CozyGui.SunDark)) app.SubmitButton(PrototypeInputKind.FlashRequested);
                 var badge = new Rect(light.xMax - 54, light.y - 4, 56, 56);
@@ -115,15 +136,17 @@ namespace MoleHunt.Prototype
             else if (depth.CorrectionArmed)
             {
                 float d = 150;
-                if (CozyGui.IconButton(new Rect(w * .5f - d * .5f, h - d - 70, d, d), CozyIcon.Check, CozyGui.Leaf, CozyGui.LeafDark, depth.CanDeliver))
+                if (CozyGui.IconButton(new Rect(w * .5f - d * .5f, Mathf.Min(h - d - 70, bottom - d - 24), d, d), CozyIcon.Check, CozyGui.Leaf, CozyGui.LeafDark, depth.CanDeliver))
                 { depth.CorrectAtCentre(); depth.CorrectionArmed = false; }
             }
             // One short note at a time, under the status bar.
             string note = !app.Desktop && !app.arInput.Tracking ? "위치를 다시 찾는 중이에요"
                 : depth.CorrectionArmed ? "물건 밑부분을 + 에 맞추고 ✓"
                 : Time.unscaledTime < feedbackUntil ? sim.ObstacleFeedback : null;
-            if (!string.IsNullOrEmpty(note)) Note(new Rect(16, bar.yMax + 16, w - 32, 64), note, depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky);
+            if (!string.IsNullOrEmpty(note)) Note(new Rect(16, bar.yMax + 16, bar.width, 64), note, depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky);
         }
+
+        Vector2 phoneDebugScroll;
 
         static void Note(Rect r, string text, Color accent)
         {

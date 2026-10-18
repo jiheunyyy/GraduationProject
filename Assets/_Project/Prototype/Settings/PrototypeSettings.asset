@@ -53,6 +53,7 @@ MonoBehaviour:
   placementAttempts: 120
   debugRefreshSeconds: 0.25
   inputMode: 2
+  voiceSimilarity: 0.6
   stompSensitivity: 1
   stompRequiredImpacts: 2
   consecutiveInputSeconds: 0.5
@@ -76,6 +77,9 @@ MonoBehaviour:
   obstacleRadius: 0.3
   obstacleMinimumHeight: 0.1
   automaticObstacleRegistration: 1
+  arOcclusion: 1
+  holeOcclusionLift: 0.015
+  arOcclusionDepthMode: 2
   obstacleDepthConfidence: 128
   obstacleSampleInterval: 0.15
   obstacleSoundSampleInterval: 0.08
@@ -96,10 +100,11 @@ MonoBehaviour:
   obstacleMatchDistance: 0.25
   obstacleHitGap: 0.4
   obstacleExpirySeconds: 0.75
-  obstacleBaselineFreeFrames: 3
-  obstacleNewObjectFreeFraction: 0.6
-  obstacleExistingOverlap: 0.25
-  obstacleBaselineDilationCells: 1
+  obstacleChangePersistSeconds: 1
+  obstacleChangeFraction: 0.75
+  obstacleChangeMinimumCells: 3
+  obstacleReferenceFrames: 5
+  obstacleChangePlayerRadius: 0.7
   flashUses: 2
   surfaceWaitSeconds: 5
   noFlashEmergenceSeconds: 1.5
@@ -129,6 +134,8 @@ MonoBehaviour:
   floorScanExtent: 20
   floorColorSpread: 0.15
   virtualMaterialZones: 0
+  scanLookAroundSectors: 8
+  scanMaximumTurnDegreesPerSecond: 60
   materialHueAmbiguityDegrees: 5
   lowSaturationThreshold: 0.22
   sandBrightnessThreshold: 0.65
@@ -138,11 +145,12 @@ MonoBehaviour:
   earthHue: 40
   movementVolume: 0.35
   audioNearDistance: 0.2
-  audioFarDistance: 8
+  audioFarDistance: 3
   audioCrossfadeSeconds: 0.3
   hapticNearDistance: 0.2
   hapticFarDistance: 3
   maximumHapticAmplitude: 0.85
+  hapticReferenceRms: 0.04
   materials:
   - material: 0
     movementLoop: {fileID: 0}

@@ -15,7 +15,7 @@ namespace MoleHunt.Prototype.Core
 
     /// <summary>
     /// Change detection against the scanned room. Every depth frame gives each 10 cm board cell one height
-    /// (upper quartile of its points). Before the game those heights form the environment (median of many
+    /// (median of its points). Before the game those heights form the environment (median of many
     /// frames, so momentary noise and passers-by do not stick). During the game a cell has changed only when
     /// most of its recent heights stay at least <see cref="Rise"/> above the environment for
     /// <see cref="PersistSeconds"/>. Cells never scanned have no reference: they are learned, never reported.
@@ -24,13 +24,14 @@ namespace MoleHunt.Prototype.Core
     {
         public float Cell = .1f, Rise = .1f, PersistSeconds = 1f, WindowSeconds = 2.5f, MinimumFraction = .75f;
         public int MinimumPoints = 2, ReferenceFrames = 3, MinimumObservations = 5, MinimumCells = 3;
+        public float MaximumReferenceSpread = .04f, MaximumObservationGap = .4f;
         const int Keep = 24;
         sealed class Data
         {
             public readonly float[] reference = new float[Keep]; public int referenceCount, referenceCursor; public float environment;
             public readonly float[] live = new float[Keep]; public readonly double[] liveTime = new double[Keep]; public int liveCount, liveCursor;
-            public bool consumed;
-            public bool Known(int frames) => referenceCount >= frames;
+            public bool consumed, stableReference;
+            public bool Known(int frames) => referenceCount >= frames && stableReference;
         }
         readonly Dictionary<Vector2Int, Data> cells = new Dictionary<Vector2Int, Data>();
         readonly Dictionary<Vector2Int, List<float>> frame = new Dictionary<Vector2Int, List<float>>();
@@ -61,12 +62,16 @@ namespace MoleHunt.Prototype.Core
             {
                 if (pair.Value.Count < MinimumPoints) continue;
                 pair.Value.Sort();
-                float height = pair.Value[Mathf.Min(pair.Value.Count - 1, (int)(pair.Value.Count * .75f))];
+                float height = pair.Value[(pair.Value.Count - 1) / 2];
                 if (!cells.TryGetValue(pair.Key, out var d)) cells[pair.Key] = d = new Data();
                 // Unscanned cells keep learning during the game: something seen there for the first time is environment.
                 if (Learning || !d.Known(ReferenceFrames)) AddReference(d, height);
                 else
                 {
+                    int previous = (d.liveCursor + Keep - 1) % Keep;
+                    // A low observation or a gap breaks persistence; old high samples must not bridge it.
+                    if (height - d.environment < Rise || (d.liveCount > 0 && now - d.liveTime[previous] > MaximumObservationGap))
+                        d.liveCount = d.liveCursor = 0;
                     d.live[d.liveCursor] = height; d.liveTime[d.liveCursor] = now;
                     d.liveCursor = (d.liveCursor + 1) % Keep; d.liveCount = Mathf.Min(d.liveCount + 1, Keep);
                 }
@@ -79,7 +84,9 @@ namespace MoleHunt.Prototype.Core
             d.referenceCount = Mathf.Min(d.referenceCount + 1, Keep);
             Array.Copy(d.reference, scratch, d.referenceCount); Array.Sort(scratch, 0, d.referenceCount);
             d.environment = scratch[d.referenceCount / 2];
+            d.stableReference = scratch[(d.referenceCount - 1) * 3 / 4] - scratch[(d.referenceCount - 1) / 4] <= MaximumReferenceSpread;
             if (!known && d.Known(ReferenceFrames)) KnownCells++;
+            else if (known && !d.Known(ReferenceFrames)) KnownCells--;
         }
 
         /// <summary>How long and how consistently a cell has stood above the environment within the recent window.</summary>
@@ -87,6 +94,10 @@ namespace MoleHunt.Prototype.Core
         {
             rise = seconds = 0; observations = 0;
             if (!d.Known(ReferenceFrames) || d.consumed) return false;
+            if (d.liveCount == 0) return false;
+            int latest = (d.liveCursor + Keep - 1) % Keep;
+            // All cells in a registered footprint must still be supported by this depth frame.
+            if (now - d.liveTime[latest] > .001 || d.live[latest] - d.environment < Rise) return false;
             double first = double.PositiveInfinity, last = double.NegativeInfinity;
             for (int i = 0; i < d.liveCount; i++)
                 if (now - d.liveTime[i] <= WindowSeconds && d.live[i] - d.environment >= Rise)
@@ -105,7 +116,7 @@ namespace MoleHunt.Prototype.Core
             return n >= MinimumObservations && high >= n * MinimumFraction;
         }
 
-        /// <summary>Groups of changed cells (8-connected) with at least MinimumCells cells.</summary>
+        /// <summary>Groups of changed cells sharing edges, with at least MinimumCells cells.</summary>
         public List<HeightChange> FindChanges(double now)
         {
             var changed = new Dictionary<Vector2Int, (float rise, float seconds, int n)>();
@@ -138,6 +149,7 @@ namespace MoleHunt.Prototype.Core
                     var k = queue.Dequeue(); group.Add(k);
                     for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
                     {
+                        if (Math.Abs(x) + Math.Abs(z) != 1) continue;
                         var n = k + new Vector2Int(x, z);
                         if (open.Remove(n)) queue.Enqueue(n);
                     }
@@ -172,7 +184,7 @@ namespace MoleHunt.Prototype.Core
                     if (Mathf.Abs(current - d.environment) >= Rise)
                     {
                         for (int i = 0; i < Keep; i++) d.reference[i] = current;
-                        d.referenceCount = Keep; d.environment = current; updated++;
+                        d.referenceCount = Keep; d.environment = current; d.stableReference = true; updated++;
                     }
                 }
                 d.liveCount = d.liveCursor = 0; d.consumed = false;

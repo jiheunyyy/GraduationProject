@@ -46,6 +46,8 @@ namespace MoleHunt.Prototype
             text.AppendLine($"목적지 {Hole(sim.Destination)} · 현재/직전 {Hole(sim.CurrentHole)}/{Hole(sim.PreviousHole)}");
             text.AppendLine($"숨 참 원인: {Cause(sim.Cause)}");
             text.AppendLine($"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 놀래키기 {bootstrap.settings.stompRange:F1}m");
+            text.AppendLine($"공간화 DSP {(bootstrap.audioOutput.SpatializerAttached ? "연결" : "대기/미연결")} · 거리 음량 {bootstrap.audioOutput.DistanceGain:P0}");
+            text.AppendLine($"진동 {bootstrap.Haptics.CurrentStrength:P0} (거리 음량 기준)");
             // Stomps after surfacing never reach the simulation, so the round phase explains them.
             string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "놀래키기 무시: 두더지가 굴 밖에 있음"
                 : sim.LastSoundResult ?? "아직 소리 없음";

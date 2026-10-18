@@ -56,6 +56,7 @@ namespace MoleHunt.Prototype
             gameObject.AddComponent<MolePortrait>().Initialize(boardView.molePrefab);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             audioOutput.Initialize(settings);
+            audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
             Sensors = gameObject.AddComponent<PhoneImpactInput>();
             Sensors.Initialize(this);
             Torch = gameObject.AddComponent<PrototypeTorchOutput>();
@@ -64,6 +65,7 @@ namespace MoleHunt.Prototype
             Depth.Initialize(this);
             Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
             Haptics.Initialize(settings);
+            Haptics.MovementAudio = audioOutput;
             FloorScanner = gameObject.AddComponent<ArFloorScanner>();
             FloorScanner.Initialize(this);
             MaterialTrial = gameObject.AddComponent<VirtualMaterialTrial>();
@@ -174,7 +176,6 @@ namespace MoleHunt.Prototype
             else if (!MaterialTrial.Running && !Sensors.FreezeGame) Round.Tick(Time.deltaTime);
             else Inputs.Clear();
             Torch.Present(Round, torchTracking);
-            Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || Sensors.FreezeGame, Time.realtimeSinceStartupAsDouble);
             if (Simulation == null) return;
             if (Round.InputCount != lastInputCount)
             {
@@ -187,6 +188,7 @@ namespace MoleHunt.Prototype
             }
             audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !Sensors.FreezeGame, Ready, Grid.MaterialAt(Simulation.Motion.Position));
             audioOutput.PresentCues(Round);
+            Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || Sensors.FreezeGame, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);
             boardView.ShowStompRange(Round.Player.Ground, settings.stompRange, Ready && Round.Phase == RoundPhase.Playing);

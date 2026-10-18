@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -100,6 +100,17 @@ namespace MoleHunt.Prototype
                     return Mathf.Min(Ring(p, .55f, line * .9f), Mathf.Min(
                         Mathf.Min(Segment(p, new Vector2(0, .3f), new Vector2(0, .85f)), Segment(p, new Vector2(0, -.3f), new Vector2(0, -.85f))),
                         Mathf.Min(Segment(p, new Vector2(.3f, 0), new Vector2(.85f, 0)), Segment(p, new Vector2(-.3f, 0), new Vector2(-.85f, 0)))) - line * .9f);
+                case CozyIcon.Bug:
+                {
+                    // Little beetle: round body with a centre line, head, and three legs per side.
+                    float body = Box(p - new Vector2(0, -.12f), new Vector2(.4f, .5f), .38f);
+                    float head = Circle(p - new Vector2(0, .5f), .2f);
+                    float split = Segment(p, new Vector2(0, .3f), new Vector2(0, -.58f)) - .05f;
+                    float legs = 1;
+                    foreach (float y in new[] { .15f, -.12f, -.4f })
+                        legs = Mathf.Min(legs, Mathf.Min(Segment(p, new Vector2(.35f, y), new Vector2(.75f, y + .12f)), Segment(p, new Vector2(-.35f, y), new Vector2(-.75f, y + .12f))) - .07f);
+                    return Mathf.Min(Mathf.Max(Mathf.Min(body, head), -split), legs);
+                }
                 case CozyIcon.Alert:
                     return Mathf.Min(Segment(p, new Vector2(0, -.02f), new Vector2(0, .58f)) - .15f, Circle(p - new Vector2(0, -.56f), .16f));
                 case CozyIcon.Play:

@@ -187,7 +187,9 @@ namespace MoleHunt.Prototype
 
         [Header("소리 / 진동 패턴")]
         [Range(0, 1)] public float movementVolume = 0.35f;
-        public float audioNearDistance = 0.2f, audioFarDistance = 8;
+        public float audioNearDistance = 0.2f, audioFarDistance = 3;
+        [Tooltip("audioFarDistance보다 멀어도 이 비율만큼은 들리게 합니다(완전히 끊기지 않게).")]
+        [Range(0, .5f)] public float audioMinimumGain = .08f;
         public float audioCrossfadeSeconds = 0.3f;
         public float hapticNearDistance = 0.2f, hapticFarDistance = 3;
         [Range(0, 1)] public float maximumHapticAmplitude = 0.85f;

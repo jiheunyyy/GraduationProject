@@ -123,7 +123,6 @@ namespace MoleHunt.Prototype
             CozyGui.Card(header);
             CozyGui.Steps(new Rect(header.x + 6, header.y + 8, header.width - 12, 72), StepNames, step);
             if (CozyGui.IconButton(new Rect(w - 100, 28, 76, 76), CozyIcon.Gear, CozyGui.Disabled, CozyGui.DisabledDark)) app.SetDiagnostics(true);
-            DrawExistingMarks();
             if (step == 0) DrawScanStep(w, h);
             else if (step == 1) DrawVoiceStep(w, h);
             else DrawReadyStep(w, h);
@@ -207,21 +206,5 @@ namespace MoleHunt.Prototype
         static string First(string phrase) { int comma = phrase.IndexOf(','); return comma < 0 ? phrase : phrase.Substring(0, comma); }
         static string Short(string text) => text.Length <= 8 ? text : text.Substring(0, 7) + "…";
 
-        // Small tags over furniture recorded before the game: these never become obstacles.
-        void DrawExistingMarks()
-        {
-            if (app.Desktop || !app.arInput.Tracking) return;
-            var camera = app.arInput.playerCamera;
-            foreach (var m in app.Depth.ExistingMarks)
-            {
-                var p = camera.WorldToScreenPoint(app.Frame.ToWorld(new Vector3(m.x, m.y, m.z)));
-                if (p.z <= 0) continue;
-                var g = CozyGui.ToGui(p);
-                var tag = new Rect(g.x - 46, g.y - 20, 92, 40);
-                CozyGui.Box(tag, new Color(1, .97f, .88f, .85f));
-                CozyIcons.Draw(new Rect(tag.x + 8, tag.y + 7, 26, 26), CozyIcon.Box, CozyGui.InkSoft);
-                CozyGui.Text(new Rect(tag.x + 36, tag.y, 52, tag.height), "원래", 18, CozyGui.InkSoft, TextAnchor.MiddleLeft, true);
-            }
-        }
     }
 }
