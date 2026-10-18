@@ -143,7 +143,7 @@ public static class ApplyWoodenTrap
     public static object Inspect()
     {
         Directory.CreateDirectory("Assets/_TrapImportTemp");
-        if (!File.Exists(Source)) File.Copy("서바이벌 도구/source/plain.fbx", Source);
+        if (!File.Exists(Source)) File.Copy("ModelSources/서바이벌 도구/source/plain.fbx", Source);
         AssetDatabase.ImportAsset(Source, ImportAssetOptions.ForceSynchronousImport);
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(Source);
         return model.GetComponentsInChildren<MeshFilter>(true).Select(m => new {

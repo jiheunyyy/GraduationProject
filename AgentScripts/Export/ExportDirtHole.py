@@ -5,7 +5,7 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[2]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(root / '두더지굴/dirt--hole/source/Dirt_Hole.glb'))
+bpy.ops.import_scene.gltf(filepath=str(root / 'ModelSources/두더지굴/dirt--hole/source/Dirt_Hole.glb'))
 source = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
 materials = list(source.data.materials)
 colors = [m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value[:] for m in materials]

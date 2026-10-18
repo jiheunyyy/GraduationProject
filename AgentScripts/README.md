@@ -40,7 +40,7 @@ unity command run_script --file AgentScripts/Verification/VerifyAudioHaptics.cs 
 
 `SetupMoleDemos.Apply`는 없는 씬을 생성하고 기본 설정까지 한 번에 적용합니다. 기존 트랙 A에서는 누락된 외형과 장애물 재질만 보완하며, 연결된 외형·사용자 재질·랜덤 배치 설정은 유지합니다. 기존 트랙 B 씬은 그대로 사용합니다. 수정할 씬에 저장하지 않은 변경사항이 있으면 중단합니다. 규칙 검사는 Play 중이 아니어도 실행할 수 있고, 씬 연결 검사는 Play를 종료해야 합니다.
 
-새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 다운로드한 리깅 두더지 외형을 사용합니다. (예전 토끼 모델과 적용·검사·내보내기 도구는 2026-10-19 정리 때 삭제했습니다. Blender 원본 `rabbit.blend`만 저장소 루트에 남아 있습니다.)
+새 씬의 기본 외형은 지름 0.5m의 갈색 구 하나입니다. `SetupMoleDemos.ApplySphere`는 기존 트랙 A 외형을 같은 구로 교체하고 리깅 모션 연결과 등장 높이를 초기화합니다. 현재 씬에는 다운로드한 리깅 두더지 외형을 사용합니다. (예전 토끼 모델과 적용·검사·내보내기 도구는 2026-10-19 정리 때 삭제했습니다. Blender 원본 `ModelSources/rabbit.blend`만 남아 있습니다.)
 
 Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정은 공간 음향 처리기가 비어 있을 때 Steam Audio를 선택하고, 기존 선택과 SOFA 목록은 유지합니다. 별도의 업그레이드 명령은 필요하지 않습니다.
 검증 코드는 게임·캐릭터·모델·음향/진동으로 구분합니다. 각 파일은 독립적으로 실행할 수 있습니다.
@@ -69,7 +69,7 @@ Steam Audio 패키지를 먼저 가져와야 합니다. 공용 오디오 설정�
 
 ## 두더지 리깅 캐릭터 (트랙 A)
 
-`두더지/source/gif.fbx` 원본은 보존하고, `Models/Mole/Mole.fbx`를 씬에 사용합니다. 7개 스킨 메시와 43개 뼈대가 있습니다. 네 클립 중 실제 키 변화가 있는 `Armature|tudo`를 반복 재생합니다. `idle 2`, `gif3`, `abrindo bracos`는 정지 포즈입니다. `idle 2`의 머리·목 자세를 시선 추적 기준으로 사용하며, 등장·하강 때는 팔에 땅 파기 동작을 겹칩니다. 원본 애니메이션의 루트 이동은 적용하지 않습니다.
+`ModelSources/두더지/source/gif.fbx` 원본은 보존하고, `Models/Mole/Mole.fbx`를 씬에 사용합니다. 7개 스킨 메시와 43개 뼈대가 있습니다. 네 클립 중 실제 키 변화가 있는 `Armature|tudo`를 반복 재생합니다. `idle 2`, `gif3`, `abrindo bracos`는 정지 포즈입니다. `idle 2`의 머리·목 자세를 시선 추적 기준으로 사용하며, 등장·하강 때는 팔에 땅 파기 동작을 겹칩니다. 원본 애니메이션의 루트 이동은 적용하지 않습니다.
 
 ```powershell
 unity command run_script --file AgentScripts/Setup/ApplyMoleCharacter.cs --entry ApplyMoleCharacter.Inspect
@@ -85,7 +85,7 @@ unity command run_script --file AgentScripts/Verification/VerifyMoleCharacter.cs
 
 통합 프로토타입에도 같은 모델을 연결하려면 `ApplyPrototypeModels.Apply`를 실행합니다. 트랙 A의 두더지를 `Prototype/Prefabs/AnimatedMole.prefab`으로 저장하고 통합 씬에 굴·트랩 프리팹을 연결합니다. 통합본의 기존 굴 지름에 맞게 모델을 비례 축소하며, 라운드 단계에 따라 등장·대기·퇴장을 재생합니다. `VerifyPrototypeModels.Live`는 Play 중 실제 모델, AR 크기, 트랩 방향, 추적 상태와 재시작 정리를 확인합니다.
 
-`두더지굴/dirt--hole/source/Dirt_Hole.glb` 원본의 빨간 테두리를 유지합니다. `ExportDirtHole.py`는 중앙 흙을 8조각으로 분리하고 FBX로 내보냅니다. `ApplyDirtBurrows.Apply`는 여섯 굴에 프리팹과 선택 콜라이더를 연결합니다. 중앙 흙은 움직이거나 사라지지 않으며 검은 구멍도 표시하지 않습니다. `BurrowSoilMotion`은 등장 초반에 흙 입자만 방출합니다. 두더지 모델은 전체 높이 0.7m로 축소하고, 등장 높이 -0.505m로 상반신만 흙 위에 나타납니다. 굴 외형과 선택 영역은 지름 0.75m로 줄였습니다. 나무 덫은 선택한 굴 위를 덮도록 배치하고, 지면에 닿는 받침대와 상자 끝은 빨간 테두리 밖에 둡니다. 외형의 로컬 위치는 (0.12, -0.16, 0.12)m입니다. 설치 순간 열린 앞면이 플레이어를 향하며, 설치 후에는 방향을 유지합니다. 게임 재시작 시 입자를 초기화합니다.
+`ModelSources/두더지굴/dirt--hole/source/Dirt_Hole.glb` 원본의 빨간 테두리를 유지합니다. `ExportDirtHole.py`는 중앙 흙을 8조각으로 분리하고 FBX로 내보냅니다. `ApplyDirtBurrows.Apply`는 여섯 굴에 프리팹과 선택 콜라이더를 연결합니다. 중앙 흙은 움직이거나 사라지지 않으며 검은 구멍도 표시하지 않습니다. `BurrowSoilMotion`은 등장 초반에 흙 입자만 방출합니다. 두더지 모델은 전체 높이 0.7m로 축소하고, 등장 높이 -0.505m로 상반신만 흙 위에 나타납니다. 굴 외형과 선택 영역은 지름 0.75m로 줄였습니다. 나무 덫은 선택한 굴 위를 덮도록 배치하고, 지면에 닿는 받침대와 상자 끝은 빨간 테두리 밖에 둡니다. 외형의 로컬 위치는 (0.12, -0.16, 0.12)m입니다. 설치 순간 열린 앞면이 플레이어를 향하며, 설치 후에는 방향을 유지합니다. 게임 재시작 시 입자를 초기화합니다.
 
 ```powershell
 blender --background --disable-autoexec --python AgentScripts/Export/ExportDirtHole.py
@@ -96,7 +96,7 @@ unity command run_script --file AgentScripts/Verification/VerifyBurrowsAndTrap.c
 
 ## 나무 덫 (트랙 A)
 
-`서바이벌 도구/source/plain.fbx`의 `Traps.003`만 추출하여 `Models/WoodenTrap/WoodenTrap.prefab`에 사용합니다. 선택한 메시와 나무 재질 3개를 독립 에셋으로 저장하며, 다른 도구들은 프리팹에 포함하지 않습니다. 굴 위 기존 트랩 표시를 대체하고 설치·포획·만료 규칙은 그대로 사용합니다. 굴 조준을 가리지 않도록 외형에는 콜라이더를 붙이지 않습니다.
+`ModelSources/서바이벌 도구/source/plain.fbx`의 `Traps.003`만 추출하여 `Models/WoodenTrap/WoodenTrap.prefab`에 사용합니다. 선택한 메시와 나무 재질 3개를 독립 에셋으로 저장하며, 다른 도구들은 프리팹에 포함하지 않습니다. 굴 위 기존 트랩 표시를 대체하고 설치·포획·만료 규칙은 그대로 사용합니다. 굴 조준을 가리지 않도록 외형에는 콜라이더를 붙이지 않습니다.
 
 ```powershell
 # Track A를 열고 Play 종료 상태에서 적용:

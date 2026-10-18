@@ -25,6 +25,7 @@ namespace MoleHunt.Prototype.Editor
             Status = "building";
             var entry = PlayerSettings.Android.applicationEntry;
             var identifier = PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android);
+            var productName = PlayerSettings.productName;
             var bundle = EditorUserBuildSettings.buildAppBundle;
             var preloads = PlayerSettings.GetPreloadedAssets();
             try
@@ -34,6 +35,7 @@ namespace MoleHunt.Prototype.Editor
                 // Existing project toolchain uses Activity to avoid the GameActivity CMake failure.
                 PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
                 PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.graduationproject.molehunt.prototype");
+                PlayerSettings.productName = "두더지 몰이";
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                     scenes = new[] { PrototypeSceneSetup.ScenePath }, locationPathName = Output,
@@ -47,6 +49,7 @@ namespace MoleHunt.Prototype.Editor
             {
                 PlayerSettings.Android.applicationEntry = entry;
                 PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, identifier);
+                PlayerSettings.productName = productName;
                 PlayerSettings.SetPreloadedAssets(preloads); EditorUserBuildSettings.buildAppBundle = bundle;
                 AssetDatabase.SaveAssets();
             }

@@ -23,12 +23,14 @@ namespace MoleHunt.Editor
             var previousPreloads = PlayerSettings.GetPreloadedAssets();
             var previousAppBundle = EditorUserBuildSettings.buildAppBundle;
             var previousIdentifier = PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android);
+            var previousProductName = PlayerSettings.productName;
             try
             {
                 // Avoid the GameActivity prefab/CMake batch-file failure observed on this Windows toolchain.
                 // The change is scoped to this APK; restore the user's settings even on failure.
                 PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
                 PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.graduationproject.molehunt.arsound");
+                PlayerSettings.productName = "AR 사운드 시연";
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -47,6 +49,7 @@ namespace MoleHunt.Editor
                 PlayerSettings.Android.applicationEntry = previousEntry;
                 PlayerSettings.SetPreloadedAssets(previousPreloads);
                 PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, previousIdentifier);
+                PlayerSettings.productName = previousProductName;
                 EditorUserBuildSettings.buildAppBundle = previousAppBundle;
                 AssetDatabase.SaveAssets();
             }

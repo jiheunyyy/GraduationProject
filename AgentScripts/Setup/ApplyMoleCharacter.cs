@@ -160,7 +160,7 @@ public static class ApplyMoleCharacter
     public static object Inspect()
     {
         Directory.CreateDirectory(Folder);
-        if (!File.Exists(Model)) File.Copy("두더지/source/gif.fbx", Model);
+        if (!File.Exists(Model)) File.Copy("ModelSources/두더지/source/gif.fbx", Model);
         AssetDatabase.ImportAsset(Model, ImportAssetOptions.ForceSynchronousImport);
         var importer = (ModelImporter)AssetImporter.GetAtPath(Model);
         importer.animationType = ModelImporterAnimationType.Generic;

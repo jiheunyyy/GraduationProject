@@ -1,0 +1,11 @@
+# 모델링 원본
+
+Unity 밖에 보관하는 다운로드·Blender 원본입니다. 씬에서는 `Assets/_Project/TrackA_Game/Models/` 아래에 변환·복사한 파일을 사용합니다.
+
+| 폴더/파일 | 원본 | 사용처 |
+|---|---|---|
+| `두더지/source/gif.fbx` | 리깅 두더지 | `Models/Mole/Mole.fbx` (`AgentScripts/Setup/ApplyMoleCharacter.cs`) |
+| `두더지굴/dirt--hole/source/Dirt_Hole.glb` | 흙 굴 | `Models/DirtHole/` (`AgentScripts/Export/ExportDirtHole.py`) |
+| `두더지굴/small-mesa-rock-mound/` | 흙더미 후보 | 사용하지 않음 |
+| `서바이벌 도구/source/plain.fbx` | 서바이벌 도구 묶음 | `Traps.003`만 `Models/WoodenTrap/` (`AgentScripts/Setup/ApplyWoodenTrap.cs`) |
+| `rabbit.blend` | 예전 토끼 모델 | 사용하지 않음 (보관용) |
