@@ -87,6 +87,22 @@ namespace MoleHunt.Prototype
             return found;
         }
 
+        // The AR template's dotted plane visual guides the scan only; during the hunt it covers the view.
+        // ARPlaneMeshVisualizer turns its renderer back on at every boundary change, so the visualizer itself is
+        // disabled too (re-enabling it restores visibility). New planes are handled because this runs every frame.
+        public void ShowPlanes(bool visible)
+        {
+            if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
+            if (!planes) return;
+            foreach (var plane in planes.trackables)
+            {
+                var visualizer = plane.GetComponent<ARPlaneMeshVisualizer>();
+                if (visualizer && visualizer.enabled != visible) visualizer.enabled = visible;
+                foreach (var r in plane.GetComponentsInChildren<Renderer>(true))
+                    if (r.enabled != visible) r.enabled = visible;
+            }
+        }
+
         public void PlaceBoard() { if (HasSurface) PlaceAt(surface); }
         async void PlaceAt(Pose pose)
         {

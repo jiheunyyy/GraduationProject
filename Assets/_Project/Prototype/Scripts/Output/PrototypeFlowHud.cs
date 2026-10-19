@@ -23,7 +23,7 @@ namespace MoleHunt.Prototype
         {
             "땅속을 돌아다니는 두더지를 소리로 쫓아가 보세요.",
             "두더지는 숨이 차면 땅 위로 고개를 내밀어요.",
-            "장애물과 목소리로 깜짝 놀라게 해서 덫이 놓인 굴로 몰면 승리!",
+            "물건을 놓고 상자 버튼으로 등록해 길을 막고, 목소리로 놀래켜 덫 굴로 몰면 승리!",
             "다른 굴로 나와도 걱정 마세요. 손전등을 비추면 다시 쏙 들어가요."
         };
 
@@ -31,7 +31,7 @@ namespace MoleHunt.Prototype
         {
             if (!app || app.Opening || app.Desktop || app.DiagnosticsOpen || app.FloorScanner.Frozen || !app.arInput.Tracking) return;
             int count = app.FloorScanner.ObservedCount;
-            if (count == 0) { checkedCells = -1; return; }
+            if (count == 0) { checkedCells = -1; ScanConfirmed = false; return; }
             if (count == checkedCells || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 1;
             if (app.FloorScanner.Area < app.settings.minimumArea) return;
@@ -50,8 +50,11 @@ namespace MoleHunt.Prototype
             if (!app.Desktop) app.PrepareScannedBoard();
             return app.StartRound();
         }
-        bool ScanDone => app.arInput.BoardPlaced && app.FloorScanner.Area >= app.settings.minimumArea
-            && app.FloorScanner.LookAroundDone && app.Round != null && app.Round.CanStart;
+        /// <summary>The player pressed 결정 on the scan card; the scan never advances by itself.</summary>
+        public bool ScanConfirmed { get; private set; }
+        public bool ScanDone => app.arInput.BoardPlaced && app.FloorScanner.Area >= app.settings.minimumArea
+            && app.arInput.Tracking && app.FloorScanner.PlayAreaReady;
+        public void ResetConfirmation() { ScanConfirmed = false; checkedCells = -1; }
         /// <summary>True while the editor previews the phone preparation screens.</summary>
         public bool Previewing
         {
@@ -71,7 +74,7 @@ namespace MoleHunt.Prototype
 #if UNITY_EDITOR
                 if (PreviewStep >= 0) return PreviewStep;
 #endif
-                return !ScanDone ? 0 : !app.Sensors.VoiceReady ? 1 : 2;
+                return !ScanDone || !ScanConfirmed ? 0 : !app.Sensors.VoiceReady ? 1 : 2;
             }
         }
 
@@ -132,23 +135,27 @@ namespace MoleHunt.Prototype
         void DrawScanStep(float w, float h)
         {
             var scan = app.FloorScanner;
-            var card = new Rect(24, h - 254, w - 48, 230);
+            var card = new Rect(24, h - 344, w - 48, 320);
             CozyGui.Card(card);
             float x = card.x + 26, cw = card.width - 52;
             CozyGui.Text(new Rect(x, card.y + 16, cw - 80, 44), "필드를 천천히 스캔해요", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
-            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 12, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; }
+            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 12, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; ScanConfirmed = false; }
             string hint = !app.arInput.BoardPlaced ? app.arInput.Status
                 : !app.arInput.Tracking ? "위치를 다시 찾고 있어요"
                 : scan.TooFast ? "조금만 더 천천히!"
                 : scan.Area < app.settings.minimumArea ? "바닥이 보이게 비춰 주세요"
-                : !scan.LookAroundDone ? "주변 가구도 보이게 빙 둘러봐요"
-                : app.SetupMessage ?? "굴 자리를 고르는 중이에요";
+                : !scan.PlayAreaReady ? scan.CoverageHint
+                : !ScanDone ? app.SetupMessage ?? "굴 자리를 고르는 중이에요"
+                : "다 됐어요! 더 넓게 비추거나 결정을 눌러요";
             CozyGui.Text(new Rect(x, card.y + 62, cw, 34), hint, 22, scan.TooFast ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
             float area = scan.Area, need = app.settings.minimumArea;
             CozyGui.Progress(new Rect(x, card.y + 108, cw, 44), CozyIcon.Floor, area / need, $"{area:F1}/{need:F0}㎡", CozyGui.Sky);
-            CozyGui.Progress(new Rect(x, card.y + 164, cw, 44), CozyIcon.LookAround, scan.RequiredSectors == 0 ? 1 : scan.CoveredSectors / (float)scan.RequiredSectors,
-                $"{Mathf.Min(scan.CoveredSectors, scan.RequiredSectors)}/{scan.RequiredSectors}", CozyGui.Sun);
+            CozyGui.Progress(new Rect(x, card.y + 164, cw, 44), CozyIcon.Floor, scan.PlayCoverage / .9f,
+                $"굴·연결 길 {scan.PlayCoverage:P0}", CozyGui.Sun, 230);
+            // The player decides when the field is good enough; grey until the scan conditions are met.
+            if (CozyGui.Primary(new Rect(x, card.y + 224, cw, 76), "결정", ScanDone, CozyIcon.Check)) ConfirmScan();
         }
+        public void ConfirmScan() { if (ScanDone) { ScanConfirmed = true; app.FloorScanner.Freeze(); } }
 
         void DrawVoiceStep(float w, float h)
         {
@@ -199,7 +206,7 @@ namespace MoleHunt.Prototype
             CozyIcons.Draw(new Rect(pill.x + 10, pill.y + 8, 32, 32), CozyIcon.Mic, CozyGui.LeafDark);
             CozyGui.Text(new Rect(pill.x + 50, pill.y, pill.width - 56, pill.height), $"‘{Short(First(sensors.Keyword.Keyword))}’", 24, CozyGui.LeafDark, TextAnchor.MiddleLeft, true);
             if (CozyGui.IconButton(new Rect(card.xMax - 160, card.y + 16, 64, 64), CozyIcon.Mic, CozyGui.Sky, CozyGui.SkyDark)) sensors.BeginEnrollment();
-            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 16, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; }
+            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 16, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; ScanConfirmed = false; }
             bool canStart = app.Round != null && app.Round.CanStart && (app.Desktop || app.arInput.Tracking);
             if (CozyGui.Warm(new Rect(x, card.y + 142, cw, 82), "몰이 시작", canStart, CozyIcon.Play)) StartFromScan();
         }

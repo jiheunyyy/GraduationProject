@@ -79,7 +79,7 @@ namespace MoleHunt.Prototype
                 $"{sim.Navigation.Obstacles.Count}/{app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count)}");
             if (CozyGui.IconButton(new Rect(w - 16 - buttonSize, top, buttonSize, buttonSize), CozyIcon.Gear, CozyGui.Disabled, CozyGui.DisabledDark)) app.SetDiagnostics(true);
             var depth = app.Depth;
-            if (CozyGui.IconButton(new Rect(w - 16 - buttonSize, top + buttonSize + buttonGap, buttonSize, buttonSize), CozyIcon.Target, depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky,
+            if (CozyGui.IconButton(new Rect(w - 16 - buttonSize, top + buttonSize + buttonGap, buttonSize, buttonSize), CozyIcon.Box, depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky,
                 depth.CorrectionArmed ? CozyGui.LeafDark : CozyGui.SkyDark, depth.CanDeliver))
                 depth.CorrectionArmed = !depth.CorrectionArmed;
 
@@ -136,14 +136,26 @@ namespace MoleHunt.Prototype
             else if (depth.CorrectionArmed)
             {
                 float d = 150;
-                if (CozyGui.IconButton(new Rect(w * .5f - d * .5f, Mathf.Min(h - d - 70, bottom - d - 24), d, d), CozyIcon.Check, CozyGui.Leaf, CozyGui.LeafDark, depth.CanDeliver))
-                { depth.CorrectAtCentre(); depth.CorrectionArmed = false; }
+                if (CozyGui.IconButton(new Rect(w * .5f - d * .5f, Mathf.Min(h - d - 70, bottom - d - 24), d, d), CozyIcon.Check, CozyGui.Leaf, CozyGui.LeafDark,
+                    depth.CanDeliver && depth.PlacementValid && !depth.RegistrationPending)) depth.CorrectAtCentre();
             }
             // One short note at a time, under the status bar.
             string note = !app.Desktop && !app.arInput.Tracking ? "위치를 다시 찾는 중이에요"
-                : depth.CorrectionArmed ? "물건 밑부분을 + 에 맞추고 ✓"
+                : depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil ? depth.Feedback
+                : depth.CorrectionArmed ? depth.PlacementHint ?? "놓은 물건 밑부분을 + 에 맞춰 주세요"
                 : Time.unscaledTime < feedbackUntil ? sim.ObstacleFeedback : null;
             if (!string.IsNullOrEmpty(note)) Note(new Rect(16, bar.yMax + 16, bar.width, 64), note, depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky);
+            var sensors = app.Sensors;
+            bool matched = Time.realtimeSinceStartupAsDouble - sensors.LastKeywordAt < .7;
+            string voice = Time.realtimeSinceStartupAsDouble < sensors.VoiceFeedbackUntil ? sensors.VoiceFeedback
+                : sensors.SpeechActive ? "듣고 있어요…" : sensors.RecentlyMissed ? "잘 못 들었어요 · 한 번 더 외쳐 주세요" : null;
+            if (voice != null && sensors.Mode == StompInputMode.VoiceCall)
+            {
+                var voiceRect = new Rect(16, bar.yMax + 90, bar.width, 52);
+                CozyGui.Box(voiceRect, matched ? CozyGui.Leaf : CozyGui.Cream);
+                CozyIcons.Draw(new Rect(voiceRect.x + 10, voiceRect.y + 10, 32, 32), CozyIcon.Mic, CozyGui.Ink);
+                CozyGui.Text(new Rect(voiceRect.x + 52, voiceRect.y, voiceRect.width - 60, voiceRect.height), voice, 22, CozyGui.Ink, TextAnchor.MiddleLeft);
+            }
         }
 
         Vector2 phoneDebugScroll;

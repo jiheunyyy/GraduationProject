@@ -44,10 +44,8 @@ namespace MoleHunt.Prototype
         public float overlappingDirectionDegrees = 45;
         public float escapePathSampleLength = 0.5f;
         [Min(0)] public float minimumEscapeDistance = 1.5f;
-        [Tooltip("놀랐을 때 소리 반대 방향 좌우 이 각도 안의 굴 중 경로가 가장 긴 굴로 도망갑니다. 안에 굴이 없으면 방향이 가장 잘 맞는 굴.")]
-        [Range(0, 180)] public float escapeConeDegrees = 60;
-        [Tooltip("소리 반대 방향 좌우 이 각도 안에 덫 굴이 있으면 거리와 상관없이 덫으로 도망갑니다.")]
-        [Range(0, 180)] public float trapEscapeConeDegrees = 30;
+        [Tooltip("놀랐을 때 첫 이동 방향이 소리 반대 방향 좌우 이 각도 안인 굴 중 소리 위치에서 가장 먼 굴(덫 포함)로 도망갑니다. 안에 굴이 없으면 방향이 가장 잘 맞는 굴.")]
+        [Range(0, 180)] public float escapeConeDegrees = 90;
         [Tooltip("두더지에서 볼 때 물건 방향 좌우 이 각도 안에 있고 물건보다 먼 굴은 목적지로 고르지 않습니다(다른 선택지가 없을 때만 허용).")]
         [Range(0, 180)] public float obstacleBlockDegrees = 30;
         [Tooltip("놀라서 덫 굴로 향하던 두더지가 덫 반경에 들어갈 때 숨이 이 값 이하이면 성공. 초과면 지나쳐 계속 이동합니다.")]
@@ -112,8 +110,14 @@ namespace MoleHunt.Prototype
         [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
         public float obstacleMinimumHeight = 0.1f;
-        [Header("현실 물건 인식 · 폰 시험 전 임시값")]
-        public bool automaticObstacleRegistration = true;
+        [Header("현실 물건 인식 · 자동 등록은 시험용(기본 꺼짐, 물건은 상자 버튼으로 직접 등록)")]
+        public bool automaticObstacleRegistration = false;
+        [Tooltip("상자 버튼으로 등록할 때 + 주변 이 반경(m) 안의 솟은 깊이 점으로 물건 외곽선을 그립니다. 못 찾으면 원으로 표시합니다.")]
+        [Min(.05f)] public float obstacleOutlineSearchRadius = .4f;
+        [Tooltip("외곽선에 쓰는 깊이 점의 최소 바닥 위 높이(m). 작은 물건도 잡히도록 자동 인식 기준보다 낮습니다.")]
+        [Min(.01f)] public float obstacleOutlineMinimumHeight = .04f;
+        [Tooltip("외곽선을 만들 때 모아 두는 최근 깊이 프레임 시간(초).")]
+        [Min(.1f)] public float obstacleOutlineSeconds = 1.5f;
         [Tooltip("실제 손·물건이 굴과 두더지 앞에 오면 가려지게 합니다(AR 깊이 가림).")]
         public bool arOcclusion = true;
         [Tooltip("가림을 켤 때 굴 모델을 실제 바닥보다 이만큼 띄워 바닥 깊이 잡음에 깜빡이지 않게 합니다(m).")]
@@ -238,7 +242,7 @@ namespace MoleHunt.Prototype
                 HolePlacementExclusionRadius = holePlacementExclusionDiameter * .5f,
                 DirectionOverlap = overlappingDirectionDegrees, EscapeSampleLength = escapePathSampleLength,
                 EscapeTieDegrees = escapeDirectionTieDegrees,
-                MinimumEscapeDistance = minimumEscapeDistance, EscapeConeDegrees = escapeConeDegrees, TrapConeDegrees = trapEscapeConeDegrees,
+                MinimumEscapeDistance = minimumEscapeDistance, EscapeConeDegrees = escapeConeDegrees,
                 ObstacleBlockDegrees = obstacleBlockDegrees, TrapCaptureBreath = trapCaptureBreath,
                 Speed = normalSpeed, ExhaustedMultiplier = exhaustedSpeedMultiplier, BreathSeconds = fullBreathSeconds,
                 ScareLoss = scareBreathLoss, Threshold = exhaustedThreshold, PauseSeconds = startledPauseSeconds,

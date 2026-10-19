@@ -50,6 +50,11 @@ namespace MoleHunt.Prototype.Core
         }
         internal void AddObstacle(Vector2 point) { obstacles.Add(point); Revision++; }
         internal void UndoCandidateObstacle() { obstacles.RemoveAt(obstacles.Count - 1); Revision++; }
+        internal HuntNavigation WithCandidate(Vector2 point)
+        {
+            var copy = new List<Vector2>(obstacles) { point };
+            return new HuntNavigation(Grid, Holes, holeRadius, obstacleRadius, copy);
+        }
 
         public HuntPath Find(Vector2 from, int target, PathSafety safety = PathSafety.Normal)
         {

@@ -63,6 +63,7 @@ namespace MoleHunt.Prototype
             Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
             Depth = gameObject.AddComponent<PhoneDepthInput>();
             Depth.Initialize(this);
+            boardView.ObstacleOutline = Depth.OutlineAt;
             Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
             Haptics.Initialize(settings);
             Haptics.MovementAudio = audioOutput;
@@ -107,6 +108,8 @@ namespace MoleHunt.Prototype
 
         public void Restart()
         {
+            // A confirmed scan owns a fixed layout; a new round must not require unseen floor.
+            var confirmedHoles = !Desktop && FloorScanner.Frozen ? Round?.PreparedHoles : null;
             if (MaterialTrial) MaterialTrial.Stop();
             if (Torch) Torch.Stop("새 판 준비");
             if (Depth) Depth.NewRound();
@@ -119,6 +122,12 @@ namespace MoleHunt.Prototype
             var holes = HoleLayout.TryCreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
                 settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
                 settings.behaviourSeed + roundNumber, settings.placementAttempts, out string placement);
+            if (confirmedHoles != null)
+            {
+                holes = new Vector2[confirmedHoles.Count];
+                for (int i = 0; i < holes.Length; i++) holes[i] = confirmedHoles[i];
+                placement = "확정한 굴 배치 유지";
+            }
             if (holes != null) count = holes.Length;
             Debug.Log($"[BoardSetup] area={Grid.ObservedArea:F2}, {placement}");
             SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주세요" :
@@ -126,12 +135,13 @@ namespace MoleHunt.Prototype
                 $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
             Round = new HuntRound(Grid, holes, settings.CreateHuntRules(count), settings.CreateRoundRules(), Inputs,
                 settings.behaviourSeed + roundNumber, SetupMessage);
-            roundNumber++;
+            FloorScanner.EvaluatePlayArea(Grid, holes);
         }
 
         public bool StartRound()
         {
-            if (Opening || (!Desktop && (!arInput.Tracking || !Sensors.VoiceReady || !FloorScanner.LookAroundDone)) || Round == null || !Round.Start()) return false;
+            if (Opening || (!Desktop && (!arInput.Tracking || !Sensors.VoiceReady || !FlowHud.ScanConfirmed || !FloorScanner.PlayAreaReady)) || Round == null || !Round.Start()) return false;
+            roundNumber++;
             Debug.Log($"[BoardSetup] game started: area={Grid.ObservedArea:F2}, holes={Simulation.Navigation.Holes.Count}");
             if (!DiagnosticsOpen) Sensors.FreezeGame = false;
             if (!Desktop) { FloorScanner.Freeze(); FloorScanner.LogMaterialSummary(Grid, true); }
@@ -164,6 +174,7 @@ namespace MoleHunt.Prototype
             else
             {
                 arInput.Poll();
+                arInput.ShowPlanes(!FloorScanner.Frozen);
                 boardRoot.gameObject.SetActive(arInput.Tracking);
 
                 if (Round != null) Round.Player = arInput.Pose;
@@ -175,6 +186,7 @@ namespace MoleHunt.Prototype
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
             else if (!MaterialTrial.Running && !Sensors.FreezeGame) Round.Tick(Time.deltaTime);
             else Inputs.Clear();
+            Sensors.PresentVoiceResult();
             Torch.Present(Round, torchTracking);
             if (Simulation == null) return;
             if (Round.InputCount != lastInputCount)
@@ -206,6 +218,7 @@ namespace MoleHunt.Prototype
         public void NewScan()
         {
             if (Desktop) return;
+            FlowHud.ResetConfirmation();
             Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);

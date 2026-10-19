@@ -36,8 +36,7 @@ MonoBehaviour:
   overlappingDirectionDegrees: 45
   escapePathSampleLength: 0.5
   minimumEscapeDistance: 1.5
-  escapeConeDegrees: 60
-  trapEscapeConeDegrees: 30
+  escapeConeDegrees: 90
   obstacleBlockDegrees: 30
   trapCaptureBreath: 0.5
   escapeDirectionTieDegrees: 5
@@ -76,7 +75,10 @@ MonoBehaviour:
   backTapAxisRatio: 0.65
   obstacleRadius: 0.3
   obstacleMinimumHeight: 0.1
-  automaticObstacleRegistration: 1
+  automaticObstacleRegistration: 0
+  obstacleOutlineSearchRadius: 0.4
+  obstacleOutlineMinimumHeight: 0.04
+  obstacleOutlineSeconds: 1.5
   arOcclusion: 1
   holeOcclusionLift: 0.015
   arOcclusionDepthMode: 2

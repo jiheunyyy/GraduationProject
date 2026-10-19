@@ -171,11 +171,10 @@ namespace MoleHunt.Prototype
         public static bool Warm(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) => Button(rect, label, Sun, SunDark, enabled, 34, icon);
 
         /// <summary>One-row progress: icon, rounded bar, value text on the right.</summary>
-        public static void Progress(Rect rect, CozyIcon icon, float value, string valueText, Color fill)
+        public static void Progress(Rect rect, CozyIcon icon, float value, string valueText, Color fill, float valueWidth = 120)
         {
             float s = rect.height;
             CozyIcons.Draw(new Rect(rect.x, rect.y, s, s), icon, InkSoft);
-            float valueWidth = 120;
             var bar = new Rect(rect.x + s + 12, rect.center.y - 12, rect.width - s - 24 - valueWidth, 24);
             Box(bar, new Color32(236, 224, 196, 255));
             float v = Mathf.Clamp01(value);

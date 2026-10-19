@@ -39,6 +39,7 @@ namespace MoleHunt.Prototype.Core
         public HuntSimulation Simulation { get; private set; }
         public RoundPhase Phase { get; private set; } = RoundPhase.Ready;
         public bool CanStart => holes != null;
+        public System.Collections.Generic.IReadOnlyList<Vector2> PreparedHoles => holes == null ? null : Array.AsReadOnly(holes);
         public bool Finished => Phase == RoundPhase.Won || Phase == RoundPhase.Lost;
         public float Remaining { get; private set; }
         public float Elapsed { get; private set; }

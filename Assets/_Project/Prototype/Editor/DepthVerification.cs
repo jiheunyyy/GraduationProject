@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using MoleHunt.Prototype.Core;
 using UnityEditor;
@@ -172,6 +173,19 @@ namespace MoleHunt.Prototype.Editor
             tuned = new DepthHeightMap { ReferenceFrames = 5, MinimumPoints = 4 };
             for (int i = 0; i < 5; i++) tuned.ObserveFrame(Strip(i == 2 ? .4f : 0), i * .15);
             Check(tuned.Environment(.1f).Count == 0, "one noisy scan frame does not create furniture (median of frames)");
+
+            // Hand registration outline: raised points of a small 12 x 8 cm box at (1, .5), floor points and a second object nearby.
+            var scene = new List<Vector3>();
+            for (float x = .94f; x <= 1.061f; x += .02f) for (float z = .46f; z <= .541f; z += .02f) scene.Add(new Vector3(x, .06f, z));
+            for (float x = 0; x <= 2; x += .05f) for (float z = 0; z <= 1; z += .05f) scene.Add(new Vector3(x, .005f, z));
+            for (float x = 1.5f; x <= 1.6f; x += .02f) scene.Add(new Vector3(x, .3f, .5f));
+            var smallBox = ObjectFootprint.Outline(scene, new Vector2(1, .43f), .4f, .04f);
+            Check(smallBox != null && smallBox.All(q => q.x >= .939f && q.x <= 1.061f && q.y >= .459f && q.y <= .541f)
+                && Vector2.Distance(ObjectFootprint.Centre(smallBox), new Vector2(1, .5f)) < .02f,
+                "outline wraps only the aimed small object, not the floor or the object 0.5m away");
+            Check(ObjectFootprint.Outline(scene, new Vector2(.3f, .3f), .3f, .04f) == null, "bare floor gives no outline (circle fallback)");
+            var square = ObjectFootprint.Hull(new List<Vector2> { Vector2.zero, Vector2.right, Vector2.one, Vector2.up, new Vector2(.5f, .5f), new Vector2(.5f, 0) });
+            Check(square.Length == 4, "hull drops interior and collinear points");
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
         public static string LiveStatus { get; private set; }

@@ -14,7 +14,7 @@ namespace MoleHunt.Prototype.Core
         readonly System.Random random;
         readonly List<string> recoveryLog = new List<string>();
         float pauseRemaining, retryRemaining, blockedSeconds;
-        bool tiredEscape;
+        bool tiredEscape, fleeing;
         ExhaustionCause crossingCause;
         HuntPath escape;
         public HuntNavigation Navigation { get; }
@@ -41,6 +41,7 @@ namespace MoleHunt.Prototype.Core
         public string ObstacleFeedback { get; private set; }
         public string ObstacleDecision { get; private set; }
         public int ObstacleDecisions { get; private set; }
+        public bool LastObstacleAccepted { get; private set; }
         public Vector2 LastObstaclePoint { get; private set; }
         public int InputCount { get; private set; }
         public int StompInputs { get; private set; }
@@ -151,45 +152,31 @@ namespace MoleHunt.Prototype.Core
         HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition)
         {
             Vector2 away = (Motion.Position - soundPosition).normalized;
-            // User decision 2026-10-15: flee far. Inside the escape cone take the longest route (at least the minimum
-            // escape distance); only when the cone is empty fall back to the best-aligned direction rule below.
-            // The trap wins whenever it lies inside the (narrower) trap cone, however near: a lined-up scare is the herding move.
-            var trap = paths.Find(p => p.Hole == TrapHole && p.Length > .00001f
-                && Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) <= rules.TrapConeDegrees + .00001f);
-            if (trap != null) return trap;
-            HuntPath farthest = null;
-            foreach (var p in paths)
+            // Relax minimum travel first, then initial direction. Every tier ranks by distance from the sound.
+            for (int tier = 0; tier < 3; tier++)
             {
-                if (p.Length < Mathf.Max(.00001f, rules.MinimumEscapeDistance)
-                    || Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) > rules.EscapeConeDegrees + .00001f) continue;
-                if (farthest == null || p.Length > farthest.Length + .00001f
-                    || Mathf.Abs(p.Length - farthest.Length) <= .00001f && p.Hole < farthest.Hole) farthest = p;
+                HuntPath farthest = null; float farthestDistance = -1;
+                foreach (var p in paths)
+                {
+                    if (p.Length < .00001f || tier == 0 && p.Length < rules.MinimumEscapeDistance) continue;
+                    if (tier < 2 && Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) > rules.EscapeConeDegrees + .00001f) continue;
+                    float distance = Vector2.Distance(Navigation.Holes[p.Hole], soundPosition);
+                    if (farthest == null || distance > farthestDistance + .00001f
+                        || Mathf.Abs(distance - farthestDistance) <= .00001f && p.Hole < farthest.Hole)
+                    { farthest = p; farthestDistance = distance; }
+                }
+                if (farthest != null) return farthest;
             }
-            if (farthest != null) return farthest;
-            // Prefer a longer escape away from the player, with short paths as a fallback.
-            var longer = paths.FindAll(p => p.Length >= rules.MinimumEscapeDistance && p.Length > .00001f
-                && Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) <= 90);
-            if (rules.MinimumEscapeDistance > 0 && longer.Count > 0) paths = longer;
-            HuntPath best = null; float bestAngle = 180;
-            foreach (var p in paths)
-                if (p.Length >= .00001f) bestAngle = Mathf.Min(bestAngle, Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)));
-            foreach (var p in paths)
-            {
-                if (p.Length < .00001f) continue;
-                float angle = Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength));
-                if (angle > bestAngle + rules.EscapeTieDegrees + .00001f) continue;
-                if (best == null || p.Length < best.Length - .00001f
-                    || Mathf.Abs(p.Length - best.Length) <= .00001f && p.Hole < best.Hole) best = p;
-            }
-            return best;
+            return null;
         }
 
         void Follow(HuntPath path)
         {
-            Destination = path.Hole; ActiveSafety = path.Safety;
+            Destination = path.Hole; ActiveSafety = path.Safety; fleeing = false;
             Motion.Follow(path.Points); blockedSeconds = 0; retryRemaining = rules.RetrySeconds;
         }
-        void Stop() { Motion.Follow(Array.Empty<Vector2>()); Destination = -1; }
+        void Flee(HuntPath path) { Follow(path); fleeing = true; }
+        void Stop() { Motion.Follow(Array.Empty<Vector2>()); Destination = -1; fleeing = false; }
         bool TryDestination()
         {
             var paths = Paths(PathSafety.Normal);
@@ -224,17 +211,24 @@ namespace MoleHunt.Prototype.Core
         }
         void Exhaust()
         {
-            bool towardTrap = State == MoleState.Normal && Destination == TrapHole;
+            int target = Destination;
+            bool towardTrap = State == MoleState.Normal && target == TrapHole;
+            // User decision 2026-10-19: a mole running from a scare keeps that escape hole when it runs out of breath.
+            bool fleeingRun = State == MoleState.Normal && fleeing && target >= 0;
             State = MoleState.Exhausted;
             Cause = crossingCause == ExhaustionCause.None ? ExhaustionCause.Natural : crossingCause;
             escape = null; Stop(); blockedSeconds = 0;
             // Only the player's scare can make the trap a destination, so natural exhaustion on that run keeps it.
-            if (towardTrap && Cause == ExhaustionCause.Natural)
+            if (fleeingRun || towardTrap && Cause == ExhaustionCause.Natural)
             {
-                var keep = Navigation.Find(Motion.Position, TrapHole);
-                if (keep != null) { Follow(keep); LastDecision = "덫으로 가던 중 숨 참: 덫 유지"; return; }
+                var keep = Navigation.Find(Motion.Position, target);
+                if (keep != null)
+                {
+                    Follow(keep); fleeing = fleeingRun;
+                    LastDecision = fleeingRun ? "도망 중 숨 참: 도망 굴 유지" : "덫으로 가던 중 숨 참: 덫 유지"; return;
+                }
             }
-            LastDecision = Cause == ExhaustionCause.Scare ? "놀람으로 숨 참: 가장 가까운 굴 재선택" : "자연 감소로 숨 참: 덫 제외";
+            LastDecision = Cause == ExhaustionCause.Scare ? "놀람으로 숨 참: 도망 굴 없음 · 가장 가까운 굴" : "자연 감소로 숨 참: 덫 제외";
             TryDestination();
         }
         void Scare(Vector2 sound)
@@ -260,28 +254,37 @@ namespace MoleHunt.Prototype.Core
         { LastDecision = ObstacleDecision = decision; ObstacleFeedback = feedback; return false; }
         public bool RegisterObstacle(Vector2 point)
         {
-            ObstacleDecisions++; LastObstaclePoint = point;
+            ObstacleDecisions++; LastObstaclePoint = point; LastObstacleAccepted = false;
+            string issue = ObstaclePlacementIssue(point);
+            if (issue != null) return RejectObstacle("장애물 거부: " + (issue.Contains("굴과 너무 가까움") ? "굴 보호 범위와 겹침" : issue), issue);
+            Navigation.AddObstacle(point);
+            return AcceptObstacle(point);
+        }
+        /// <summary>Checks the same admission rules as registration, without changing gameplay state.</summary>
+        public string ObstaclePlacementIssue(Vector2 point)
+        {
             if (Surfaced || !HuntNavigation.Finite(point) || !Navigation.Grid.IsWalkable(point))
-                return RejectObstacle("장애물 거부: 시험 종료 또는 이동 범위 밖", "물건 등록 불가 · 게임판 밖");
+                return "물건 등록 불가 · 게임판 밖";
             if (Navigation.Obstacles.Count >= rules.ObstacleLimit)
-                return RejectObstacle("장애물 거부: 개수 제한", "물건 등록 불가 · 개수 제한");
+                return "물건 등록 불가 · 개수 제한";
             foreach (var hole in Navigation.Holes)
                 if (Vector2.Distance(hole, point) < rules.HolePlacementExclusionRadius)
-                    return RejectObstacle("장애물 거부: 굴 보호 범위와 겹침", "물건 등록 불가 · 굴과 너무 가까움");
+                    return "물건 등록 불가 · 굴과 너무 가까움";
             foreach (var obstacle in Navigation.Obstacles)
                 if (Vector2.Distance(obstacle, point) < rules.ObstacleRadius)
-                    return RejectObstacle("장애물 거부: 이미 등록된 물건", "이미 등록된 물건");
-            Navigation.AddObstacle(point);
-            // Admission never uses recovery. Preserve all directed hole connections and a route from the mole.
-            bool valid = Paths(PathSafety.Normal).Count > 0;
-            for (int a = 0; valid && a < Navigation.Holes.Count; a++)
-            for (int b = 0; valid && b < Navigation.Holes.Count; b++)
-                if (a != b && Navigation.Find(Navigation.Holes[a], b) == null) valid = false;
-            if (!valid)
-            {
-                Navigation.UndoCandidateObstacle();
-                return RejectObstacle("장애물 거부: 굴 또는 두더지 고립", "물건 등록 불가 · 이 위치에는 놓을 수 없음");
-            }
+                    return "이미 등록된 물건";
+            var candidate = Navigation.WithCandidate(point);
+            bool valid = false;
+            for (int h = 0; h < candidate.Holes.Count; h++)
+                if (candidate.Find(Motion.Position, h) != null) { valid = true; break; }
+            for (int a = 0; valid && a < candidate.Holes.Count; a++)
+            for (int b = 0; valid && b < candidate.Holes.Count; b++)
+                if (a != b && candidate.Find(candidate.Holes[a], b) == null) valid = false;
+            return valid ? null : "물건 등록 불가 · 굴 또는 두더지가 고립되는 위치";
+        }
+        bool AcceptObstacle(Vector2 point)
+        {
+            LastObstacleAccepted = true;
             LastDecision = ObstacleDecision = "장애물 승인: 현재 위치에서 경로 재계산"; ObstacleFeedback = "물건 등록됨";
             if (State == MoleState.Startled)
             {
@@ -295,7 +298,7 @@ namespace MoleHunt.Prototype.Core
                 // letting it skirt the object. Out of stomp range this is silent: no "!", pause or breath loss.
                 bool blocked = RouteTouches(point) || Shadowed(Destination);
                 var path = blocked ? null : Navigation.Find(Motion.Position, Destination);
-                if (path != null) Follow(path);
+                if (path != null) { bool wasFleeing = fleeing; Follow(path); fleeing = wasFleeing; }
                 else
                 {
                     Stop(); blockedSeconds = 0;
@@ -347,8 +350,13 @@ namespace MoleHunt.Prototype.Core
                         if (escape != null) Follow(escape); else { Stop(); TryDestination(); }
                         escape = null; LastDecision = "숨 찬 상태에서 놀람: 도망 굴로 이동";
                     }
-                    else if (Breath <= rules.Threshold) Exhaust();
-                    else { State = MoleState.Normal; if (escape != null) Follow(escape); else { Stop(); TryDestination(); } escape = null; }
+                    else if (Breath <= rules.Threshold)
+                    {
+                        // The scare itself crossed the threshold: start the escape run, then tire on it (keeps the hole).
+                        State = MoleState.Normal; if (escape != null) Flee(escape);
+                        Exhaust();
+                    }
+                    else { State = MoleState.Normal; if (escape != null) Flee(escape); else { Stop(); TryDestination(); } escape = null; }
                     continue;
                 }
                 if (State == MoleState.Normal && Breath <= rules.Threshold + .0000001f) { Exhaust(); continue; }

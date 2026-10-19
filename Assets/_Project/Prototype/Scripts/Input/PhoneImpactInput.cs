@@ -25,6 +25,28 @@ namespace MoleHunt.Prototype
         readonly AndroidKeywordListener speech = new AndroidKeywordListener();
         const string KeywordPref = "MoleHunt.ScarePhrase";
         int pendingVoice;
+        public double LastKeywordAt { get; private set; } = double.NegativeInfinity;
+        public double RecognitionSeconds { get; private set; } = -1;
+        public double GameResponseMilliseconds { get; private set; } = -1;
+        public string VoiceFeedback { get; private set; }
+        public double VoiceFeedbackUntil { get; private set; }
+        HuntRound voiceRound;
+        int scaresBeforeVoice;
+        double voiceSubmittedAt;
+        void ShowVoiceFeedback(string message)
+        { VoiceFeedback = message; VoiceFeedbackUntil = Time.realtimeSinceStartupAsDouble + 2; }
+        public void PresentVoiceResult()
+        {
+            if (voiceRound == null) return;
+            if (voiceRound != app.Round) { voiceRound = null; return; }
+            GameResponseMilliseconds = (Time.realtimeSinceStartupAsDouble - voiceSubmittedAt) * 1000;
+            var sim = voiceRound.Simulation;
+            ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐어요!"
+                : sim.State == MoleState.Startled ? "말은 들었어요 · 이미 놀란 상태예요"
+                : "말은 들었어요 · 두더지에게 더 가까이 가요");
+            Debug.Log($"[Voice] game response {GameResponseMilliseconds:F0}ms · {sim.LastSoundResult}");
+            voiceRound = null;
+        }
         string lastLoggedText = "";
         /// <summary>Listening for the phrase the player wants to use (the next recognised utterance becomes the candidate).</summary>
         public bool Enrolling { get; private set; }
@@ -85,7 +107,14 @@ namespace MoleHunt.Prototype
                     (added > 0 ? $"MATCH \"{Keyword.LastMatch}\" score={Keyword.LastScore:F2} +{added} ({latency:F2}s after speech start)" : "no match") +
                     $" phase={app.Round?.Phase.ToString() ?? "scan"} onDevice={speech.OnDevice}");
             if (final) lastLoggedText = text;
-            if (added > 0) pendingVoice += added;
+            if (added > 0)
+            {
+                pendingVoice += added; LastKeywordAt = Time.realtimeSinceStartupAsDouble;
+                RecognitionSeconds = speech.SpeechStartedAt > 0 ? latency : -1;
+                ShowVoiceFeedback("말을 알아들었어요");
+            }
+            else if (final && Time.realtimeSinceStartupAsDouble - LastKeywordAt > 2)
+                ShowVoiceFeedback("등록한 말을 다시 외쳐 주세요");
         }
         /// <summary>Editor/test hook: behaves as if the recogniser produced this text.</summary>
         public void SimulateHeard(string text, bool final = true) => OnHeard(text, final, -++simulatedSessions);
@@ -244,12 +273,21 @@ namespace MoleHunt.Prototype
                 PlayerPose pose = app.Desktop ? app.desktopInput.Pose : app.arInput.Pose;
                 if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !FreezeGame)
                 {
+                    if (Mode == StompInputMode.VoiceCall)
+                    {
+                        voiceRound = app.Round; scaresBeforeVoice = app.Simulation.ScareCount; voiceSubmittedAt = now;
+                    }
                     app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.Stomp,
                         Mode == StompInputMode.BackDoubleTap ? PrototypeInputSource.BackTap : PrototypeInputSource.Microphone,
                         pose.Ground, pose, now));
                     Delivered++; Delivery = Mode == StompInputMode.VoiceCall ? "게임에 음성 놀래키기 전달" : "게임에 발 구르기 전달";
                 }
-                else Delivery = "센서 인정 · 시험 정지/추적 상태/게임 상태로 전달 보류";
+                else
+                {
+                    Delivery = "센서 인정 · 시험 정지/추적 상태/게임 상태로 전달 보류";
+                    if (Mode == StompInputMode.VoiceCall) ShowVoiceFeedback(app.Round?.Phase != RoundPhase.Playing
+                        ? "말은 들었어요 · 지금은 몰이 시간이 아니에요" : "말은 들었어요 · 게임이 잠시 멈춰 있어요");
+                }
                 Debug.Log($"[Stomp] accepted #{Accepted} → {Delivery}");
             }
         }

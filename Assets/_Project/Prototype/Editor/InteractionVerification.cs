@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using MoleHunt.Prototype.Core;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Editor
+{
+    public static class InteractionVerification
+    {
+        static List<string> checks;
+        static void Check(bool value, string message) { if (!value) throw new Exception(message); checks.Add(message); }
+        static readonly Vector2[] holes = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
+        static HuntRules Rules() => UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).CreateHuntRules(4);
+        static FloorGrid Floor(bool gap = false)
+        {
+            var b = new FloorGridBuilder(.1f);
+            for (int x = -30; x < 30; x++) for (int z = -30; z < 30; z++)
+                if (!gap || x < -4 || x >= 4) b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1);
+            return b.Freeze(1);
+        }
+        public static object Run()
+        {
+            checks = new List<string>(); var grid = Floor(); var rules = Rules();
+            var sim = new HuntSimulation(new HuntNavigation(grid, holes, rules.HoleRadius, rules.ObstacleRadius), rules, new PrototypeInputQueue());
+            int revision = sim.Navigation.Revision, destination = sim.Destination;
+            float breath = sim.Breath;
+            Check(sim.ObstaclePlacementIssue(Vector2.zero) == null, "Open floor accepts a preview");
+            Check(sim.Navigation.Obstacles.Count == 0 && sim.Navigation.Revision == revision && sim.ObstacleDecisions == 0
+                && sim.Destination == destination && sim.Breath == breath, "Preview does not mutate navigation, decisions or behaviour");
+            Check(sim.ObstaclePlacementIssue(holes[0]) != null && !sim.RegisterObstacle(holes[0]), "Preview and admission reject the same protected hole");
+            Check(sim.RegisterObstacle(Vector2.zero) && sim.Navigation.Obstacles.Count == 1, "Valid preview is accepted at the exact centre");
+            Check(sim.ObstaclePlacementIssue(Vector2.zero) != null, "Preview rejects duplicate objects");
+            float full = HoleLayout.PlayCoverage(grid, holes, .2f, .1f, .3f, out _);
+            Check(full == 1, "Fully observed footprints and routes have complete coverage");
+            var sparse = Floor(true);
+            float coverage = HoleLayout.PlayCoverage(sparse, holes, .2f, .1f, .3f, out var missing);
+            int index = sparse.Index(missing);
+            Check(coverage < .9f && (index < 0 || !sparse[index].Observed), "Walkable but unobserved route gap blocks confirmation and supplies a real missing point");
+            Check(HoleLayout.PlayCoverage(grid, null, .2f, .1f, .3f, out _) == 0, "No prepared layout cannot pass coverage");
+            var selection = typeof(HuntSimulation).GetMethod("SelectEscape", BindingFlags.NonPublic | BindingFlags.Instance);
+            var escapeHoles = new[] { Vector2.zero, new Vector2(.6f, .1f), new Vector2(.3f, 1), new Vector2(-2, 1) };
+            rules.MinimumEscapeDistance = 100; rules.EscapeConeDegrees = 90;
+            var escape = new HuntSimulation(new HuntNavigation(grid, escapeHoles, .1f, .3f), rules, new PrototypeInputQueue());
+            var paths = new List<HuntPath>();
+            for (int i = 1; i < escapeHoles.Length; i++) paths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, escapeHoles[i] }, PathSafety.Normal));
+            var chosen = (HuntPath)selection.Invoke(escape, new object[] { paths, new Vector2(-1, 0) });
+            Check(chosen.Hole == 2, "Minimum distance relaxes before direction, with farthest-from-sound ranking");
+            var backOnly = new List<HuntPath> { new HuntPath(1, new List<Vector2> { Vector2.zero, Vector2.left, escapeHoles[1] }, PathSafety.Normal),
+                new HuntPath(3, new List<Vector2> { Vector2.zero, escapeHoles[3] }, PathSafety.Normal) };
+            chosen = (HuntPath)selection.Invoke(escape, new object[] { backOnly, new Vector2(-1, 0) });
+            // Hole 1 is farther from the sound than hole 3 even though the latter has the longer path.
+            Check(chosen.Hole == 1, "When all initial directions are blocked, fallback still ranks endpoint distance");
+            var trapSim = new HuntSimulation(new HuntNavigation(grid, holes, .1f, .3f), Rules(), new PrototypeInputQueue());
+            Vector2 awayFromTrap = (holes[0] - holes[trapSim.TrapHole]).normalized;
+            Check(trapSim.PreviewScare(holes[0] + awayFromTrap * .5f)?.Hole == trapSim.TrapHole,
+                "A reachable sound position can herd into the trap without trap priority");
+            return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+        public static object Live()
+        {
+            checks = new List<string>();
+            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            if (!Application.isPlaying || !app) throw new Exception("Enter prototype Play mode first");
+            app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
+            app.Sensors.FreezeGame = false;
+            var camera = app.desktopInput.playerCamera;
+            Vector3 originalPosition = camera.transform.position; Quaternion originalRotation = camera.transform.rotation;
+            try
+            {
+                Vector2 target = Vector2.zero; bool found = false;
+                for (int i = 0; i < app.Grid.Count; i++)
+                    if (app.Grid[i].Observed && app.Simulation.ObstaclePlacementIssue(app.Grid.Centre(i)) == null)
+                    { target = app.Grid.Centre(i); found = true; break; }
+                Check(found, "Board has a legal manual placement");
+                camera.transform.position = app.Frame.ToWorld(target) + Vector3.up;
+                camera.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+                app.Depth.CorrectionArmed = true; app.Depth.RefreshPlacement(true);
+                Check(app.Depth.PlacementValid && Vector2.Distance(target, app.Depth.PlacementPoint) < .001f, "Depth-free preview intersects the board at the visible centre");
+                Check(app.Depth.CorrectAtCentre() && !app.Depth.CorrectAtCentre(), "Confirmation sends one request while pending");
+                app.Round.Tick(0);
+                Check(app.Simulation.Navigation.Obstacles.Count == 1 && Vector2.Distance(app.Simulation.LastObstaclePoint, target) < .001f,
+                    "Without raw depth, manual confirmation registers the preview point");
+                var sensors = app.Sensors; sensors.StartSensors(); sensors.SetKeyword("워이"); sensors.Poll();
+                sensors.SimulateHeard("워이");
+                Check(sensors.LastKeywordAt > 0 && sensors.VoiceFeedback.Contains("알아"), "Recognition has immediate feedback before game delivery");
+                sensors.Poll(); app.Round.Tick(0); sensors.PresentVoiceResult();
+                Check(sensors.GameResponseMilliseconds >= 0 && sensors.VoiceFeedback != "말을 알아들었어요", "Game response feedback is separate and timed");
+            }
+            finally
+            {
+                camera.transform.SetPositionAndRotation(originalPosition, originalRotation);
+                app.Depth.CorrectionArmed = false; app.Sensors.FreezeGame = true;
+            }
+            return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+    }
+}

@@ -50,26 +50,27 @@ namespace MoleHunt.Prototype.Editor
             var escapeNav = new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(.8f, 0),
                 new Vector2(2, 1), new Vector2(-2, 0) }, .4f, .3f);
             var longEscape = new HuntSimulation(escapeNav, escapeRules, new PrototypeInputQueue());
-            Check(longEscape.PreviewScare(new Vector2(-1, 0)).Hole == 2,
-                "Scare prefers a longer reachable route away from the player over a nearby hole", checks);
+            Check(longEscape.PreviewScare(new Vector2(-1, 0)).Hole == 2 && longEscape.TrapHole == 2,
+                "Scare prefers the hole farthest from the sound over a nearby hole, and that may be the trap", checks);
             Check(longEscape.PreviewExhausted(true).Hole == 0,
                 "Minimum escape length does not change exhausted nearest-hole selection", checks);
-            // User decision 2026-10-15: within the 60 degree escape cone the farthest route wins over the best-aligned one.
+            // User decision 2026-10-19: inside the escape cone the hole farthest from the sound wins over the best-aligned one.
             var coneNav = new HuntNavigation(grid, new[] { new Vector2(-1.4f, 0), new Vector2(.2f, 0),
                 new Vector2(1.4f, 1.2f), new Vector2(-1.4f, -1.4f) }, .4f, .3f);
             var cone = new HuntSimulation(coneNav, escapeRules, new PrototypeInputQueue());
             Check(cone.PreviewScare(new Vector2(-2.4f, 0)).Hole == 2,
-                "Scare flees to the farthest hole inside the escape cone, not the best-aligned nearer one", checks);
-            // ...but a trap inside the cone wins even when it is nearer than the minimum escape distance.
+                "Scare flees to the hole farthest from the sound inside the escape cone, not the best-aligned nearer one", checks);
+            // The trap no longer wins just by lying ahead: a near trap loses to a hole farther from the sound.
             var trapCone = new HuntSimulation(new HuntNavigation(grid, new[] { new Vector2(-2.4f, .4f), new Vector2(.8f, 0),
                 new Vector2(-1.6f, 1.6f) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
             trapCone.Motion.Follow(new[] { new Vector2(2, 0) }); trapCone.Motion.Tick(100, 1);
-            Check(trapCone.TrapHole == 1 && trapCone.PreviewScare(new Vector2(3, 0)).Hole == 1,
-                "A trap 1.2m ahead inside the escape cone beats a farther hole in the same cone", checks);
-            // 45 degrees off: inside the 60 degree escape cone but outside the 30 degree trap cone, so no trap priority.
-            Vector2 offAway = new Vector2(-Mathf.Cos(Mathf.PI / 4), -Mathf.Sin(Mathf.PI / 4));
-            Check(trapCone.PreviewScare(new Vector2(2, 0) - offAway).Hole != trapCone.TrapHole,
-                "A trap 45 degrees off the escape direction no longer gets trap priority", checks);
+            Check(trapCone.TrapHole == 1 && trapCone.PreviewScare(new Vector2(3, 0)).Hole == 0,
+                "A trap 1.2m straight ahead has no priority over the hole farthest from the sound", checks);
+            // Distance is measured from the sound, not along the route: a longer detour does not beat a farther hole.
+            var measured = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(1.6f, -.2f),
+                new Vector2(.1f, 2) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
+            Check(measured.PreviewScare(new Vector2(-1, 0)).Hole == 1,
+                "Escape compares straight distance from the sound, not route length", checks);
             var shortEscape = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero,
                 new Vector2(.8f, 0), new Vector2(-.8f, 0) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
             Check(shortEscape.PreviewScare(new Vector2(-1, 0)).Hole == 1,
@@ -107,7 +108,8 @@ namespace MoleHunt.Prototype.Editor
                 "Trap uses detour length even when another hole is farther in a straight line", checks);
             var directionNav = new HuntNavigation(grid, new[] { new Vector2(-1, 0), new Vector2(1, 0),
                 new Vector2(-.3f, -.9f), new Vector2(-2, -2) }, .1f, .3f, new[] { new Vector2(-.55f, 0) });
-            var directionSim = new HuntSimulation(directionNav, Rules(), new PrototypeInputQueue());
+            var directionRules = Rules(); directionRules.EscapeConeDegrees = 60;
+            var directionSim = new HuntSimulation(directionNav, directionRules, new PrototypeInputQueue());
             Check(directionSim.PreviewScare(new Vector2(-2, .3f)).Hole == 2,
                 "Scare chooses actual initial detour direction rather than the direct bearing to a hole", checks);
 
@@ -158,12 +160,23 @@ namespace MoleHunt.Prototype.Editor
             crossed.Tick(29.6f);
             Check(crossed.State == MoleState.Normal && Mathf.Abs(crossed.Breath - .26f) < .001f,
                 "Natural drain reaches 26 percent before scare", checks);
-            int nearest = crossed.PreviewExhausted(true).Hole;
+            int crossedEscape = crossed.PreviewScare(crossed.Motion.Position)?.Hole ?? -1;
             Stomp(crossed, crossedQueue); crossed.Tick(2.49f);
             Check(crossed.State == MoleState.Startled, "Scare-caused exhaustion waits until pause ends", checks);
             crossed.Tick(.011f);
-            Check(crossed.State == MoleState.Exhausted && crossed.Cause == ExhaustionCause.Scare && crossed.Destination == nearest,
-                "26-to-6 percent crossing is attributed to scare and replaces escape with nearest route", checks);
+            Check(crossed.State == MoleState.Exhausted && crossed.Cause == ExhaustionCause.Scare && crossedEscape >= 0
+                && crossed.Destination == crossedEscape,
+                "26-to-6 percent crossing is attributed to scare and keeps the escape hole chosen at the scare", checks);
+            // Natural crossing during an escape run keeps the escape hole too (no switch to the nearest hole).
+            var runQueue = new PrototypeInputQueue(); var runRules = Rules(); runRules.BreathSeconds = 12;
+            var run = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(-1.3f, 0),
+                new Vector2(1.3f, 0), new Vector2(-.25f, -1.4f) }, .4f, .3f), runRules, runQueue);
+            int runEscape = run.PreviewScare(new Vector2(-1, 0))?.Hole ?? -1;
+            Stomp(run, runQueue, new Vector2(-1, 0)); run.Tick(2.51f);
+            for (int i = 0; i < 2000 && run.State == MoleState.Normal; i++) run.Tick(.01f);
+            Check(runEscape == 2 && run.TrapHole == 3 && run.State == MoleState.Exhausted && run.Cause == ExhaustionCause.Natural
+                && run.Destination == runEscape && run.LastDecision.Contains("도망 굴 유지"),
+                "Running out of breath while fleeing keeps the escape hole", checks);
             // User decision 2026-10-15: a tired mole about to surface still flees a stomp (plan said it ignored scares).
             var tired = Sim(grid, out var tiredQueue); tired.Tick(30.001f);
             for (int i = 0; i < 400 && tired.Motion.RemainingDistance > .3f; i++) tired.Tick(.02f);
@@ -325,6 +338,8 @@ namespace MoleHunt.Prototype.Editor
         {
             if (!EditorApplication.isPlaying) throw new Exception("Enter Play first.");
             var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            if (app.Opening) app.BeginScanning();
+            app.Sensors.FreezeGame = false;
             var checks = new List<string>(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds);
             int frame = Time.frameCount;
             await Task.Delay(800);

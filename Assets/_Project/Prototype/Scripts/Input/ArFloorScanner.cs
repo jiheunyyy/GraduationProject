@@ -26,6 +26,28 @@ namespace MoleHunt.Prototype
         float nextDiagnostic;
         string frameDetails = "카메라 프레임 대기";
         public bool Frozen { get; private set; }
+        public float PlayCoverage { get; private set; }
+        public Vector2 MissingGround { get; private set; }
+        public bool PlayAreaReady => app.Round != null && app.Round.CanStart && PlayCoverage >= .9f;
+        public void EvaluatePlayArea(FloorGrid grid, System.Collections.Generic.IReadOnlyList<Vector2> holes)
+        {
+            PlayCoverage = HoleLayout.PlayCoverage(grid, holes, app.settings.holeVisualDiameter * .5f,
+                app.settings.otherHoleAvoidanceRadius, app.settings.obstacleRadius, out var missing);
+            MissingGround = missing;
+        }
+        public string CoverageHint
+        {
+            get
+            {
+                if (app.Round == null || !app.Round.CanStart) return "빈 바닥을 이어서 넓게 비춰 주세요";
+                var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+                var local = camera.transform.InverseTransformPoint(app.Frame.ToWorld(MissingGround));
+                if (local.z < 0) return "뒤쪽 바닥을 돌아서 비춰 주세요";
+                if (local.x < -.3f) return "왼쪽 바닥을 조금 더 비춰 주세요";
+                if (local.x > .3f) return "오른쪽 바닥을 조금 더 비춰 주세요";
+                return "앞쪽 빈 바닥을 조금 더 비춰 주세요";
+            }
+        }
         public int ObservedCount => builder?.ObservedCount ?? 0;
         public float Area => builder?.ObservedArea ?? 0;
         public int Frames { get; private set; }
@@ -60,6 +82,7 @@ namespace MoleHunt.Prototype
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
             Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
             lastTimestamp = double.NegativeInfinity;
+            PlayCoverage = 0; MissingGround = Vector2.zero;
             Status = "바닥을 이어서 스캔하세요. 영상과 깊이가 함께 확인된 칸만 기록합니다.";
         }
         public FloorGrid Snapshot() => ObservedCount == 0 ? null : builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin);

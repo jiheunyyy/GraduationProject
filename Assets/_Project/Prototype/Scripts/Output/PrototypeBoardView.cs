@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using MoleHunt.TrackA;
@@ -153,6 +154,7 @@ namespace MoleHunt.Prototype
             undergroundVisible = confirming = false; route.positionCount = 0;
             marker.SetActive(false); surface.SetActive(false); requestMarker.SetActive(false); route.enabled = false;
             if (stompRing) stompRing.SetActive(false);
+            if (placementRing) placementRing.SetActive(false);
         }
 
         public void SetHoles(IReadOnlyList<Vector2> holes, int trapHole, float radius)
@@ -203,6 +205,42 @@ namespace MoleHunt.Prototype
         }
 
         public void SetViewer(Transform cameraTransform) { viewer = cameraTransform; }
+        /// <summary>Floor outline of a registered real object (from depth), or null to draw the rule circle instead.</summary>
+        public Func<Vector2, Vector2[]> ObstacleOutline;
+        GameObject placementRing;
+        Material placementMaterial;
+        float placementRadius;
+        Material PlacementMaterial
+        {
+            get
+            {
+                if (!placementMaterial) { placementMaterial = new Material(signalMaterial); placementMaterial.color = Color.white; }
+                return placementMaterial;
+            }
+        }
+        public void ShowPlacementPreview(Vector2 point, float radius, bool visible, bool valid)
+        {
+            if (!visible) { if (placementRing) placementRing.SetActive(false); return; }
+            if (!placementRing || !Mathf.Approximately(placementRadius, radius))
+            {
+                if (placementRing) Destroy(placementRing);
+                placementRing = Ring("Object placement preview", Vector2.zero, radius, PlacementMaterial, transform);
+                placementRadius = radius;
+            }
+            placementRing.SetActive(true);
+            placementRing.transform.localPosition = new Vector3(point.x, 0, point.y);
+            var line = placementRing.GetComponent<LineRenderer>();
+            line.startColor = line.endColor = valid ? new Color(1, .8f, .15f, .8f) : new Color(1, .2f, .15f, .8f);
+        }
+        GameObject Polygon(string name, Vector2[] points, Material material, Transform parent)
+        {
+            var go = new GameObject(name); go.transform.SetParent(parent, false);
+            var line = go.AddComponent<LineRenderer>(); line.sharedMaterial = material;
+            line.useWorldSpace = false; line.loop = true; line.positionCount = points.Length;
+            line.startWidth = line.endWidth = .025f;
+            for (int i = 0; i < points.Length; i++) line.SetPosition(i, new Vector3(points[i].x, .035f, points[i].y));
+            return go;
+        }
         GameObject Ring(string name, Vector2 p, float radius, Material material, Transform parent)
         {
             var go = new GameObject(name); go.transform.SetParent(parent, false);
@@ -262,8 +300,11 @@ namespace MoleHunt.Prototype
             }
             while (shownObstacles < simulation.Navigation.Obstacles.Count)
             {
-                Ring("Accepted obstacle " + (shownObstacles + 1), simulation.Navigation.Obstacles[shownObstacles],
-                    obstacleRadius, requestMaterial, obstacleRoot.transform);
+                var registered = simulation.Navigation.Obstacles[shownObstacles];
+                // Show the actual circular collision footprint, even if a decorative depth outline exists.
+                var accepted = Ring("Accepted obstacle " + (shownObstacles + 1), registered, obstacleRadius, PlacementMaterial, obstacleRoot.transform);
+                var acceptedLine = accepted.GetComponent<LineRenderer>();
+                acceptedLine.startColor = acceptedLine.endColor = new Color(.35f, 1, .4f);
                 if (!cameraBackground)
                 {
                     var point = simulation.Navigation.Obstacles[shownObstacles];
@@ -292,6 +333,7 @@ namespace MoleHunt.Prototype
         }
         void OnDestroy()
         {
+            if (placementMaterial) Destroy(placementMaterial);
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materialColors) if (material) Destroy(material);
         }

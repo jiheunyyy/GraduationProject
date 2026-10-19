@@ -22,6 +22,28 @@ namespace MoleHunt.Prototype
         double nextSample, lastFrameAt, lastDepthTimestamp = double.NegativeInfinity;
         int lastSound;
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
+        // Recent raised depth points (board x, height, z) for outlining an object the player registers by hand.
+        readonly List<(Vector3 point, double time)> recentRaised = new List<(Vector3, double)>();
+        readonly List<(Vector2 centre, Vector2[] outline)> outlines = new List<(Vector2, Vector2[])>();
+        /// <summary>Short player-facing result of the last hand registration attempt (shown under the status bar).</summary>
+        public string Feedback { get; private set; }
+        public double FeedbackUntil { get; private set; }
+        public bool HasPlacementPreview { get; private set; }
+        public bool PlacementValid { get; private set; }
+        public Vector2 PlacementPoint { get; private set; }
+        public string PlacementHint { get; private set; }
+        public bool RegistrationPending => pending.Exists(p => p.source == PrototypeInputSource.TouchCorrection);
+        double nextPlacementCheck;
+        public string RawDepthStatus { get; private set; } = "미수신";
+        public string OcclusionDepthStatus { get; private set; } = "미수신";
+        double lastOcclusionFrame = double.NegativeInfinity;
+        double lastRawFrame = double.NegativeInfinity;
+        /// <summary>Floor outline drawn for an obstacle registered at this point, or null (then a circle is drawn).</summary>
+        public Vector2[] OutlineAt(Vector2 point)
+        {
+            foreach (var o in outlines) if ((o.centre - point).sqrMagnitude < .000001f) return o.outline;
+            return null;
+        }
         /// <summary>Scanned room heights; objects are cells that rose above it during the game. Kept across rounds of the same scan.</summary>
         public readonly DepthHeightMap Heights = new DepthHeightMap();
         public IReadOnlyList<Vector3> Elevated => elevated;
@@ -75,7 +97,7 @@ namespace MoleHunt.Prototype
             lastDepthTimestamp = double.NegativeInfinity; lastFrameAt = 0;
             CorrectionArmed = false;
             OutsideFloorSkips = NearPlayerSkips = 0;
-            pending.Clear(); log.Clear(); seenDecisions = 0;
+            pending.Clear(); log.Clear(); seenDecisions = 0; outlines.Clear(); Feedback = null;
         }
         // Pairs each game admission result with the request this adapter sent, for the phone test record.
         void RecordDecisions()
@@ -86,6 +108,12 @@ namespace MoleHunt.Prototype
             int match = pending.FindIndex(p => (p.point - sim.LastObstaclePoint).sqrMagnitude < .000001f);
             if (match < 0) return;
             var request = pending[match]; pending.RemoveRange(0, match + 1);
+            if (request.source == PrototypeInputSource.TouchCorrection)
+            {
+                bool accepted = sim.LastObstacleAccepted;
+                CorrectionArmed = !accepted;
+                Manual(sim.ObstacleFeedback, "게임 판정: " + sim.ObstacleDecision);
+            }
             AddLog($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
         }
         void AddLog(string line)
@@ -110,12 +138,17 @@ namespace MoleHunt.Prototype
             if (committed > 0) Debug.Log($"[DepthObstacle] {committed} changed cell(s) from the previous round added to the environment");
             Running = true; ResetTrial(); SetAutoRegister(app.settings.automaticObstacleRegistration); CorrectionArmed = false;
         }
-        void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); Reliable = Sampled = 0; }
+        void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); recentRaised.Clear(); Reliable = Sampled = 0; }
         void Update()
         {
             if (!app) return;
             double now = Time.realtimeSinceStartupAsDouble;
             RecordDecisions();
+            RefreshPlacement();
+            app.boardView.ShowPlacementPreview(PlacementPoint, app.settings.obstacleRadius,
+                CorrectionArmed && CanDeliver && HasPlacementPreview, PlacementValid && !RegistrationPending);
+            if (now - lastOcclusionFrame > 1) OcclusionDepthStatus = "새 프레임 대기";
+            if (now - lastRawFrame > 1) RawDepthStatus = "새 프레임 대기";
             if (app.Sensors.Detector.MicImpacts != lastSound)
             {
                 lastSound = app.Sensors.Detector.MicImpacts; priorityUntil = now + app.settings.obstacleSoundPrioritySeconds;
@@ -137,13 +170,24 @@ namespace MoleHunt.Prototype
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextSample) return;
             nextSample = now + (SoundPriority ? app.settings.obstacleSoundSampleInterval : app.settings.obstacleSampleInterval);
+            // Observe the rendering depth independently of raw-depth availability and confidence filtering.
+            if (occlusion.TryAcquireEnvironmentDepthCpuImage(out var renderedDepth))
+            {
+                using (renderedDepth)
+                {
+                    lastOcclusionFrame = now;
+                    OcclusionDepthStatus = $"수신 {renderedDepth.width}×{renderedDepth.height} · 텍스처 {(occlusion.environmentDepthTexture ? "있음" : "없음")} · {occlusion.currentOcclusionPreferenceMode}";
+                }
+            }
             if (occlusion.descriptor?.environmentDepthImageSupported == Supported.Unsupported)
             { Status = "이 기기는 깊이 데이터를 지원하지 않습니다."; return; }
             if (!args.displayMatrix.HasValue || !args.timestampNs.HasValue) { Status = "카메라 좌표 / 시간 정보 대기"; return; }
-            if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { Status = "Raw Depth 대기 · 옆으로 천천히 스캔하세요."; return; }
+            if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { RawDepthStatus = "미수신"; Status = "Raw Depth 대기 · 옆으로 천천히 스캔하세요."; return; }
             using (depth)
             {
-                if (!occlusion.TryAcquireEnvironmentDepthConfidenceCpuImage(out var confidence)) { Status = "깊이 신뢰도 영상 대기"; return; }
+                RawDepthStatus = $"수신 {depth.width}×{depth.height}";
+                lastRawFrame = now;
+                if (!occlusion.TryAcquireEnvironmentDepthConfidenceCpuImage(out var confidence)) { RawDepthStatus += " · 신뢰도 없음"; Status = "깊이 신뢰도 영상 대기"; return; }
                 using (confidence)
                 {
                     Format = $"{depth.width}×{depth.height} {depth.format}";
@@ -194,6 +238,9 @@ namespace MoleHunt.Prototype
             bool preparing = app.Simulation == null || app.Round?.Phase == RoundPhase.Confirming;
             Heights.Learning = preparing;
             Heights.ObserveFrame(heightPoints, now);
+            recentRaised.RemoveAll(r => now - r.time > app.settings.obstacleOutlineSeconds);
+            foreach (var p in heightPoints)
+                if (p.y >= app.settings.obstacleOutlineMinimumHeight && recentRaised.Count < 6000) recentRaised.Add((p, now));
             Detector.Observe(elevated, app.settings.obstacleMinimumHeight, depth.timestamp, now);
             Frames++; lastFrameAt = now;
             Status = "깊이 수신 중 · 노랑 후보 / 초록 안정 / 하늘색 바닥";
@@ -252,22 +299,50 @@ namespace MoleHunt.Prototype
             foreach (var item in Heights.Environment(app.settings.obstacleMinimumHeight))
                 existingMarks.Add(new Vector3(item.Ground.x, item.Rise, item.Ground.y));
         }
-        public bool CanDeliver => app && app.arInput.Tracking && !app.Sensors.FreezeGame && app.Round?.Phase == RoundPhase.Playing;
+        public bool CanDeliver => app && (app.Desktop || app.arInput.Tracking) && !app.Sensors.FreezeGame && app.Round?.Phase == RoundPhase.Playing;
         void Deliver(Vector2 point, PrototypeInputSource source)
         {
             if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요합니다."; return; }
-            app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, source, point, app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
+            app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
             pending.Add((point, source)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
         }
-        public void CorrectAtCentre()
+        public bool CorrectAtCentre()
         {
-            if (!CorrectionArmed || !CanDeliver) { Delivery = "인식 실패 보정을 켜고 게임을 진행하세요."; return; }
-            var camera = app.arInput.playerCamera;
+            if (!CorrectionArmed || !CanDeliver) { Manual("게임 진행 중에만 등록할 수 있어요", $"거부: armed={CorrectionArmed} canDeliver={CanDeliver}"); return false; }
+            if (RegistrationPending) return false;
+            if (HasPlacementPreview)
+            {
+                string issue = app.Simulation.ObstaclePlacementIssue(PlacementPoint);
+                PlacementValid = issue == null;
+                if (issue != null) PlacementHint = issue;
+            }
+            if (!HasPlacementPreview || !PlacementValid) { Manual(PlacementHint, "거부: " + PlacementHint); return false; }
+            // Submit precisely the point shown by the rule circle. Sparse depth must not shift it on confirmation.
+            Deliver(PlacementPoint, PrototypeInputSource.TouchCorrection);
+            Manual("등록 확인 중…", $"요청 ({PlacementPoint.x:F2}, {PlacementPoint.y:F2})");
+            return true;
+        }
+        public void RefreshPlacement(bool force = false)
+        {
+            if (!CorrectionArmed || !CanDeliver) { HasPlacementPreview = PlacementValid = false; return; }
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (!force && now < nextPlacementCheck) return;
+            nextPlacementCheck = now + .15;
+            HasPlacementPreview = PlacementValid = false;
+            var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
             var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f));
             var plane = new Plane(Vector3.up, app.Frame.Origin);
             if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange)
-            { Delivery = "3m 이내 바닥의 물건 밑부분을 중앙에 맞추세요."; return; }
-            Deliver(app.Frame.GroundPoint(ray.GetPoint(distance)), PrototypeInputSource.TouchCorrection);
+            { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주세요"; return; }
+            PlacementPoint = app.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview = true;
+            string issue = app.Simulation.ObstaclePlacementIssue(PlacementPoint);
+            PlacementValid = issue == null;
+            PlacementHint = issue ?? "노란 원이 길을 막는 범위예요 · ✓로 등록";
+        }
+        void Manual(string feedback, string detail)
+        {
+            Feedback = feedback; FeedbackUntil = Time.realtimeSinceStartupAsDouble + 3; Delivery = feedback;
+            Debug.Log("[DepthObstacle] 수동 등록 " + detail);
         }
         void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); CorrectionArmed = false; } }
         void OnDisable() { ClearObservations(); CorrectionArmed = false; }
