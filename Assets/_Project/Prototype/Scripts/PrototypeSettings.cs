@@ -164,6 +164,9 @@ namespace MoleHunt.Prototype
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;
+        [Header("굴 소리 (3D, 두더지가 굴 밖으로 나올 때)")]
+        public AudioClip emergeClip;
+        [Range(0, 1)] public float emergeVolume = .6f;
 
         [Header("AR 바닥 스캔 / 좌표 진단")]
         [Min(.05f)] public float floorScanInterval = .2f;
@@ -181,13 +184,12 @@ namespace MoleHunt.Prototype
         [Tooltip("이보다 빠르게 돌면 둘러보기로 세지 않고 천천히 하라고 안내합니다.")]
         [Min(10)] public float scanMaximumTurnDegreesPerSecond = 60;
 
-        [Header("재질 색 분류 · 실제 색 연결됨 / 폰 좌표 검증 대기")]
-        [Range(0, 30)] public float materialHueAmbiguityDegrees = 5;
-        [Range(0, 1)] public float lowSaturationThreshold = 0.22f;
-        [Range(0, 1)] public float sandBrightnessThreshold = 0.65f;
-        public float waterHue = 220, brickHue = 0, grassHue = 120, earthHue = 40;
-        public PrototypeColorRule ColorRule => new PrototypeColorRule(lowSaturationThreshold, sandBrightnessThreshold,
-            waterHue, brickHue, grassHue, earthHue, materialHueAmbiguityDegrees);
+        [Header("재질 색 분류 · 카메라 색 규칙(재질 인식 아님)")]
+        [Tooltip("이보다 채도가 낮으면 흰색·회색으로 보고 돌로 분류합니다.")]
+        [Range(0, 1)] public float lowSaturationThreshold = 0.2f;
+        [Tooltip("갈색·주황 계열 중 이보다 어두우면 흙(짙은 갈색), 밝으면 나무(마루·원목)로 분류합니다.")]
+        [Range(0, 1)] public float earthBrightnessThreshold = 0.42f;
+        public PrototypeColorRule ColorRule => new PrototypeColorRule(lowSaturationThreshold, earthBrightnessThreshold);
 
         [Header("소리 / 진동 패턴")]
         [Range(0, 1)] public float movementVolume = 0.35f;
@@ -199,7 +201,7 @@ namespace MoleHunt.Prototype
         [Range(0, 1)] public float maximumHapticAmplitude = 0.85f;
         public MaterialFeedback[] materials = {
             new MaterialFeedback(FloorMaterial.Water, new[] { 100, 140, 100, 160 }, new[] { .25f, .55f, .25f, 0f }),
-            new MaterialFeedback(FloorMaterial.Brick, new[] { 45, 240 }, new[] { 1f, 0f }),
+            new MaterialFeedback(FloorMaterial.Wood, new[] { 45, 240 }, new[] { 1f, 0f }),
             new MaterialFeedback(FloorMaterial.Grass, new[] { 20, 65, 25, 95, 18, 180 }, new[] { .3f, 0f, .4f, 0f, .25f, 0f }),
             new MaterialFeedback(FloorMaterial.Earth, new[] { 180, 220 }, new[] { .65f, 0f }),
             new MaterialFeedback(FloorMaterial.Sand, new[] { 12, 22, 12, 22, 12, 22, 12, 160 }, new[] { .4f, 0f, .4f, 0f, .4f, 0f, .4f, 0f }),

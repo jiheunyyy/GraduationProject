@@ -5,79 +5,74 @@ namespace MoleHunt.Prototype.Core
     /// <summary>Thresholds of the HSV colour rule (see FloorMaterials.Explain).</summary>
     public readonly struct PrototypeColorRule
     {
-        public readonly float Saturation, Brightness, Water, Brick, Grass, Earth, Ambiguity;
-        public PrototypeColorRule(float saturation, float brightness, float water, float brick, float grass, float earth, float ambiguity)
-        { Saturation = saturation; Brightness = brightness; Water = water; Brick = brick; Grass = grass; Earth = earth; Ambiguity = ambiguity; }
+        /// <summary>Below this saturation the colour is white/grey (Stone).</summary>
+        public readonly float Saturation;
+        /// <summary>Brown below this brightness is dark soil (Earth); brighter brown, orange and beige are wood floors.</summary>
+        public readonly float EarthBrightness;
+        public PrototypeColorRule(float saturation, float earthBrightness) { Saturation = saturation; EarthBrightness = earthBrightness; }
     }
 
     public static class FloorMaterials
     {
-        /// <summary>Below this brightness the colour is treated as black (Stone) whatever its hue.</summary>
-        public const float DarkBrightness = .28f;
+        /// <summary>Below this brightness the colour is black (Stone) whatever its hue.</summary>
+        public const float BlackBrightness = .15f;
+        /// <summary>Dark pixels below this brightness count as black unless clearly coloured (dark brown soil is).</summary>
+        public const float DarkBrightness = .28f, DarkSaturation = .45f;
         /// <summary>Teal counts as Water only when blue exceeds green by this factor; otherwise it is camera-tinted green.</summary>
         public const float WaterBlueRatio = 1.15f;
-        public static FloorMaterial Classify(Color color, float saturation, float brightness,
-            float water, float brick, float grass, float earth, float ambiguityDegrees = 0)
-            => Explain(color, saturation, brightness, water, brick, grass, earth, ambiguityDegrees, out _);
+        // Hue bands in degrees (user decision 2026-10-20): red/pink wood, brown/orange/beige wood or dark-brown soil,
+        // yellow sand, green-to-teal grass, sky-blue/blue/indigo/purple water.
+        public const float BrownFrom = 10, YellowFrom = 45, GreenFrom = 70, BlueFrom = 185, PinkFrom = 315;
+
+        public static FloorMaterial Classify(Color color, PrototypeColorRule rule) => Explain(color, rule, out _);
 
         /// <summary>
         /// Colour rule only: hue/saturation/brightness of one camera pixel mapped to a game material.
         /// It does not recognise what the floor is made of (a grey carpet and grey tiles look the same).
         /// </summary>
-        public static FloorMaterial Explain(Color color, float saturation, float brightness,
-            float water, float brick, float grass, float earth, float ambiguityDegrees, out string reason)
+        public static FloorMaterial Explain(Color color, PrototypeColorRule rule, out string reason)
         {
             Color.RGBToHSV(color, out float h, out float s, out float v);
-            string hsv = $"H{h * 360:F0}° S{s:F2} V{v:F2}";
-            // Near-black pixels: sensor noise inflates saturation and pushes the hue towards blue, so hue is meaningless.
-            if (v < DarkBrightness)
-            { reason = $"{hsv} · 매우 어두움(V<{DarkBrightness:F2}) → 돌"; return FloorMaterial.Stone; }
-            // Phone cameras render green floors as teal (blue slightly above green); keep those green
-            // and leave water only to clearly blue colours.
             float degrees = h * 360;
-            if (degrees >= 85 && degrees <= 200 && s >= .12f
-                && color.g > color.r * 1.08f && color.b < color.g * WaterBlueRatio)
-            { reason = $"{hsv} · 녹색~청록(파랑<초록×{WaterBlueRatio:F2}) → 풀"; return FloorMaterial.Grass; }
-            if (s < saturation)
+            string hsv = $"H{degrees:F0}° S{s:F2} V{v:F2}";
+            // Near-black pixels: sensor noise inflates saturation and pushes the hue towards blue, so hue is meaningless.
+            if (v < BlackBrightness || v < DarkBrightness && s < DarkSaturation)
+            { reason = $"{hsv} · 검정(매우 어두움) → 돌"; return FloorMaterial.Stone; }
+            // Phone cameras render green floors as teal (blue slightly above green); keep those green.
+            if (degrees >= 85 && degrees <= 200 && s >= .12f && color.g > color.r * 1.08f && color.b < color.g * WaterBlueRatio)
+            { reason = $"{hsv} · 초록~청록(파랑<초록×{WaterBlueRatio:F2}) → 풀"; return FloorMaterial.Grass; }
+            if (s < rule.Saturation) { reason = $"{hsv} · 흰색/회색(S<{rule.Saturation:F2}) → 돌"; return FloorMaterial.Stone; }
+            if (degrees >= PinkFrom || degrees < BrownFrom) { reason = $"{hsv} · 빨강/분홍 → 나무"; return FloorMaterial.Wood; }
+            if (degrees < YellowFrom)
             {
-                bool bright = v >= brightness;
-                reason = $"{hsv} · 무채색(S<{saturation:F2}) · {(bright ? $"밝음(V≥{brightness:F2}) → 모래" : $"어두움(V<{brightness:F2}) → 돌")}";
-                return bright ? FloorMaterial.Sand : FloorMaterial.Stone;
+                bool dark = v < rule.EarthBrightness;
+                reason = $"{hsv} · 갈색/주황/베이지 · {(dark ? $"짙음(V<{rule.EarthBrightness:F2}) → 흙" : "나무 바닥 → 나무")}";
+                return dark ? FloorMaterial.Earth : FloorMaterial.Wood;
             }
-            float[] centres = { water, brick, grass, earth };
-            int best = 0; float distance = 361, second = 361;
-            for (int i = 0; i < centres.Length; i++)
-            {
-                float d = Mathf.Abs(Mathf.DeltaAngle(h * 360, centres[i]));
-                if (d < distance) { second = distance; distance = d; best = i; }
-                else if (d < second) second = d;
-            }
-            if (second - distance < ambiguityDegrees)
-            { reason = $"{hsv} · 색상 경계(차이 {second - distance:F0}°<{ambiguityDegrees:F0}°) → 흙"; return FloorMaterial.Earth; }
-            reason = $"{hsv} · 색상 {(FloorMaterial)best} 기준 {centres[best]:F0}°에 가장 가까움({distance:F0}°)";
-            return (FloorMaterial)best;
+            if (degrees < GreenFrom) { reason = $"{hsv} · 노랑 → 모래"; return FloorMaterial.Sand; }
+            if (degrees < BlueFrom) { reason = $"{hsv} · 초록 계열 → 풀"; return FloorMaterial.Grass; }
+            reason = $"{hsv} · 하늘/파랑/남색/보라 → 물"; return FloorMaterial.Water;
         }
-        public static FloorMaterial Explain(Color color, PrototypeColorRule rule, out string reason)
-            => Explain(color, rule.Saturation, rule.Brightness, rule.Water, rule.Brick, rule.Grass, rule.Earth, rule.Ambiguity, out reason);
         public static string Rgb(Color c) => $"RGB({Mathf.RoundToInt(c.r * 255)}, {Mathf.RoundToInt(c.g * 255)}, {Mathf.RoundToInt(c.b * 255)})";
         public static string Korean(FloorMaterial m) => m switch
         {
-            FloorMaterial.Water => "물", FloorMaterial.Brick => "벽돌", FloorMaterial.Grass => "풀",
+            FloorMaterial.Water => "물", FloorMaterial.Wood => "나무", FloorMaterial.Grass => "풀",
             FloorMaterial.Sand => "모래", FloorMaterial.Stone => "돌", _ => "흙"
         };
 
         // Six repeating one-metre strips, including negative board coordinates.
         public static FloorMaterial Virtual(Vector2 point) => (FloorMaterial)(((Mathf.FloorToInt(point.x) % 6) + 6) % 6);
+        /// <summary>Representative colour of each material (debug colours; each classifies back to its material).</summary>
         public static Color Tint(FloorMaterial material)
         {
             switch (material)
             {
                 case FloorMaterial.Water: return Color.blue;
-                case FloorMaterial.Brick: return Color.red;
+                case FloorMaterial.Wood: return new Color(.78f, .48f, .22f);
                 case FloorMaterial.Grass: return Color.green;
-                case FloorMaterial.Sand: return Color.white;
+                case FloorMaterial.Sand: return new Color(.95f, .85f, .25f);
                 case FloorMaterial.Stone: return Color.gray;
-                default: return new Color(.6f, .36f, .12f);
+                default: return new Color(.36f, .22f, .12f);
             }
         }
     }

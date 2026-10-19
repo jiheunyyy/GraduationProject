@@ -68,7 +68,7 @@ namespace MoleHunt.Prototype
             text.AppendLine($"현재 경로 회피: {sim.ActiveSafety}");
             if (sim.RecoveryLog.Count > 0) text.AppendLine(sim.RecoveryLog[sim.RecoveryLog.Count - 1]);
             text.AppendLine($"관측 {bootstrap.Grid.ObservedCount}칸 / 이동 {bootstrap.Grid.WalkableCount}칸");
-            text.Append("테두리: 초록 관측 / 파랑 이동만 / 회색 제외\n칸 중심: 파랑 물 / 빨강 벽돌 / 초록 풀\n갈색 흙 / 흰색 모래 / 회색 돌"); debugText = text.ToString();
+            text.Append("테두리: 초록 관측 / 파랑 이동만 / 회색 제외\n칸 중심: 파랑 물 / 빨강 나무 / 초록 풀\n갈색 흙 / 흰색 모래 / 회색 돌"); debugText = text.ToString();
         }
         void OnGUI()
         {

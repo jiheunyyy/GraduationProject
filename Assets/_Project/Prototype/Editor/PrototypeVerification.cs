@@ -61,12 +61,12 @@ namespace MoleHunt.Prototype.Editor
                 && !builder.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, .2f)
                 && !builder.Observe(new Vector3(.05f, .051f, .05f), Color.red, 1, 1)
                 && builder.ObservedCount == 0, "Low confidence and different-height floor remain unobserved", checks);
-            Check(builder.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1, FloorMaterial.Brick),
+            Check(builder.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1, FloorMaterial.Wood),
                 "Reliable floor within height tolerance is retained", checks);
             var single = builder.Freeze(1);
             Check(single.IsWalkable(new Vector2(.65f, .85f)) && !single.IsWalkable(new Vector2(.85f, .85f)),
                 "Halo uses Euclidean distance: (0.6,0.8) allowed; (0.8,0.8) excluded", checks);
-            Check(single.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Brick
+            Check(single.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Wood
                 && single.MaterialAt(new Vector2(.65f, .85f)) == FloorMaterial.Earth
                 && single.MaterialAt(new Vector2(100, 100)) == FloorMaterial.Earth,
                 "Unknown and out-of-range material fall back to Earth", checks);

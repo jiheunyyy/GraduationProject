@@ -121,11 +121,13 @@ MonoBehaviour:
   torchConfirmationTimeout: 1
   screenFlashSeconds: 0.12
   torchScreenOnly: 0
-  scareClip: {fileID: 0}
-  successClip: {fileID: 0}
-  failureClip: {fileID: 0}
-  flashClip: {fileID: 0}
+  scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
+  successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
+  failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}
+  flashClip: {fileID: 8300000, guid: ca27b7519e9ff534d82c156186d061e4, type: 3}
   uiVolume: 0.3
+  emergeClip: {fileID: 8300000, guid: ddf686c730c2c784db41ef0aa8712e01, type: 3}
+  emergeVolume: 0.6
   floorScanInterval: 0.2
   floorScanColumns: 40
   floorScanRows: 30
@@ -138,24 +140,19 @@ MonoBehaviour:
   virtualMaterialZones: 0
   scanLookAroundSectors: 8
   scanMaximumTurnDegreesPerSecond: 60
-  materialHueAmbiguityDegrees: 5
-  lowSaturationThreshold: 0.22
-  sandBrightnessThreshold: 0.65
-  waterHue: 220
-  brickHue: 0
-  grassHue: 120
-  earthHue: 40
+  lowSaturationThreshold: 0.2
+  earthBrightnessThreshold: 0.42
   movementVolume: 0.35
   audioNearDistance: 0.2
   audioFarDistance: 3
+  audioMinimumGain: 0.08
   audioCrossfadeSeconds: 0.3
   hapticNearDistance: 0.2
   hapticFarDistance: 3
   maximumHapticAmplitude: 0.85
-  hapticReferenceRms: 0.04
   materials:
   - material: 0
-    movementLoop: {fileID: 0}
+    movementLoop: {fileID: 8300000, guid: 330536634a9271147a52fb44a9b96f6d, type: 3}
     vibrationMilliseconds: 640000008c00000064000000a0000000i
     vibrationAmplitudes:
     - 0.25
@@ -163,13 +160,13 @@ MonoBehaviour:
     - 0.25
     - 0
   - material: 1
-    movementLoop: {fileID: 0}
+    movementLoop: {fileID: 8300000, guid: 34e5efbc159933140bb1bc72fe92014d, type: 3}
     vibrationMilliseconds: 2d000000f0000000i
     vibrationAmplitudes:
     - 1
     - 0
   - material: 2
-    movementLoop: {fileID: 0}
+    movementLoop: {fileID: 8300000, guid: 7ac7a93e933d0db4591beb40005dfa8d, type: 3}
     vibrationMilliseconds: 1400000041000000190000005f00000012000000b4000000i
     vibrationAmplitudes:
     - 0.3
@@ -179,13 +176,13 @@ MonoBehaviour:
     - 0.25
     - 0
   - material: 3
-    movementLoop: {fileID: 0}
+    movementLoop: {fileID: 8300000, guid: 677da5f66972993468c20a452b588692, type: 3}
     vibrationMilliseconds: b4000000dc000000i
     vibrationAmplitudes:
     - 0.65
     - 0
   - material: 4
-    movementLoop: {fileID: 0}
+    movementLoop: {fileID: 8300000, guid: 7050b5110ff62bf44afab35de201183e, type: 3}
     vibrationMilliseconds: 0c000000160000000c000000160000000c000000160000000c000000a0000000i
     vibrationAmplitudes:
     - 0.4
@@ -197,7 +194,7 @@ MonoBehaviour:
     - 0.4
     - 0
   - material: 5
-    movementLoop: {fileID: 0}
+    movementLoop: {fileID: 8300000, guid: 877e07ae9ac03ba439baf74c72589710, type: 3}
     vibrationMilliseconds: 1900000046000000190000004600000019000000e6000000i
     vibrationAmplitudes:
     - 0.9

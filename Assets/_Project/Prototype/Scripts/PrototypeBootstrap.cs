@@ -201,7 +201,7 @@ namespace MoleHunt.Prototype
                 if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
             audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, Grid.MaterialAt(Simulation.Motion.Position));
-            audioOutput.PresentCues(Round);
+            audioOutput.PresentCues(Round, Frame);
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);

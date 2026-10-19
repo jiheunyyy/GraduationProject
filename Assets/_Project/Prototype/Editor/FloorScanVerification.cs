@@ -34,26 +34,31 @@ namespace MoleHunt.Prototype.Editor
             var virtualGrid = rooms.WithVirtualMaterials();
             Check(virtualGrid.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Water && rooms.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Earth, "virtual map does not alter source observations");
             Check(FloorMaterials.Virtual(new Vector2(-1, 0)) == FloorMaterial.Stone, "negative virtual coordinate wraps correctly");
+            // Colour rule (user decision 2026-10-20): white/grey/black stone, red/pink and wood floors wood, dark brown earth,
+            // yellow sand, green-teal grass, sky-blue/blue/indigo/purple water.
+            var rule = new PrototypeColorRule(.2f, .42f);
             foreach (FloorMaterial m in Enum.GetValues(typeof(FloorMaterial)))
-                Check(FloorMaterials.Classify(FloorMaterials.Tint(m), .22f, .65f, 220, 0, 120, 40) == m, "color classification " + m);
-            Check(FloorMaterials.Classify(Color.HSVToRGB(300f / 360, 1, 1), .22f, .65f, 220, 0, 120, 40, 5) == FloorMaterial.Brick,
-                "unlisted hue selects closest material");
-            Check(FloorMaterials.Classify(Color.HSVToRGB(290f / 360, 1, 1), .22f, .65f, 220, 0, 120, 40, 5) == FloorMaterial.Earth,
-                "ambiguous hue falls back to Earth");
-            var rule = new PrototypeColorRule(.22f, .65f, 220, 0, 120, 40, 5);
+                Check(FloorMaterials.Classify(FloorMaterials.Tint(m), rule) == m, "color classification " + m);
+            FloorMaterial Hue(float degrees, float s = .8f, float v = .8f) => FloorMaterials.Classify(Color.HSVToRGB(degrees / 360, s, v), rule);
+            Check(Hue(0) == FloorMaterial.Wood && Hue(350) == FloorMaterial.Wood && Hue(325) == FloorMaterial.Wood, "red and pink are wood");
+            Check(Hue(30, .55f, .7f) == FloorMaterial.Wood && Hue(38, .35f, .85f) == FloorMaterial.Wood && Hue(22, .6f, .55f) == FloorMaterial.Wood,
+                "wood floors (orange, beige, mid brown) are wood");
+            Check(Hue(28, .6f, .3f) == FloorMaterial.Earth && Hue(20, .7f, .38f) == FloorMaterial.Earth, "dark brown is earth");
+            Check(Hue(55) == FloorMaterial.Sand && Hue(48, .7f, .9f) == FloorMaterial.Sand, "yellow is sand");
+            Check(Hue(100) == FloorMaterial.Grass && Hue(150, .7f, .35f) == FloorMaterial.Grass && Hue(175) == FloorMaterial.Grass, "green, deep green and teal are grass");
+            Check(Hue(195) == FloorMaterial.Water && Hue(230) == FloorMaterial.Water && Hue(245, .8f, .4f) == FloorMaterial.Water && Hue(280) == FloorMaterial.Water,
+                "sky blue, blue, indigo and purple are water");
             var grey = new Color(200 / 255f, 200 / 255f, 195 / 255f);
-            Check(FloorMaterials.Explain(grey, rule, out string why) == FloorMaterial.Sand && why.Contains("무채색") && why.Contains("모래"),
-                "bright neutral floor explains the colour rule (Sand)");
-            Check(FloorMaterials.Explain(new Color(.25f, .25f, .27f), rule, out why) == FloorMaterial.Stone && why.Contains("어두움"),
-                "dark neutral floor explains the colour rule (Stone)");
-            Check(FloorMaterials.Explain(Color.HSVToRGB(290f / 360, 1, 1), rule, out why) == FloorMaterial.Earth && why.Contains("경계"),
-                "ambiguous hue reason is reported");
+            Check(FloorMaterials.Explain(grey, rule, out string why) == FloorMaterial.Stone && why.Contains("흰색/회색") && why.Contains("돌"),
+                "white/grey floor explains the colour rule (Stone)");
+            Check(FloorMaterials.Explain(new Color(.6f, .3f, .1f), rule, out why) == FloorMaterial.Wood && why.Contains("나무"), "wood reason is reported");
+            Check(FloorMaterials.Korean(FloorMaterial.Wood) == "나무", "wood Korean label");
             Check(FloorMaterials.Rgb(grey) == "RGB(200, 200, 195)", "logged RGB uses 0-255 camera values");
             var colored = new FloorGridBuilder(.1f);
             colored.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, 1,
-                FloorMaterials.Classify(Color.red, .22f, .65f, 220, 0, 120, 40, 5));
+                FloorMaterials.Classify(Color.red, rule));
             var coloredGrid = colored.Freeze(1);
-            Check(coloredGrid.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Brick,
+            Check(coloredGrid.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Wood,
                 "classified observed material reaches gameplay grid");
             Check(coloredGrid.MaterialAt(new Vector2(.15f, .05f)) == FloorMaterial.Earth,
                 "colored observation does not color unobserved halo");
@@ -70,7 +75,7 @@ namespace MoleHunt.Prototype.Editor
             Check((restored - viewport).magnitude < .0001f, "depth projection returns original viewport pixel");
 
             // Colours logged on the phone (camera renders green as teal; near-black gets noisy saturation).
-            var phone = new PrototypeColorRule(.22f, .65f, 220, 0, 120, 40, 5);
+            var phone = rule;
             Check(FloorMaterials.Explain(new Color(83 / 255f, 106 / 255f, 89 / 255f), phone, out _) == FloorMaterial.Grass, "logged muted green is grass");
             Check(FloorMaterials.Explain(new Color(53 / 255f, 89 / 255f, 95 / 255f), phone, out _) == FloorMaterial.Grass
                 && FloorMaterials.Explain(new Color(55 / 255f, 86 / 255f, 92 / 255f), phone, out _) == FloorMaterial.Grass,
@@ -82,8 +87,8 @@ namespace MoleHunt.Prototype.Editor
             Check(FloorMaterials.Explain(new Color(40 / 255f, 80 / 255f, 180 / 255f), phone, out _) == FloorMaterial.Water
                 && FloorMaterials.Explain(new Color(40 / 255f, 90 / 255f, 115 / 255f), phone, out _) == FloorMaterial.Water
                 && FloorMaterials.Explain(Color.blue, phone, out _) == FloorMaterial.Water, "clearly blue colours stay water");
-            Check(FloorMaterials.Explain(Color.gray, phone, out _) == FloorMaterial.Stone && FloorMaterials.Explain(new Color(.8f, .8f, .79f), phone, out _) == FloorMaterial.Sand,
-                "neutral grey/white unchanged");
+            Check(FloorMaterials.Explain(Color.gray, phone, out _) == FloorMaterial.Stone && FloorMaterials.Explain(new Color(.8f, .8f, .79f), phone, out _) == FloorMaterial.Stone,
+                "neutral grey and white are stone");
 
             // Hole layout on real scans: regular gaps and small separate patches.
             var gappy = new FloorGridBuilder(.1f);

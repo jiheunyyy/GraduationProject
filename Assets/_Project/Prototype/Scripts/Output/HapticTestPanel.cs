@@ -8,7 +8,7 @@ namespace MoleHunt.Prototype
 {
     public sealed class HapticTestPanel
     {
-        static readonly string[] Names = { "물 · 출렁임", "벽돌 · 강한 한 번", "풀 · 불규칙 떨림", "흙 · 묵직하게", "모래 · 빠른 떨림", "돌 · 톡톡톡" };
+        static readonly string[] Names = { "물 · 출렁임", "나무 · 강한 한 번", "풀 · 불규칙 떨림", "흙 · 묵직하게", "모래 · 빠른 떨림", "돌 · 톡톡톡" };
         public void Draw(PrototypeBootstrap app, PhoneTestHud host)
         {
             var output = app.Haptics; if (!output) return;

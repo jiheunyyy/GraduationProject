@@ -81,6 +81,8 @@ namespace MoleHunt.Prototype.Editor
                 app.Round.Tick(0);
                 Check(app.Simulation.Navigation.Obstacles.Count == 1 && Vector2.Distance(app.Simulation.LastObstaclePoint, target) < .001f,
                     "Without raw depth, manual confirmation registers the preview point");
+                // Placement mode pauses play (and withholds voice) until the admission is read back in Update; leave it like Update would.
+                app.Depth.CorrectionArmed = false;
                 var sensors = app.Sensors; sensors.StartSensors(); sensors.SetKeyword("워이"); sensors.Poll();
                 sensors.SimulateHeard("워이");
                 Check(sensors.LastKeywordAt > 0 && sensors.VoiceFeedback.Contains("인식"), "Recognition has immediate feedback before game delivery");

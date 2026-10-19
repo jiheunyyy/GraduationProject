@@ -1,0 +1,185 @@
+using System;
+using System.IO;
+using MoleHunt.Prototype;
+using MoleHunt.Prototype.Core;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Turns the downloaded originals in 효과음/ (kept unchanged) into game-ready WAVs in Prototype/Audio:
+/// mono, silence trimmed, movement loops crossfaded at the seam and loudness-matched, one-shots faded and levelled.
+/// Then links them in PrototypeSettings. Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
+/// </summary>
+public static class PrepareSounds
+{
+    const string Source = "효과음", Temp = "Assets/_SoundSource", Output = "Assets/_Project/Prototype/Audio";
+    // Movement loops share one loudness so no floor is quieter than another; one-shots sit a little above them.
+    const float LoopRmsDb = -24, CueRmsDb = -20, PeakLimit = .9f;
+    const float LoopMaxSeconds = 5, LoopCrossfadeSeconds = .3f;
+
+    struct Job { public string source, output; public FloorMaterial? loop; public float maxSeconds; }
+    static readonly Job[] Jobs =
+    {
+        new Job { source = "흙", output = "move_earth", loop = FloorMaterial.Earth },
+        new Job { source = "모래", output = "move_sand", loop = FloorMaterial.Sand },
+        new Job { source = "풀", output = "move_grass", loop = FloorMaterial.Grass },
+        new Job { source = "돌", output = "move_stone", loop = FloorMaterial.Stone },
+        new Job { source = "나무", output = "move_wood", loop = FloorMaterial.Wood },
+        new Job { source = "물", output = "move_water", loop = FloorMaterial.Water },
+        new Job { source = "놀람", output = "ui_startle", maxSeconds = 1 },
+        new Job { source = "성공", output = "ui_success", maxSeconds = 4 },
+        new Job { source = "실패", output = "ui_failure", maxSeconds = 3 },
+        new Job { source = "손전등", output = "ui_flash", maxSeconds = 1 },
+        new Job { source = "굴", output = "burrow_emerge", maxSeconds = 2 },
+    };
+
+    public static object Apply()
+    {
+        var report = new System.Text.StringBuilder();
+        Directory.CreateDirectory(Temp);
+        try
+        {
+            foreach (var job in Jobs) File.Copy(Path.Combine(Source, job.source + ".mp3"), $"{Temp}/{job.source}.mp3", true);
+            AssetDatabase.Refresh();
+            foreach (var job in Jobs)
+            {
+                string path = $"{Temp}/{job.source}.mp3";
+                var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                var sample = importer.defaultSampleSettings; sample.loadType = AudioClipLoadType.DecompressOnLoad;
+                importer.defaultSampleSettings = sample; importer.SaveAndReimport();
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                var raw = new float[clip.samples * clip.channels]; clip.GetData(raw, 0);
+                var mono = Mono(raw, clip.channels);
+                int rate = clip.frequency;
+                // Loops drop quiet ends; one-shots keep their natural decay.
+                mono = Trim(mono, rate, job.loop.HasValue ? .05f : .005f);
+                if (job.loop.HasValue)
+                {
+                    if (mono.Length > rate * (LoopMaxSeconds + 1)) mono = SteadiestWindow(mono, rate, LoopMaxSeconds);
+                    mono = LoopCrossfade(mono, (int)(rate * Mathf.Min(LoopCrossfadeSeconds, mono.Length / (float)rate / 4)));
+                }
+                else
+                {
+                    if (job.maxSeconds > 0 && mono.Length > rate * job.maxSeconds) Array.Resize(ref mono, (int)(rate * job.maxSeconds));
+                    Fade(mono, (int)(rate * .005f), (int)(rate * (job.output == "burrow_emerge" ? .3f : .03f)));
+                }
+                float gain = Level(mono, job.loop.HasValue ? LoopRmsDb : CueRmsDb, job.loop.HasValue, out float rmsDb, out float peak);
+                string file = $"{Output}/{job.output}.wav";
+                WriteWav(file, mono, rate);
+                report.Append($"{job.source}→{job.output}.wav {mono.Length / (float)rate:F2}s {rate}Hz gain {20 * Mathf.Log10(gain):+0.0;-0.0}dB → {rmsDb:F1}dB peak {peak:F2}\n");
+            }
+        }
+        finally
+        {
+            AssetDatabase.DeleteAsset(Temp);
+            AssetDatabase.Refresh();
+        }
+        Link(report);
+        return report.ToString();
+    }
+
+    static float[] Mono(float[] data, int channels)
+    {
+        var mono = new float[data.Length / channels];
+        for (int i = 0; i < mono.Length; i++) { float sum = 0; for (int c = 0; c < channels; c++) sum += data[i * channels + c]; mono[i] = sum / channels; }
+        return mono;
+    }
+    // Drop silence before the first and after the last sound above this fraction of the peak (10 ms kept either side).
+    static float[] Trim(float[] x, int rate, float fraction)
+    {
+        float peak = 0; foreach (var v in x) peak = Mathf.Max(peak, Mathf.Abs(v));
+        float threshold = Mathf.Max(.001f, peak * fraction);
+        int first = 0, last = x.Length - 1;
+        while (first < last && Mathf.Abs(x[first]) < threshold) first++;
+        while (last > first && Mathf.Abs(x[last]) < threshold) last--;
+        int pad = rate / 100; first = Mathf.Max(0, first - pad); last = Mathf.Min(x.Length - 1, last + pad);
+        var trimmed = new float[last - first + 1]; Array.Copy(x, first, trimmed, 0, trimmed.Length); return trimmed;
+    }
+    // Long recordings: the window whose 100 ms loudness varies least (no single loud knock in the loop).
+    static float[] SteadiestWindow(float[] x, int rate, float seconds)
+    {
+        int block = rate / 10, blocks = x.Length / block, span = (int)(seconds * 10);
+        var energy = new float[blocks];
+        for (int b = 0; b < blocks; b++) { double e = 0; for (int i = 0; i < block; i++) { float v = x[b * block + i]; e += v * v; } energy[b] = Mathf.Sqrt((float)(e / block)); }
+        int best = 0; float bestScore = float.MaxValue;
+        for (int s = 0; s + span <= blocks; s++)
+        {
+            float mean = 0, max = 0; for (int b = s; b < s + span; b++) { mean += energy[b]; max = Mathf.Max(max, energy[b]); }
+            mean /= span; if (mean <= 0) continue;
+            float variance = 0; for (int b = s; b < s + span; b++) variance += (energy[b] - mean) * (energy[b] - mean);
+            float score = Mathf.Sqrt(variance / span) / mean + .5f * (max / mean);
+            if (score < bestScore) { bestScore = score; best = s; }
+        }
+        var window = new float[span * block]; Array.Copy(x, best * block, window, 0, window.Length); return window;
+    }
+    // The tail is blended under the head with an equal-power fade, so the last sample flows into the first.
+    static float[] LoopCrossfade(float[] x, int fade)
+    {
+        int n = x.Length - fade; var y = new float[n];
+        Array.Copy(x, y, n);
+        for (int i = 0; i < fade; i++)
+        {
+            float t = (i + .5f) / fade;
+            y[i] = x[i] * Mathf.Sin(t * Mathf.PI / 2) + x[n + i] * Mathf.Cos(t * Mathf.PI / 2);
+        }
+        return y;
+    }
+    static void Fade(float[] x, int fadeIn, int fadeOut)
+    {
+        for (int i = 0; i < fadeIn && i < x.Length; i++) x[i] *= i / (float)fadeIn;
+        for (int i = 0; i < fadeOut && i < x.Length; i++) x[x.Length - 1 - i] *= i / (float)fadeOut;
+    }
+    // Gain to the target RMS. One-shots are held below the peak limit; loops reach the target and their few loud
+    // splashes/knocks are rounded off by a soft limiter so every floor plays at the same loudness.
+    static float Level(float[] x, float targetDb, bool limit, out float rmsDb, out float peak)
+    {
+        double sum = 0; peak = 0;
+        foreach (var v in x) { sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v)); }
+        float rms = Mathf.Sqrt((float)(sum / x.Length));
+        float gain = Mathf.Pow(10, targetDb / 20) / Mathf.Max(rms, 1e-6f);
+        if (!limit) gain = Mathf.Min(gain, PeakLimit / Mathf.Max(peak, 1e-6f));
+        const float knee = .6f;
+        sum = 0; peak = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            float v = x[i] * gain, a = Mathf.Abs(v);
+            if (limit && a > knee) v = Mathf.Sign(v) * (knee + (PeakLimit - knee) * (float)Math.Tanh((a - knee) / (PeakLimit - knee)));
+            x[i] = v; sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v));
+        }
+        rmsDb = 20 * Mathf.Log10(Mathf.Sqrt((float)(sum / x.Length))); return gain;
+    }
+    static void WriteWav(string path, float[] samples, int rate)
+    {
+        using var w = new BinaryWriter(File.Create(path));
+        int bytes = samples.Length * 2;
+        w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+        w.Write(System.Text.Encoding.ASCII.GetBytes("fmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);
+        w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(bytes);
+        foreach (var s in samples) w.Write((short)Mathf.RoundToInt(Mathf.Clamp(s, -1, 1) * 32767));
+    }
+
+    static void Link(System.Text.StringBuilder report)
+    {
+        AssetDatabase.Refresh();
+        AudioClip Clip(string name)
+        {
+            string path = $"{Output}/{name}.wav";
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+            importer.forceToMono = true;
+            var sample = importer.defaultSampleSettings; sample.loadType = AudioClipLoadType.DecompressOnLoad;
+            sample.compressionFormat = AudioCompressionFormat.Vorbis; sample.quality = .7f;
+            importer.defaultSampleSettings = sample; importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        Undo.RecordObject(settings, "Link prepared sounds");
+        foreach (var job in Jobs)
+            if (job.loop.HasValue) settings.Feedback(job.loop.Value).movementLoop = Clip(job.output);
+        settings.scareClip = Clip("ui_startle"); settings.successClip = Clip("ui_success");
+        settings.failureClip = Clip("ui_failure"); settings.flashClip = Clip("ui_flash");
+        settings.emergeClip = Clip("burrow_emerge");
+        EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
+        report.Append("linked to PrototypeSettings");
+    }
+}

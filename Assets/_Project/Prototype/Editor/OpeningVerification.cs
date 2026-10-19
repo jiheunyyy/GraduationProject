@@ -39,7 +39,7 @@ namespace MoleHunt.Prototype.Editor
                 Check(app.Sensors.FreezeGame, "previously paused game remains paused");
                 app.Sensors.FreezeGame = false; app.Round.Tick(4);
                 app.SubmitButton(PrototypeInputKind.FlashRequested); await Task.Delay(150);
-                app.SetDiagnostics(true); app.SetDiagnostics(false); app.audioOutput.PresentCues(app.Round);
+                app.SetDiagnostics(true); app.SetDiagnostics(false); app.audioOutput.PresentCues(app.Round, app.Frame);
                 Check(app.Round.LightsUsed == 1 && app.audioOutput.FlashPulse == 0, "return does not replay an already consumed flash cue");
                 app.Restart();
                 Check(!app.Opening && app.Round.Phase == RoundPhase.Ready && app.Simulation == null, "replay returns to preparation without repeating opening");

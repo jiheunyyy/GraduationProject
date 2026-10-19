@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype.Core
 {
-    public enum FloorMaterial { Water, Brick, Grass, Earth, Sand, Stone }
+    public enum FloorMaterial { Water, Wood, Grass, Earth, Sand, Stone }
 
     public readonly struct FloorCell
     {

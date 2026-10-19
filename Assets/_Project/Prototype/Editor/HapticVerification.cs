@@ -119,7 +119,7 @@ namespace MoleHunt.Prototype.Editor
                 Check(device.calls == 1 && output.Playing && output.TestAudio.isPlaying, "one diagnostic starts audio and vibration together");
                 output.TestDistance = 3;
                 Check(output.Pattern.Strength == settings.maximumHapticAmplitude && device.calls == 1, "slider does not rewrite current waveform");
-                output.Test(FloorMaterial.Brick);
+                output.Test(FloorMaterial.Wood);
                 Check(output.Pattern.Silent && device.calls == 1, "next pattern snapshots zero far-distance strength");
                 output.Stop("stop"); Check(!output.Playing && !output.TestAudio.isPlaying && device.stops >= 3, "explicit Stop cancels sound and vibration");
                 var q = new PrototypeInputQueue();

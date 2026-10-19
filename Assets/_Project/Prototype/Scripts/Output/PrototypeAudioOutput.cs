@@ -13,7 +13,8 @@ namespace MoleHunt.Prototype
         public FloorMaterial Material { get; private set; } = FloorMaterial.Earth;
         public float Weight(FloorMaterial material) => weights[(int)material];
         PrototypeSettings settings;
-        AudioSource uiSource;
+        AudioSource uiSource, emergeSource;
+        RoundPhase lastPhase;
         AudioClip[] uiPlaceholders;
         HuntRound previousRound;
         int lastScare, lastFlash;
@@ -60,6 +61,12 @@ namespace MoleHunt.Prototype
             source = loops[(int)FloorMaterial.Earth];
             uiSource = gameObject.AddComponent<AudioSource>();
             uiSource.playOnAwake = false; uiSource.spatialBlend = 0; uiSource.spatialize = false;
+            // Burrow sound: one-shot from the hole the mole comes out of (3D, same distance rule as the movement loop).
+            emergeSource = new GameObject("Burrow emerge sound").AddComponent<AudioSource>();
+            emergeSource.transform.SetParent(transform.parent, false);
+            emergeSource.playOnAwake = false; emergeSource.dopplerLevel = 0; emergeSource.spatialBlend = 1; emergeSource.spatialize = true;
+            emergeSource.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+            emergeSource.rolloffMode = AudioRolloffMode.Custom; emergeSource.maxDistance = settings.audioFarDistance;
             uiPlaceholders = new[] { Tone("Scare UI", 700, .12f), Tone("Success UI", 880, .4f),
                 Tone("Failure UI", 180, .4f), Tone("Flash UI", 1200, .12f) };
         }
@@ -73,8 +80,8 @@ namespace MoleHunt.Prototype
         }
         public void Silence()
         {
-            StopMovement(); if (uiSource) uiSource.Stop();
-            previousRound = null; lastScare = lastFlash = 0; resultPlayed = false; FlashPulse = 0;
+            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop();
+            previousRound = null; lastScare = lastFlash = 0; resultPlayed = false; FlashPulse = 0; lastPhase = RoundPhase.Ready;
         }
         public void PauseOutputs()
         {
@@ -82,9 +89,22 @@ namespace MoleHunt.Prototype
             // Keep consumed cue counters so returning from diagnostics does not replay old events.
         }
         void Cue(AudioClip configured, int fallback) => uiSource.PlayOneShot(configured ? configured : uiPlaceholders[fallback], settings.uiVolume);
-        public void PresentCues(HuntRound round)
+        /// <summary>Times the burrow sound has started (verification).</summary>
+        public int EmergeCount { get; private set; }
+        void Emerge(BoardFrame frame, Vector2 position)
         {
-            if (round != previousRound) { previousRound = round; lastScare = lastFlash = 0; resultPlayed = false; }
+            if (!settings.emergeClip || !isActiveAndEnabled) return;
+            emergeSource.transform.position = frame.ToWorld(position, 0);
+            float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
+            emergeSource.volume = settings.emergeVolume * Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance));
+            emergeSource.clip = settings.emergeClip; emergeSource.Play(); ConfigureSpatializer(emergeSource);
+            EmergeCount++;
+        }
+        public void PresentCues(HuntRound round, BoardFrame frame)
+        {
+            if (round != previousRound) { previousRound = round; lastScare = lastFlash = 0; resultPlayed = false; lastPhase = RoundPhase.Ready; }
+            if (round.Phase == RoundPhase.Emerging && lastPhase != RoundPhase.Emerging && round.Simulation != null) Emerge(frame, round.Simulation.Motion.Position);
+            lastPhase = round.Phase;
             FlashPulse = Mathf.Max(0, FlashPulse - Time.deltaTime);
             if (round.Simulation.ScareCount > lastScare) { lastScare = round.Simulation.ScareCount; Cue(settings.scareClip, 0); }
             if (round.LightsUsed > lastFlash) { lastFlash = round.LightsUsed; FlashPulse = .12f; Cue(settings.flashClip, 3); }

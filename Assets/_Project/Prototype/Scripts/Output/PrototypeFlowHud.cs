@@ -120,7 +120,6 @@ namespace MoleHunt.Prototype
             if (CozyGui.Primary(new Rect(100, h - CozyGui.SafeBottom - 124, w - 200, 72), "게임 시작", true, CozyIcon.Play)
                 || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
                 StartGame();
-            if (app.Desktop) CozyGui.Text(new Rect(30, h - 84, w - 60, 40), "PC: Enter", 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
         }
 
         void DrawPreparation(float w, float h)
@@ -157,7 +156,7 @@ namespace MoleHunt.Prototype
             CozyGui.Progress(new Rect(x, card.y + 146, cw, 32), CozyIcon.Floor, scan.PlayCoverage / .9f,
                 $"굴·연결 길 {scan.PlayCoverage:P0}", CozyGui.Sun, 230);
             // The player decides when the field is good enough; grey until the scan conditions are met.
-            if (CozyGui.Primary(new Rect(x, card.y + 194, cw, 64), "스캔 완료", ScanDone, CozyIcon.Check)) ConfirmScan();
+            if (CozyGui.Primary(new Rect(x, card.y + 194, cw, 64), "결정", ScanDone, CozyIcon.Check)) ConfirmScan();
         }
         public void ConfirmScan() { if (ScanDone) { ScanConfirmed = true; app.FloorScanner.Freeze(); } }
 
@@ -194,7 +193,7 @@ namespace MoleHunt.Prototype
                 22, has ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft, true);
             float main = cw * .58f;
             if (CozyGui.Primary(new Rect(x, card.y + 160, main, 64), "말하기", true, CozyIcon.Mic)) sensors.BeginEnrollment();
-            if (CozyGui.Secondary(new Rect(x + main + 16, card.y + 160, cw - main - 16, 64), "단어 확정", has, CozyIcon.Check)) sensors.ConfirmCandidate();
+            if (CozyGui.Secondary(new Rect(x + main + 16, card.y + 160, cw - main - 16, 64), "결정", has, CozyIcon.Check)) sensors.ConfirmCandidate();
         }
 
         void DrawReadyStep(float w, float h)
