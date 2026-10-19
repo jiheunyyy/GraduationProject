@@ -117,7 +117,7 @@ namespace MoleHunt.Prototype
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();
-            if (!Desktop && (!arInput.BoardPlaced || Grid == null)) { SetupMessage = "바닥 기준점 배치 후 실제 바닥을 스캔하세요"; return; }
+            if (!Desktop && (!arInput.BoardPlaced || Grid == null)) { SetupMessage = "바닥 기준점 배치 후 실제 바닥을 스캔하십시오"; return; }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             var holes = HoleLayout.TryCreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
                 settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
@@ -130,8 +130,8 @@ namespace MoleHunt.Prototype
             }
             if (holes != null) count = holes.Length;
             Debug.Log($"[BoardSetup] area={Grid.ObservedArea:F2}, {placement}");
-            SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주세요" :
-                holes == null ? placement + " · 빈 부분을 이어서 비춰주세요" :
+            SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주십시오" :
+                holes == null ? placement + " · 빈 부분을 이어서 비춰주십시오" :
                 $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
             Round = new HuntRound(Grid, holes, settings.CreateHuntRules(count), settings.CreateRoundRules(), Inputs,
                 settings.behaviourSeed + roundNumber, SetupMessage);
@@ -149,6 +149,8 @@ namespace MoleHunt.Prototype
             boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.holeVisualDiameter * .5f);
             return true;
         }
+
+        public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused);
 
         void Update()
         {
@@ -174,7 +176,7 @@ namespace MoleHunt.Prototype
             else
             {
                 arInput.Poll();
-                arInput.ShowPlanes(!FloorScanner.Frozen);
+                arInput.ShowPlanes(!FloorScanner.Frozen && UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking);
                 boardRoot.gameObject.SetActive(arInput.Tracking);
 
                 if (Round != null) Round.Player = arInput.Pose;
@@ -184,7 +186,7 @@ namespace MoleHunt.Prototype
             if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
-            else if (!MaterialTrial.Running && !Sensors.FreezeGame) Round.Tick(Time.deltaTime);
+            else if (!MaterialTrial.Running && !Sensors.FreezeGame) Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);
             else Inputs.Clear();
             Sensors.PresentVoiceResult();
             Torch.Present(Round, torchTracking);
@@ -198,9 +200,9 @@ namespace MoleHunt.Prototype
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
-            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !Sensors.FreezeGame, Ready, Grid.MaterialAt(Simulation.Motion.Position));
+            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, Grid.MaterialAt(Simulation.Motion.Position));
             audioOutput.PresentCues(Round);
-            Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || Sensors.FreezeGame, Time.realtimeSinceStartupAsDouble);
+            Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);
             boardView.ShowStompRange(Round.Player.Ground, settings.stompRange, Ready && Round.Phase == RoundPhase.Playing);
@@ -219,6 +221,7 @@ namespace MoleHunt.Prototype
         {
             if (Desktop) return;
             FlowHud.ResetConfirmation();
+            arInput.ResetTracking();
             Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);

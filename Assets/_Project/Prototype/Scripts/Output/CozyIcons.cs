@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -43,6 +43,16 @@ namespace MoleHunt.Prototype
             const float line = .11f;
             switch (icon)
             {
+                case CozyIcon.Obstacle:
+                {
+                    float rail = Box(p - new Vector2(0, .16f), new Vector2(.72f, .22f), .04f);
+                    float stripes = Mathf.Min(Segment(p, new Vector2(-.48f, -.06f), new Vector2(-.18f, .38f)),
+                        Segment(p, new Vector2(.12f, -.06f), new Vector2(.42f, .38f))) - .055f;
+                    rail = Mathf.Max(rail, -stripes);
+                    float posts = Mathf.Min(Segment(p, new Vector2(-.48f, -.18f), new Vector2(-.48f, -.65f)),
+                        Segment(p, new Vector2(.48f, -.18f), new Vector2(.48f, -.65f))) - .09f;
+                    return Mathf.Min(rail, posts);
+                }
                 case CozyIcon.Gear:
                 {
                     float angle = Mathf.Atan2(p.y, p.x), sector = Mathf.PI * 2 / 8;
@@ -82,16 +92,19 @@ namespace MoleHunt.Prototype
                 case CozyIcon.Refresh:
                 case CozyIcon.LookAround:
                 {
+                    // Open upper-right quadrant and join the head to the arc endpoint.
                     float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
-                    float arc = angle > 20 && angle < 75 ? 1 : Ring(p, .58f, line);
-                    // Arrow head at the arc's end (20°), pointing clockwise.
-                    var tip = Rotate(new Vector2(.58f, 0), 20);
-                    var local = Rotate(p - tip, -20 + 90);
-                    float head = Triangle(local, new Vector2(-.3f, 0), new Vector2(.3f, 0), new Vector2(0, -.32f));
+                    float arc = angle > 0 && angle < 70 ? 1 : Ring(p, .58f, .085f);
+                    float head = Mathf.Min(Segment(p, new Vector2(.58f, .08f), new Vector2(.32f, -.16f)),
+                        Segment(p, new Vector2(.58f, .08f), new Vector2(.82f, -.18f))) - .085f;
                     float result = Mathf.Min(arc, head);
                     if (icon == CozyIcon.LookAround) result = Mathf.Min(result, Circle(p, .16f));
                     return result;
                 }
+                case CozyIcon.Back:
+                    return Mathf.Min(Segment(p, new Vector2(-.65f, 0), new Vector2(.65f, 0)),
+                        Mathf.Min(Segment(p, new Vector2(-.65f, 0), new Vector2(-.15f, .5f)),
+                        Segment(p, new Vector2(-.65f, 0), new Vector2(-.15f, -.5f)))) - .09f;
                 case CozyIcon.Close:
                     return Mathf.Min(Segment(p, new Vector2(-.55f, -.55f), new Vector2(.55f, .55f)), Segment(p, new Vector2(-.55f, .55f), new Vector2(.55f, -.55f))) - line * 1.2f;
                 case CozyIcon.Check:

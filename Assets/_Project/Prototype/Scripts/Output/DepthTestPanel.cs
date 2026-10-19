@@ -47,7 +47,7 @@ namespace MoleHunt.Prototype
             if (details)
             {
                 DemoGui.Panel(new Rect(16, 70, 422, 540));
-                DemoGui.Label(new Rect(28, 80, 398, 52), app.Desktop ? "PC 화면 미리보기 · 실제 센서 검증 아님" : "밝은 곳에서 빈 바닥에 기준점을 놓으세요.\n물건을 비추며 폰을 천천히 옆으로 움직이세요.", 17);
+                DemoGui.Label(new Rect(28, 80, 398, 52), app.Desktop ? "PC 화면 미리보기 · 실제 센서 검증 아님" : "밝은 곳에서 빈 바닥에 기준점을 놓으십시오.\n물건을 비추며 폰을 천천히 옆으로 움직이십시오.", 17);
                 DemoGui.Label(new Rect(28, 137, 398, 66), depth.Status, 17, Color.yellow);
                 DemoGui.Label(new Rect(28, 203, 398, 100), $"{depth.Format}\n새 영상 {depth.Frames} · 유효 {depth.Reliable}/{depth.Sampled}점\n후보 {depth.Detector.Candidates.Count}개 · 처리 {depth.ProcessingMs:F1}ms\n높이 ≥ {app.settings.obstacleMinimumHeight:F2}m · 신뢰도 ≥ {depth.Confidence}/255", 17);
                 if (GUI.Button(new Rect(28, 310, 190, 38), depth.Running ? "인식 중지" : "인식 시작")) { depth.Running = !depth.Running; depth.ResetTrial(); }

@@ -18,6 +18,7 @@ namespace MoleHunt.Prototype
         public bool Calm { get; set; }
         /// <summary>Play HUD: the mole is travelling underground, so its arms flap (digging).</summary>
         public bool Moving { get; set; }
+        public bool Still { get; set; }
         bool calmApplied; float uprightTime = -1;
         Animator animator;
         Camera portraitCamera;
@@ -77,6 +78,9 @@ namespace MoleHunt.Prototype
         void Fit()
         {
             portraitCamera.orthographicSize = BodyHalf * Spread;
+            // Preparation can switch from the animated pose after the first bounds sample.
+            // Re-centre the current pose while retaining a fixed size, including after breathing/rig updates.
+            if (Calm && calmApplied) calmCentre = Bounds().center;
             // Calm: centred on the held upright pose so the body sits in the middle of its slot.
             var centre = Calm && calmApplied ? calmCentre : frameCentre;
             portraitCamera.transform.position = centre + Vector3.forward * BodyHalf * 10;
@@ -99,14 +103,20 @@ namespace MoleHunt.Prototype
             if (portraitCamera.enabled != used) portraitCamera.enabled = used;
             if (!used) return;
             // Play HUD: arms flap (the board's digging cycle) only while travelling; startled freezes everything.
-            bool frozen = Calm && Startled, flap = Calm && Moving && !Startled;
-            if (motion) motion.SetState(null, flap ? Digging : Surfaced);
+            bool frozen = Calm && (Startled || Still), flap = Calm && Moving && !Startled && !Still;
+            if (motion)
+            {
+                if (Still && motion.enabled) { motion.ResetMotion(); motion.enabled = false; }
+                else if (!Still && !motion.enabled) motion.enabled = true;
+                motion.SetState(null, flap ? Digging : Surfaced);
+            }
             if (animator)
             {
                 if (Calm && !calmApplied) HoldUprightPose();
                 else if (!Calm && calmApplied) { animator.speed = 1; calmApplied = false; }
             }
-            model.localScale = Calm && !frozen ? new Vector3(1, 1 + .025f * Mathf.Sin(Time.unscaledTime * 2.4f), 1) : Vector3.one;
+            model.localScale = Calm && !frozen ? new Vector3(1, 1 + .008f * Mathf.Sin(Time.unscaledTime * 2.4f), 1) : Vector3.one;
+            model.localRotation = Calm && !frozen ? Quaternion.Euler(0, 1.5f * Mathf.Sin(Time.unscaledTime * 1.3f), .7f * Mathf.Sin(Time.unscaledTime * 1.7f)) : Quaternion.identity;
             Fit();
             Measure();
         }

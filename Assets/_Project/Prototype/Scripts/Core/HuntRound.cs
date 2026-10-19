@@ -68,7 +68,7 @@ namespace MoleHunt.Prototype.Core
             this.grid = grid; holes = preparedHoles == null ? null : (Vector2[])preparedHoles.Clone();
             this.behaviour = behaviour; this.rules = rules; this.inputs = inputs; this.seed = seed;
             LightsRemaining = rules.LightUses;
-            Message = holes == null ? unavailableReason ?? "바닥을 더 넓게 스캔해주세요" : "준비 완료 · 시작 버튼을 누르세요";
+            Message = holes == null ? unavailableReason ?? "바닥을 더 넓게 스캔해주십시오" : "준비 완료 · 시작 버튼을 누르십시오";
         }
         public bool Start()
         {
@@ -76,7 +76,7 @@ namespace MoleHunt.Prototype.Core
             inputs.Clear(); movementInputs.Clear();
             Simulation = new HuntSimulation(new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius), behaviour, movementInputs, 0, seed);
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
-            Message = "금색 덫 굴을 확인하세요"; return true;
+            Message = "금색 덫 굴을 확인하십시오"; return true;
         }
         void SetPhase(RoundPhase phase, float seconds) { Phase = phase; Remaining = phaseDuration = seconds; }
         void Finish(bool won)
@@ -112,11 +112,13 @@ namespace MoleHunt.Prototype.Core
                 if (LightsRemaining == 0) Finish(false);
             }
         }
-        public void Tick(float seconds)
+        public void Tick(float seconds, bool placementOnly = false)
         {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
+            if (placementOnly) seconds = 0;
             while (inputs.TryRead(out var input))
             {
+                if (placementOnly && (input.Kind != PrototypeInputKind.ObstacleRequested || input.Source != PrototypeInputSource.TouchCorrection)) continue;
                 if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) continue;
                 LastInput = input; InputCount++;
                 if (input.Kind == PrototypeInputKind.FlashRequested) Flash(input);
@@ -144,16 +146,16 @@ namespace MoleHunt.Prototype.Core
                     if (Remaining > .000001f) continue;
                     switch (Phase)
                     {
-                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 두더지를 찾아 덫으로 몰아보세요"; break;
+                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 두더지를 찾아 덫으로 몰아보십시오"; break;
                         case RoundPhase.Emerging:
                             if (Simulation.CurrentHole == Simulation.TrapHole) Finish(true);
                             else if (LightsRemaining == 0) Finish(false);
-                            else { SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight); Message = "나온 굴을 중앙에 맞추고 빛을 누르세요"; }
+                            else { SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight); Message = "나온 굴을 중앙에 맞추고 빛을 누르십시오"; }
                             break;
                         case RoundPhase.AwaitingLight: Finish(false); break;
                         case RoundPhase.Submerging:
                             Simulation.ResumeAfterLight(rules.RestoredBreath); Phase = RoundPhase.Playing;
-                            Message = "숨 회복 · 몰이를 이어가세요"; break;
+                            Message = "숨 회복 · 몰이를 이어가십시오"; break;
                     }
                 }
             }

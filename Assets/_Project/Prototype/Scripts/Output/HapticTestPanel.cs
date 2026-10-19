@@ -41,7 +41,7 @@ namespace MoleHunt.Prototype
                 for (int i = 0; i < p.Count; i++) text.Append($"{p.Duration(i)}/{p.Amplitude(i)}  ");
                 DemoGui.Label(new Rect(x, 496, rightWidth, 104), text.ToString(), 16);
             }
-            DemoGui.Label(new Rect(x, 610, rightWidth, 62), "진폭 미지원 폰은 리듬만 비교하세요.\n진동과 소리의 실제 동시성은 폰에서 확인합니다.", 16);
+            DemoGui.Label(new Rect(x, 610, rightWidth, 62), "진폭 미지원 폰은 리듬만 비교하십시오.\n진동과 소리의 실제 동시성은 폰에서 확인합니다.", 16);
             DemoGui.End();
         }
     }

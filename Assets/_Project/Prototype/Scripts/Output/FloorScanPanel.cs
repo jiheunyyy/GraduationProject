@@ -32,7 +32,7 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(26, 22, 280, 34), "바닥 스캔 · 좌표 대응 시험", 23, Color.cyan);
             if (GUI.Button(new Rect(330, 22, 108, 34), "다른 시험")) { trial.Stop(); hud.scanTab = false; }
             DemoGui.Label(new Rect(26, 66, 410, 62), app.Desktop ? "PC 미리보기 · 실제 AR 관측 없음\n가상 구역 이동으로 소리 전환을 시험할 수 있습니다." :
-                $"추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")}\n기준점: {(app.arInput.BoardPlaced ? "배치됨" : "바닥 중앙을 비추세요")}", 18);
+                $"추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")}\n기준점: {(app.arInput.BoardPlaced ? "배치됨" : "바닥 중앙을 비추십시오")}", 18);
             GUI.enabled = !app.Desktop && app.arInput.HasSurface && !app.arInput.BoardPlaced && !app.arInput.Placing;
             if (GUI.Button(new Rect(26, 132, 410, 42), "중앙 바닥에 기준점 배치")) app.arInput.PlaceBoard();
             GUI.enabled = true;

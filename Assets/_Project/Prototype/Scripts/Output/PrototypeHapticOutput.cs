@@ -26,7 +26,7 @@ namespace MoleHunt.Prototype
         public bool Available => device?.Available ?? false;
         public bool AmplitudeControl => device?.AmplitudeControl ?? false;
         public string DeviceStatus => device?.Status ?? "초기화 대기";
-        public string Message { get; private set; } = "재질 버튼을 눌러 시험하세요.";
+        public string Message { get; private set; } = "재질 버튼을 눌러 시험하십시오.";
         public float TestDistance = .2f;
         public bool RepeatTest, WithSound;
         public bool Diagnostic { get; private set; }
@@ -69,7 +69,7 @@ namespace MoleHunt.Prototype
         public void Test(FloorMaterial material)
         {
             Stop("새 진동 시험");
-            if (!Foreground || !isActiveAndEnabled) { Message = "앱 활성 상태에서 시험하세요."; return; }
+            if (!Foreground || !isActiveAndEnabled) { Message = "앱 활성 상태에서 시험하십시오."; return; }
             Diagnostic = true; StartCycle(material, TestDistance, Time.realtimeSinceStartupAsDouble, WithSound);
         }
         void StartCycle(FloorMaterial material, float distance, double now, bool sound)

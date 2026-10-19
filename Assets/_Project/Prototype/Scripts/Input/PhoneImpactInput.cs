@@ -41,9 +41,9 @@ namespace MoleHunt.Prototype
             if (voiceRound != app.Round) { voiceRound = null; return; }
             GameResponseMilliseconds = (Time.realtimeSinceStartupAsDouble - voiceSubmittedAt) * 1000;
             var sim = voiceRound.Simulation;
-            ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐어요!"
-                : sim.State == MoleState.Startled ? "말은 들었어요 · 이미 놀란 상태예요"
-                : "말은 들었어요 · 두더지에게 더 가까이 가요");
+            ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐습니다."
+                : sim.State == MoleState.Startled ? "단어를 인식했습니다. 이미 놀란 상태입니다."
+                : "단어를 인식했습니다. 두더지에게 접근하십시오.");
             Debug.Log($"[Voice] game response {GameResponseMilliseconds:F0}ms · {sim.LastSoundResult}");
             voiceRound = null;
         }
@@ -111,10 +111,8 @@ namespace MoleHunt.Prototype
             {
                 pendingVoice += added; LastKeywordAt = Time.realtimeSinceStartupAsDouble;
                 RecognitionSeconds = speech.SpeechStartedAt > 0 ? latency : -1;
-                ShowVoiceFeedback("말을 알아들었어요");
+                ShowVoiceFeedback("등록한 단어를 인식했습니다.");
             }
-            else if (final && Time.realtimeSinceStartupAsDouble - LastKeywordAt > 2)
-                ShowVoiceFeedback("등록한 말을 다시 외쳐 주세요");
         }
         /// <summary>Editor/test hook: behaves as if the recogniser produced this text.</summary>
         public void SimulateHeard(string text, bool final = true) => OnHeard(text, final, -++simulatedSessions);
@@ -206,7 +204,7 @@ namespace MoleHunt.Prototype
             if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
             {
                 if (requested) return;
-                requested = true; Status = "마이크 권한을 허용해주세요";
+                requested = true; Status = "마이크 권한을 허용해주십시오";
                 var callbacks = new PermissionCallbacks();
                 callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused && Mode != StompInputMode.BackDoubleTap) OpenMicrophone(); };
                 callbacks.PermissionDenied += _ => { requested = false; if (this) Status = "마이크 권한 거부 · 설정에서 허용하거나 뒷면 톡톡 선택"; };
@@ -262,7 +260,7 @@ namespace MoleHunt.Prototype
                 speech.Update(now);
                 Status = Enrolling ? $"놀래킬 말을 기다리는 중 · {speech.State}"
                     : VoiceRegistered ? $"“{Keyword.Keyword}” 듣는 중 · {speech.State}"
-                    : "놀래킬 말을 아직 정하지 않았어요";
+                    : "몰이에 사용할 단어가 등록되지 않았습니다.";
             }
             int count = Mode == StompInputMode.VoiceCall ? pendingVoice : Mode == StompInputMode.MicrophoneWithMotion ? Detector.MicrophoneEvents - lastMic : Detector.BackEvents - lastBack;
             pendingVoice = 0;
@@ -271,7 +269,7 @@ namespace MoleHunt.Prototype
             {
                 Accepted++;
                 PlayerPose pose = app.Desktop ? app.desktopInput.Pose : app.arInput.Pose;
-                if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !FreezeGame)
+                if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !app.GameplayPaused)
                 {
                     if (Mode == StompInputMode.VoiceCall)
                     {
@@ -286,7 +284,7 @@ namespace MoleHunt.Prototype
                 {
                     Delivery = "센서 인정 · 시험 정지/추적 상태/게임 상태로 전달 보류";
                     if (Mode == StompInputMode.VoiceCall) ShowVoiceFeedback(app.Round?.Phase != RoundPhase.Playing
-                        ? "말은 들었어요 · 지금은 몰이 시간이 아니에요" : "말은 들었어요 · 게임이 잠시 멈춰 있어요");
+                        ? "단어를 인식했습니다. 현재 몰이 시간이 아닙니다." : "단어를 인식했습니다. 게임이 일시 정지 상태입니다.");
                 }
                 Debug.Log($"[Stomp] accepted #{Accepted} → {Delivery}");
             }

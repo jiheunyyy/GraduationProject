@@ -24,6 +24,7 @@ namespace MoleHunt.Prototype
         public float moleSurfaceHeight = -.505f;
         Transform viewer;
         BurrowCharacterMotion characterMotion;
+        BurrowMoleClip moleClip;
         readonly List<BurrowSoilMotion> soils = new List<BurrowSoilMotion>();
         float characterScale = 1;
         readonly List<Mesh> meshes = new List<Mesh>();
@@ -34,6 +35,7 @@ namespace MoleHunt.Prototype
         float stompRingRadius;
         readonly List<GameObject> holeObjects = new List<GameObject>();
         int shownObstacles, trap;
+        readonly List<LineRenderer> objectOutlines = new List<LineRenderer>();
         float requestRemaining;
         bool confirming, undergroundVisible = true;
         bool cameraBackground;
@@ -55,6 +57,7 @@ namespace MoleHunt.Prototype
             surface = molePrefab ? Instantiate(molePrefab, transform, false)
                 : MakeMarker("Surfaced mole - placeholder", floorMaterial, moleDiameter);
             characterMotion = surface.GetComponent<BurrowCharacterMotion>();
+            if (molePrefab) moleClip = surface.AddComponent<BurrowMoleClip>();
             surface.SetActive(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
@@ -150,7 +153,7 @@ namespace MoleHunt.Prototype
             soils.Clear();
             if (holesRoot) Destroy(holesRoot);
             if (obstacleRoot) Destroy(obstacleRoot);
-            holeObjects.Clear(); shownObstacles = 0; requestRemaining = 0;
+            holeObjects.Clear(); objectOutlines.Clear(); shownObstacles = 0; requestRemaining = 0;
             undergroundVisible = confirming = false; route.positionCount = 0;
             marker.SetActive(false); surface.SetActive(false); requestMarker.SetActive(false); route.enabled = false;
             if (stompRing) stompRing.SetActive(false);
@@ -163,7 +166,7 @@ namespace MoleHunt.Prototype
             if (obstacleRoot) Destroy(obstacleRoot);
             holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
             obstacleRoot = new GameObject("Accepted obstacles"); obstacleRoot.transform.SetParent(transform, false);
-            holeObjects.Clear(); soils.Clear(); shownObstacles = 0; trap = trapHole;
+            holeObjects.Clear(); soils.Clear(); objectOutlines.Clear(); shownObstacles = 0; trap = trapHole;
             characterScale = radius * 2 / .75f;
             for (int i = 0; i < holes.Count; i++)
             {
@@ -205,11 +208,10 @@ namespace MoleHunt.Prototype
         }
 
         public void SetViewer(Transform cameraTransform) { viewer = cameraTransform; }
-        /// <summary>Floor outline of a registered real object (from depth), or null to draw the rule circle instead.</summary>
+        /// <summary>Measured object footprint, or null to show only a small registration marker.</summary>
         public Func<Vector2, Vector2[]> ObstacleOutline;
         GameObject placementRing;
         Material placementMaterial;
-        float placementRadius;
         Material PlacementMaterial
         {
             get
@@ -218,26 +220,40 @@ namespace MoleHunt.Prototype
                 return placementMaterial;
             }
         }
-        public void ShowPlacementPreview(Vector2 point, float radius, bool visible, bool valid)
+        public void ShowPlacementPreview(Vector2 point, float radius, bool visible, bool valid, Vector2[] outline = null)
         {
             if (!visible) { if (placementRing) placementRing.SetActive(false); return; }
-            if (!placementRing || !Mathf.Approximately(placementRadius, radius))
+            if (!placementRing)
             {
-                if (placementRing) Destroy(placementRing);
-                placementRing = Ring("Object placement preview", Vector2.zero, radius, PlacementMaterial, transform);
-                placementRadius = radius;
+                placementRing = Polygon("Object placement preview", Array.Empty<Vector2>(), PlacementMaterial, transform);
             }
             placementRing.SetActive(true);
-            placementRing.transform.localPosition = new Vector3(point.x, 0, point.y);
             var line = placementRing.GetComponent<LineRenderer>();
+            SetObjectOutline(line, point, outline);
             line.startColor = line.endColor = valid ? new Color(1, .8f, .15f, .8f) : new Color(1, .2f, .15f, .8f);
+        }
+        static void SetObjectOutline(LineRenderer line, Vector2 point, Vector2[] outline)
+        {
+            bool measured = outline != null && outline.Length >= 3;
+            line.loop = measured;
+            line.positionCount = measured ? outline.Length : 6;
+            if (measured)
+                for (int i = 0; i < outline.Length; i++) line.SetPosition(i, new Vector3(outline[i].x, .035f, outline[i].y));
+            else
+            {
+                var p = new Vector3(point.x, .035f, point.y);
+                line.SetPosition(0, p + Vector3.left * .035f); line.SetPosition(1, p + Vector3.right * .035f);
+                line.SetPosition(2, p); line.SetPosition(3, p + Vector3.back * .035f);
+                line.SetPosition(4, p + Vector3.forward * .035f); line.SetPosition(5, p);
+            }
         }
         GameObject Polygon(string name, Vector2[] points, Material material, Transform parent)
         {
             var go = new GameObject(name); go.transform.SetParent(parent, false);
             var line = go.AddComponent<LineRenderer>(); line.sharedMaterial = material;
             line.useWorldSpace = false; line.loop = true; line.positionCount = points.Length;
-            line.startWidth = line.endWidth = .025f;
+            line.startWidth = line.endWidth = .006f;
+            line.numCornerVertices = 3;
             for (int i = 0; i < points.Length; i++) line.SetPosition(i, new Vector3(points[i].x, .035f, points[i].y));
             return go;
         }
@@ -283,6 +299,7 @@ namespace MoleHunt.Prototype
             if (characterMotion)
             {
                 Vector2 holeCenter = simulation.Navigation.Holes[simulation.CurrentHole];
+                if (moleClip) moleClip.SetOpening(transform, holeCenter, HoleLift, characterScale * .75f);
                 surface.transform.localScale = new Vector3(1 + .08f * emergence, 1 - .05f * emergence,
                     1 + .08f * emergence) * characterScale;
                 surface.transform.localPosition = new Vector3(holeCenter.x,
@@ -301,9 +318,9 @@ namespace MoleHunt.Prototype
             while (shownObstacles < simulation.Navigation.Obstacles.Count)
             {
                 var registered = simulation.Navigation.Obstacles[shownObstacles];
-                // Show the actual circular collision footprint, even if a decorative depth outline exists.
-                var accepted = Ring("Accepted obstacle " + (shownObstacles + 1), registered, obstacleRadius, PlacementMaterial, obstacleRoot.transform);
+                var accepted = Polygon("Accepted obstacle " + (shownObstacles + 1), Array.Empty<Vector2>(), PlacementMaterial, obstacleRoot.transform);
                 var acceptedLine = accepted.GetComponent<LineRenderer>();
+                objectOutlines.Add(acceptedLine);
                 acceptedLine.startColor = acceptedLine.endColor = new Color(.35f, 1, .4f);
                 if (!cameraBackground)
                 {
@@ -317,6 +334,11 @@ namespace MoleHunt.Prototype
                     Destroy(prop.GetComponent<Collider>());
                 }
                 shownObstacles++;
+            }
+            for (int i = 0; i < objectOutlines.Count; i++)
+            {
+                var point = simulation.Navigation.Obstacles[i];
+                SetObjectOutline(objectOutlines[i], point, ObstacleOutline?.Invoke(point));
             }
             marker.transform.localPosition = new Vector3(motion.Position.x, .09f, motion.Position.y);
             route.enabled = DebugVisible && tracking && showUnderground;

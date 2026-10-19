@@ -183,7 +183,7 @@ namespace MoleHunt.Prototype.Editor
             Check(smallBox != null && smallBox.All(q => q.x >= .939f && q.x <= 1.061f && q.y >= .459f && q.y <= .541f)
                 && Vector2.Distance(ObjectFootprint.Centre(smallBox), new Vector2(1, .5f)) < .02f,
                 "outline wraps only the aimed small object, not the floor or the object 0.5m away");
-            Check(ObjectFootprint.Outline(scene, new Vector2(.3f, .3f), .3f, .04f) == null, "bare floor gives no outline (circle fallback)");
+            Check(ObjectFootprint.Outline(scene, new Vector2(.3f, .3f), .3f, .04f) == null, "bare floor gives no measured outline");
             var square = ObjectFootprint.Hull(new List<Vector2> { Vector2.zero, Vector2.right, Vector2.one, Vector2.up, new Vector2(.5f, .5f), new Vector2(.5f, 0) });
             Check(square.Length == 4, "hull drops interior and collinear points");
             return new { passed = checks.Count, checks = checks.ToArray() };

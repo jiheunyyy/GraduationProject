@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MoleHunt.Prototype
+{
+    /// <summary>Virtual ground cutaway, independent of AR depth availability. Board model only.</summary>
+    public sealed class BurrowMoleClip : MonoBehaviour
+    {
+        readonly List<Material> materials = new List<Material>();
+        Renderer[] renderers;
+        MaterialPropertyBlock properties;
+
+        void Awake()
+        {
+            var shader = Resources.Load<Shader>("BurrowClippedLit");
+            if (!shader) { Debug.LogError("[MoleMaterial] Missing burrow clipping shader"); return; }
+            renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (var renderer in renderers)
+            {
+                var copies = renderer.sharedMaterials;
+                for (int i = 0; i < copies.Length; i++)
+                {
+                    if (!copies[i]) continue;
+                    var copy = new Material(copies[i]) { shader = shader, name = copies[i].name + " (burrow)" };
+                    copies[i] = copy; materials.Add(copy);
+                }
+                renderer.sharedMaterials = copies;
+            }
+        }
+
+        public void SetOpening(Transform board, Vector2 centre, float floor, float diameter)
+        {
+            if (renderers == null) return;
+            properties ??= new MaterialPropertyBlock();
+            var normal = board.up;
+            var world = board.TransformPoint(new Vector3(centre.x, floor, centre.y));
+            var plane = new Vector4(normal.x, normal.y, normal.z, -Vector3.Dot(normal, world));
+            // DirtBurrow's measured inner radius is 0.3905 and highest lip 0.1275 at unit scale.
+            foreach (var renderer in renderers)
+            {
+                renderer.GetPropertyBlock(properties);
+                properties.SetVector("_BurrowPlane", plane);
+                properties.SetVector("_BurrowOpening", new Vector4(world.x, world.y, world.z, .39f * diameter));
+                properties.SetFloat("_BurrowRimHeight", .128f * diameter);
+                renderer.SetPropertyBlock(properties);
+            }
+        }
+
+        void OnDestroy() { foreach (var material in materials) if (material) Destroy(material); }
+    }
+}

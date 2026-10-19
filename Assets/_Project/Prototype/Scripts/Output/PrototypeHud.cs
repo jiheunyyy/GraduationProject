@@ -73,8 +73,8 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             var app = bootstrap; if (!app) return;
-            if (!app.Desktop || PhonePreview) { DrawPhone(app); return; }
             if (app.FlowHud && app.FlowHud.Previewing) return; // editor preview of the phone screens
+            if (!app.Desktop || PhonePreview) { DrawPhone(app); return; }
             DemoGui.Begin(1000, 700); DemoGui.Panel(TopPanel);
             var sim = app.Simulation;
             var round = app.Round;
@@ -90,7 +90,7 @@ namespace MoleHunt.Prototype
             }
             if (round.Phase == RoundPhase.Confirming)
             {
-                DemoGui.Label(new Rect(28, 54, Width - 56, 40), $"굴 {sim.Navigation.Holes.Count}개 · 금색 덫 굴 {sim.TrapHole + 1}번을 확인하세요", 21);
+                DemoGui.Label(new Rect(28, 54, Width - 56, 40), $"굴 {sim.Navigation.Holes.Count}개 · 금색 덫 굴 {sim.TrapHole + 1}번을 확인하십시오", 21);
                 DemoGui.Panel(new Rect(Width * .5f - 150, 175, 300, 130));
                 DemoGui.Label(new Rect(Width * .5f - 125, 193, 250, 55), $"{Mathf.CeilToInt(round.Remaining)}초 후 시작", 34);
                 DemoGui.Label(new Rect(Width * .5f - 125, 258, 250, 30), "이 동안 소리와 숨은 멈춰 있습니다", 15);
@@ -101,7 +101,7 @@ namespace MoleHunt.Prototype
                 var result = round.Result.Value;
                 DemoGui.Label(new Rect(28, 54, Width - 56, 42), round.Message, 22);
                 DemoGui.Panel(new Rect(Width * .5f - 235, 150, 470, 350));
-                DemoGui.Label(new Rect(Width * .5f - 205, 177, 410, 55), result.Won ? "성공!" : "아쉬워요 · 다시 도전", 32,
+                DemoGui.Label(new Rect(Width * .5f - 205, 177, 410, 55), result.Won ? "성공!" : "몰이 종료 · 다시 도전", 32,
                     result.Won ? new Color(.3f, .95f, .8f) : new Color(1, .65f, .4f));
                 DemoGui.Label(new Rect(Width * .5f - 205, 246, 410, 150),
                     $"걸린 시간  {result.Seconds:F1}초\n놀래키기  {result.Stomps}회\n놓은 물건  {result.Objects}개\n사용한 빛  {result.Lights}회", 23);
@@ -184,7 +184,7 @@ namespace MoleHunt.Prototype
                 { app.Depth.CorrectAtCentre(); app.Depth.CorrectionArmed = false; }
                 GUI.enabled = true;
                 if (app.Depth.CorrectionArmed)
-                    DemoGui.Label(new Rect(Width * .5f - 220, Height * .5f + 26, 440, 50), "인식되지 않은 물건 밑부분을 +에 맞춘 뒤\n중앙 물건 등록을 누르세요", 18, Color.yellow);
+                    DemoGui.Label(new Rect(Width * .5f - 220, Height * .5f + 26, 440, 50), "인식되지 않은 물건 밑부분을 +에 맞춘 뒤\n중앙 물건 등록을 누르십시오", 18, Color.yellow);
             }
             DemoGui.Label(new Rect(28, top + 98, Width - 56, 25), app.Desktop ? "WASD 이동 · 우클릭 시점 · E / 바닥 클릭 물건 등록 · 빛은 두더지가 나왔을 때만 · R 새 판" : $"{app.Sensors.Status} · {(app.arInput.Tracking ? "추적 정상" : "추적 대기 · 게임 정지")} · 빛은 두더지가 나왔을 때만", 15);
             if (round.Phase == RoundPhase.AwaitingLight)
@@ -200,7 +200,7 @@ namespace MoleHunt.Prototype
                 var ground = sim.Navigation.Holes[sim.CurrentHole];
                 float distance = Vector3.Distance(round.Player.Position, new Vector3(ground.x, 0, ground.y));
                 string aim = round.CanHitLight(round.Player) ? "준비 완료 · F / 빛 버튼" :
-                    distance > app.settings.flashRange ? "더 가까이 이동하세요" : "나온 굴을 화면 중앙에 맞추세요";
+                    distance > app.settings.flashRange ? "더 가까이 이동하십시오" : "나온 굴을 화면 중앙에 맞추십시오";
                 DemoGui.Label(new Rect(box.x, box.y - 55, box.width + 250, 52),
                     $"{aim}\n굴까지 {distance:F2}m / {app.settings.flashRange:F1}m 이내 (높이 포함)", 18);
             }

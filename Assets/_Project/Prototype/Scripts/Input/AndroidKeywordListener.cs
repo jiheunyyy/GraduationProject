@@ -39,7 +39,7 @@ namespace MoleHunt.Prototype
             State = "음성 인식 준비 중";
             UiThread(() => { Create(); Listen(); });
 #else
-            State = "PC에서는 음성 인식이 없습니다 · 시험 화면에서 키워드 입력을 흉내 내세요";
+            State = "PC에서는 음성 인식이 없습니다 · 시험 화면에서 키워드 입력을 재현하십시오";
 #endif
         }
         public void Stop()

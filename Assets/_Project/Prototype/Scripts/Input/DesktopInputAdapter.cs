@@ -68,7 +68,7 @@ namespace MoleHunt.Prototype
         bool RequestObstacle(Ray ray, BoardFrame frame, IPrototypeInputSink sink)
         {
             if (!new Plane(Vector3.up, frame.Origin).Raycast(ray, out float distance) || distance > settings.desktopReach)
-            { PlacementHint = "물건을 놓을 가까운 바닥을 바라보세요"; return false; }
+            { PlacementHint = "물건을 놓을 가까운 바닥을 바라보십시오"; return false; }
             PlacementHint = null;
             Emit(PrototypeInputKind.ObstacleRequested, frame.GroundPoint(ray.GetPoint(distance)), sink);
             return true;

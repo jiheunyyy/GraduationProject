@@ -83,13 +83,64 @@ namespace MoleHunt.Prototype.Editor
                     "Without raw depth, manual confirmation registers the preview point");
                 var sensors = app.Sensors; sensors.StartSensors(); sensors.SetKeyword("워이"); sensors.Poll();
                 sensors.SimulateHeard("워이");
-                Check(sensors.LastKeywordAt > 0 && sensors.VoiceFeedback.Contains("알아"), "Recognition has immediate feedback before game delivery");
+                Check(sensors.LastKeywordAt > 0 && sensors.VoiceFeedback.Contains("인식"), "Recognition has immediate feedback before game delivery");
                 sensors.Poll(); app.Round.Tick(0); sensors.PresentVoiceResult();
-                Check(sensors.GameResponseMilliseconds >= 0 && sensors.VoiceFeedback != "말을 알아들었어요", "Game response feedback is separate and timed");
+                Check(sensors.GameResponseMilliseconds >= 0 && sensors.VoiceFeedback != "등록한 단어를 인식했습니다.", "Game response feedback is separate and timed");
             }
             finally
             {
                 camera.transform.SetPositionAndRotation(originalPosition, originalRotation);
+                app.Depth.CorrectionArmed = false; app.Sensors.FreezeGame = true;
+            }
+            return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+        public static object FeedbackAndOutlineLive()
+        {
+            checks = new List<string>();
+            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            if (!Application.isPlaying || !app) throw new Exception("Enter prototype Play mode first");
+            app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
+            app.Sensors.FreezeGame = false;
+            var sensors = app.Sensors; sensors.StartSensors(); sensors.SetKeyword("워이"); sensors.Poll();
+            string previous = sensors.VoiceFeedback; double until = sensors.VoiceFeedbackUntil;
+            sensors.SimulateHeard("오늘 날씨가 좋습니다"); sensors.Poll();
+            Check(sensors.VoiceFeedback == previous && sensors.VoiceFeedbackUntil == until, "Unrelated speech does not create or extend a play notification");
+            sensors.SimulateHeard("워이");
+            Check(sensors.VoiceFeedback == "등록한 단어를 인식했습니다.", "Registered keyword still receives feedback");
+            var camera = app.desktopInput.playerCamera;
+            var position = camera.transform.position; var rotation = camera.transform.rotation;
+            try
+            {
+                Vector2 target = Vector2.zero; bool found = false;
+                for (int i = 0; i < app.Grid.Count; i++)
+                    if (app.Grid[i].Observed && app.Simulation.ObstaclePlacementIssue(app.Grid.Centre(i)) == null)
+                    { target = app.Grid.Centre(i); found = true; break; }
+                Check(found, "A legal registration point exists");
+                var samples = (List<(Vector3 point, double time)>)typeof(PhoneDepthInput).GetField("recentRaised", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app.Depth);
+                double now = Time.realtimeSinceStartupAsDouble;
+                for (int x = -3; x <= 3; x++) for (int z = -2; z <= 2; z++)
+                    samples.Add((new Vector3(target.x + x * .02f, .06f, target.y + z * .02f), now));
+                camera.transform.SetPositionAndRotation(app.Frame.ToWorld(target) + Vector3.up, Quaternion.LookRotation(Vector3.down, Vector3.forward));
+                app.Depth.CorrectionArmed = true; app.Depth.RefreshPlacement(true);
+                Check(app.Depth.PlacementOutline != null && app.Depth.PlacementOutline.Length == 4, "Rectangular depth samples produce a rectangular preview");
+                var outline = app.Depth.PlacementOutline;
+                app.boardView.ShowPlacementPreview(target, .3f, true, true, outline);
+                var line = app.boardView.transform.Find("Object placement preview").GetComponent<LineRenderer>();
+                Check(line.loop && line.positionCount == 4, "Preview renders measured vertices instead of the rule circle");
+                int requests = app.Depth.Requests;
+                app.Depth.CancelPlacement();
+                Check(!app.Depth.CorrectionArmed && !line.gameObject.activeSelf && app.Depth.Requests == requests, "Cancel closes the preview without registering an obstacle");
+                app.Depth.BeginPlacement();
+                outline = app.Depth.PlacementOutline;
+                Check(app.Depth.CorrectAtCentre(), "Measured outline can be registered");
+                app.Round.Tick(0);
+                Check(app.Depth.OutlineAt(target) == outline && Vector2.Distance(app.Simulation.LastObstaclePoint, target) < .001f, "Registration preserves both contour and chosen centre");
+                app.boardView.ShowPlacementPreview(target, .3f, true, true, null);
+                Check(!line.loop && line.positionCount == 6, "Missing depth displays a position marker, not a fabricated outline");
+            }
+            finally
+            {
+                camera.transform.SetPositionAndRotation(position, rotation);
                 app.Depth.CorrectionArmed = false; app.Sensors.FreezeGame = true;
             }
             return new { passed = checks.Count, checks = checks.ToArray() };
