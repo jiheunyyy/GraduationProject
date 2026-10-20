@@ -108,6 +108,8 @@ namespace MoleHunt.Prototype
 
         public void Restart()
         {
+            // Rebuilding scan candidates also calls Restart; only an actual round restart exits debug.
+            if (Simulation != null) boardView.SetDebug(false);
             // A confirmed scan owns a fixed layout; a new round must not require unseen floor.
             var confirmedHoles = !Desktop && FloorScanner.Frozen ? Round?.PreparedHoles : null;
             if (MaterialTrial) MaterialTrial.Stop();
@@ -176,7 +178,9 @@ namespace MoleHunt.Prototype
             else
             {
                 arInput.Poll();
-                arInput.ShowPlanes(!FloorScanner.Frozen && UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking);
+                // AR planes are tracking data, not evidence that our floor scan accepted a cell.
+                arInput.ShowPlanes(false);
+                boardView.ShowScanProgress(FloorScanner, arInput.Tracking && !FloorScanner.Frozen);
                 boardRoot.gameObject.SetActive(arInput.Tracking);
 
                 if (Round != null) Round.Player = arInput.Pose;
@@ -220,8 +224,12 @@ namespace MoleHunt.Prototype
         public void NewScan()
         {
             if (Desktop) return;
+            boardView.SetDebug(false);
             FlowHud.ResetConfirmation();
-            arInput.ResetTracking();
+            // Keep the established AR map and floor origin: a new scan only discards game observations.
+            arInput.ShowPlanes(false);
+            boardView.ClearScanProgress();
+            Debug.Log("[FloorScan] reset observations; keeping AR session and board anchor");
             Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);

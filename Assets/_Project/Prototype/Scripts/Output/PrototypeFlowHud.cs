@@ -129,6 +129,7 @@ namespace MoleHunt.Prototype
             CozyGui.Card(header);
             CozyGui.Steps(new Rect(header.x + 6, header.y + 12, header.width - 12, 72), StepNames, step);
             if (CozyGui.IconButton(new Rect(w - 84, CozyGui.SafeTop + 16, 64, 64), CozyIcon.Gear, CozyGui.Cream, CozyGui.CreamEdge)) app.SetDiagnostics(true);
+            if (app.boardView.DebugVisible && CozyGui.IconButton(new Rect(w - 84, CozyGui.SafeTop + 92, 64, 64), CozyIcon.Bug, CozyGui.Leaf, CozyGui.LeafDark)) app.ToggleDebug();
             if (step == 0) DrawScanStep(w, h);
             else if (step == 1) DrawVoiceStep(w, h);
             else DrawReadyStep(w, h);

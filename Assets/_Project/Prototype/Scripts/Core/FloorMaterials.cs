@@ -36,11 +36,13 @@ namespace MoleHunt.Prototype.Core
             float degrees = h * 360;
             string hsv = $"H{degrees:F0}° S{s:F2} V{v:F2}";
             // Near-black pixels: sensor noise inflates saturation and pushes the hue towards blue, so hue is meaningless.
-            if (v < BlackBrightness || v < DarkBrightness && s < DarkSaturation)
+            if (v < BlackBrightness)
             { reason = $"{hsv} · 검정(매우 어두움) → 돌"; return FloorMaterial.Stone; }
             // Phone cameras render green floors as teal (blue slightly above green); keep those green.
-            if (degrees >= 85 && degrees <= 200 && s >= .12f && color.g > color.r * 1.08f && color.b < color.g * WaterBlueRatio)
+            if (v >= .20f && degrees >= 85 && degrees <= 200 && s >= .12f && color.g > color.r * 1.08f && color.b < color.g * WaterBlueRatio)
             { reason = $"{hsv} · 초록~청록(파랑<초록×{WaterBlueRatio:F2}) → 풀"; return FloorMaterial.Grass; }
+            if (v < DarkBrightness && s < DarkSaturation)
+            { reason = $"{hsv} · 어둡고 색이 불분명함 → 돌"; return FloorMaterial.Stone; }
             if (s < rule.Saturation) { reason = $"{hsv} · 흰색/회색(S<{rule.Saturation:F2}) → 돌"; return FloorMaterial.Stone; }
             if (degrees >= PinkFrom || degrees < BrownFrom) { reason = $"{hsv} · 빨강/분홍 → 나무"; return FloorMaterial.Wood; }
             if (degrees < YellowFrom)

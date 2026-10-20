@@ -77,6 +77,11 @@ namespace MoleHunt.Prototype.Editor
             // Colours logged on the phone (camera renders green as teal; near-black gets noisy saturation).
             var phone = rule;
             Check(FloorMaterials.Explain(new Color(83 / 255f, 106 / 255f, 89 / 255f), phone, out _) == FloorMaterial.Grass, "logged muted green is grass");
+            foreach (var rgb in new[] { new Vector3(53, 67, 62), new Vector3(52, 66, 61), new Vector3(60, 75, 67), new Vector3(59, 73, 68) })
+                Check(FloorMaterials.Classify(new Color(rgb.x / 255f, rgb.y / 255f, rgb.z / 255f), phone) == FloorMaterial.Grass,
+                    $"Device green remains grass across brightness 0.28: {rgb}");
+            Check(FloorMaterials.Classify(new Color(20 / 255f, 30 / 255f, 25 / 255f), phone) == FloorMaterial.Stone,
+                "Near-black green-tinted noise remains stone");
             Check(FloorMaterials.Explain(new Color(53 / 255f, 89 / 255f, 95 / 255f), phone, out _) == FloorMaterial.Grass
                 && FloorMaterials.Explain(new Color(55 / 255f, 86 / 255f, 92 / 255f), phone, out _) == FloorMaterial.Grass,
                 "phone teal-tinted green RGB(53,89,95) is grass, not water");

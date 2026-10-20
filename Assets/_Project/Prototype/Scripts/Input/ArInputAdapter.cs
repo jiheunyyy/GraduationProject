@@ -96,8 +96,13 @@ namespace MoleHunt.Prototype
             if (!planes) return;
             foreach (var plane in planes.trackables)
             {
+                // The starter prefab's feathering listener also consumes the generated mesh.
+                // Disable it before its producer, otherwise boundary events index an empty mesh.
+                var feathering = plane.GetComponent("ARFeatheredPlaneMeshVisualizer") as Behaviour;
+                if (!visible && feathering) feathering.enabled = false;
                 var visualizer = plane.GetComponent<ARPlaneMeshVisualizer>();
                 if (visualizer && visualizer.enabled != visible) visualizer.enabled = visible;
+                if (visible && feathering) feathering.enabled = true;
                 foreach (var r in plane.GetComponentsInChildren<Renderer>(true))
                     if (r.enabled != visible) r.enabled = visible;
             }

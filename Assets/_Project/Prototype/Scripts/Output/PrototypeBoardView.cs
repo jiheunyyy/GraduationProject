@@ -40,6 +40,54 @@ namespace MoleHunt.Prototype
         bool confirming, undergroundVisible = true;
         bool cameraBackground;
         public bool DebugVisible { get; private set; }
+        GameObject scanProgress;
+        Mesh scanMesh;
+        Material scanMaterial;
+        int scanCells = -1;
+        float nextScanVisual;
+
+        public void ClearScanProgress()
+        {
+            scanCells = -1; nextScanVisual = 0;
+            if (scanMesh) scanMesh.Clear();
+            if (scanProgress) scanProgress.SetActive(false);
+        }
+
+        public void ShowScanProgress(ArFloorScanner scanner, bool visible)
+        {
+            if (scanProgress) scanProgress.SetActive(visible);
+            if (!visible || scanner.ObservedCount == scanCells || Time.unscaledTime < nextScanVisual) return;
+            nextScanVisual = Time.unscaledTime + .5f;
+            var grid = scanner.Snapshot();
+            if (grid == null) { ClearScanProgress(); return; }
+            if (!scanProgress)
+            {
+                scanProgress = new GameObject("Accepted scan dots", typeof(MeshFilter), typeof(MeshRenderer));
+                scanProgress.transform.SetParent(transform, false);
+                scanMesh = new Mesh { name = "Accepted scan dots", indexFormat = IndexFormat.UInt32 };
+                scanMaterial = new Material(signalMaterial) { color = Color.white };
+                scanProgress.GetComponent<MeshFilter>().sharedMesh = scanMesh;
+                scanProgress.GetComponent<MeshRenderer>().sharedMaterial = scanMaterial;
+            }
+            var vertices = new List<Vector3>(); var triangles = new List<int>();
+            const int sides = 10;
+            float radius = Mathf.Min(.012f, grid.CellSize * .15f);
+            for (int i = 0; i < grid.Count; i++)
+            {
+                if (!grid[i].Observed) continue;
+                var p = grid.Centre(i); int first = vertices.Count;
+                vertices.Add(new Vector3(p.x, .018f, p.y));
+                for (int j = 0; j < sides; j++)
+                {
+                    float angle = j * Mathf.PI * 2 / sides;
+                    vertices.Add(new Vector3(p.x + Mathf.Cos(angle) * radius, .018f, p.y + Mathf.Sin(angle) * radius));
+                    triangles.Add(first); triangles.Add(first + 1 + (j + 1) % sides); triangles.Add(first + 1 + j);
+                }
+            }
+            scanMesh.Clear(); scanMesh.SetVertices(vertices); scanMesh.SetTriangles(triangles, 0); scanMesh.RecalculateBounds();
+            scanCells = scanner.ObservedCount;
+            scanProgress.SetActive(true);
+        }
 
         public void Initialize(FloorGrid grid, bool debugVisible, float moleDiameter = .14f)
         {
@@ -355,6 +403,8 @@ namespace MoleHunt.Prototype
         }
         void OnDestroy()
         {
+            if (scanMesh) Destroy(scanMesh);
+            if (scanMaterial) Destroy(scanMaterial);
             if (placementMaterial) Destroy(placementMaterial);
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materialColors) if (material) Destroy(material);

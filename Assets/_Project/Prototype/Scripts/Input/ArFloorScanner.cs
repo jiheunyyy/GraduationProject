@@ -75,6 +75,7 @@ namespace MoleHunt.Prototype
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
             cameraManager.frameReceived += OnFrame;
         }
+        string filterDetails = "filters=pending";
         public void ResetScan()
         {
             var s = app.settings;
@@ -82,6 +83,8 @@ namespace MoleHunt.Prototype
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
             Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
             lastTimestamp = double.NegativeInfinity;
+            filterDetails = "filters=pending";
+            nextFrame = 0; nextDiagnostic = 0; frameDetails = "카메라 프레임 대기";
             PlayCoverage = 0; MissingGround = Vector2.zero;
             Status = "바닥을 이어서 스캔하십시오. 영상과 깊이가 함께 확인된 칸만 기록합니다.";
         }
@@ -92,7 +95,7 @@ namespace MoleHunt.Prototype
             if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic) return;
             nextDiagnostic = Time.unscaledTime + 5;
             var planes = app.arRig.GetComponent<ARPlaneManager>();
-            Debug.Log($"[FloorScan] session={ARSession.state}, reason={ARSession.notTrackingReason}, planes={planes?.trackables.count}, surface={app.arInput.HasSurface}, placed={app.arInput.BoardPlaced}, tracking={app.arInput.Tracking}, depth={occlusion?.currentEnvironmentDepthMode}, cells={ObservedCount}, status={Status}, {frameDetails}");
+            Debug.Log($"[FloorScan] session={ARSession.state}, reason={ARSession.notTrackingReason}, planes={planes?.trackables.count}, surface={app.arInput.HasSurface}, placed={app.arInput.BoardPlaced}, tracking={app.arInput.Tracking}, depth={occlusion?.currentEnvironmentDepthMode}, cells={ObservedCount}, status={Status}, {frameDetails}, {filterDetails}");
         }
         void OnFrame(ARCameraFrameEventArgs args)
         {
@@ -148,6 +151,8 @@ namespace MoleHunt.Prototype
                 var s = app.settings; var inverse = projection.inverse; var camera = app.arInput.playerCamera;
                 var frame = app.Frame; frameCells.Clear(); float best = float.PositiveInfinity;
                 int columns = Mathf.Clamp(s.floorScanColumns, 8, 80), rows = Mathf.Clamp(s.floorScanRows, 8, 60);
+                int reliable = 0, inRange = 0, atFloor = 0, uniform = 0, stable = 0, admitted = 0;
+                float minHeight = float.PositiveInfinity, maxHeight = float.NegativeInfinity;
                 for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++)
                 {
                     var viewport = new Vector2((x + .5f) / columns, (y + .5f) / rows);
@@ -158,12 +163,16 @@ namespace MoleHunt.Prototype
                     int px = (int)(uv.x * depth.width), py = (int)(uv.y * depth.height);
                     int di = py * d.rowStride + px * d.pixelStride, ci = py * c.rowStride + px * c.pixelStride;
                     if (di + 1 >= d.data.Length || ci >= c.data.Length || c.data[ci] < s.floorDepthConfidence) continue;
+                    reliable++;
                     float distance = (d.data[di] | d.data[di + 1] << 8) * .001f;
                     if (distance < .25f || distance > s.floorScanRange) continue;
+                    inRange++;
                     var local = DepthObjectDetector.CameraPoint(inverse, viewport, distance);
                     var point = frame.ToLocal(camera.transform.TransformPoint(local));
+                    if (DepthObjectDetector.Finite(point)) { minHeight = Mathf.Min(minHeight, point.y); maxHeight = Mathf.Max(maxHeight, point.y); }
                     if (!DepthObjectDetector.Finite(point) || local.magnitude > s.floorScanRange
                         || Mathf.Abs(point.y) > s.mergeHeightTolerance || Mathf.Abs(point.x) > s.floorScanExtent || Mathf.Abs(point.z) > s.floorScanExtent) continue;
+                    atFloor++;
                     int ix = Mathf.Clamp((int)(colorUv.x * width), 1, width - 2), iy = Mathf.Clamp((int)(colorUv.y * height), 1, height - 2);
                     Color color = Pixel(data, width, ix, iy); float spread = 0;
                     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
@@ -172,6 +181,7 @@ namespace MoleHunt.Prototype
                         spread = Mathf.Max(spread, Mathf.Abs(p.r - color.r), Mathf.Abs(p.g - color.g), Mathf.Abs(p.b - color.b));
                     }
                     if (spread > s.floorColorSpread) continue;
+                    uniform++;
                     var key = new Vector2Int(Mathf.FloorToInt(point.x / s.cellSize), Mathf.FloorToInt(point.z / s.cellSize));
                     float score = (viewport - Vector2.one * .5f).sqrMagnitude;
                     if (score < best) { best = score; HasProbe = true; ProbeUv = colorUv; ProbeDepthUv = uv; ProbeColor = color; ProbePoint = point; ProbeDistance = distance; }
@@ -181,9 +191,11 @@ namespace MoleHunt.Prototype
                     if (e.count < Mathf.Max(1, s.floorStableFrames)) continue;
                     // Provisional camera mapping: physical pixel/world alignment still needs phone verification.
                     var material = FloorMaterials.Explain(color, s.ColorRule, out _);
-                    builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material);
+                    stable++;
+                    if (builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material)) admitted++;
                     points.Add(point); colors.Add(color);
                 }
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m";
                 Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 카메라 색 규칙으로 재질 분류";
                 RecordHeading(camera, frame, now);
                 if (HasProbe)
