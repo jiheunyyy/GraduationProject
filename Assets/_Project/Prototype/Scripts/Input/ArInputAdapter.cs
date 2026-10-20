@@ -87,30 +87,34 @@ namespace MoleHunt.Prototype
             return found;
         }
 
-        // The AR template's dotted plane visual guides the scan only; during the hunt it covers the view.
-        // ARPlaneMeshVisualizer turns its renderer back on at every boundary change, so the visualizer itself is
-        // disabled too (re-enabling it restores visibility). New planes are handled because this runs every frame.
-        public void ShowPlanes(bool visible)
+        // AR planes are tracking data only: the scan shows its own accepted-cell dots, so the template's dotted plane
+        // visual is never shown. Existing planes are hidden once and every later plane as it is added (no per-frame scan).
+        bool planesHidden;
+        public void HidePlanes()
         {
+            if (planesHidden) return;
             if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
             if (!planes) return;
-            foreach (var plane in planes.trackables)
-            {
-                // The starter prefab's feathering listener also consumes the generated mesh.
-                // Disable it before its producer, otherwise boundary events index an empty mesh.
-                var feathering = plane.GetComponent("ARFeatheredPlaneMeshVisualizer") as Behaviour;
-                if (!visible && feathering) feathering.enabled = false;
-                var visualizer = plane.GetComponent<ARPlaneMeshVisualizer>();
-                if (visualizer && visualizer.enabled != visible) visualizer.enabled = visible;
-                if (visible && feathering) feathering.enabled = true;
-                foreach (var r in plane.GetComponentsInChildren<Renderer>(true))
-                    if (r.enabled != visible) r.enabled = visible;
-            }
+            planesHidden = true;
+            planes.trackablesChanged.AddListener(OnPlanesChanged);
+            foreach (var plane in planes.trackables) Hide(plane);
         }
+        void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> changes) { foreach (var plane in changes.added) Hide(plane); }
+        static void Hide(ARPlane plane)
+        {
+            // The starter prefab's feathering listener also consumes the generated mesh.
+            // Disable it before its producer, otherwise boundary events index an empty mesh.
+            if (plane.GetComponent("ARFeatheredPlaneMeshVisualizer") is Behaviour feathering) feathering.enabled = false;
+            // ARPlaneMeshVisualizer turns its renderer back on at every boundary change, so it is disabled too.
+            var visualizer = plane.GetComponent<ARPlaneMeshVisualizer>();
+            if (visualizer) visualizer.enabled = false;
+            foreach (var r in plane.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+        }
+        void OnDestroy() { if (planesHidden && planes) planes.trackablesChanged.RemoveListener(OnPlanesChanged); }
 
         public void ResetTracking()
         {
-            ShowPlanes(false);
+            HidePlanes();
             generation++;
             if (anchor) Destroy(anchor.gameObject);
             anchor = null; HasSurface = false; Placing = false;

@@ -179,7 +179,7 @@ namespace MoleHunt.Prototype
             {
                 arInput.Poll();
                 // AR planes are tracking data, not evidence that our floor scan accepted a cell.
-                arInput.ShowPlanes(false);
+                arInput.HidePlanes();
                 boardView.ShowScanProgress(FloorScanner, arInput.Tracking && !FloorScanner.Frozen);
                 boardRoot.gameObject.SetActive(arInput.Tracking);
 
@@ -227,7 +227,7 @@ namespace MoleHunt.Prototype
             boardView.SetDebug(false);
             FlowHud.ResetConfirmation();
             // Keep the established AR map and floor origin: a new scan only discards game observations.
-            arInput.ShowPlanes(false);
+            arInput.HidePlanes();
             boardView.ClearScanProgress();
             Debug.Log("[FloorScan] reset observations; keeping AR session and board anchor");
             Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
