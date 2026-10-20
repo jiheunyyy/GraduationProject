@@ -63,28 +63,54 @@ namespace MoleHunt.Prototype
                 startPosition = playerCamera.transform.position; startYaw = playerCamera.transform.eulerAngles.y; startCaptured = true;
                 Debug.Log($"[BoardSetup] start position captured ({startPosition.x:F2}, {startPosition.y:F2}, {startPosition.z:F2}) yaw={startYaw:F0}");
             }
-            if (!FloorBelow(startPosition, out float floorY)) { Status = "발밑 바닥을 찾는 중입니다 · 휴대폰으로 바닥을 천천히 비춰 주십시오"; return; }
+            if (!FloorBelow(startPosition, out float floorY, out var floorPlane)) { Status = "발밑 바닥을 찾는 중입니다 · 휴대폰으로 바닥을 천천히 비춰 주십시오"; return; }
             Status = "바닥을 찾았습니다.";
-            PlaceAt(new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)));
+            LogPlanes(floorY);
+            PlaceAt(new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)), floorPlane);
         }
-        bool FloorBelow(Vector3 from, out float y)
+        bool FloorBelow(Vector3 from, out float y, out ARPlane plane)
         {
-            y = 0;
+            y = 0; plane = null;
             if (raycasts && raycasts.Raycast(new Ray(from, Vector3.down), hits, TrackableType.PlaneWithinInfinity))
                 foreach (var hit in hits)
-                    if (Vector3.Dot(hit.pose.rotation * Vector3.up, Vector3.up) > .98f && from.y - hit.pose.position.y > .4f) { y = hit.pose.position.y; return true; }
+                    if (Vector3.Dot(hit.pose.rotation * Vector3.up, Vector3.up) > .98f && from.y - hit.pose.position.y > .4f)
+                    { y = hit.pose.position.y; plane = hit.trackable as ARPlane; return true; }
             // Fallback: the lowest upward-facing plane at least 0.4 m below the phone.
             if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
             if (!planes) return false;
             bool found = false; float lowest = float.PositiveInfinity;
-            foreach (var plane in planes.trackables)
+            foreach (var candidate in planes.trackables)
             {
-                if (plane.alignment != PlaneAlignment.HorizontalUp || plane.trackingState != TrackingState.Tracking) continue;
-                float py = plane.transform.position.y;
-                if (from.y - py > .4f && py < lowest) { lowest = py; found = true; }
+                if (candidate.alignment != PlaneAlignment.HorizontalUp || candidate.trackingState != TrackingState.Tracking) continue;
+                float py = candidate.transform.position.y;
+                if (from.y - py > .4f && py < lowest) { lowest = py; plane = candidate; found = true; }
             }
             if (found) y = lowest;
             return found;
+        }
+        // Diagnostics: every upward plane at placement time, to see a wrong or still unrefined floor plane.
+        void LogPlanes(float chosen)
+        {
+            if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
+            if (!planes) return;
+            var text = new System.Text.StringBuilder();
+            foreach (var p in planes.trackables)
+                if (p.alignment == PlaneAlignment.HorizontalUp)
+                    text.Append($" y={p.transform.position.y:F2}({p.size.x:F1}x{p.size.y:F1}m,{p.trackingState})");
+            Debug.Log($"[BoardSetup] floor y={chosen:F2} phone y={startPosition.y:F2} planes:{text}");
+        }
+
+        /// <summary>
+        /// Floor correction from the scanner: re-place the board <paramref name="dy"/> metres higher (or lower) when the
+        /// depth points show the real floor is not where the first AR plane put it.
+        /// </summary>
+        public void ShiftBoard(float dy)
+        {
+            if (!anchor || Placing) return;
+            var pose = new Pose(anchor.transform.position + Vector3.up * dy, anchor.transform.rotation);
+            Debug.Log($"[BoardSetup] floor correction {dy * 100:+0;-0}cm → board y={pose.position.y:F2}");
+            generation++; Destroy(anchor.gameObject); anchor = null; Placing = false;
+            PlaceAt(pose);
         }
 
         // AR planes are tracking data only: the scan shows its own accepted-cell dots, so the template's dotted plane
@@ -125,9 +151,24 @@ namespace MoleHunt.Prototype
         }
 
         public void PlaceBoard() { if (HasSurface) PlaceAt(surface); }
-        async void PlaceAt(Pose pose)
+        async void PlaceAt(Pose pose, ARPlane plane = null)
         {
             if (BoardPlaced || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running) return;
+            // Attached to the floor plane the board follows ARCore's later refinements of that plane's height.
+            if (plane)
+            {
+                ARAnchor attached = null;
+                try { attached = anchors.AttachAnchor(plane, pose); }
+                catch (System.Exception exception) { Debug.LogWarning("[BoardSetup] plane attach failed: " + exception.Message); }
+                if (attached)
+                {
+                    generation++;
+                    anchor = attached; anchor.name = "Prototype board anchor";
+                    Status = "기준점 배치 완료 · 바닥을 이어서 스캔하십시오.";
+                    Debug.Log($"[BoardSetup] board anchor attached to plane at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}");
+                    Poll(); return;
+                }
+            }
             Placing = true;
             int version = ++generation;
             try
