@@ -30,6 +30,8 @@ namespace MoleHunt.Prototype
         [Range(0, 1)] public float minimumObservationConfidence = 0.7f;
         [Range(0, 1)] public float minimumColorConfidence = 0.6f;
         [Min(0)] public float minimumArea = 3;
+        [Min(.1f)] public float playAreaRadius = 2.5f;
+        [Min(0)] public float recommendedScanArea = 12;
         public float fourHoleArea = 6;
         public float fiveHoleArea = 9;
         public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
@@ -61,6 +63,8 @@ namespace MoleHunt.Prototype
         public float destinationRetrySeconds = 1;
         public float recoveryDelaySeconds = 3;
         [Header("굴 배치 / 디버그")]
+        [Tooltip("고정 시드의 처음 기본값. 이후에는 게임 설정 카드의 '고정 시드' 선택이 기기에 저장되어 우선합니다.")]
+        public bool fixedSeed;
         public int behaviourSeed = 17;
         [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
@@ -265,7 +269,9 @@ namespace MoleHunt.Prototype
 
         public void ValidateFoundation()
         {
-            if (cellSize < 0.01f || float.IsNaN(cellSize) || float.IsInfinity(cellSize)
+            if (playAreaRadius <= 0 || float.IsNaN(playAreaRadius) || float.IsInfinity(playAreaRadius)
+                || recommendedScanArea < minimumArea || float.IsNaN(recommendedScanArea) || float.IsInfinity(recommendedScanArea)
+                || cellSize < 0.01f || float.IsNaN(cellSize) || float.IsInfinity(cellSize)
                 || desktopFloorSize.x < cellSize * 2 || desktopFloorSize.y < cellSize * 2
                 || float.IsNaN(desktopFloorSize.x) || float.IsNaN(desktopFloorSize.y)
                 || float.IsInfinity(desktopFloorSize.x) || float.IsInfinity(desktopFloorSize.y)

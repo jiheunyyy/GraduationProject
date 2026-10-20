@@ -39,6 +39,73 @@ namespace MoleHunt.Prototype.Core
         readonly float cellSize, minimumObservationConfidence, minimumColorConfidence, heightTolerance;
         public int ObservedCount => observations.Count;
         public float ObservedArea => ObservedCount * cellSize * cellSize;
+        public float CellSize => cellSize;
+        /// <summary>Every collected cell, before any play-area clipping (scan feedback only).</summary>
+        public IEnumerable<Vector2Int> ObservedKeys => observations.Keys;
+        public Vector2? PlayAreaCentre { get; private set; }
+        int centreCheckedCount = -1;
+
+        public void SetPlayAreaCentre(Vector2 centre)
+        {
+            if (!Finite(centre.x) || !Finite(centre.y)) throw new ArgumentOutOfRangeException(nameof(centre));
+            PlayAreaCentre = centre;
+        }
+
+        // Four-neighbour components; stable ordering also resolves equal-size components and nearest-cell ties.
+        public bool TrySetAutomaticCentre(float minimumArea)
+        {
+            if (PlayAreaCentre.HasValue) return true;
+            if (centreCheckedCount == observations.Count) return false;
+            centreCheckedCount = observations.Count;
+            if (ObservedArea + .0001f < minimumArea) return false;
+            var keys = new List<Vector2Int>(observations.Keys);
+            keys.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+            var remaining = new HashSet<Vector2Int>(keys);
+            var largest = new List<Vector2Int>();
+            var queue = new Queue<Vector2Int>();
+            var directions = new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
+            foreach (var key in keys)
+            {
+                if (!remaining.Remove(key)) continue;
+                var component = new List<Vector2Int>();
+                queue.Enqueue(key);
+                while (queue.Count > 0)
+                {
+                    var current = queue.Dequeue(); component.Add(current);
+                    foreach (var direction in directions)
+                        if (remaining.Remove(current + direction)) queue.Enqueue(current + direction);
+                }
+                if (component.Count > largest.Count) largest = component;
+            }
+            if (largest.Count * cellSize * cellSize + .0001f < minimumArea) return false;
+            Vector2 mean = Vector2.zero;
+            foreach (var key in largest) mean += ((Vector2)key + Vector2.one * .5f) * cellSize;
+            mean /= largest.Count;
+            var meanKey = new Vector2Int(Mathf.FloorToInt(mean.x / cellSize), Mathf.FloorToInt(mean.y / cellSize));
+            if (!largest.Contains(meanKey))
+            {
+                float nearest = float.PositiveInfinity;
+                Vector2 best = mean;
+                largest.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+                foreach (var key in largest)
+                {
+                    Vector2 point = ((Vector2)key + Vector2.one * .5f) * cellSize;
+                    float distance = (point - mean).sqrMagnitude;
+                    if (distance < nearest) { nearest = distance; best = point; }
+                }
+                mean = best;
+            }
+            SetPlayAreaCentre(mean);
+            return true;
+        }
+
+        // Keep the whole square cell inside the circle, so movement within a boundary cell cannot escape it.
+        public static bool CellInsideCircle(Vector2 point, float size, Vector2 centre, float radius)
+        {
+            Vector2 farthest = new Vector2(Mathf.Abs(point.x - centre.x), Mathf.Abs(point.y - centre.y))
+                + Vector2.one * (size * .5f);
+            return farthest.sqrMagnitude <= radius * radius + .000001f;
+        }
 
         public FloorGridBuilder(float cellSize, float minimumObservationConfidence = 0.7f,
             float minimumColorConfidence = 0.6f, float heightTolerance = 0.05f)
@@ -63,40 +130,58 @@ namespace MoleHunt.Prototype.Core
             if (observations.TryGetValue(key, out var existing)
                 && Mathf.Min(existing.ObservationConfidence, existing.ColorConfidence) > Mathf.Min(observationConfidence, colorConfidence))
                 return false;
+            // Camera values jitter every frame; differences below sensor noise are not changes.
+            if (existing.Observed && existing.Material == material
+                && Mathf.Abs(existing.Color.r - color.r) < .01f && Mathf.Abs(existing.Color.g - color.g) < .01f
+                && Mathf.Abs(existing.Color.b - color.b) < .01f && Mathf.Abs(existing.Height - boardPoint.y) < .005f
+                && Mathf.Abs(existing.ObservationConfidence - Mathf.Clamp01(observationConfidence)) < .01f
+                && Mathf.Abs(existing.ColorConfidence - Mathf.Clamp01(colorConfidence)) < .01f) return false;
             observations[key] = new FloorCell(true, true, color, boardPoint.y,
                 Mathf.Clamp01(observationConfidence), Mathf.Clamp01(colorConfidence), material);
             return true;
         }
 
-        public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f)
+        public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f,
+            Vector2? playAreaCentre = null, float playAreaRadius = 2.5f)
         {
             if (observations.Count == 0) throw new InvalidOperationException("At least one reliable floor observation is required.");
             if (!Finite(walkableDistance) || walkableDistance < 0 || !Finite(extraBoundsMargin) || extraBoundsMargin < 0)
                 throw new ArgumentOutOfRangeException(nameof(walkableDistance));
+            if (playAreaCentre.HasValue && (!Finite(playAreaRadius) || playAreaRadius <= 0
+                || !Finite(playAreaCentre.Value.x) || !Finite(playAreaCentre.Value.y)))
+                throw new ArgumentOutOfRangeException(nameof(playAreaRadius));
+            var accepted = new Dictionary<Vector2Int, FloorCell>();
+            foreach (var pair in observations)
+                if (!playAreaCentre.HasValue || CellInsideCircle(((Vector2)pair.Key + Vector2.one * .5f) * cellSize,
+                    cellSize, playAreaCentre.Value, playAreaRadius)) accepted.Add(pair.Key, pair.Value);
+            if (accepted.Count == 0) return null;
             var min = new Vector2Int(int.MaxValue, int.MaxValue);
             var max = new Vector2Int(int.MinValue, int.MinValue);
-            foreach (var key in observations.Keys) { min = Vector2Int.Min(min, key); max = Vector2Int.Max(max, key); }
+            foreach (var key in accepted.Keys) { min = Vector2Int.Min(min, key); max = Vector2Int.Max(max, key); }
             int padding = Mathf.CeilToInt((walkableDistance + extraBoundsMargin) / cellSize);
             min -= Vector2Int.one * padding; max += Vector2Int.one * padding;
             int width = checked(max.x - min.x + 1), depth = checked(max.y - min.y + 1);
             var cells = new FloorCell[checked(width * depth)];
             for (int i = 0; i < cells.Length; i++)
                 cells[i] = new FloorCell(false, false, Color.clear, 0, 0, 0, FloorMaterial.Earth);
-            foreach (var pair in observations) cells[(pair.Key.y - min.y) * width + pair.Key.x - min.x] = pair.Value;
+            foreach (var pair in accepted) cells[(pair.Key.y - min.y) * width + pair.Key.x - min.x] = pair.Value;
             int reach = Mathf.CeilToInt(walkableDistance / cellSize);
             float distanceSquared = walkableDistance * walkableDistance + 0.000001f;
-            foreach (var key in observations.Keys)
+            foreach (var key in accepted.Keys)
             for (int z = -reach; z <= reach; z++)
             for (int x = -reach; x <= reach; x++)
             {
                 // True horizontal distance between cell centres, not a square or a count of grid steps.
                 if ((x * x + z * z) * cellSize * cellSize > distanceSquared) continue;
+                if (playAreaCentre.HasValue && !CellInsideCircle(
+                    new Vector2(key.x + x + .5f, key.y + z + .5f) * cellSize,
+                    cellSize, playAreaCentre.Value, playAreaRadius)) continue;
                 int index = (key.y + z - min.y) * width + key.x + x - min.x;
                 var cell = cells[index];
                 cells[index] = cell.Observed ? cell.WithWalkable() : new FloorCell(false, true,
                     Color.clear, 0, 0, 0, FloorMaterial.Earth);
             }
-            return new FloorGrid(cellSize, min, width, depth, cells, observations.Count);
+            return new FloorGrid(cellSize, min, width, depth, cells, accepted.Count);
         }
 
         static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

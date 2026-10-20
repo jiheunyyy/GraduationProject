@@ -48,6 +48,10 @@ namespace MoleHunt.Prototype.Core
         public int ObstacleInputs { get; private set; }
         public int FlashInputs { get; private set; }
         public int ScareCount { get; private set; }
+        /// <summary>Voice/stomp sounds that actually startled the mole (result screen count).</summary>
+        public int EffectiveStomps { get; private set; }
+        /// <summary>Counts each time a fleeing mole crossed the trap with too much breath to be caught; the HUD shows a note.</summary>
+        public int TrapPasses { get; private set; }
         public PrototypeInput LastInput { get; private set; }
 
         public HuntSimulation(HuntNavigation navigation, HuntRules rules, PrototypeInputQueue inputs,
@@ -332,7 +336,12 @@ namespace MoleHunt.Prototype.Core
             while (inputs.TryRead(out var input))
             {
                 LastInput = input; InputCount++;
-                if (input.Kind == PrototypeInputKind.Stomp) { StompInputs++; if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition); }
+                if (input.Kind == PrototypeInputKind.Stomp)
+                {
+                    StompInputs++; int before = ScareCount;
+                    if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition);
+                    if (ScareCount > before) EffectiveStomps++;
+                }
                 else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; RegisterObstacle(input.GroundPosition); }
                 else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리합니다"; }
             }
@@ -389,6 +398,8 @@ namespace MoleHunt.Prototype.Core
                     Motion.Tick(.0001f, Speed);
                     int arrived = Destination;
                     PreviousHole = CurrentHole; CurrentHole = arrived; Stop();
+                    // Reached the trap but still had too much breath to be caught: it runs on through.
+                    if (arrived == TrapHole && State == MoleState.Normal) { TrapPasses++; LastDecision = $"덫 통과: 숨 {Breath:P0} > {rules.TrapCaptureBreath:P0}"; }
                     if (State == MoleState.Exhausted) { Surfaced = true; LastDecision = "굴 도착"; }
                     else TryDestination();
                 }

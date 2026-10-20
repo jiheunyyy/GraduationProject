@@ -29,6 +29,8 @@ namespace MoleHunt.Prototype
         public string Message { get; private set; } = "재질 버튼을 눌러 시험하십시오.";
         public float TestDistance = .2f;
         public bool RepeatTest, WithSound;
+        /// <summary>Player setting: game vibration off. Diagnostic tests still vibrate.</summary>
+        public bool Muted;
         public bool Diagnostic { get; private set; }
         public bool Playing { get; private set; }
         public bool HardwareRequested { get; private set; }
@@ -100,6 +102,7 @@ namespace MoleHunt.Prototype
         public void Present(HuntRound round, FloorGrid grid, bool tracking, bool frozen, double now)
         {
             if (Diagnostic) return;
+            if (Muted) { if (Playing) Stop("설정 · 진동 끔"); return; }
             bool moving = Foreground && isActiveAndEnabled && tracking && !frozen && round?.Phase == RoundPhase.Playing && round.Simulation.Moving;
             if (!moving) { if (Playing) Stop("이동/추적 중지 · 진동 끔"); return; }
             var position = round.Simulation.Motion.Position;
@@ -112,6 +115,7 @@ namespace MoleHunt.Prototype
         public void PresentDistance(FloorMaterial material, float distance, double now)
         {
             if (Diagnostic) return;
+            if (Muted) { if (Playing) Stop("설정 · 진동 끔"); return; }
             if (!Foreground || !isActiveAndEnabled || !MovementAudio || !MovementAudio.MovementPlaying || AudioListener.pause)
             { Stop("이동 소리 대기"); return; }
             if (now < nextPulse) return;
@@ -137,7 +141,7 @@ namespace MoleHunt.Prototype
         }
         public void PresentMaterial(FloorMaterial material, float distance, double now)
         {
-            if (!Foreground || !isActiveAndEnabled || Diagnostic || (Playing && now < until)) return;
+            if (Muted || !Foreground || !isActiveAndEnabled || Diagnostic || (Playing && now < until)) return;
             Playing = false; HardwareRequested = false;
             StartCycle(material, distance, now, false);
         }

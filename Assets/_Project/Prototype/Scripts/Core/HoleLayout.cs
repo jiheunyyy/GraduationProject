@@ -4,8 +4,56 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype.Core
 {
+    public sealed class HolePlacementResult
+    {
+        public Vector2[] Holes { get; }
+        public int DesiredCount { get; }
+        public int ActualCount => Holes?.Length ?? 0;
+        public float AppliedSpacing { get; }
+        public float AppliedEdgeMargin { get; }
+        public bool Compact { get; }
+        public bool Reduced => Compact || ActualCount < DesiredCount;
+        public string Guidance => Holes != null && Reduced
+            ? "빈 바닥을 더 비추거나 ‘여기를 중심으로’를 누르십시오." : "";
+        // Ordered positions matter: their indices also participate in gameplay decisions.
+        public bool SameLayoutAs(HolePlacementResult other)
+        {
+            if (Holes == null || other?.Holes == null || ActualCount != other.ActualCount
+                || AppliedSpacing != other.AppliedSpacing || AppliedEdgeMargin != other.AppliedEdgeMargin) return false;
+            for (int i = 0; i < Holes.Length; i++)
+                if ((Holes[i] - other.Holes[i]).sqrMagnitude > .00000001f) return false;
+            return true;
+        }
+        public string Diagnostic { get; }
+        public string Summary => Holes == null ? Diagnostic :
+            $"{(Compact || ActualCount < DesiredCount ? "좁은 배치 · " : "")}굴 {ActualCount}개"
+            + (ActualCount < DesiredCount ? $" (목표 {DesiredCount}개)" : "")
+            + $" · 간격 기준 {AppliedSpacing:F1}m";
+        public HolePlacementResult(Vector2[] holes, int desired, float spacing, float margin, bool compact, string diagnostic)
+        { Holes = holes; DesiredCount = desired; AppliedSpacing = spacing; AppliedEdgeMargin = margin; Compact = compact; Diagnostic = diagnostic; }
+    }
+
     public static class HoleLayout
     {
+        public static HolePlacementResult PreferStandard(HolePlacementResult current, HolePlacementResult candidate)
+            => current?.Reduced == true && candidate?.Holes != null && !candidate.Reduced ? candidate : current;
+        public static bool CanRetain(FloorGrid grid, HolePlacementResult placement, int desired,
+            float holeRadius, float obstacleRadius)
+        {
+            if (grid == null || placement?.Holes == null || placement.DesiredCount != desired) return false;
+            var holes = placement.Holes;
+            for (int i = 0; i < holes.Length; i++)
+            {
+                int index = grid.Index(holes[i]);
+                if (index < 0 || !grid[index].Observed || !HasMargin(grid, holes[i], placement.AppliedEdgeMargin)) return false;
+                for (int j = 0; j < i; j++)
+                    if (Vector2.Distance(holes[i], holes[j]) < placement.AppliedSpacing) return false;
+            }
+            var nav = new HuntNavigation(grid, holes, holeRadius, obstacleRadius);
+            for (int i = 0; i < holes.Length; i++) for (int j = 0; j < holes.Length; j++)
+                if (i != j && nav.Find(holes[i], j) == null) return false;
+            return true;
+        }
         /// <summary>Observed coverage of hole footprints and all normal connecting routes, not the movement halo.</summary>
         public static float PlayCoverage(FloorGrid grid, IReadOnlyList<Vector2> holes, float footprintRadius,
             float holeRadius, float obstacleRadius, out Vector2 missing)
@@ -57,8 +105,18 @@ namespace MoleHunt.Prototype.Core
             float spacing, float footprintRadius, float holeRadius, float obstacleRadius, int seed,
             int attempts, out string diagnostic)
         {
-            diagnostic = "면적 부족";
-            if (desiredCount < 3) return null;
+            var result = CreatePlayable(grid, desiredCount, edgeMargin, spacing, footprintRadius,
+                holeRadius, obstacleRadius, seed, attempts);
+            diagnostic = result.Diagnostic;
+            return result.Holes;
+        }
+
+        public static HolePlacementResult CreatePlayable(FloorGrid grid, int desiredCount, float edgeMargin,
+            float spacing, float footprintRadius, float holeRadius, float obstacleRadius, int seed, int attempts)
+        {
+            string diagnostic = "면적 부족";
+            if (desiredCount < 3 || grid == null)
+                return new HolePlacementResult(null, desiredCount, 0, 0, false, diagnostic);
             // Prefer the authored layout, then fit the available room. Observed footprint
             // and normal path connectivity remain required in every fallback.
             float compactSpacing = Mathf.Min(spacing, Mathf.Max(1f, holeRadius * 2 + grid.CellSize));
@@ -66,12 +124,13 @@ namespace MoleHunt.Prototype.Core
             {
                 var holes = TryCreate(grid, count, edgeMargin, spacing, holeRadius, obstacleRadius,
                     seed, attempts, out diagnostic);
-                if (holes != null) return holes;
+                if (holes != null) return new HolePlacementResult(holes, desiredCount, spacing, edgeMargin, false, diagnostic);
                 holes = TryCreate(grid, count, Mathf.Min(edgeMargin, footprintRadius), compactSpacing,
                     holeRadius, obstacleRadius, seed, attempts, out diagnostic);
-                if (holes != null) return holes;
+                if (holes != null) return new HolePlacementResult(holes, desiredCount, compactSpacing,
+                    Mathf.Min(edgeMargin, footprintRadius), true, diagnostic);
             }
-            return null;
+            return new HolePlacementResult(null, desiredCount, 0, 0, false, diagnostic);
         }
 
         static Vector2[] TryCreate(FloorGrid grid, int count, float edgeMargin, float spacing,

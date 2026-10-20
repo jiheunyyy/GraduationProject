@@ -49,7 +49,26 @@ namespace MoleHunt.Prototype
             }
         }
         public int ObservedCount => builder?.ObservedCount ?? 0;
-        public float Area => builder?.ObservedArea ?? 0;
+        public float Area => cachedSnapshot?.ObservedArea ?? 0;
+        public int ObservationRevision => observationRevision;
+        public int SnapshotRevision => snapshotRevision;
+        public float CollectedArea => builder?.ObservedArea ?? 0;
+        public FloorGridBuilder Collected => builder;
+        public Vector2? PlayAreaCentre => builder?.PlayAreaCentre;
+        public float PlayAreaRadius => app.settings.playAreaRadius;
+        FloorGrid cachedSnapshot;
+        int snapshotRevision = -1, observationRevision;
+        public bool RecenterAtPlayer()
+        {
+            if (Frozen || app.FlowHud.ScanConfirmed || !app.arInput.Tracking || !app.arInput.BoardPlaced) return false;
+            builder.SetPlayAreaCentre(app.Frame.GroundPoint(app.arInput.playerCamera.transform.position));
+            snapshotRevision = -1;
+            PlayCoverage = 0; MissingGround = Vector2.zero;
+            app.FlowHud.ResetConfirmation();
+            app.boardView.ClearScanProgress();
+            app.PrepareScannedBoard(true);
+            return true;
+        }
         public int Frames { get; private set; }
         public string Status { get; private set; } = "바닥 기준점 배치 후 천천히 스캔하십시오.";
         public Texture2D Image { get; private set; }
@@ -80,6 +99,7 @@ namespace MoleHunt.Prototype
         {
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance);
+            cachedSnapshot = null; snapshotRevision = -1; observationRevision = 0;
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
             Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
             lastTimestamp = double.NegativeInfinity;
@@ -88,8 +108,26 @@ namespace MoleHunt.Prototype
             PlayCoverage = 0; MissingGround = Vector2.zero;
             Status = "바닥을 이어서 스캔하십시오. 영상과 깊이가 함께 확인된 칸만 기록합니다.";
         }
-        public FloorGrid Snapshot() => ObservedCount == 0 ? null : builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin);
+        // Read-only access: UI/status/rendering must never trigger grid construction.
+        public FloorGrid Snapshot() => cachedSnapshot;
+        public FloorGrid RefreshSnapshot()
+        {
+            if (Frozen) return cachedSnapshot;
+            if (builder == null || ObservedCount == 0) return null;
+            if (snapshotRevision == observationRevision) return cachedSnapshot;
+            snapshotRevision = observationRevision;
+            cachedSnapshot = builder.TrySetAutomaticCentre(app.settings.minimumArea)
+                ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin,
+                    builder.PlayAreaCentre, app.settings.playAreaRadius) : null;
+            return cachedSnapshot;
+        }
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
+        public void FreezeSnapshot(FloorGrid shown)
+        {
+            if (shown == null) throw new ArgumentNullException(nameof(shown));
+            cachedSnapshot = shown;
+            Freeze();
+        }
         void Update()
         {
             if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic) return;
@@ -192,11 +230,12 @@ namespace MoleHunt.Prototype
                     // Provisional camera mapping: physical pixel/world alignment still needs phone verification.
                     var material = FloorMaterials.Explain(color, s.ColorRule, out _);
                     stable++;
-                    if (builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material)) admitted++;
+                    if (builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material))
+                    { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
                 filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m";
-                Frames++; Status = $"관측 {Area:F2}㎡ / {ObservedCount}칸 · 프레임 {Frames} · 카메라 색 규칙으로 재질 분류";
+                Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
                 if (HasProbe)
                 {

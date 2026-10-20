@@ -42,7 +42,8 @@ namespace MoleHunt.Prototype
         public bool DebugVisible { get; private set; }
         GameObject scanProgress;
         Mesh scanMesh;
-        Material scanMaterial;
+        Material scanMaterial, scanOutsideMaterial;
+        Vector2? dotsCentre;
         int scanCells = -1;
         float nextScanVisual;
 
@@ -56,36 +57,112 @@ namespace MoleHunt.Prototype
         public void ShowScanProgress(ArFloorScanner scanner, bool visible)
         {
             if (scanProgress) scanProgress.SetActive(visible);
-            if (!visible || scanner.ObservedCount == scanCells || Time.unscaledTime < nextScanVisual) return;
+            var collected = scanner.Collected;
+            Vector2? playCentre = scanner.PlayAreaCentre;
+            if (!visible || (scanner.ObservationRevision == scanCells && playCentre == dotsCentre)
+                || Time.unscaledTime < nextScanVisual) return;
             nextScanVisual = Time.unscaledTime + .5f;
-            var grid = scanner.Snapshot();
-            if (grid == null) { ClearScanProgress(); return; }
+            scanCells = scanner.ObservationRevision; dotsCentre = playCentre;
+            if (collected == null || collected.ObservedCount == 0)
+            {
+                if (scanMesh) scanMesh.Clear();
+                if (scanProgress) scanProgress.SetActive(false);
+                return;
+            }
             if (!scanProgress)
             {
                 scanProgress = new GameObject("Accepted scan dots", typeof(MeshFilter), typeof(MeshRenderer));
                 scanProgress.transform.SetParent(transform, false);
-                scanMesh = new Mesh { name = "Accepted scan dots", indexFormat = IndexFormat.UInt32 };
+                scanMesh = new Mesh { name = "Accepted scan dots", indexFormat = IndexFormat.UInt32, subMeshCount = 2 };
                 scanMaterial = new Material(signalMaterial) { color = Color.white };
+                // Cells collected outside the selected circle stay visible but dim: scanned, not in play.
+                scanOutsideMaterial = new Material(signalMaterial) { color = new Color(.45f, .45f, .45f) };
                 scanProgress.GetComponent<MeshFilter>().sharedMesh = scanMesh;
-                scanProgress.GetComponent<MeshRenderer>().sharedMaterial = scanMaterial;
+                scanProgress.GetComponent<MeshRenderer>().sharedMaterials = new[] { scanMaterial, scanOutsideMaterial };
             }
-            var vertices = new List<Vector3>(); var triangles = new List<int>();
+            // Raw collected cells, not the clipped board: dots appear from the first observation,
+            // before the automatic centre exists.
+            var vertices = new List<Vector3>(); var inside = new List<int>(); var outside = new List<int>();
+            var inPlayCells = new HashSet<Vector2Int>();
             const int sides = 10;
-            float radius = Mathf.Min(.012f, grid.CellSize * .15f);
-            for (int i = 0; i < grid.Count; i++)
+            float size = collected.CellSize, radius = Mathf.Min(.012f, size * .15f);
+            foreach (var key in collected.ObservedKeys)
             {
-                if (!grid[i].Observed) continue;
-                var p = grid.Centre(i); int first = vertices.Count;
+                var p = ((Vector2)key + Vector2.one * .5f) * size;
+                bool inPlay = !playCentre.HasValue || FloorGridBuilder.CellInsideCircle(p, size, playCentre.Value, scanner.PlayAreaRadius);
+                if (inPlay) inPlayCells.Add(key);
+                var triangles = inPlay ? inside : outside;
+                float r = inPlay ? radius : radius * .7f;
+                int first = vertices.Count;
                 vertices.Add(new Vector3(p.x, .018f, p.y));
                 for (int j = 0; j < sides; j++)
                 {
                     float angle = j * Mathf.PI * 2 / sides;
-                    vertices.Add(new Vector3(p.x + Mathf.Cos(angle) * radius, .018f, p.y + Mathf.Sin(angle) * radius));
+                    vertices.Add(new Vector3(p.x + Mathf.Cos(angle) * r, .018f, p.y + Mathf.Sin(angle) * r));
                     triangles.Add(first); triangles.Add(first + 1 + (j + 1) % sides); triangles.Add(first + 1 + j);
                 }
             }
-            scanMesh.Clear(); scanMesh.SetVertices(vertices); scanMesh.SetTriangles(triangles, 0); scanMesh.RecalculateBounds();
-            scanCells = scanner.ObservedCount;
+            // Thin outline along the edge of the scanned play area: it grows with the scan and can
+            // reach at most the selected circle.
+            const float half = .003f, lift = .019f;
+            void Edge(float x0, float z0, float x1, float z1)
+            {
+                float minX = Mathf.Min(x0, x1) - half, maxX = Mathf.Max(x0, x1) + half;
+                float minZ = Mathf.Min(z0, z1) - half, maxZ = Mathf.Max(z0, z1) + half;
+                int first = vertices.Count;
+                vertices.Add(new Vector3(minX, lift, minZ)); vertices.Add(new Vector3(maxX, lift, minZ));
+                vertices.Add(new Vector3(maxX, lift, maxZ)); vertices.Add(new Vector3(minX, lift, maxZ));
+                inside.Add(first); inside.Add(first + 3); inside.Add(first + 2);
+                inside.Add(first); inside.Add(first + 2); inside.Add(first + 1);
+            }
+            // Only the outer edge: unscanned gaps inside the area and tiny specks (< 10 cells) get no
+            // outline, otherwise every missing cell would draw its own small square.
+            var directions = new[] { Vector2Int.left, Vector2Int.right, Vector2Int.down, Vector2Int.up };
+            var queue = new Queue<Vector2Int>();
+            var outlined = new HashSet<Vector2Int>();
+            var unvisited = new HashSet<Vector2Int>(inPlayCells);
+            foreach (var start in inPlayCells)
+            {
+                if (!unvisited.Remove(start)) continue;
+                var component = new List<Vector2Int>();
+                queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    var current = queue.Dequeue(); component.Add(current);
+                    foreach (var d in directions) if (unvisited.Remove(current + d)) queue.Enqueue(current + d);
+                }
+                if (component.Count >= 10) outlined.UnionWith(component);
+            }
+            if (outlined.Count > 0)
+            {
+                var min = new Vector2Int(int.MaxValue, int.MaxValue); var max = new Vector2Int(int.MinValue, int.MinValue);
+                foreach (var key in outlined) { min = Vector2Int.Min(min, key); max = Vector2Int.Max(max, key); }
+                min -= Vector2Int.one; max += Vector2Int.one;
+                // Flood the empty space from the bounding frame; gaps it cannot reach are interior.
+                var exterior = new HashSet<Vector2Int> { min };
+                queue.Enqueue(min);
+                while (queue.Count > 0)
+                {
+                    var current = queue.Dequeue();
+                    foreach (var d in directions)
+                    {
+                        var next = current + d;
+                        if (next.x < min.x || next.y < min.y || next.x > max.x || next.y > max.y
+                            || outlined.Contains(next) || !exterior.Add(next)) continue;
+                        queue.Enqueue(next);
+                    }
+                }
+                foreach (var key in outlined)
+                {
+                    float x0 = key.x * size, z0 = key.y * size, x1 = x0 + size, z1 = z0 + size;
+                    if (exterior.Contains(key + Vector2Int.left)) Edge(x0, z0, x0, z1);
+                    if (exterior.Contains(key + Vector2Int.right)) Edge(x1, z0, x1, z1);
+                    if (exterior.Contains(key + Vector2Int.down)) Edge(x0, z0, x1, z0);
+                    if (exterior.Contains(key + Vector2Int.up)) Edge(x0, z1, x1, z1);
+                }
+            }
+            scanMesh.Clear(); scanMesh.subMeshCount = 2; scanMesh.SetVertices(vertices);
+            scanMesh.SetTriangles(inside, 0); scanMesh.SetTriangles(outside, 1); scanMesh.RecalculateBounds();
             scanProgress.SetActive(true);
         }
 
@@ -405,6 +482,7 @@ namespace MoleHunt.Prototype
         {
             if (scanMesh) Destroy(scanMesh);
             if (scanMaterial) Destroy(scanMaterial);
+            if (scanOutsideMaterial) Destroy(scanOutsideMaterial);
             if (placementMaterial) Destroy(placementMaterial);
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materialColors) if (material) Destroy(material);

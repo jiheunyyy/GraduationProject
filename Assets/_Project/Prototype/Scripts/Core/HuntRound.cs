@@ -82,7 +82,7 @@ namespace MoleHunt.Prototype.Core
         void Finish(bool won)
         {
             Phase = won ? RoundPhase.Won : RoundPhase.Lost; Remaining = 0;
-            Result = new RoundResult(won, Elapsed, Stomps, Simulation.Navigation.Obstacles.Count, LightsUsed);
+            Result = new RoundResult(won, Elapsed, Simulation.EffectiveStomps, Simulation.Navigation.Obstacles.Count, LightsUsed);
             Message = won ? "덫 굴로 몰아넣었습니다!" : "두더지가 다른 굴로 빠져나갔습니다.";
             inputs.Clear(); movementInputs.Clear();
         }

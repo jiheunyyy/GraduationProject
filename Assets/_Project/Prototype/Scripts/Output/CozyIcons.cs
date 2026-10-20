@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -135,6 +135,20 @@ namespace MoleHunt.Prototype
                     float diamond = Mathf.Abs(Diamond(q, .78f)) - line * 1.2f;
                     float grid = Mathf.Max(Mathf.Min(Mathf.Abs(q.x + q.y), Mathf.Abs(q.x - q.y)) - line * .9f, Diamond(q, .78f));
                     return Mathf.Min(diamond, grid);
+                }
+                case CozyIcon.Pin:
+                {
+                    // Map pin: round head tapering to a point, with a hole in the head.
+                    float head = Circle(p - new Vector2(0, .25f), .45f);
+                    float tip = Triangle(p, new Vector2(-.39f, .03f), new Vector2(.39f, .03f), new Vector2(0, -.8f));
+                    return Mathf.Max(Mathf.Min(head, tip), -Circle(p - new Vector2(0, .25f), .17f));
+                }
+                case CozyIcon.Power:
+                {
+                    // Power symbol: a ring open at the top with a short bar through the gap.
+                    float ring = Ring(p, .58f, line);
+                    if (p.y > 0 && Mathf.Abs(p.x) < .3f) ring = Mathf.Max(ring, .3f - Mathf.Abs(p.x));
+                    return Mathf.Min(ring, Segment(p, new Vector2(0, .05f), new Vector2(0, .78f)) - line);
                 }
                 default: return 1;
             }

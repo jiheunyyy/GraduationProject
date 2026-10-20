@@ -16,6 +16,92 @@ namespace MoleHunt.Prototype
 #endif
         int checkedCells = -1;
         float nextCheck;
+        HolePlacementResult shownPlacement;
+        FloorGrid shownGrid;
+        HuntRound shownRound;
+        bool shownReady;
+        bool resetScanRequested;
+
+        // Player settings card (gear button), with the developer test screens as a small link at the bottom.
+        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed";
+        public bool SettingsOpen { get; private set; }
+        bool freezeBeforeSettings;
+        public bool SoundOn { get; private set; } = true;
+        public bool HapticsOn { get; private set; } = true;
+        /// <summary>Replays the same layouts and mole choices (behaviourSeed). Takes effect from the next layout or round.</summary>
+        public bool FixedSeed { get; private set; }
+
+        void Start()
+        {
+            SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1; HapticsOn = PlayerPrefs.GetInt(HapticsKey, 1) == 1;
+            FixedSeed = PlayerPrefs.GetInt(SeedKey, app && app.settings.fixedSeed ? 1 : 0) == 1;
+            ApplyOutputSettings();
+        }
+        void ApplyOutputSettings()
+        {
+            AudioListener.volume = SoundOn ? 1 : 0;
+            if (app && app.Haptics) app.Haptics.Muted = !HapticsOn;
+        }
+        public void OpenSettings()
+        {
+            if (SettingsOpen || app.Opening || app.DiagnosticsOpen) return;
+            SettingsOpen = true; freezeBeforeSettings = app.Sensors.FreezeGame; app.Sensors.FreezeGame = true;
+        }
+        public void CloseSettings()
+        {
+            if (!SettingsOpen) return;
+            SettingsOpen = false; app.Sensors.FreezeGame = freezeBeforeSettings;
+        }
+
+        void DrawSettings(float w, float h)
+        {
+            CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
+            var card = new Rect(40, h * .5f - 286, w - 80, 572);
+            CozyGui.Card(card);
+            float x = card.x + 30, cw = card.width - 60;
+            CozyGui.Text(new Rect(x, card.y + 20, cw - 80, 64), "설정", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            if (CozyGui.IconButton(new Rect(card.xMax - 94, card.y + 20, 64, 64), CozyIcon.Close, CozyGui.Sky, CozyGui.SkyDark))
+                CloseSettings();
+            float y = card.y + 110;
+            bool Toggle(string label, bool on)
+            {
+                CozyGui.Text(new Rect(x, y, cw - 190, 72), label, 26, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                bool clicked = CozyGui.Button(new Rect(x + cw - 170, y + 4, 170, 64), on ? "켜짐" : "꺼짐",
+                    on ? CozyGui.Leaf : CozyGui.Sky, on ? CozyGui.LeafDark : CozyGui.SkyDark, true, 24);
+                y += 92;
+                return clicked ? !on : on;
+            }
+            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), seed = Toggle("고정 시드", FixedSeed);
+            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed)
+            {
+                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed;
+                PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
+                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.Save();
+                ApplyOutputSettings();
+            }
+            // During a round this replays the same field; before one it starts the scan over.
+            float half = (cw - 16) * .5f, buttons = card.yMax - 164;
+            if (CozyGui.Button(new Rect(x, buttons, half, 72), "재시도", CozyGui.Sky, CozyGui.SkyDark, true, 24, CozyIcon.Refresh))
+            {
+                CloseSettings();
+                if (app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready) app.Restart(); else app.NewScan();
+            }
+            if (CozyGui.Button(new Rect(x + half + 16, buttons, half, 72), "처음으로", CozyGui.AlertRed,
+                new Color32(170, 45, 40, 255), true, 24, CozyIcon.Back))
+            { CloseSettings(); app.ReturnToOpening(); }
+            // Developer test screens, kept out of the way at the bottom of the card.
+            if (CozyGui.Button(new Rect(x + cw * .5f - 110, card.yMax - 72, 220, 48), "개발자 시험 화면",
+                CozyGui.Cream, CozyGui.CreamEdge, true, 18))
+            { CloseSettings(); app.SetDiagnostics(true); }
+        }
+
+        /// <summary>Debug-only: the recognised floor colour and material just under the crosshair.</summary>
+        public static void DrawCrosshairMaterial(PrototypeBootstrap app, float w, float crosshairY)
+        {
+            if (!app.boardView.DebugVisible || !app.TryCrosshairFloor(out var color, out var material)) return;
+            CozyGui.MaterialChip(new Rect(w * .5f - 170, crosshairY + 40, 340, 56), color,
+                $"{FloorMaterials.Korean(material)} · {FloorMaterials.Rgb(color)}");
+        }
         static readonly string[] StepNames = { "필드 스캔", "음성 등록", "몰이 시작" };
         public const string GameTitle = "두더지 몰이";
         /// <summary>How to play, one line per numbered step on the opening screen.</summary>
@@ -23,18 +109,17 @@ namespace MoleHunt.Prototype
         {
             "소리의 방향과 거리를 이용해 두더지를 찾습니다.",
             "두더지는 숨이 차면 가까운 굴로 나옵니다.",
-            "장애물을 등록해 길을 막고,\n목소리로 덫 굴까지 유도합니다.",
+            "장애물로 길을 막고 목소리로 덫 굴로 유도합니다.",
             "다른 굴로 나오면 손전등을 사용해 몰이를 이어갑니다."
         };
 
         void Update()
         {
             if (!app || app.Opening || app.Desktop || app.DiagnosticsOpen || app.FloorScanner.Frozen || !app.arInput.Tracking) return;
-            int count = app.FloorScanner.ObservedCount;
-            if (count == 0) { checkedCells = -1; ScanConfirmed = false; return; }
+            int count = app.FloorScanner.ObservationRevision;
+            if (app.FloorScanner.ObservedCount == 0) { checkedCells = -1; ScanConfirmed = false; return; }
             if (count == checkedCells || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 1;
-            if (app.FloorScanner.Area < app.settings.minimumArea) return;
             checkedCells = count; app.PrepareScannedBoard();
         }
         /// <summary>Opening button: the player's current spot becomes the board centre.</summary>
@@ -54,7 +139,8 @@ namespace MoleHunt.Prototype
         public bool ScanConfirmed { get; private set; }
         public bool ScanDone => app.arInput.BoardPlaced && app.FloorScanner.Area >= app.settings.minimumArea
             && app.arInput.Tracking && app.FloorScanner.PlayAreaReady;
-        public void ResetConfirmation() { ScanConfirmed = false; checkedCells = -1; }
+        public void ResetConfirmation()
+        { ScanConfirmed = false; checkedCells = -1; shownPlacement = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; }
         /// <summary>True while the editor previews the phone preparation screens.</summary>
         public bool Previewing
         {
@@ -92,6 +178,7 @@ namespace MoleHunt.Prototype
                 MolePortrait.Instance.Startled = false;
             }
             if (app.Opening) { DrawOpening(w, h); CozyGui.End(); return; }
+            if (SettingsOpen) { DrawSettings(w, h); CozyGui.End(); return; }
             if (app.DiagnosticsOpen)
             {
                 if (CozyGui.IconButton(new Rect(w - 88, CozyGui.SafeTop, 64, 64), CozyIcon.Back, CozyGui.Sky, CozyGui.SkyDark)) app.SetDiagnostics(false);
@@ -120,6 +207,9 @@ namespace MoleHunt.Prototype
             if (CozyGui.Primary(new Rect(100, h - CozyGui.SafeBottom - 124, w - 200, 72), "게임 시작", true, CozyIcon.Play)
                 || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
                 StartGame();
+            // Quiet power button in the top-left corner: leaves the app (Android); in the editor this does nothing.
+            if (CozyGui.IconButton(new Rect(20, CozyGui.SafeTop + 16, 64, 64), CozyIcon.Power, CozyGui.Sky, CozyGui.SkyDark))
+                Application.Quit();
         }
 
         void DrawPreparation(float w, float h)
@@ -128,38 +218,162 @@ namespace MoleHunt.Prototype
             var header = new Rect(20, CozyGui.SafeTop, w - 40 - 76, 96);
             CozyGui.Card(header);
             CozyGui.Steps(new Rect(header.x + 6, header.y + 12, header.width - 12, 72), StepNames, step);
-            if (CozyGui.IconButton(new Rect(w - 84, CozyGui.SafeTop + 16, 64, 64), CozyIcon.Gear, CozyGui.Cream, CozyGui.CreamEdge)) app.SetDiagnostics(true);
-            if (app.boardView.DebugVisible && CozyGui.IconButton(new Rect(w - 84, CozyGui.SafeTop + 92, 64, 64), CozyIcon.Bug, CozyGui.Leaf, CozyGui.LeafDark)) app.ToggleDebug();
+            DrawToolColumn(app, w, CozyGui.SafeTop + 16, OpenSettings);
             if (step == 0) DrawScanStep(w, h);
             else if (step == 1) DrawVoiceStep(w, h);
             else DrawReadyStep(w, h);
-            CozyGui.Text(new Rect(w * .5f - 20, h * .45f - 30, 40, 60), "+", 40, Color.white, TextAnchor.MiddleCenter, true);
+            CozyGui.Crosshair(new Vector2(w * .5f, h * .45f));
+            DrawCrosshairMaterial(app, w, h * .45f);
+        }
+
+        /// <summary>
+        /// Right-hand tool column shared by preparation and play: settings and the debug toggle.
+        /// </summary>
+        public static void DrawToolColumn(PrototypeBootstrap app, float w, float top, System.Action openSettings)
+        {
+            const float size = 64, gap = 8;
+            if (CozyGui.IconButton(new Rect(w - 20 - size, top, size, size), CozyIcon.Gear, CozyGui.Cream, CozyGui.CreamEdge)) openSettings();
+            bool debug = app.boardView.DebugVisible;
+            if (CozyGui.IconButton(new Rect(w - 20 - size, top + size + gap, size, size), CozyIcon.Bug,
+                debug ? CozyGui.Leaf : CozyGui.Cream, debug ? CozyGui.LeafDark : CozyGui.CreamEdge)) app.ToggleDebug();
         }
 
         void DrawScanStep(float w, float h)
         {
             var scan = app.FloorScanner;
-            var card = new Rect(20, h - CozyGui.SafeBottom - 278, w - 40, 278);
-            CozyGui.Card(card);
-            float x = card.x + 26, cw = card.width - 52;
-            CozyGui.Text(new Rect(x, card.y + 16, cw - 80, 44), "필드를 천천히 스캔합니다", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
-            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 12, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); checkedCells = -1; ScanConfirmed = false; }
+            float x = 46, cw = w - 92;
+            if (resetScanRequested)
+            {
+                var confirm = new Rect(20, h - CozyGui.SafeBottom - 260, w - 40, 260);
+                CozyGui.Card(confirm);
+                CozyGui.Text(new Rect(x, confirm.y + 20, cw, 90),
+                    "스캔한 바닥을 모두 지우고\n처음부터 다시 스캔하시겠습니까?", 26, CozyGui.Ink, TextAnchor.MiddleLeft);
+                float half = (cw - 32) * .5f;
+                if (CozyGui.Secondary(new Rect(x, confirm.y + 140, half, 84), "취소")) resetScanRequested = false;
+                if (CozyGui.Primary(new Rect(x + half + 32, confirm.y + 140, half, 84), "지우고 다시 스캔"))
+                    app.NewScan();
+                return;
+            }
             string hint = !app.arInput.BoardPlaced ? app.arInput.Status
                 : !app.arInput.Tracking ? "위치를 다시 찾고 있습니다"
                 : scan.TooFast ? "휴대폰을 천천히 움직이십시오."
-                : scan.Area < app.settings.minimumArea ? "바닥이 보이게 비춰 주십시오"
+                : !scan.PlayAreaCentre.HasValue && scan.CollectedArea >= app.settings.minimumArea
+                    ? "놀이할 곳 가운데에 서서 ‘여기를 중심으로’를 누르십시오."
+                : !scan.PlayAreaCentre.HasValue ? "바닥을 이어서 천천히 비추십시오."
+                : scan.Area < app.settings.minimumArea ? $"원 안의 바닥을 최소 {app.settings.minimumArea:F0}㎡ 비춰 주십시오"
                 : !scan.PlayAreaReady ? scan.CoverageHint
                 : !ScanDone ? app.SetupMessage ?? "굴 자리를 고르는 중입니다"
-                : "스캔 조건을 충족했습니다. 완료 버튼을 누르십시오.";
-            CozyGui.Text(new Rect(x, card.y + 62, cw, 34), hint, 22, scan.TooFast ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
-            float area = scan.Area, need = app.settings.minimumArea;
-            CozyGui.Progress(new Rect(x, card.y + 102, cw, 32), CozyIcon.Floor, area / need, $"{area:F1}/{need:F0}㎡", CozyGui.Sky);
-            CozyGui.Progress(new Rect(x, card.y + 146, cw, 32), CozyIcon.Floor, scan.PlayCoverage / .9f,
-                $"굴·연결 길 {scan.PlayCoverage:P0}", CozyGui.Sun, 230);
-            // The player decides when the field is good enough; grey until the scan conditions are met.
-            if (CozyGui.Primary(new Rect(x, card.y + 194, cw, 64), "결정", ScanDone, CozyIcon.Check)) ConfirmScan();
+                : "시작할 수 있습니다. 결정 버튼을 누르십시오.";
+            float hintHeight = Mathf.Max(30, CozyGui.Style(22).CalcHeight(new GUIContent(hint), cw));
+            string guidance = app.Placement?.Guidance ?? "";
+            float guidanceHeight = string.IsNullOrEmpty(guidance) ? 0 :
+                CozyGui.Style(22).CalcHeight(new GUIContent(guidance), cw) + 6;
+            float cardHeight = 240 + AreaBarHeight + hintHeight + guidanceHeight;
+            var card = new Rect(20, h - CozyGui.SafeBottom - cardHeight, w - 40, cardHeight);
+            CozyGui.Card(card);
+            CozyGui.Text(new Rect(x, card.y + 12, cw - 90, 64), "필드 스캔",
+                30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            if (CozyGui.IconButton(new Rect(card.xMax - 84, card.y + 8, 64, 64), CozyIcon.Refresh,
+                CozyGui.Sky, CozyGui.SkyDark)) resetScanRequested = true;
+            float y = card.y + 80;
+            CozyGui.Text(new Rect(x, y, cw, hintHeight), hint, 22, CozyGui.InkSoft, TextAnchor.UpperLeft);
+            y += hintHeight + 8;
+            y += DrawAreaBar(new Rect(x, y, cw, AreaBarHeight));
+            if (guidanceHeight > 0)
+            {
+                CozyGui.Text(new Rect(x, y, cw, guidanceHeight), guidance, 22, CozyGui.InkSoft, TextAnchor.UpperLeft);
+                y += guidanceHeight;
+            }
+            CozyGui.Progress(new Rect(x, y, cw, 32), CozyIcon.Floor, scan.PlayCoverage / .9f,
+                $"길 {scan.PlayCoverage * 100:F0}% / 90%", CozyGui.Sun, 150, 20);
+            y += 40;
+            // Both buttons share one label size; the left one is as wide as its icon and label need.
+            const int buttonText = 24;
+            const string recenter = "여기를 중심으로";
+            float recenterWidth = CozyGui.Style(buttonText, TextAnchor.MiddleLeft, true).CalcSize(new GUIContent(recenter)).x
+                + 84 * .5f + 10 + 40;
+            if (CozyGui.Button(new Rect(x, y + 8, recenterWidth, 84), recenter, CozyGui.Sky, CozyGui.SkyDark,
+                app.arInput.BoardPlaced && app.arInput.Tracking && !scan.Frozen && !ScanConfirmed, buttonText, CozyIcon.Pin))
+                scan.RecenterAtPlayer();
+            if (CozyGui.Button(new Rect(x + recenterWidth + 10, y + 8, cw - recenterWidth - 10, 84), "결정",
+                CozyGui.Leaf, CozyGui.LeafDark, shownReady && app.arInput.Tracking, buttonText, CozyIcon.Check)) ConfirmScan();
+            if (Event.current.type == EventType.Repaint)
+            { shownPlacement = app.Placement; shownGrid = app.Grid; shownRound = app.Round; shownReady = ScanDone; }
         }
-        public void ConfirmScan() { if (ScanDone) { ScanConfirmed = true; app.FloorScanner.Freeze(); } }
+        const float AreaBarHeight = 110;
+
+        /// <summary>
+        /// Floor area bar up to the real maximum (the whole-cell area of the selected circle), with ticks at
+        /// the minimum and recommended areas and a burrow dot group over each hole-count step (3 dots at the
+        /// minimum area, then one more per step). Filled dots are burrows actually placed, hollow green dots are
+        /// allowed by the area but not placed yet, grey dots are not reached.
+        /// </summary>
+        float DrawAreaBar(Rect rect)
+        {
+            var scan = app.FloorScanner; var s = app.settings;
+            // Before the circle exists show raw progress, so the first scanning seconds are not a frozen 0.0.
+            bool circle = scan.PlayAreaCentre.HasValue;
+            float area = circle ? scan.Area : scan.CollectedArea, max = MaximumPlayArea(), recommended = s.recommendedScanArea;
+            int allowed = s.HoleCountForArea(area), placed = circle ? app.Placement?.ActualCount ?? 0 : 0;
+            bool enough = circle && area >= recommended;
+            CozyGui.Text(new Rect(rect.x, rect.y, rect.width * .5f, 28), circle ? "원 안 바닥" : "모은 바닥",
+                22, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            CozyGui.Text(new Rect(rect.x + rect.width * .4f, rect.y, rect.width * .6f, 28),
+                $"{area:F1}㎡ · 굴 {placed}개", 22, enough ? CozyGui.LeafDark : CozyGui.Ink, TextAnchor.MiddleRight, true);
+            float dotY = rect.y + 36, barY = dotY + 26, d = 18, gap = 4;
+            var bar = new Rect(rect.x, barY, rect.width, 16);
+            float X(float value) => bar.x + bar.width * Mathf.Clamp01(value / max);
+            CozyGui.Box(bar, new Color32(236, 224, 196, 255));
+            if (area > 0) CozyGui.Box(new Rect(bar.x, bar.y, Mathf.Max(16, X(area) - bar.x), bar.height), CozyGui.Leaf);
+            var steps = new[] { (s.minimumArea, s.smallBoardHoleCount), (s.fourHoleArea, s.mediumBoardHoleCount),
+                (s.fiveHoleArea, s.largeBoardHoleCount) };
+            int index = 0;
+            foreach (var (at, count) in steps)
+            {
+                float tick = X(at);
+                CozyGui.Box(new Rect(tick - 1, bar.y, 2, bar.height), CozyGui.Cream);
+                int dots = count - index;
+                float start = tick - (dots * d + (dots - 1) * gap) * .5f;
+                for (int k = 0; k < dots; k++, index++)
+                {
+                    var dot = new Rect(start + k * (d + gap), dotY, d, d);
+                    bool isPlaced = index < placed, isAllowed = index < allowed;
+                    CozyGui.Circle(dot, isPlaced || isAllowed ? CozyGui.Leaf : CozyGui.DisabledDark);
+                    if (!isPlaced) CozyGui.Circle(new Rect(dot.x + 3, dot.y + 3, d - 6, d - 6), CozyGui.Cream);
+                }
+            }
+            float recommendedTick = X(recommended);
+            CozyGui.Box(new Rect(recommendedTick - 1, bar.y, 2, bar.height), CozyGui.Cream);
+            CozyGui.Text(new Rect(X(s.minimumArea) - 80, barY + 20, 160, 24), "최소 넓이", 18, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(recommendedTick - 80, barY + 20, 160, 24), "권장 넓이", 18,
+                enough ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleCenter, enough);
+            CozyGui.Text(new Rect(bar.xMax - 160, barY + 20, 160, 24), "최대 넓이", 18, CozyGui.InkSoft, TextAnchor.MiddleRight);
+            return AreaBarHeight;
+        }
+
+        Vector2? maximumAreaCentre;
+        float maximumArea;
+        /// <summary>Largest observable area: whole cells inside the selected circle (or the nominal circle before one exists).</summary>
+        float MaximumPlayArea()
+        {
+            var s = app.settings; var centre = app.FloorScanner.PlayAreaCentre;
+            float r = s.playAreaRadius, size = s.cellSize;
+            if (!centre.HasValue) return Mathf.PI * r * r;
+            if (maximumAreaCentre == centre) return maximumArea;
+            int count = 0;
+            var c = centre.Value;
+            for (int x = Mathf.FloorToInt((c.x - r) / size); x <= Mathf.CeilToInt((c.x + r) / size); x++)
+            for (int z = Mathf.FloorToInt((c.y - r) / size); z <= Mathf.CeilToInt((c.y + r) / size); z++)
+                if (MoleHunt.Prototype.Core.FloorGridBuilder.CellInsideCircle(new Vector2(x + .5f, z + .5f) * size, size, c, r)) count++;
+            maximumAreaCentre = centre; maximumArea = count * size * size;
+            return maximumArea;
+        }
+
+        public void ConfirmScan()
+        {
+            if (ScanConfirmed || app.FloorScanner.Frozen) return;
+            if (shownReady && app.ConfirmShownBoard(shownGrid, shownPlacement, shownRound)) ScanConfirmed = true;
+        }
 
         void DrawVoiceStep(float w, float h)
         {

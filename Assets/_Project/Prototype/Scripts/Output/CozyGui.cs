@@ -134,6 +134,29 @@ namespace MoleHunt.Prototype
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
         }
+        /// <summary>The one crosshair used everywhere (scan, obstacle placement, flashlight, debug): white plus with a dark outline.</summary>
+        public static void Crosshair(Vector2 c)
+        {
+            const float t = 6, arm = 22;
+            var shadow = new Color(0, 0, 0, .45f);
+            Box(new Rect(c.x - arm - 2, c.y - t * .5f - 2, arm * 2 + 4, t + 4), shadow);
+            Box(new Rect(c.x - t * .5f - 2, c.y - arm - 2, t + 4, arm * 2 + 4), shadow);
+            Box(new Rect(c.x - arm, c.y - t * .5f, arm * 2, t), Color.white);
+            Box(new Rect(c.x - t * .5f, c.y - arm, t, arm * 2), Color.white);
+        }
+        /// <summary>Circular icon button for the main thumb action (flashlight).</summary>
+        public static bool CircleButton(Rect rect, CozyIcon icon, Color face, Color shade, bool enabled = true)
+        {
+            bool clicked = Clickable(rect, enabled, out bool hot);
+            if (!enabled) { face = Disabled; shade = DisabledDark; }
+            float sink = hot ? 2 : 0;
+            Circle(new Rect(rect.x, rect.y + 4, rect.width, rect.height), shade);
+            var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
+            Circle(top, face);
+            float s = rect.width * .48f;
+            CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
+            return clicked;
+        }
         static bool Clickable(Rect rect, bool enabled, out bool hot)
         {
             int id = GUIUtility.GetControlID(FocusType.Passive);
@@ -169,8 +192,20 @@ namespace MoleHunt.Prototype
         public static bool Secondary(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) => Button(rect, label, Sky, SkyDark, enabled, 26, icon);
         public static bool Warm(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) => Button(rect, label, Leaf, LeafDark, enabled, 26, icon);
 
+        /// <summary>Debug readout under the crosshair: the camera colour as a swatch plus the material it maps to.</summary>
+        public static void MaterialChip(Rect rect, Color swatch, string label)
+        {
+            // No background: white text with a soft shadow so it reads over any camera image.
+            float s = rect.height - 16;
+            Circle(new Rect(rect.x + 10, rect.y + 8, s, s), Color.white);
+            Circle(new Rect(rect.x + 13, rect.y + 11, s - 6, s - 6), new Color(swatch.r, swatch.g, swatch.b, 1));
+            var text = new Rect(rect.x + s + 22, rect.y, rect.width - s - 30, rect.height);
+            Text(new Rect(text.x + 2, text.y + 2, text.width, text.height), label, 22, new Color(0, 0, 0, .6f), TextAnchor.MiddleLeft, true);
+            Text(text, label, 22, Color.white, TextAnchor.MiddleLeft, true);
+        }
+
         /// <summary>One-row progress: icon, rounded bar, value text on the right.</summary>
-        public static void Progress(Rect rect, CozyIcon icon, float value, string valueText, Color fill, float valueWidth = 120)
+        public static void Progress(Rect rect, CozyIcon icon, float value, string valueText, Color fill, float valueWidth = 120, int valueSize = 24)
         {
             float s = rect.height;
             CozyIcons.Draw(new Rect(rect.x, rect.y, s, s), icon, InkSoft);
@@ -178,7 +213,7 @@ namespace MoleHunt.Prototype
             Box(bar, new Color32(236, 224, 196, 255));
             float v = Mathf.Clamp01(value);
             if (v > 0) Box(new Rect(bar.x, bar.y, Mathf.Max(24, bar.width * v), bar.height), v >= 1 ? Leaf : fill);
-            Text(new Rect(rect.xMax - valueWidth, rect.y, valueWidth, rect.height), valueText, 24, v >= 1 ? LeafDark : InkSoft, TextAnchor.MiddleRight, true);
+            Text(new Rect(rect.xMax - valueWidth, rect.y, valueWidth, rect.height), valueText, valueSize, v >= 1 ? LeafDark : InkSoft, TextAnchor.MiddleRight, true);
         }
         /// <summary>Compact step dots: done steps green with a tick, current step yellow, names under the dots.</summary>
         public static void Steps(Rect rect, string[] names, int current)

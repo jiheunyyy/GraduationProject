@@ -24,6 +24,7 @@ namespace MoleHunt.Prototype
         public bool Desktop { get; private set; }
         public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
         public string SetupMessage { get; private set; }
+        public HolePlacementResult Placement { get; private set; }
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
         public PhoneImpactInput Sensors { get; private set; }
@@ -38,6 +39,9 @@ namespace MoleHunt.Prototype
         public PrototypeFlowHud FlowHud { get; private set; }
         int lastInputCount;
         int roundNumber;
+        // Time-based by default so mole choices and layouts differ between launches; fixedSeed replays them.
+        readonly int sessionSeed = System.Environment.TickCount & 0x3FFFFFFF;
+        int Seed => (FlowHud ? FlowHud.FixedSeed : settings.fixedSeed) ? settings.behaviourSeed : sessionSeed;
 
         void Awake()
         {
@@ -85,6 +89,16 @@ namespace MoleHunt.Prototype
         }
 
         void Start() { if (!Opening) BeginScanning(); }
+        /// <summary>Settings "게임 종료": drop the current field and round and go back to the opening screen.</summary>
+        public void ReturnToOpening()
+        {
+            if (Opening) return;
+            if (DiagnosticsOpen) SetDiagnostics(false);
+            boardView.SetDebug(false);
+            if (Desktop) Restart(); else NewScan();
+            Opening = true; Inputs.Clear();
+            UpdateHudVisibility();
+        }
         public void BeginScanning()
         {
             Opening = false; Inputs.Clear(); Sensors.FreezeGame = false;
@@ -119,11 +133,18 @@ namespace MoleHunt.Prototype
             Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();
-            if (!Desktop && (!arInput.BoardPlaced || Grid == null)) { SetupMessage = "바닥 기준점 배치 후 실제 바닥을 스캔하십시오"; return; }
+            if (!Desktop && (!arInput.BoardPlaced || Grid == null))
+            {
+                Placement = null; FloorScanner.EvaluatePlayArea(null, null);
+                SetupMessage = "원 안의 바닥을 스캔하거나 ‘여기를 중심으로’를 누르십시오"; return;
+            }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
-            var holes = HoleLayout.TryCreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
-                settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                settings.behaviourSeed + roundNumber, settings.placementAttempts, out string placement);
+            if (confirmedHoles == null)
+                Placement = HoleLayout.CreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
+                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+                    Seed + roundNumber, settings.placementAttempts);
+            var holes = Placement?.Holes;
+            string placement = Placement?.Diagnostic ?? "배치 없음";
             if (confirmedHoles != null)
             {
                 holes = new Vector2[confirmedHoles.Count];
@@ -136,7 +157,7 @@ namespace MoleHunt.Prototype
                 holes == null ? placement + " · 빈 부분을 이어서 비춰주십시오" :
                 $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
             Round = new HuntRound(Grid, holes, settings.CreateHuntRules(count), settings.CreateRoundRules(), Inputs,
-                settings.behaviourSeed + roundNumber, SetupMessage);
+                Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, holes);
         }
 
@@ -212,14 +233,57 @@ namespace MoleHunt.Prototype
             boardView.ShowStompRange(Round.Player.Ground, settings.stompRange, Ready && Round.Phase == RoundPhase.Playing);
         }
 
-        public void PrepareScannedBoard()
+        public void PrepareScannedBoard(bool resetLayout = false)
         {
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen) return;
-            Grid = FloorScanner.Snapshot();
+            int previousObserved = Grid?.ObservedCount ?? 0;
+            Grid = FloorScanner.RefreshSnapshot();
             if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
             FloorScanner.LogMaterialSummary(Grid);
             boardView.SetGrid(Grid);
-            Restart();
+            int desired = settings.HoleCountForArea(Grid?.ObservedArea ?? 0);
+            var previous = Placement;
+            if (resetLayout || !HoleLayout.CanRetain(Grid, Placement, desired,
+                settings.otherHoleAvoidanceRadius, settings.obstacleRadius))
+                Placement = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
+                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+                    Seed + roundNumber, settings.placementAttempts);
+            else if (Placement.Reduced && Grid.ObservedCount > previousObserved)
+            {
+                var improved = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
+                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+                    Seed + roundNumber, settings.placementAttempts);
+                Placement = HoleLayout.PreferStandard(Placement, improved);
+            }
+            bool changed = Placement == null || !Placement.SameLayoutAs(previous);
+            SetupMessage = Placement?.Summary ?? "바닥을 더 비추십시오";
+            Round = Grid == null ? null : new HuntRound(Grid, Placement?.Holes,
+                settings.CreateHuntRules(Placement?.ActualCount ?? 0), settings.CreateRoundRules(), Inputs,
+                Seed + roundNumber, SetupMessage);
+            FloorScanner.EvaluatePlayArea(Grid, Placement?.Holes);
+            if (changed)
+            {
+                boardView.ClearRound();
+                if (Placement?.Holes != null)
+                    boardView.SetHoles(Placement.Holes, -1, settings.holeVisualDiameter * .5f);
+            }
+        }
+        public bool ConfirmShownBoard(FloorGrid grid, HolePlacementResult placement, HuntRound round)
+        {
+            if (Desktop || !arInput.Tracking || FloorScanner.Frozen || grid == null
+                || placement?.Holes == null || round == null || !round.CanStart) return false;
+            FloorScanner.EvaluatePlayArea(grid, placement.Holes);
+            if (FloorScanner.PlayCoverage < .9f || grid.ObservedArea + .0001f < settings.minimumArea) return false;
+            bool changed = !placement.SameLayoutAs(Placement);
+            Grid = grid; Placement = placement; Round = round;
+            boardView.SetGrid(grid);
+            if (changed)
+            {
+                boardView.ClearRound();
+                boardView.SetHoles(placement.Holes, -1, settings.holeVisualDiameter * .5f);
+            }
+            FloorScanner.FreezeSnapshot(grid);
+            return true;
         }
         public void NewScan()
         {
@@ -233,6 +297,26 @@ namespace MoleHunt.Prototype
             Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
+
+        /// <summary>
+        /// Debug: what the floor under the crosshair was recognised as. While scanning this is the live camera
+        /// probe; once a board exists it is the stored cell the screen centre points at.
+        /// </summary>
+        public bool TryCrosshairFloor(out Color color, out FloorMaterial material)
+        {
+            color = Color.clear; material = FloorMaterial.Earth;
+            if (!Desktop && Simulation == null && FloorScanner.HasProbe)
+            { color = FloorScanner.ProbeColor; material = FloorScanner.ProbeMaterial; return true; }
+            if (Grid == null) return false;
+            var camera = Desktop ? desktopInput.playerCamera : arInput.playerCamera;
+            var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f, 0));
+            if (!new Plane(Vector3.up, boardRoot.position).Raycast(ray, out float distance)) return false;
+            var point = Frame.GroundPoint(ray.GetPoint(distance));
+            int index = Grid.Index(point);
+            if (index < 0 || !Grid[index].Observed) return false;
+            color = Grid[index].Color; material = Grid.MaterialAt(point);
+            return true;
+        }
         public void TestHaptics(FloorMaterial material)
         {
             Sensors.FreezeGame = true; Inputs.Clear();

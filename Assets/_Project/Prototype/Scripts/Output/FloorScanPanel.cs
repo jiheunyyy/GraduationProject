@@ -36,7 +36,7 @@ namespace MoleHunt.Prototype
             GUI.enabled = !app.Desktop && app.arInput.HasSurface && !app.arInput.BoardPlaced && !app.arInput.Placing;
             if (GUI.Button(new Rect(26, 132, 410, 42), "중앙 바닥에 기준점 배치")) app.arInput.PlaceBoard();
             GUI.enabled = true;
-            DemoGui.Label(new Rect(26, 184, 410, 64), $"실제 관측 {scan.Area:F2}㎡ · {scan.ObservedCount}칸\n면적 기준 굴 {app.settings.HoleCountForArea(scan.Area)}개 · 최소 {app.settings.minimumArea:F1}㎡", 21);
+            DemoGui.Label(new Rect(26, 184, 410, 64), $"영역 안 {scan.Area:F2}㎡ · 전체 수집 {scan.CollectedArea:F2}㎡\n면적 기준 굴 {app.settings.HoleCountForArea(scan.Area)}개 · 최소 {app.settings.minimumArea:F1}㎡", 21);
             DemoGui.Label(new Rect(26, 256, 410, 70), app.Round != null && app.Round.Phase != RoundPhase.Ready ? $"{app.Round.Message}\n숨 {app.Simulation?.Breath ?? 1:P0} · 빛 {app.Round.LightsRemaining}회" : scan.Status, 17);
             GUI.enabled = !app.Desktop && app.arInput.Tracking && !scan.Frozen && scan.Area >= app.settings.minimumArea;
             if (GUI.Button(new Rect(26, 334, 410, 42), "스캔 면적으로 굴 배치 검사")) app.PrepareScannedBoard();

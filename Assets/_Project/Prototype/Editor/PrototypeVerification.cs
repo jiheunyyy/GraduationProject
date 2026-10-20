@@ -20,6 +20,147 @@ namespace MoleHunt.Prototype.Editor
         public static void RulesFromMenu() => Debug.Log(Rules().ToString());
 
         static Task<object> liveTask;
+        static void VerifyPlayArea(List<string> checks)
+        {
+            void Fill(FloorGridBuilder b, int x0, int z0, int width, int depth)
+            {
+                for (int x = x0; x < x0 + width; x++) for (int z = z0; z < z0 + depth; z++)
+                    b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
+            }
+            var boundaryRadius = new Vector2(.1f, .1f).magnitude;
+            Check(FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius)
+                && !FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius - .001f),
+                "Circle includes a touching whole cell and rejects a cell crossing the boundary", checks);
+            var corner = new FloorGridBuilder(.1f);
+            Fill(corner, 0, 0, 15, 19);
+            Check(!corner.TrySetAutomaticCentre(3), "Automatic centre waits below three square metres", checks);
+            Fill(corner, 0, 19, 15, 1);
+            Check(corner.TrySetAutomaticCentre(3) && Vector2.Distance(corner.PlayAreaCentre.Value,
+                new Vector2(.75f, 1)) < .0001f, "Exactly three connected square metres set centre away from corner origin", checks);
+            var firstCentre = corner.PlayAreaCentre.Value;
+            Fill(corner, 15, 0, 40, 20);
+            Check(corner.TrySetAutomaticCentre(3) && corner.PlayAreaCentre.Value == firstCentre,
+                "Automatic centre remains fixed while new floor is observed", checks);
+            corner.SetPlayAreaCentre(new Vector2(20, 20));
+            Check(corner.TrySetAutomaticCentre(3) && corner.PlayAreaCentre.Value == new Vector2(20, 20)
+                && corner.Freeze(1, .1f, corner.PlayAreaCentre, 2.5f) == null,
+                "Manual centre is never overwritten and empty selection returns no board", checks);
+            corner.SetPlayAreaCentre(firstCentre);
+            Check(corner.Freeze(1, .1f, firstCentre, 2.5f) != null && corner.ObservedCount == 1100,
+                "Recentering recovers retained observations", checks);
+            var diagonal = new FloorGridBuilder(.1f);
+            Fill(diagonal, 0, 0, 10, 15); Fill(diagonal, 10, 15, 10, 15);
+            Check(!diagonal.TrySetAutomaticCentre(3), "Diagonal-only contact does not join two small components", checks);
+            Fill(diagonal, 40, 0, 15, 20);
+            Check(diagonal.TrySetAutomaticCentre(3) && diagonal.PlayAreaCentre.Value.x > 4,
+                "Automatic centre uses the largest four-neighbour component", checks);
+            var concave = new FloorGridBuilder(.1f);
+            Fill(concave, 0, 0, 40, 5); Fill(concave, 0, 5, 5, 35);
+            Check(concave.TrySetAutomaticCentre(3) && (concave.PlayAreaCentre.Value.x < .5f
+                || concave.PlayAreaCentre.Value.y < .5f), "Outside centroid of an L shape snaps to observed floor", checks);
+            var roomy = new FloorGridBuilder(.1f);
+            Fill(roomy, -20, -15, 40, 30);
+            roomy.SetPlayAreaCentre(Vector2.zero);
+            var before = roomy.Freeze(1, .1f, Vector2.zero, 2.5f);
+            // An unobserved cell beside the rectangle can still be added after the recommended 12m².
+            Fill(roomy, 0, 15, 1, 1);
+            var after = roomy.Freeze(1, .1f, Vector2.zero, 2.5f);
+            Check(roomy.ObservedArea > 12 && after.ObservedCount == before.ObservedCount + 1
+                && before.ObservedCount == 1200, "Twelve square metres never blocks new floor and snapshots stay immutable", checks);
+            Check(Enumerable.Range(0, after.Count).All(i => !after[i].Walkable
+                || FloorGridBuilder.CellInsideCircle(after.Centre(i), .1f, Vector2.zero, 2.5f)),
+                "All observed and halo cells remain wholly inside the circle", checks);
+            int boundedCount = after.Count;
+            Fill(roomy, 190, 190, 1, 1);
+            Check(roomy.Freeze(1, .1f, Vector2.zero, 2.5f).Count == boundedCount,
+                "Remote observations do not enlarge the clipped array", checks);
+            var gap = new FloorGridBuilder(.1f);
+            for (int x = -20; x <= 20; x++) for (int z = -15; z < 15; z++)
+                if (x != 0 || z != 0) Fill(gap, x, z, 1, 1);
+            var gapped = gap.Freeze(1, .1f, Vector2.zero, 2.5f);
+            Fill(gap, 0, 0, 1, 1);
+            var filled = gap.Freeze(1, .1f, Vector2.zero, 2.5f);
+            Check(gapped.ObservedArea > 12 && !gapped[gapped.Index(new Vector2(.05f, .05f))].Observed
+                && filled[filled.Index(new Vector2(.05f, .05f))].Observed,
+                "An interior unobserved route cell can be filled after twelve selected square metres", checks);
+            var small = new FloorGridBuilder(.1f); Fill(small, 0, 0, 15, 20);
+            var compact = HoleLayout.CreatePlayable(small.Freeze(1), 3, .3f, 2, .1f, .4f, .3f, 17, 120);
+            Check(compact.ActualCount == 3 && compact.Compact && compact.AppliedSpacing == 1
+                && Mathf.Approximately(compact.AppliedEdgeMargin, .1f),
+                "Compact layout reports actual one-metre spacing and reduced margin", checks);
+            var standard = HoleLayout.CreatePlayable(after, 3, .3f, 2, .1f, .4f, .3f, 17, 120);
+            Check(standard.ActualCount == 3 && !standard.Compact && standard.AppliedSpacing == 2,
+                "Standard layout reports two-metre spacing without compact label", checks);
+            Check(ReferenceEquals(HoleLayout.PreferStandard(compact, standard), standard),
+                "Expanded floor upgrades a reduced preview to a full standard layout", checks);
+            Check(ReferenceEquals(HoleLayout.PreferStandard(compact, compact), compact)
+                && ReferenceEquals(HoleLayout.PreferStandard(compact, new HolePlacementResult(null, 3, 0, 0, false, "")), compact)
+                && ReferenceEquals(HoleLayout.PreferStandard(standard, compact), standard),
+                "Failed improvement and other reduced candidates cannot move the retained preview", checks);
+            Check(HoleLayout.CanRetain(after, standard, 3, .4f, .3f)
+                && !HoleLayout.CanRetain(after, standard, 4, .4f, .3f),
+                "Valid preview persists until desired hole count changes", checks);
+            Check(!HoleLayout.CanRetain(small.Freeze(1), standard, 3, .4f, .3f),
+                "A preview outside the newly selected floor must be replaced", checks);
+            var reduced = HoleLayout.CreatePlayable(small.Freeze(1), 10, .3f, 2, .1f, .4f, .3f, 17, 120);
+            Check(reduced.ActualCount >= 3 && reduced.ActualCount < reduced.DesiredCount && reduced.Summary.Contains("좁은 배치"),
+                "Reduced hole count remains visible independently of spacing", checks);
+            Check(!string.IsNullOrEmpty(compact.Guidance) && !string.IsNullOrEmpty(reduced.Guidance)
+                && string.IsNullOrEmpty(standard.Guidance), "Only reduced layouts suggest more scanning or recentering", checks);
+            var same = new HolePlacementResult((Vector2[])standard.Holes.Clone(), standard.DesiredCount,
+                standard.AppliedSpacing, standard.AppliedEdgeMargin, false, "updated colour/confidence");
+            Check(standard.SameLayoutAs(same), "Fresh metadata does not require confirming an unchanged layout twice", checks);
+            var moved = (Vector2[])standard.Holes.Clone(); moved[0] += Vector2.right * .1f;
+            Check(!standard.SameLayoutAs(new HolePlacementResult(moved, 3, 2, .3f, false, ""))
+                && !standard.SameLayoutAs(new HolePlacementResult(standard.Holes, 3, 1, .3f, true, ""))
+                && !standard.SameLayoutAs(new HolePlacementResult(new Vector2[2], 3, 2, .3f, false, ""))
+                && !standard.SameLayoutAs(null),
+                "Changed positions, spacing, count or missing preview prevent immediate confirmation", checks);
+            VerifySnapshotReads(checks);
+        }
+
+        static void VerifySnapshotReads(List<string> checks)
+        {
+            // Inactive objects keep AR and bootstrap lifecycle out of this deterministic editor check.
+            var root = new GameObject("Snapshot read verification"); root.SetActive(false);
+            var settings = ScriptableObject.CreateInstance<PrototypeSettings>();
+            try
+            {
+                var app = root.AddComponent<PrototypeBootstrap>(); app.settings = settings;
+                var scanner = root.AddComponent<ArFloorScanner>();
+                const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(ArFloorScanner).GetField("app", fields).SetValue(scanner, app);
+                scanner.ResetScan();
+                var builder = (FloorGridBuilder)typeof(ArFloorScanner).GetField("builder", fields).GetValue(scanner);
+                var revision = typeof(ArFloorScanner).GetField("observationRevision", fields);
+                for (int x = 0; x < 15; x++) for (int z = 0; z < 20; z++)
+                    builder.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
+                revision.SetValue(scanner, 1);
+                for (int i = 0; i < 100; i++) { _ = scanner.Area; _ = scanner.Status; _ = scanner.Snapshot(); }
+                Check(scanner.SnapshotRevision == -1 && !scanner.PlayAreaCentre.HasValue,
+                    "Repeated UI reads do not build a grid or search for an automatic centre", checks);
+                var original = scanner.RefreshSnapshot();
+                Check(original != null && scanner.SnapshotRevision == 1 && ReferenceEquals(original, scanner.RefreshSnapshot()),
+                    "Explicit preview refresh builds once and reuses the unchanged snapshot", checks);
+                Check(!builder.Observe(new Vector3(.05f, 0, .05f), Color.gray, 1, 1),
+                    "Identical observations are not changes", checks);
+                Check(builder.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, 1),
+                    "Equal-confidence colour changes remain accepted", checks);
+                revision.SetValue(scanner, 2);
+                for (int i = 0; i < 100; i++) { _ = scanner.Area; _ = scanner.Status; _ = scanner.Snapshot(); }
+                Check(ReferenceEquals(original, scanner.Snapshot()) && scanner.SnapshotRevision == 1,
+                    "New observations cannot trigger rebuilding through status or rendering reads", checks);
+                var refreshed = scanner.RefreshSnapshot();
+                Check(!ReferenceEquals(original, refreshed) && scanner.SnapshotRevision == 2
+                    && refreshed[refreshed.Index(new Vector2(.05f, .05f))].Color == Color.red,
+                    "Scheduled refresh incorporates same-cell updates even when cell count is unchanged", checks);
+                scanner.FreezeSnapshot(original);
+                revision.SetValue(scanner, 3);
+                Check(ReferenceEquals(original, scanner.RefreshSnapshot()) && scanner.Frozen,
+                    "Confirmation preserves the displayed snapshot despite newer observations and previews", checks);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(settings); }
+        }
         public static string BeginLive()
         {
             if (liveTask != null && !liveTask.IsCompleted) return "Running";
@@ -37,6 +178,7 @@ namespace MoleHunt.Prototype.Editor
         public static object Rules()
         {
             var checks = new List<string>();
+            VerifyPlayArea(checks);
             var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
             if (!settings) throw new InvalidOperationException("Create the prototype scene first.");
             var grid = DesktopFloorProvider.Create(settings);

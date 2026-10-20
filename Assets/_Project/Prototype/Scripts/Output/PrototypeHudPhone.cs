@@ -19,6 +19,7 @@ namespace MoleHunt.Prototype
             var sim = app.Simulation; var round = app.Round;
             if (MolePortrait.Instance) { MolePortrait.Instance.Startled = sim != null && sim.State == MoleState.Startled; MolePortrait.Instance.Calm = true; MolePortrait.Instance.Still = false; MolePortrait.Instance.Moving = sim != null && sim.Moving && !app.GameplayPaused; }
             if (sim == null) return; // preparation screens belong to PrototypeFlowHud
+            if (app.FlowHud && app.FlowHud.SettingsOpen) return; // the settings card is drawn by PrototypeFlowHud
             CozyGui.Begin();
             float w = CozyGui.Width, h = CozyGui.Height;
             if (round.Phase == RoundPhase.Confirming) DrawPhoneConfirm(w, h, sim, round);
@@ -41,18 +42,25 @@ namespace MoleHunt.Prototype
         void DrawPhoneResult(PrototypeBootstrap app, float w, float h, HuntRound round)
         {
             var result = round.Result.Value;
-            var card = new Rect(48, h * .5f - 216, w - 96, 432);
+            var card = new Rect(48, h * .5f - 268, w - 96, 536);
             CozyGui.Card(card);
             float x = card.x + 30, cw = card.width - 60;
-            CozyGui.Mole(new Rect(card.center.x - 60, card.y + 24, 120, 120), card);
-            CozyGui.Text(new Rect(x, card.y + 164, cw, 48), result.Won ? "포획 성공" : "몰이 종료", 36, result.Won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleCenter, true);
-            CozyIcon[] icons = { CozyIcon.Clock, CozyIcon.Mic, CozyIcon.Box, CozyIcon.Flashlight };
+            // Caught mole sways dizzily; a mole that got away hops and waves.
+            if (MolePortrait.Instance) MolePortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
+            // The enlarged portrait (slot x Spread) must sit wholly inside the card so moving arms are never cut off.
+            CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
+            CozyGui.Text(new Rect(x, card.y + 228, cw, 48), result.Won ? "포획 성공" : "몰이 종료", 36, result.Won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleCenter, true);
+            string reason = result.Won ? "두더지를 잡았습니다" : "두더지가 탈출했습니다";
+            CozyGui.Text(new Rect(x, card.y + 278, cw, 36), reason, 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyIcon[] icons = { CozyIcon.Clock, CozyIcon.Mic, CozyIcon.Obstacle, CozyIcon.Flashlight };
             string[] values = { $"{result.Seconds:F0}초", $"{result.Stomps}", $"{result.Objects}", $"{result.Lights}" };
             float chip = (cw - 36) / 4;
-            for (int i = 0; i < 4; i++) CozyGui.Chip(new Rect(x + i * (chip + 12), card.y + 238, chip, 44), icons[i], values[i]);
-            float main = cw - 100;
-            if (CozyGui.Primary(new Rect(x, card.y + 324, main, 64), "다시 시작", true, CozyIcon.Play)) { app.Restart(); refreshAt = 0; }
-            if (CozyGui.IconButton(new Rect(x + main + 20, card.y + 324, 64, 64), CozyIcon.Refresh, CozyGui.Sky, CozyGui.SkyDark)) { app.NewScan(); refreshAt = 0; }
+            for (int i = 0; i < 4; i++) CozyGui.Chip(new Rect(x + i * (chip + 12), card.y + 338, chip, 44), icons[i], values[i]);
+            // Same field again, or back to the opening (as in the settings card).
+            float half = (cw - 16) * .5f;
+            if (CozyGui.Primary(new Rect(x, card.y + 428, half, 72), "재시도", true, CozyIcon.Refresh)) { app.Restart(); refreshAt = 0; }
+            if (CozyGui.Button(new Rect(x + half + 16, card.y + 428, half, 72), "처음으로", CozyGui.AlertRed,
+                new Color32(170, 45, 40, 255), true, 26, CozyIcon.Back)) { app.ReturnToOpening(); refreshAt = 0; }
         }
 
         void DrawPhonePlay(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
@@ -75,16 +83,21 @@ namespace MoleHunt.Prototype
             CozyGui.Text(new Rect(breath.xMax + 6, bar.y + 12, 58, 40), $"{sim.Breath * 100:F0}%", 20, tired ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true);
             float chip = (bw - 16) / 3;
             CozyGui.Chip(new Rect(x, bar.y + 72, chip, 40), CozyIcon.Clock, $"{round.Elapsed:F0}");
-            CozyGui.Chip(new Rect(x + chip + 8, bar.y + 72, chip, 40), CozyIcon.Flashlight, $"{round.LightsRemaining}");
-            CozyGui.Chip(new Rect(x + (chip + 8) * 2, bar.y + 72, chip, 40), CozyIcon.Box,
+            CozyGui.Chip(new Rect(x + chip + 8, bar.y + 72, chip, 40), CozyIcon.Flashlight, $"{round.LightsRemaining}/{app.settings.flashUses}");
+            CozyGui.Chip(new Rect(x + (chip + 8) * 2, bar.y + 72, chip, 40), CozyIcon.Obstacle,
                 $"{sim.Navigation.Obstacles.Count}/{app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count)}");
-            if (CozyGui.IconButton(new Rect(w - 20 - buttonSize, top, buttonSize, buttonSize), CozyIcon.Gear, CozyGui.Cream, CozyGui.CreamEdge)) app.SetDiagnostics(true);
+            PrototypeFlowHud.DrawToolColumn(app, w, top, app.FlowHud.OpenSettings);
             var depth = app.Depth;
 
-            if (feedbackSimulation != sim) { feedbackSimulation = sim; feedbackDecision = 0; feedbackUntil = 0; }
+            if (feedbackSimulation != sim) { feedbackSimulation = sim; feedbackDecision = 0; feedbackUntil = 0; trapPasses = 0; trapNoteUntil = 0; }
             if (feedbackDecision != sim.ObstacleDecisions) { feedbackDecision = sim.ObstacleDecisions; feedbackUntil = Time.unscaledTime + 3; }
-            if (round.Phase == RoundPhase.AwaitingLight) DrawPhoneAim(app, w, h, sim, round);
-            CozyGui.Text(new Rect(w * .5f - 20, h * .5f - 30, 40, 60), "+", 40, Color.white, TextAnchor.MiddleCenter, true);
+            // The mole crossed the trap with too much breath: teach the rule once, right when it happens.
+            if (trapPasses != sim.TrapPasses) { trapPasses = sim.TrapPasses; trapNoteUntil = Time.unscaledTime + 4; }
+            // The crosshair is the one aiming tool: flashlight, obstacle placement and debug. During the plain
+            // chase there is nothing to aim at, so it stays hidden. Flashlight state goes in the note under the bar.
+            bool aiming = round.Phase == RoundPhase.AwaitingLight;
+            if (aiming || depth.CorrectionArmed || app.boardView.DebugVisible) CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
+            PrototypeFlowHud.DrawCrosshairMaterial(app, w, h * .5f);
             // Startled: an opaque red alert just above the screen centre, popping in so it is noticed at once.
             if (sim.State == MoleState.Startled)
             {
@@ -99,10 +112,7 @@ namespace MoleHunt.Prototype
             }
             lastMoleState = sim.State;
 
-            // Debug toggle: third button in the right-hand column, under settings and object registration.
             bool debug = app.boardView.DebugVisible;
-            if (CozyGui.IconButton(new Rect(w - 20 - buttonSize, top + buttonSize + buttonGap, buttonSize, buttonSize), CozyIcon.Bug,
-                debug ? CozyGui.Leaf : CozyGui.Cream, debug ? CozyGui.LeafDark : CozyGui.CreamEdge)) app.ToggleDebug();
             // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
             float bottom = h - CozyGui.SafeBottom;
             if (debug)
@@ -123,7 +133,10 @@ namespace MoleHunt.Prototype
             // (kept above the debug panel when it is open).
             if (round.LightEnabled && app.Ready && !app.Sensors.FreezeGame)
             {
-                if (CozyGui.Warm(new Rect(w * .5f - 150, bottom - 72, 300, 72), $"손전등 사용 · {round.LightsRemaining}", true, CozyIcon.Flashlight)) app.SubmitButton(PrototypeInputKind.FlashRequested);
+                // Large round button raised into the thumb's resting zone; the remaining count is in the top bar.
+                const float light = 168;
+                if (CozyGui.CircleButton(new Rect(w * .5f - light * .5f, bottom - light - 150, light, light), CozyIcon.Flashlight,
+                    CozyGui.Leaf, CozyGui.LeafDark)) app.SubmitButton(PrototypeInputKind.FlashRequested);
             }
             else if (depth.CorrectionArmed)
             {
@@ -141,18 +154,27 @@ namespace MoleHunt.Prototype
             else if (round.Phase == RoundPhase.Playing)
             {
                 bool capacity = sim.Navigation.Obstacles.Count < app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count);
-                if (CozyGui.IconButton(new Rect(w - 84, bottom - 64, 64, 64), CozyIcon.Obstacle, CozyGui.Cream, CozyGui.CreamEdge, depth.CanDeliver && capacity)) depth.BeginPlacement();
+                // Main play action: an icon button in the bottom-right corner, within thumb reach.
+                if (CozyGui.IconButton(new Rect(w - 100, bottom - 80, 80, 80), CozyIcon.Obstacle, CozyGui.Sky, CozyGui.SkyDark,
+                    depth.CanDeliver && capacity)) depth.BeginPlacement();
             }
-            // One short note at a time, under the status bar.
+            // One short note at a time, under the status bar. While the mole is out it is the flashlight hint.
+            bool hit = false;
+            string aim = aiming ? AimHint(app, sim, round, out hit) : null;
             string note = !app.Desktop && !app.arInput.Tracking ? "위치를 다시 찾는 중입니다"
+                : aim != null ? aim
+                : Time.unscaledTime < trapNoteUntil ? TrapNote
                 : depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil ? depth.Feedback
                 : depth.CorrectionArmed ? null
                 : Time.unscaledTime < feedbackUntil ? sim.ObstacleFeedback : null;
+            Color accent = aim != null && note == aim ? (hit ? CozyGui.Leaf : CozyGui.Sun)
+                : note == TrapNote ? CozyGui.Sun
+                : depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky;
             var sensors = app.Sensors;
             bool matched = Time.realtimeSinceStartupAsDouble - sensors.LastKeywordAt < .7;
             string voice = Time.realtimeSinceStartupAsDouble < sensors.VoiceFeedbackUntil ? sensors.VoiceFeedback : null;
             bool showVoice = voice != null && sensors.Mode == StompInputMode.VoiceCall;
-            if (!string.IsNullOrEmpty(note)) Note(new Rect(16, bar.yMax + (showVoice ? 80 : 16), bar.width, 64), note, depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky);
+            if (!string.IsNullOrEmpty(note)) Note(new Rect(16, bar.yMax + (showVoice ? 80 : 16), bar.width, 64), note, accent);
             if (voice != null && sensors.Mode == StompInputMode.VoiceCall)
             {
                 var voiceRect = new Rect(16, bar.yMax + 16, bar.width, 52);
@@ -164,6 +186,8 @@ namespace MoleHunt.Prototype
         }
 
         Vector2 phoneDebugScroll;
+        int trapPasses; float trapNoteUntil;
+        const string TrapNote = "아직 숨이 남아 덫을 빠져나갔습니다";
 
         static void Note(Rect r, string text, Color accent)
         {
@@ -171,24 +195,13 @@ namespace MoleHunt.Prototype
             CozyGui.Text(new Rect(r.x + 36, r.y, r.width - 48, r.height), text, 24, CozyGui.Ink, TextAnchor.MiddleLeft, true);
         }
 
-        void DrawPhoneAim(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
+        /// <summary>Flashlight hint: the hit test still uses the central viewport box (flashCentralViewportSize).</summary>
+        static string AimHint(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, out bool hit)
         {
-            // Corner brackets only, so the hole stays visible.
-            Vector2 size = app.settings.flashCentralViewportSize;
-            var box = new Rect(w * (.5f - size.x * .5f), h * (.5f - size.y * .5f), w * size.x, h * size.y);
-            bool hit = round.CanHitLight(round.Player);
-            Color edge = hit ? CozyGui.Leaf : CozyGui.Sun;
-            const float t = 10, l = 60;
-            foreach (var corner in new[] { new Vector2(box.x, box.y), new Vector2(box.xMax - l, box.y), new Vector2(box.x, box.yMax - t), new Vector2(box.xMax - l, box.yMax - t) })
-                CozyGui.Box(new Rect(corner.x, corner.y, l, t), edge);
-            foreach (var corner in new[] { new Vector2(box.x, box.y), new Vector2(box.xMax - t, box.y), new Vector2(box.x, box.yMax - l), new Vector2(box.xMax - t, box.yMax - l) })
-                CozyGui.Box(new Rect(corner.x, corner.y, t, l), edge);
+            hit = round.CanHitLight(round.Player);
             var ground = sim.Navigation.Holes[sim.CurrentHole];
             float distance = Vector3.Distance(round.Player.Position, new Vector3(ground.x, 0, ground.y));
-            string aim = hit ? "지금! 빛 비추기" : distance > app.settings.flashRange ? $"더 가까이 ({distance:F1}m)" : "굴을 가운데로";
-            var tag = new Rect(w * .5f - 160, box.y - 66, 320, 54);
-            CozyGui.Box(tag, new Color(1, .97f, .88f, .92f));
-            CozyGui.Text(tag, aim, 26, hit ? CozyGui.LeafDark : CozyGui.Ink, TextAnchor.MiddleCenter, true);
+            return hit ? "지금! 빛 비추기" : distance > app.settings.flashRange ? $"더 가까이 ({distance:F1}m)" : "굴을 가운데로";
         }
     }
 }
