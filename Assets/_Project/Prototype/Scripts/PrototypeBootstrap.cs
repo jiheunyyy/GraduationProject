@@ -42,6 +42,38 @@ namespace MoleHunt.Prototype
         // Time-based by default so mole choices and layouts differ between launches; fixedSeed replays them.
         readonly int sessionSeed = System.Environment.TickCount & 0x3FFFFFFF;
         int Seed => (FlowHud ? FlowHud.FixedSeed : settings.fixedSeed) ? settings.behaviourSeed : sessionSeed;
+        // Each "굴 다시 배치" press tries a different layout for the same scanned field.
+        int layoutShuffle;
+        int LayoutSeed => Seed + roundNumber + layoutShuffle * 7919;
+        /// <summary>
+        /// Pick a new random burrow layout on the current field. While scanning the preview simply re-rolls; on a
+        /// confirmed field only a layout whose holes and routes are still at least 90% scanned replaces the old one.
+        /// </summary>
+        public bool ShuffleLayout()
+        {
+            if (Desktop || Grid == null || Round != null && Round.Phase != RoundPhase.Ready) return false;
+            if (!FloorScanner.Frozen) { layoutShuffle++; PrepareScannedBoard(true); return true; }
+            var previous = Placement;
+            int desired = settings.HoleCountForArea(Grid.ObservedArea);
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                layoutShuffle++;
+                var candidate = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
+                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+                    LayoutSeed, settings.placementAttempts);
+                if (candidate.Holes == null || candidate.SameLayoutAs(previous)) continue;
+                FloorScanner.EvaluatePlayArea(Grid, candidate.Holes);
+                if (FloorScanner.PlayCoverage < .9f) continue;
+                Placement = candidate;
+                Round = new HuntRound(Grid, candidate.Holes, settings.CreateHuntRules(candidate.ActualCount), settings.CreateRoundRules(),
+                    Inputs, Seed + roundNumber, candidate.Summary);
+                boardView.ClearRound();
+                boardView.SetHoles(candidate.Holes, -1, settings.holeVisualDiameter * .5f);
+                return true;
+            }
+            FloorScanner.EvaluatePlayArea(Grid, previous?.Holes);
+            return false;
+        }
 
         void Awake()
         {
@@ -136,13 +168,13 @@ namespace MoleHunt.Prototype
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
             {
                 Placement = null; FloorScanner.EvaluatePlayArea(null, null);
-                SetupMessage = "원 안의 바닥을 스캔하거나 ‘여기를 중심으로’를 누르십시오"; return;
+                SetupMessage = "바닥을 더 넓게 스캔하십시오"; return;
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             if (confirmedHoles == null)
                 Placement = HoleLayout.CreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
                     settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    Seed + roundNumber, settings.placementAttempts);
+                    LayoutSeed, settings.placementAttempts);
             var holes = Placement?.Holes;
             string placement = Placement?.Diagnostic ?? "배치 없음";
             if (confirmedHoles != null)
@@ -247,12 +279,12 @@ namespace MoleHunt.Prototype
                 settings.otherHoleAvoidanceRadius, settings.obstacleRadius))
                 Placement = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
                     settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    Seed + roundNumber, settings.placementAttempts);
+                    LayoutSeed, settings.placementAttempts);
             else if (Placement.Reduced && Grid.ObservedCount > previousObserved)
             {
                 var improved = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
                     settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    Seed + roundNumber, settings.placementAttempts);
+                    LayoutSeed, settings.placementAttempts);
                 Placement = HoleLayout.PreferStandard(Placement, improved);
             }
             bool changed = Placement == null || !Placement.SameLayoutAs(previous);

@@ -43,6 +43,31 @@ namespace MoleHunt.Prototype.Core
         /// <summary>Every collected cell, before any play-area clipping (scan feedback only).</summary>
         public IEnumerable<Vector2Int> ObservedKeys => observations.Keys;
         public Vector2? PlayAreaCentre { get; private set; }
+        HashSet<Vector2Int> lockedArea;
+        /// <summary>True once the maximum area was reached: only the locked region is play area from then on.</summary>
+        public bool AreaLocked => lockedArea != null;
+
+        /// <summary>
+        /// Maximum-area rule: freeze the play region as every cell observed so far, widened by <paramref name="margin"/>
+        /// so gaps inside it and along its edge can still be filled. Cells observed later outside it stay out of play.
+        /// </summary>
+        public void LockArea(float margin)
+        {
+            if (lockedArea != null || observations.Count == 0) return;
+            int reach = Mathf.CeilToInt(margin / cellSize);
+            lockedArea = new HashSet<Vector2Int>();
+            foreach (var key in observations.Keys)
+                for (int z = -reach; z <= reach; z++)
+                for (int x = -reach; x <= reach; x++)
+                    if (x * x + z * z <= reach * reach) lockedArea.Add(new Vector2Int(key.x + x, key.y + z));
+        }
+
+        /// <summary>Whether a collected cell belongs to the play area (locked region and/or circle).</summary>
+        public bool InPlay(Vector2Int key, Vector2? centre = null, float radius = 0)
+        {
+            if (lockedArea != null && !lockedArea.Contains(key)) return false;
+            return !centre.HasValue || CellInsideCircle(((Vector2)key + Vector2.one * .5f) * cellSize, cellSize, centre.Value, radius);
+        }
         int centreCheckedCount = -1;
 
         public void SetPlayAreaCentre(Vector2 centre)
@@ -152,8 +177,7 @@ namespace MoleHunt.Prototype.Core
                 throw new ArgumentOutOfRangeException(nameof(playAreaRadius));
             var accepted = new Dictionary<Vector2Int, FloorCell>();
             foreach (var pair in observations)
-                if (!playAreaCentre.HasValue || CellInsideCircle(((Vector2)pair.Key + Vector2.one * .5f) * cellSize,
-                    cellSize, playAreaCentre.Value, playAreaRadius)) accepted.Add(pair.Key, pair.Value);
+                if (InPlay(pair.Key, playAreaCentre, playAreaRadius)) accepted.Add(pair.Key, pair.Value);
             if (accepted.Count == 0) return null;
             var min = new Vector2Int(int.MaxValue, int.MaxValue);
             var max = new Vector2Int(int.MinValue, int.MinValue);
@@ -173,9 +197,9 @@ namespace MoleHunt.Prototype.Core
             {
                 // True horizontal distance between cell centres, not a square or a count of grid steps.
                 if ((x * x + z * z) * cellSize * cellSize > distanceSquared) continue;
-                if (playAreaCentre.HasValue && !CellInsideCircle(
-                    new Vector2(key.x + x + .5f, key.y + z + .5f) * cellSize,
-                    cellSize, playAreaCentre.Value, playAreaRadius)) continue;
+                // The movement halo stays inside the play area too, so the mole never leaves it.
+                if ((playAreaCentre.HasValue || lockedArea != null)
+                    && !InPlay(new Vector2Int(key.x + x, key.y + z), playAreaCentre, playAreaRadius)) continue;
                 int index = (key.y + z - min.y) * width + key.x + x - min.x;
                 var cell = cells[index];
                 cells[index] = cell.Observed ? cell.WithWalkable() : new FloorCell(false, true,

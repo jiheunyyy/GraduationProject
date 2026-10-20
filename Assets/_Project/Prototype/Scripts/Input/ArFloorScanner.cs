@@ -54,13 +54,19 @@ namespace MoleHunt.Prototype
         public int SnapshotRevision => snapshotRevision;
         public float CollectedArea => builder?.ObservedArea ?? 0;
         public FloorGridBuilder Collected => builder;
-        public Vector2? PlayAreaCentre => builder?.PlayAreaCentre;
+        /// <summary>False when playAreaRadius is 0: the whole scanned floor is the board, with no centre or circle.</summary>
+        public bool PlayAreaLimited => app.settings.playAreaRadius > 0;
+        public bool HasPlayArea => !PlayAreaLimited || PlayAreaCentre.HasValue;
+        public Vector2? PlayAreaCentre => PlayAreaLimited ? builder?.PlayAreaCentre : null;
+        /// <summary>The maximum scan area was reached; new floor outside the locked region stays out of play (grey).</summary>
+        public bool AreaLocked => builder?.AreaLocked ?? false;
+        public bool InPlay(Vector2Int key) => builder == null || builder.InPlay(key, PlayAreaCentre, PlayAreaRadius);
         public float PlayAreaRadius => app.settings.playAreaRadius;
         FloorGrid cachedSnapshot;
         int snapshotRevision = -1, observationRevision;
         public bool RecenterAtPlayer()
         {
-            if (Frozen || app.FlowHud.ScanConfirmed || !app.arInput.Tracking || !app.arInput.BoardPlaced) return false;
+            if (!PlayAreaLimited || Frozen || app.FlowHud.ScanConfirmed || !app.arInput.Tracking || !app.arInput.BoardPlaced) return false;
             builder.SetPlayAreaCentre(app.Frame.GroundPoint(app.arInput.playerCamera.transform.position));
             snapshotRevision = -1;
             PlayCoverage = 0; MissingGround = Vector2.zero;
@@ -116,12 +122,18 @@ namespace MoleHunt.Prototype
             if (builder == null || ObservedCount == 0) return null;
             if (snapshotRevision == observationRevision) return cachedSnapshot;
             snapshotRevision = observationRevision;
-            cachedSnapshot = builder.TrySetAutomaticCentre(app.settings.minimumArea)
+            // Maximum area reached: everything scanned so far (plus a small margin) becomes the fixed play region.
+            float maxArea = app.settings.maximumScanArea;
+            if (maxArea > 0 && !builder.AreaLocked && builder.ObservedArea + .0001f >= maxArea) builder.LockArea(app.settings.maximumAreaMargin);
+            cachedSnapshot = !PlayAreaLimited ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin)
+                : builder.TrySetAutomaticCentre(app.settings.minimumArea)
                 ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin,
                     builder.PlayAreaCentre, app.settings.playAreaRadius) : null;
             return cachedSnapshot;
         }
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
+        /// <summary>Back from the voice step: keep the observations and the board, and resume scanning.</summary>
+        public void Unfreeze() { if (!Frozen) return; Frozen = false; snapshotRevision = -1; Status = "스캔을 이어서 합니다"; }
         public void FreezeSnapshot(FloorGrid shown)
         {
             if (shown == null) throw new ArgumentNullException(nameof(shown));

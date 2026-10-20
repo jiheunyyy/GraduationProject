@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -149,6 +149,15 @@ namespace MoleHunt.Prototype
                     float ring = Ring(p, .58f, line);
                     if (p.y > 0 && Mathf.Abs(p.x) < .3f) ring = Mathf.Max(ring, .3f - Mathf.Abs(p.x));
                     return Mathf.Min(ring, Segment(p, new Vector2(0, .05f), new Vector2(0, .78f)) - line);
+                }
+                case CozyIcon.Dice:
+                {
+                    // Die showing five: rounded square outline with five pips.
+                    float outline = Mathf.Abs(Box(p, new Vector2(.68f, .68f), .2f)) - line;
+                    float pips = Circle(p, .13f);
+                    foreach (var c in new[] { new Vector2(-.3f, -.3f), new Vector2(.3f, .3f), new Vector2(-.3f, .3f), new Vector2(.3f, -.3f) })
+                        pips = Mathf.Min(pips, Circle(p - c, .13f));
+                    return Mathf.Min(outline, pips);
                 }
                 default: return 1;
             }

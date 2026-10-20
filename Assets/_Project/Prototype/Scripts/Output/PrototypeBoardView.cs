@@ -44,6 +44,7 @@ namespace MoleHunt.Prototype
         Mesh scanMesh;
         Material scanMaterial, scanOutsideMaterial;
         Vector2? dotsCentre;
+        bool dotsLocked;
         int scanCells = -1;
         float nextScanVisual;
 
@@ -59,10 +60,10 @@ namespace MoleHunt.Prototype
             if (scanProgress) scanProgress.SetActive(visible);
             var collected = scanner.Collected;
             Vector2? playCentre = scanner.PlayAreaCentre;
-            if (!visible || (scanner.ObservationRevision == scanCells && playCentre == dotsCentre)
+            if (!visible || (scanner.ObservationRevision == scanCells && playCentre == dotsCentre && scanner.AreaLocked == dotsLocked)
                 || Time.unscaledTime < nextScanVisual) return;
             nextScanVisual = Time.unscaledTime + .5f;
-            scanCells = scanner.ObservationRevision; dotsCentre = playCentre;
+            scanCells = scanner.ObservationRevision; dotsCentre = playCentre; dotsLocked = scanner.AreaLocked;
             if (collected == null || collected.ObservedCount == 0)
             {
                 if (scanMesh) scanMesh.Clear();
@@ -89,7 +90,7 @@ namespace MoleHunt.Prototype
             foreach (var key in collected.ObservedKeys)
             {
                 var p = ((Vector2)key + Vector2.one * .5f) * size;
-                bool inPlay = !playCentre.HasValue || FloorGridBuilder.CellInsideCircle(p, size, playCentre.Value, scanner.PlayAreaRadius);
+                bool inPlay = scanner.InPlay(key);
                 if (inPlay) inPlayCells.Add(key);
                 var triangles = inPlay ? inside : outside;
                 float r = inPlay ? radius : radius * .7f;

@@ -21,8 +21,10 @@ MonoBehaviour:
   minimumObservationConfidence: 0.7
   minimumColorConfidence: 0.6
   minimumArea: 3
-  playAreaRadius: 2.5
+  playAreaRadius: 0
   recommendedScanArea: 12
+  maximumScanArea: 18
+  maximumAreaMargin: 0.3
   fourHoleArea: 6
   fiveHoleArea: 9
   smallBoardHoleCount: 3

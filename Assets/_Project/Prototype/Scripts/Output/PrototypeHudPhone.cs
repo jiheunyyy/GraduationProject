@@ -201,7 +201,7 @@ namespace MoleHunt.Prototype
             hit = round.CanHitLight(round.Player);
             var ground = sim.Navigation.Holes[sim.CurrentHole];
             float distance = Vector3.Distance(round.Player.Position, new Vector3(ground.x, 0, ground.y));
-            return hit ? "지금! 빛 비추기" : distance > app.settings.flashRange ? $"더 가까이 ({distance:F1}m)" : "굴을 가운데로";
+            return hit ? "지금! 빛 공격!" : distance > app.settings.flashRange ? $"더 가까이 ({distance:F1}m)" : "두더지를 가운데로";
         }
     }
 }

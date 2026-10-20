@@ -30,8 +30,12 @@ namespace MoleHunt.Prototype
         [Range(0, 1)] public float minimumObservationConfidence = 0.7f;
         [Range(0, 1)] public float minimumColorConfidence = 0.6f;
         [Min(0)] public float minimumArea = 3;
-        [Min(.1f)] public float playAreaRadius = 2.5f;
+        [Tooltip("게임판으로 쓰는 원의 반경(m). 0이면 제한 없이 스캔한 바닥 전체를 씁니다.")]
+        [Min(0)] public float playAreaRadius = 0;
         [Min(0)] public float recommendedScanArea = 12;
+        [Tooltip("인식한 바닥이 이 넓이(㎡)에 닿으면 그때까지 스캔한 영역(+여유 margin)을 게임판으로 고정합니다. 0이면 제한 없음.")]
+        [Min(0)] public float maximumScanArea = 18;
+        [Min(0)] public float maximumAreaMargin = .3f;
         public float fourHoleArea = 6;
         public float fiveHoleArea = 9;
         public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
@@ -269,8 +273,9 @@ namespace MoleHunt.Prototype
 
         public void ValidateFoundation()
         {
-            if (playAreaRadius <= 0 || float.IsNaN(playAreaRadius) || float.IsInfinity(playAreaRadius)
+            if (playAreaRadius < 0 || float.IsNaN(playAreaRadius) || float.IsInfinity(playAreaRadius)
                 || recommendedScanArea < minimumArea || float.IsNaN(recommendedScanArea) || float.IsInfinity(recommendedScanArea)
+                || maximumScanArea > 0 && maximumScanArea < recommendedScanArea || float.IsNaN(maximumScanArea) || float.IsInfinity(maximumScanArea)
                 || cellSize < 0.01f || float.IsNaN(cellSize) || float.IsInfinity(cellSize)
                 || desktopFloorSize.x < cellSize * 2 || desktopFloorSize.y < cellSize * 2
                 || float.IsNaN(desktopFloorSize.x) || float.IsNaN(desktopFloorSize.y)

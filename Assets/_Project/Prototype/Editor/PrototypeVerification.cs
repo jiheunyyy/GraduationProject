@@ -27,6 +27,15 @@ namespace MoleHunt.Prototype.Editor
                 for (int x = x0; x < x0 + width; x++) for (int z = z0; z < z0 + depth; z++)
                     b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
             }
+            var capped = new FloorGridBuilder(.1f);
+            Fill(capped, 0, 0, 20, 20);
+            capped.LockArea(.3f);
+            Fill(capped, 40, 0, 5, 5);                       // far floor scanned after the lock
+            capped.Observe(new Vector3(2.15f, 0, 1.05f), Color.gray, 1, 1); // just outside the old edge, within the margin
+            var cappedGrid = capped.Freeze(1, .1f);
+            Check(capped.AreaLocked && !capped.InPlay(new Vector2Int(42, 2)) && capped.InPlay(new Vector2Int(21, 10))
+                && cappedGrid.ObservedCount == 401,
+                "Maximum area locks the scanned region; later far floor stays out, edge gaps inside the margin still count", checks);
             var boundaryRadius = new Vector2(.1f, .1f).magnitude;
             Check(FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius)
                 && !FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius - .001f),
