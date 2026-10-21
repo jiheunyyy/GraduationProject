@@ -25,6 +25,7 @@ MonoBehaviour:
   recommendedScanArea: 12
   maximumScanArea: 18
   maximumAreaMargin: 0.3
+  requiredRouteCoverage: 0.8
   fourHoleArea: 6
   fiveHoleArea: 9
   smallBoardHoleCount: 3

@@ -28,7 +28,7 @@ namespace MoleHunt.Prototype
         public bool Frozen { get; private set; }
         public float PlayCoverage { get; private set; }
         public Vector2 MissingGround { get; private set; }
-        public bool PlayAreaReady => app.Round != null && app.Round.CanStart && PlayCoverage >= .9f;
+        public bool PlayAreaReady => app.Round != null && app.Round.CanStart && PlayCoverage >= app.settings.requiredRouteCoverage;
         public void EvaluatePlayArea(FloorGrid grid, System.Collections.Generic.IReadOnlyList<Vector2> holes)
         {
             PlayCoverage = HoleLayout.PlayCoverage(grid, holes, app.settings.holeVisualDiameter * .5f,

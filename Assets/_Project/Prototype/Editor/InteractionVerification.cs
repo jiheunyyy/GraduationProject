@@ -36,7 +36,8 @@ namespace MoleHunt.Prototype.Editor
             var sparse = Floor(true);
             float coverage = HoleLayout.PlayCoverage(sparse, holes, .2f, .1f, .3f, out var missing);
             int index = sparse.Index(missing);
-            Check(coverage < .9f && (index < 0 || !sparse[index].Observed), "Walkable but unobserved route gap blocks confirmation and supplies a real missing point");
+            float required = UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).requiredRouteCoverage;
+            Check(coverage < required && (index < 0 || !sparse[index].Observed), "Walkable but unobserved route gap blocks confirmation and supplies a real missing point");
             Check(HoleLayout.PlayCoverage(grid, null, .2f, .1f, .3f, out _) == 0, "No prepared layout cannot pass coverage");
             var selection = typeof(HuntSimulation).GetMethod("SelectEscape", BindingFlags.NonPublic | BindingFlags.Instance);
             var escapeHoles = new[] { Vector2.zero, new Vector2(.6f, .1f), new Vector2(.3f, 1), new Vector2(-2, 1) };

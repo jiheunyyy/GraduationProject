@@ -47,7 +47,7 @@ namespace MoleHunt.Prototype
         int LayoutSeed => Seed + roundNumber + layoutShuffle * 7919;
         /// <summary>
         /// Pick a new random burrow layout on the current field. While scanning the preview simply re-rolls; on a
-        /// confirmed field only a layout whose holes and routes are still at least 90% scanned replaces the old one.
+        /// confirmed field only a layout whose holes and routes are still scanned enough (requiredRouteCoverage) replaces the old one.
         /// </summary>
         public bool ShuffleLayout()
         {
@@ -63,7 +63,7 @@ namespace MoleHunt.Prototype
                     LayoutSeed, settings.placementAttempts);
                 if (candidate.Holes == null || candidate.SameLayoutAs(previous)) continue;
                 FloorScanner.EvaluatePlayArea(Grid, candidate.Holes);
-                if (FloorScanner.PlayCoverage < .9f) continue;
+                if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage) continue;
                 Placement = candidate;
                 Round = new HuntRound(Grid, candidate.Holes, settings.CreateHuntRules(candidate.ActualCount), settings.CreateRoundRules(),
                     Inputs, Seed + roundNumber, candidate.Summary);
@@ -290,6 +290,7 @@ namespace MoleHunt.Prototype
                     LayoutSeed, settings.placementAttempts);
                 Placement = HoleLayout.PreferStandard(Placement, improved);
             }
+            if (!resetLayout) PreferScannedRoutes(desired);
             bool changed = Placement == null || !Placement.SameLayoutAs(previous);
             SetupMessage = Placement?.Summary ?? "바닥을 더 비추십시오";
             Round = Grid == null ? null : new HuntRound(Grid, Placement?.Holes,
@@ -303,12 +304,45 @@ namespace MoleHunt.Prototype
                     boardView.SetHoles(Placement.Holes, -1, settings.holeVisualDiameter * .5f);
             }
         }
+        float RouteCoverage(HolePlacementResult placement, out Vector2 missing) =>
+            HoleLayout.PlayCoverage(Grid, placement.Holes, settings.holeVisualDiameter * .5f,
+                settings.otherHoleAvoidanceRadius, settings.obstacleRadius, out missing);
+        float nextRouteSearch;
+        /// <summary>
+        /// Routes may cross the unscanned movement halo (often furniture or walls that can never be scanned), which
+        /// stalls the route percentage. While it is below the requirement, try a few other layouts on the same board
+        /// and keep one whose routes stay on scanned floor (same burrow count, clearly better coverage).
+        /// </summary>
+        void PreferScannedRoutes(int desired)
+        {
+            if (Grid == null || Placement?.Holes == null || Time.unscaledTime < nextRouteSearch) return;
+            float coverage = RouteCoverage(Placement, out var missing);
+            if (coverage >= settings.requiredRouteCoverage) return;
+            nextRouteSearch = Time.unscaledTime + 2;
+            int index = Grid.Index(missing);
+            Debug.Log($"[RouteCoverage] {coverage:P0} < {settings.requiredRouteCoverage:P0} · missing ({missing.x:F2}, {missing.y:F2}) " +
+                $"{(index < 0 ? "outside board" : Grid[index].Observed ? "observed" : Grid[index].Walkable ? "unscanned halo" : "blocked")}");
+            var best = Placement; float bestCoverage = coverage;
+            for (int attempt = 0; attempt < 6 && bestCoverage < settings.requiredRouteCoverage; attempt++)
+            {
+                layoutShuffle++;
+                var candidate = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
+                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+                    LayoutSeed, settings.placementAttempts);
+                if (candidate.Holes == null || candidate.ActualCount < best.ActualCount) continue;
+                float c = RouteCoverage(candidate, out _);
+                if (c > bestCoverage + .02f) { best = candidate; bestCoverage = c; }
+            }
+            if (best == Placement) return;
+            Debug.Log($"[RouteCoverage] layout switched {coverage:P0} → {bestCoverage:P0}");
+            Placement = best;
+        }
         public bool ConfirmShownBoard(FloorGrid grid, HolePlacementResult placement, HuntRound round)
         {
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen || grid == null
                 || placement?.Holes == null || round == null || !round.CanStart) return false;
             FloorScanner.EvaluatePlayArea(grid, placement.Holes);
-            if (FloorScanner.PlayCoverage < .9f || grid.ObservedArea + .0001f < settings.minimumArea) return false;
+            if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || grid.ObservedArea + .0001f < settings.minimumArea) return false;
             bool changed = !placement.SameLayoutAs(Placement);
             Grid = grid; Placement = placement; Round = round;
             boardView.SetGrid(grid);

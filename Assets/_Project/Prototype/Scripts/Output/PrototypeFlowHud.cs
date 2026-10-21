@@ -319,8 +319,9 @@ namespace MoleHunt.Prototype
                 CozyGui.Text(new Rect(x, y, cw, guidanceHeight), guidance, 22, CozyGui.InkSoft, TextAnchor.UpperLeft);
                 y += guidanceHeight;
             }
-            CozyGui.Progress(new Rect(x, y, cw, 32), CozyIcon.Floor, scan.PlayCoverage / .9f,
-                $"길 {scan.PlayCoverage * 100:F0}% / 90%", CozyGui.Sun, 150, 20);
+            float routeNeed = app.settings.requiredRouteCoverage;
+            CozyGui.Progress(new Rect(x, y, cw, 32), CozyIcon.Floor, scan.PlayCoverage / routeNeed,
+                $"길 {scan.PlayCoverage * 100:F0}% / {routeNeed * 100:F0}%", CozyGui.Sun, 150, 20);
             // Re-roll the burrow layout on the same scanned field, then confirm.
             if (Secondary(ActionLeft(card), "굴 배치", CozyIcon.Dice, app.Placement?.Holes != null && !scan.Frozen && !ScanConfirmed))
                 app.ShuffleLayout();

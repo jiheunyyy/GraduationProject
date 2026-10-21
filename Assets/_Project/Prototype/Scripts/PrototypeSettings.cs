@@ -36,6 +36,8 @@ namespace MoleHunt.Prototype
         [Tooltip("인식한 바닥이 이 넓이(㎡)에 닿으면 그때까지 스캔한 영역(+여유 margin)을 게임판으로 고정합니다. 0이면 제한 없음.")]
         [Min(0)] public float maximumScanArea = 18;
         [Min(0)] public float maximumAreaMargin = .3f;
+        [Tooltip("결정에 필요한 굴·연결 길 관측 비율. 길은 스캔 안 된 여유 칸(가구 밑 등)을 지날 수 있어 100%는 요구하지 않습니다.")]
+        [Range(.5f, 1)] public float requiredRouteCoverage = .8f;
         public float fourHoleArea = 6;
         public float fiveHoleArea = 9;
         public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
