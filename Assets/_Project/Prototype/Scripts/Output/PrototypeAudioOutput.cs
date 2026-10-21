@@ -28,10 +28,11 @@ namespace MoleHunt.Prototype
         public Transform Listener { get; set; }
         public float GroundDistance { get; private set; }
         public float DistanceGain { get; private set; }
-        public static float GroundGain(float distance, float near, float far)
+        // Steeper powers make near vs far easier to tell apart by ear (2 = the original quadratic curve).
+        public static float GroundGain(float distance, float near, float far, float power = 2)
         {
             float linear = 1 - Mathf.InverseLerp(near, far, distance);
-            return linear * linear;
+            return Mathf.Pow(linear, power);
         }
 
         public void Initialize(PrototypeSettings configuration)
@@ -96,7 +97,7 @@ namespace MoleHunt.Prototype
             if (!settings.emergeClip || !isActiveAndEnabled) return;
             emergeSource.transform.position = frame.ToWorld(position, 0);
             float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
-            emergeSource.volume = settings.emergeVolume * Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance));
+            emergeSource.volume = settings.emergeVolume * Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
             emergeSource.clip = settings.emergeClip; emergeSource.Play(); ConfigureSpatializer(emergeSource);
             EmergeCount++;
         }
@@ -125,7 +126,7 @@ namespace MoleHunt.Prototype
             }
             GroundDistance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
             // A quiet floor keeps a far mole audible instead of falling silent past audioFarDistance.
-            DistanceGain = Mathf.Max(settings.audioMinimumGain, GroundGain(GroundDistance, settings.audioNearDistance, settings.audioFarDistance));
+            DistanceGain = Mathf.Max(settings.audioMinimumGain, GroundGain(GroundDistance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
             MovementPlaying = true;
             float step = Time.deltaTime / Mathf.Max(.01f, settings.audioCrossfadeSeconds);
             float sum = 0;

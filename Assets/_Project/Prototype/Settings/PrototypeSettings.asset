@@ -152,8 +152,9 @@ MonoBehaviour:
   earthBrightnessThreshold: 0.42
   movementVolume: 0.35
   audioNearDistance: 0.2
-  audioFarDistance: 3
-  audioMinimumGain: 0.08
+  audioFarDistance: 2.2
+  audioFalloffPower: 3
+  audioMinimumGain: 0.03
   audioCrossfadeSeconds: 0.3
   hapticNearDistance: 0.2
   hapticFarDistance: 3
