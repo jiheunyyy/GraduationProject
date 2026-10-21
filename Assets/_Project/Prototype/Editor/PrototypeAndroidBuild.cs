@@ -23,19 +23,13 @@ namespace MoleHunt.Prototype.Editor
         {
             EditorApplication.delayCall -= Build;
             Status = "building";
-            var entry = PlayerSettings.Android.applicationEntry;
-            var identifier = PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android);
-            var productName = PlayerSettings.productName;
+            // App name, package ID, portrait orientation and the Activity entry (GameActivity fails in CMake on
+            // this toolchain) are fixed in the project settings; the build only forces an APK instead of a bundle.
             var bundle = EditorUserBuildSettings.buildAppBundle;
             var preloads = PlayerSettings.GetPreloadedAssets();
             try
             {
                 Directory.CreateDirectory("Builds/Android");
-                PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-                // Existing project toolchain uses Activity to avoid the GameActivity CMake failure.
-                PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
-                PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.graduationproject.molehunt.prototype");
-                PlayerSettings.productName = "두더지 몰이";
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                     scenes = new[] { PrototypeSceneSetup.ScenePath }, locationPathName = Output,
@@ -47,9 +41,6 @@ namespace MoleHunt.Prototype.Editor
             catch (Exception e) { Status = "failed: " + e; Debug.LogException(e); }
             finally
             {
-                PlayerSettings.Android.applicationEntry = entry;
-                PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, identifier);
-                PlayerSettings.productName = productName;
                 PlayerSettings.SetPreloadedAssets(preloads); EditorUserBuildSettings.buildAppBundle = bundle;
                 AssetDatabase.SaveAssets();
             }
