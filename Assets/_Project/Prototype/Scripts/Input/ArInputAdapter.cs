@@ -55,7 +55,8 @@ namespace MoleHunt.Prototype
                     && Time.realtimeSinceStartupAsDouble - lostSince > 2 && Time.realtimeSinceStartupAsDouble > nextRecovery)
                     RecoverAnchor();
                 // Keep the board horizontal and metre-scaled while accepting anchor translation/yaw corrections.
-                boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
+                // FloorOffset is the scanner's soft correction onto the floor the depth points actually show.
+                boardRoot.SetPositionAndRotation(anchor.transform.position + Vector3.up * FloorOffset, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                 var frame = new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
                 Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position), frame.LocalRotation(playerCamera.transform.rotation), Tracking, playerCamera.projectionMatrix);
             }
@@ -139,24 +140,39 @@ namespace MoleHunt.Prototype
         /// Early in a scan: a large plane well below the board means the board sits on furniture (the floor plane
         /// appeared later). Returns how far to move the board down onto it.
         /// </summary>
-        public bool LowerFloorBelowBoard(out float dy)
+        public bool LowerFloorBelowBoard(out float dy, out ARPlane floor)
         {
-            dy = 0;
-            if (!anchor || Placing || !LowestLargePlane(anchor.transform.position.y - .15f, out var floor)) return false;
+            dy = 0; floor = null;
+            if (!anchor || Placing || !LowestLargePlane(anchor.transform.position.y - .15f, out floor)) return false;
+            // ARCore's first estimates of a new plane can sit tens of centimetres off the same floor; trust it only
+            // once its height has held still.
+            if (!Settled(floor)) return false;
             dy = floor.transform.position.y - anchor.transform.position.y;
             return true;
         }
-        // Diagnostics: every upward plane at placement time, to see a wrong or still unrefined floor plane.
-        void LogPlanes(float chosen)
+        const float SettledHeight = .02f, SettledSeconds = 1;
+        readonly Dictionary<TrackableId, (float y, double since)> planeHeights = new Dictionary<TrackableId, (float, double)>();
+        bool Settled(ARPlane plane)
+        {
+            double now = Time.realtimeSinceStartupAsDouble; float y = plane.transform.position.y;
+            if (!planeHeights.TryGetValue(plane.trackableId, out var seen) || Mathf.Abs(seen.y - y) > SettledHeight)
+            { planeHeights[plane.trackableId] = (y, now); return false; }
+            return now - seen.since >= SettledSeconds;
+        }
+        /// <summary>Soft floor correction (metres) the scanner applies on top of the anchor; reset when the board is re-placed.</summary>
+        public float FloorOffset { get; set; }
+        /// <summary>Every upward plane, to see a wrong or still unrefined floor plane in the device log.</summary>
+        public string PlaneSummary()
         {
             if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
-            if (!planes) return;
+            if (!planes) return "none";
             var text = new System.Text.StringBuilder();
             foreach (var p in planes.trackables)
                 if (p.alignment == PlaneAlignment.HorizontalUp)
-                    text.Append($" y={p.transform.position.y:F2}({p.size.x:F1}x{p.size.y:F1}m,{p.trackingState})");
-            Debug.Log($"[BoardSetup] floor y={chosen:F2} phone y={startPosition.y:F2} planes:{text}");
+                    text.Append($" y={p.transform.position.y:F2}({p.size.x:F1}x{p.size.y:F1}m,{p.trackingState}{(p == attachedPlane ? ",board" : "")})");
+            return text.ToString();
         }
+        void LogPlanes(float chosen) => Debug.Log($"[BoardSetup] floor y={chosen:F2} phone y={startPosition.y:F2} planes:{PlaneSummary()}");
 
         /// <summary>
         /// Floor correction from the scanner: re-place the board <paramref name="dy"/> metres higher (or lower) when the
@@ -167,11 +183,28 @@ namespace MoleHunt.Prototype
             recovering = true; nextRecovery = Time.realtimeSinceStartupAsDouble + 5;
             try { await ShiftBoardAsync(0); } finally { recovering = false; }
         }
-        public async System.Threading.Tasks.Task<bool> ShiftBoardAsync(float dy, System.Func<bool> stillCurrent = null)
+        public async System.Threading.Tasks.Task<bool> ShiftBoardAsync(float dy, System.Func<bool> stillCurrent = null, ARPlane plane = null)
         {
             if (!anchor || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running) return false;
             var old = anchor;
             var pose = new Pose(old.transform.position + Vector3.up * dy, old.transform.rotation);
+            // Moving onto a floor plane keeps the board attached to it, so it follows ARCore's later refinements.
+            if (plane)
+            {
+                ARAnchor attached = null;
+                try { attached = anchors.AttachAnchor(plane, pose); }
+                catch (System.Exception exception) { Debug.LogWarning("[BoardSetup] plane attach failed: " + exception.Message); }
+                if (attached)
+                {
+                    generation++;
+                    anchor = attached; attachedPlane = plane; FloorOffset = 0;
+                    anchor.name = "Prototype board anchor";
+                    boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
+                    Destroy(old.gameObject);
+                    Debug.Log($"[BoardSetup] board re-attached to plane; offset={dy:F3}m state={anchor.trackingState}");
+                    return true;
+                }
+            }
             int version = ++generation; Placing = true;
             try
             {
@@ -180,8 +213,10 @@ namespace MoleHunt.Prototype
                 { if (result.status.IsSuccess() && result.value) Destroy(result.value.gameObject); return false; }
                 if (!result.status.IsSuccess() || !result.value) return false;
                 anchor = result.value; attachedPlane = null;
+                // A real height move replaces the soft correction; a same-place recovery (dy = 0) keeps it.
+                if (dy != 0) FloorOffset = 0;
                 anchor.name = "Prototype board anchor";
-                boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
+                boardRoot.SetPositionAndRotation(anchor.transform.position + Vector3.up * FloorOffset, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                 if (old) Destroy(old.gameObject);
                 Debug.Log($"[BoardSetup] anchor replacement succeeded; offset={dy:F3}m state={anchor.trackingState}");
                 return true;
@@ -220,7 +255,7 @@ namespace MoleHunt.Prototype
         {
             generation++;
             if (anchor) Destroy(anchor.gameObject);
-            anchor = null; attachedPlane = null; Placing = false; autoPlace = startCaptured = false;
+            anchor = null; attachedPlane = null; Placing = false; autoPlace = startCaptured = false; FloorOffset = 0;
             Status = "카메라를 준비하는 중입니다";
         }
 
@@ -228,6 +263,7 @@ namespace MoleHunt.Prototype
         async void PlaceAt(Pose pose, ARPlane plane = null)
         {
             if (BoardPlaced || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running) return;
+            FloorOffset = 0;
             // Attached to the floor plane the board follows ARCore's later refinements of that plane's height.
             if (plane)
             {
@@ -283,7 +319,7 @@ namespace MoleHunt.Prototype
         {
             generation++;
             if (anchor) Destroy(anchor.gameObject);
-            anchor = null; HasSurface = false; Placing = false; startCaptured = false;
+            anchor = null; HasSurface = false; Placing = false; startCaptured = false; FloorOffset = 0;
         }
     }
 }

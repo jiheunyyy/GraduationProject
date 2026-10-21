@@ -21,6 +21,19 @@ namespace MoleHunt.Prototype.Core
             if (samples.ContainsKey(key)) return;
             samples.Add(key, point); bins[bin]++;
         }
+        /// <summary>
+        /// Soft floor following: once the floor in the depth points has stayed off the board height long enough,
+        /// move the board <paramref name="offset"/> onto it (bounded by <paramref name="limit"/>) and restart the
+        /// evidence, since later samples are measured from the moved board. Collected cells stay valid: only height moves.
+        /// </summary>
+        public bool TryFollow(ref float offset, float limit, out float step)
+        {
+            step = 0;
+            if (!TryCorrection(offset, out float correction)) return false;
+            float next = Mathf.Clamp(offset + correction, -limit, limit);
+            step = next - offset; offset = next; Reset();
+            return Mathf.Abs(step) > .0001f;
+        }
         public bool TryCorrection(float cumulative, out float offset)
         {
             offset = 0;

@@ -91,7 +91,7 @@ namespace MoleHunt.Prototype
             scanGeneration++;
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance);
-            boardShifts = 0; totalFloorShift = 0; floorEstimator.Reset();
+            boardShifts = 0; floorEstimator.Reset();
             cachedSnapshot = null; snapshotRevision = -1; observationRevision = 0;
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
             Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
@@ -126,30 +126,40 @@ namespace MoleHunt.Prototype
 
         int scanGeneration;
         readonly FloorHeightEstimator floorEstimator = new FloorHeightEstimator();
-        float lastFloorOffset, totalFloorShift;
+        // Largest soft correction: beyond it the board is on another surface and must be re-placed instead.
+        const float FloorFollowLimit = .15f;
         int boardShifts;
         bool correctingFloor;
         double nextFloorCorrection;
         public double ProcessingMs { get; private set; }
         async void CorrectFloor()
         {
-            if (Frozen || correctingFloor || boardShifts >= 3 || CollectedArea >= 1f || app.arInput.Placing
-                || !app.arInput.BoardPlaced || Time.realtimeSinceStartupAsDouble < nextFloorCorrection) return;
-            // A large AR plane well below the board means it was placed on furniture: move down onto that plane first.
-            bool fromPlane = app.arInput.LowerFloorBelowBoard(out float offset);
-            if (!fromPlane && !floorEstimator.TryCorrection(totalFloorShift, out offset)) return;
-            lastFloorOffset = offset; correctingFloor = true;
+            if (Frozen || correctingFloor || app.arInput.Placing || !app.arInput.BoardPlaced) return;
+            // ARCore's floor height settles over the first minutes; follow small drift at any time without
+            // clearing the scan, otherwise the floor leaves the height tolerance and the scan stalls.
+            float offset = app.arInput.FloorOffset;
+            if (floorEstimator.TryFollow(ref offset, FloorFollowLimit, out float step))
+            {
+                app.arInput.FloorOffset = offset;
+                Debug.Log($"[FloorScan] floor followed {step * 100:+0.0;-0.0}cm, offset {offset * 100:+0.0;-0.0}cm; planes:{app.arInput.PlaneSummary()}");
+                return;
+            }
+            // A large settled AR plane well below the board means it was placed on furniture: move down onto that
+            // plane. This clears the scan, so it is allowed only early on.
+            if (boardShifts >= 3 || CollectedArea >= 1f || Time.realtimeSinceStartupAsDouble < nextFloorCorrection) return;
+            if (!app.arInput.LowerFloorBelowBoard(out float dy, out var plane)) return;
+            correctingFloor = true;
             nextFloorCorrection = Time.realtimeSinceStartupAsDouble + 3;
-            int shifts = boardShifts + 1; float cumulative = fromPlane ? 0 : totalFloorShift + offset;
+            int shifts = boardShifts + 1;
             try
             {
                 int generation = scanGeneration;
-                if (!await app.arInput.ShiftBoardAsync(offset, () => this && scanGeneration == generation && !Frozen))
+                if (!await app.arInput.ShiftBoardAsync(dy, () => this && scanGeneration == generation && !Frozen, plane))
                 { floorEstimator.Reset(); return; }
                 if (!this || !app) return;
                 app.NewScan();
-                boardShifts = shifts; totalFloorShift = cumulative;
-                Debug.Log($"[FloorScan] floor correction committed {offset:F3}m{(fromPlane ? " onto the lower floor plane" : "")}; total={cumulative:F3}m shifts={shifts}");
+                boardShifts = shifts;
+                Debug.Log($"[FloorScan] board moved {dy:F3}m onto the lower floor plane; shifts={shifts}");
             }
             finally { if (this) correctingFloor = false; }
         }
@@ -164,7 +174,7 @@ namespace MoleHunt.Prototype
             if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic) return;
             nextDiagnostic = Time.unscaledTime + 5;
             var planes = app.arRig.GetComponent<ARPlaneManager>();
-            Debug.Log($"[FloorScan] session={ARSession.state}, reason={ARSession.notTrackingReason}, planes={planes?.trackables.count}, surface={app.arInput.HasSurface}, placed={app.arInput.BoardPlaced}, tracking={app.arInput.Tracking}, depth={occlusion?.currentEnvironmentDepthMode}, cells={ObservedCount}, status={Status}, {frameDetails}, {filterDetails}");
+            Debug.Log($"[FloorScan] session={ARSession.state}, reason={ARSession.notTrackingReason}, planes={planes?.trackables.count}, surface={app.arInput.HasSurface}, placed={app.arInput.BoardPlaced}, tracking={app.arInput.Tracking}, depth={occlusion?.currentEnvironmentDepthMode}, cells={ObservedCount}, status={Status}, {frameDetails}, {filterDetails}" + $", planes:{app.arInput.PlaneSummary()}");
         }
         void OnFrame(ARCameraFrameEventArgs args)
         {
@@ -273,7 +283,7 @@ namespace MoleHunt.Prototype
                     { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
-                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m floorEst={lastFloorOffset * 100:+0;-0}cm×{floorEstimator.StableFrames} shifts={boardShifts}";
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames} shifts={boardShifts}";
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
                 CorrectFloor();

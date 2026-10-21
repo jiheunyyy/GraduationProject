@@ -125,6 +125,29 @@ namespace MoleHunt.Prototype.Editor
             for (int i = 0; i < 12; i++) Check(!Sample(.08f, 0, 30, 2), "Narrow object cannot stand in for floor");
             estimator.Reset();
             for (int i = 0; i < 10; i++) Check(!Sample(.12f, .12f), "Cumulative height correction is bounded");
+            // Device log 2026-10-22: ARCore's floor rose ~9 cm under a fixed board within a minute and the scan
+            // stalled. Soft following must keep the floor inside the ±5 cm scan tolerance the whole time.
+            estimator.Reset();
+            float offset = 0, worst = 0; int follows = 0;
+            for (int frame = 0; frame < 600; frame++)
+            {
+                float floor = Mathf.Min(.12f, frame * .0004f); // 12 cm over 300 frames (~30 s at 10 Hz), then steady
+                estimator.BeginFrame();
+                for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++)
+                    estimator.Add(new Vector3(x * .11f, floor - offset, z * .11f));
+                if (estimator.TryFollow(ref offset, .15f, out _)) follows++;
+                worst = Mathf.Max(worst, Mathf.Abs(floor - offset));
+            }
+            Check(follows > 0 && worst < .05f && Mathf.Abs(.12f - offset) < .035f,
+                $"Slow floor drift is followed without leaving the scan tolerance (worst {worst * 100:F1} cm)");
+            estimator.Reset(); offset = .14f;
+            for (int i = 0; i < 9; i++)
+            {
+                estimator.BeginFrame();
+                for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) estimator.Add(new Vector3(x * .11f, .05f, z * .11f));
+                estimator.TryFollow(ref offset, .15f, out _);
+            }
+            Check(Mathf.Abs(offset - .15f) < .0001f, "Soft following never exceeds its 15 cm limit");
             Debug.Log("Tunnel/floor checks passed: " + checks);
         }
     }
