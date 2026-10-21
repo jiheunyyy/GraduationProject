@@ -224,7 +224,7 @@ namespace MoleHunt.Prototype.Editor
                 int before = Time.frameCount;
                 await Task.Delay(1200);
                 if (Time.frameCount <= before + 3) throw new Exception("Editor frames are not advancing");
-                var app = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
+                var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
                 if (!app || !app.Depth || app.Depth.CanDeliver) throw new Exception("PC depth adapter must not deliver physical input");
                 app.hud.enabled = false;
                 var hud = app.GetComponent<PhoneTestHud>(); if (!hud) hud = app.gameObject.AddComponent<PhoneTestHud>();

@@ -52,7 +52,7 @@ namespace MoleHunt.Prototype.Editor
         }
         public static object Live()
         {
-            checks = new List<string>(); var app = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
+            checks = new List<string>(); var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
             if (!Application.isPlaying || !app) throw new Exception("Enter Play first");
             app.Restart(); app.StartRound(); app.Round.Tick(3.01f);
             // Light is usable only in the rescue window, so advance the no-input run until the mole waits at a hole.

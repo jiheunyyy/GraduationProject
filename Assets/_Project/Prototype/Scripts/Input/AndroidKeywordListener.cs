@@ -24,7 +24,11 @@ namespace MoleHunt.Prototype
         public double LastMissAt { get; private set; } = double.NegativeInfinity;
         double restartAt = double.PositiveInfinity;
         int failuresWithoutResult;
-        bool onDeviceRejected, created;
+        // Read only by the Android recogniser code, so the editor build reports it as unused.
+#pragma warning disable CS0414
+        bool onDeviceRejected;
+#pragma warning restore CS0414
+        bool created;
 #if UNITY_ANDROID && !UNITY_EDITOR
         AndroidJavaObject activity, recognizer, intent;
         Listener listener;

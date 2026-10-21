@@ -232,7 +232,7 @@ namespace MoleHunt.Prototype
                 using (renderedDepth)
                 {
                     lastOcclusionFrame = now;
-                    OcclusionDepthStatus = $"수신 {renderedDepth.width}×{renderedDepth.height} · 텍스처 {(occlusion.environmentDepthTexture ? "있음" : "없음")} · {occlusion.currentOcclusionPreferenceMode}";
+                    OcclusionDepthStatus = $"수신 {renderedDepth.width}×{renderedDepth.height} · 텍스처 {(occlusion.TryGetEnvironmentDepthTexture(out _) ? "있음" : "없음")} · {occlusion.currentOcclusionPreferenceMode}";
                 }
             }
             if (occlusion.descriptor?.environmentDepthImageSupported == Supported.Unsupported)

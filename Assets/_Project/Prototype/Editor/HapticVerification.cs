@@ -147,7 +147,7 @@ namespace MoleHunt.Prototype.Editor
             {
                 int before = Time.frameCount; await Task.Delay(1200);
                 if (Time.frameCount <= before + 3) throw new Exception("No advancing frames");
-                var app = UnityEngine.Object.FindFirstObjectByType<PrototypeBootstrap>();
+                var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
                 app.hud.enabled = false; var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>();
                 ui.app = app; ui.hapticTab = true;
                 app.Haptics.TestDistance = 1.6f; app.Haptics.Test(FloorMaterial.Stone);

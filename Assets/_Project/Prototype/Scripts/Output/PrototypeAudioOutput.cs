@@ -121,7 +121,7 @@ namespace MoleHunt.Prototype
             if (!audible) { StopMovement(); return; }
             if (!Listener)
             {
-                var listener = FindFirstObjectByType<AudioListener>();
+                var listener = FindAnyObjectByType<AudioListener>();
                 if (listener) Listener = listener.transform;
             }
             GroundDistance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
