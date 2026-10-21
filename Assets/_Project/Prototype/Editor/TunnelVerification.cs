@@ -103,9 +103,11 @@ namespace MoleHunt.Prototype.Editor
             Check(!area.InPlay(new Vector2Int(150, 150)), "Noise cannot expand locked play area");
             Check(area.InPlay(new Vector2Int(15, 15)), "Enclosed missing floor can still be filled after lock");
             var before = area.Freeze(1);
-            Check(before.ObservedCount == 500, "Admission mask never fabricates observations");
+            // Gap filling closes only one- and two-cell gaps; the middle of a large enclosed hole stays unobserved.
+            Check(!before[before.Index(new Vector2(1.55f, 1.55f))].Observed, "Admission mask never fabricates observations inside a large hole");
             Observe(15, 15);
-            Check(area.Freeze(1).ObservedCount == 501, "New evidence fills enclosed gap after lock");
+            var after = area.Freeze(1);
+            Check(after[after.Index(new Vector2(1.55f, 1.55f))].Observed && after.ObservedCount == before.ObservedCount + 1, "New evidence fills enclosed gap after lock");
 
             var estimator = new FloorHeightEstimator();
             bool Sample(float y, float cumulative = 0, int width = 10, int depth = 10)

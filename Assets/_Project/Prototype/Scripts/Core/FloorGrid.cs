@@ -214,6 +214,45 @@ namespace MoleHunt.Prototype.Core
             return true;
         }
 
+        static readonly Vector2Int[] EightNeighbours = {
+            new Vector2Int(-1, -1), new Vector2Int(0, -1), new Vector2Int(1, -1), new Vector2Int(-1, 0),
+            new Vector2Int(1, 0), new Vector2Int(-1, 1), new Vector2Int(0, 1), new Vector2Int(1, 1) };
+        /// <summary>
+        /// The depth samples are a sparse grid, so a scanned floor shows one- and two-cell gaps. A gap cell with at
+        /// least 5 of its 8 neighbours scanned is floor too: it takes their average colour, height and confidence
+        /// and their most common material. Two passes close two-cell gaps; open edges are not extended.
+        /// The raw observations are untouched.
+        /// </summary>
+        void FillGaps(Dictionary<Vector2Int, FloorCell> cells, Vector2? centre, float radius, int passes = 2)
+        {
+            var counts = new int[Enum.GetValues(typeof(FloorMaterial)).Length];
+            for (int pass = 0; pass < passes; pass++)
+            {
+                var added = new Dictionary<Vector2Int, FloorCell>();
+                foreach (var key in cells.Keys)
+                foreach (var offset in EightNeighbours)
+                {
+                    var gap = key + offset;
+                    if (cells.ContainsKey(gap) || added.ContainsKey(gap) || !InPlay(gap, centre, radius)) continue;
+                    int around = 0; Color color = Color.clear; float height = 0, observation = 0, colour = 0;
+                    Array.Clear(counts, 0, counts.Length);
+                    foreach (var o in EightNeighbours)
+                    {
+                        if (!cells.TryGetValue(gap + o, out var n)) continue;
+                        around++; color += n.Color; height += n.Height;
+                        observation += n.ObservationConfidence; colour += n.ColorConfidence; counts[(int)n.Material]++;
+                    }
+                    if (around < 5) continue;
+                    int material = 0;
+                    for (int m = 1; m < counts.Length; m++) if (counts[m] > counts[material]) material = m;
+                    added[gap] = new FloorCell(true, true, color / around, height / around,
+                        observation / around, colour / around, (FloorMaterial)material);
+                }
+                if (added.Count == 0) break;
+                foreach (var pair in added) cells[pair.Key] = pair.Value;
+            }
+        }
+
         public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f,
             Vector2? playAreaCentre = null, float playAreaRadius = 2.5f)
         {
@@ -228,6 +267,7 @@ namespace MoleHunt.Prototype.Core
             foreach (var pair in observations)
                 if (InPlay(pair.Key, playAreaCentre, playAreaRadius)) accepted.Add(pair.Key, pair.Value);
             if (accepted.Count == 0) return null;
+            FillGaps(accepted, playAreaCentre, playAreaRadius);
             var min = new Vector2Int(int.MaxValue, int.MaxValue);
             var max = new Vector2Int(int.MinValue, int.MinValue);
             foreach (var key in accepted.Keys) { min = Vector2Int.Min(min, key); max = Vector2Int.Max(max, key); }

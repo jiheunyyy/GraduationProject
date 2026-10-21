@@ -36,6 +36,14 @@ namespace MoleHunt.Prototype.Editor
             Check(capped.AreaLocked && !capped.InPlay(new Vector2Int(42, 2)) && capped.InPlay(new Vector2Int(21, 10))
                 && cappedGrid.ObservedCount == 401,
                 "Maximum area locks the scanned region; later far floor stays out, edge gaps inside the margin still count", checks);
+            // Sparse sampling: single missing cells inside a scanned floor are filled, the open edge is not grown.
+            var sparse = new FloorGridBuilder(.1f);
+            for (int x = 0; x < 20; x++) for (int z = 0; z < 20; z++)
+                if ((x + 2 * z) % 5 != 0) sparse.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1, FloorMaterial.Wood);
+            var gapFilled = sparse.Freeze(0, .1f);
+            Check(gapFilled.ObservedCount > sparse.ObservedCount && gapFilled.ObservedCount <= 400
+                && gapFilled.MaterialAt(new Vector2(.35f, .15f)) == FloorMaterial.Wood && !gapFilled.IsWalkable(new Vector2(-.15f, 1)),
+                "Gaps inside a scanned floor are filled with the surrounding material, without growing past the edge", checks);
             // Polka dots: single-cell spots merge into the surrounding floor, a large patch keeps its own material.
             var dotted = new FloorGridBuilder(.1f);
             for (int x = 0; x < 30; x++) for (int z = 0; z < 30; z++)
@@ -96,7 +104,7 @@ namespace MoleHunt.Prototype.Editor
                 "Remote observations do not enlarge the clipped array", checks);
             var gap = new FloorGridBuilder(.1f);
             for (int x = -20; x <= 20; x++) for (int z = -15; z < 15; z++)
-                if (x != 0 || z != 0) Fill(gap, x, z, 1, 1);
+                if (Mathf.Abs(x) > 1 || Mathf.Abs(z) > 1) Fill(gap, x, z, 1, 1); // 3x3 hole: too big for gap filling
             var gapped = gap.Freeze(1, .1f, Vector2.zero, 2.5f);
             Fill(gap, 0, 0, 1, 1);
             var filled = gap.Freeze(1, .1f, Vector2.zero, 2.5f);

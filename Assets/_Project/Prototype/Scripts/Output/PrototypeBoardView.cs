@@ -87,7 +87,20 @@ namespace MoleHunt.Prototype
             var inPlayCells = new HashSet<Vector2Int>();
             const int sides = 10;
             float size = collected.CellSize, radius = Mathf.Min(.012f, size * .15f);
-            foreach (var key in collected.ObservedKeys)
+            // Raw cells plus the gap cells the board filled in (FloorGridBuilder.FillGaps), so the dots and the
+            // outline show the floor the game actually uses.
+            var keys = new List<Vector2Int>(collected.ObservedKeys);
+            var raw = new HashSet<Vector2Int>(keys);
+            var board = scanner.Snapshot();
+            if (board != null)
+                for (int i = 0; i < board.Count; i++)
+                {
+                    if (!board[i].Observed) continue;
+                    var c = board.Centre(i);
+                    var cell = new Vector2Int(Mathf.FloorToInt(c.x / size), Mathf.FloorToInt(c.y / size));
+                    if (raw.Add(cell)) keys.Add(cell);
+                }
+            foreach (var key in keys)
             {
                 var p = ((Vector2)key + Vector2.one * .5f) * size;
                 bool inPlay = scanner.InPlay(key);
