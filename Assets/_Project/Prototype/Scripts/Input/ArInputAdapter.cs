@@ -108,20 +108,33 @@ namespace MoleHunt.Prototype
             if (found) y = lowest;
             return found;
         }
+        // Planes this close to the lowest one are the same floor at different refinement stages.
+        const float SameFloorBand = .12f;
+        /// <summary>
+        /// The floor among large planes below <paramref name="below"/>: the widest plane within 12 cm of the lowest
+        /// one. A small, not yet refined patch can sit a few centimetres under the real floor before ARCore merges it.
+        /// </summary>
         bool LowestLargePlane(float below, out ARPlane plane)
         {
             plane = null;
             if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
             if (!planes) return false;
+            float lowest = float.PositiveInfinity;
+            foreach (var candidate in planes.trackables)
+                if (LargeFloorCandidate(candidate, below)) lowest = Mathf.Min(lowest, candidate.transform.position.y);
+            if (float.IsPositiveInfinity(lowest)) return false;
+            float widest = -1;
             foreach (var candidate in planes.trackables)
             {
-                if (candidate.alignment != PlaneAlignment.HorizontalUp || candidate.trackingState != TrackingState.Tracking
-                    || candidate.size.x * candidate.size.y < FloorPlaneArea) continue;
-                float py = candidate.transform.position.y;
-                if (py <= below && (plane == null || py < plane.transform.position.y)) plane = candidate;
+                if (!LargeFloorCandidate(candidate, below) || candidate.transform.position.y > lowest + SameFloorBand) continue;
+                float area = candidate.size.x * candidate.size.y;
+                if (area > widest) { widest = area; plane = candidate; }
             }
             return plane != null;
         }
+        static bool LargeFloorCandidate(ARPlane candidate, float below) =>
+            candidate.alignment == PlaneAlignment.HorizontalUp && candidate.trackingState == TrackingState.Tracking
+            && candidate.size.x * candidate.size.y >= FloorPlaneArea && candidate.transform.position.y <= below;
         /// <summary>
         /// Early in a scan: a large plane well below the board means the board sits on furniture (the floor plane
         /// appeared later). Returns how far to move the board down onto it.
