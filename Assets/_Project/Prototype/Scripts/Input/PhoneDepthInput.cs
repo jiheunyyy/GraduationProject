@@ -261,7 +261,8 @@ namespace MoleHunt.Prototype
                 // Before the board exists the whole view is recorded, so the environment also covers the scanning phase.
                 if (!DepthObjectDetector.Finite(p) || local.magnitude > app.settings.obstacleScanRange) continue;
                 // Manual outlines may be close to the phone; the leg filter below belongs to automatic detection.
-                if (p.y >= app.settings.obstacleOutlineMinimumHeight && p.y <= app.settings.obstacleMaximumHeight && recentRaised.Count < 6000)
+                // Floor points are kept too: the outline measures the object against the floor around it.
+                if (p.y >= -.1f && p.y <= app.settings.obstacleMaximumHeight && recentRaised.Count < 6000)
                     recentRaised.Add((p, now));
                 if (Vector2.Distance(new Vector2(p.x, p.z), app.arInput.Pose.Ground) < app.settings.obstaclePlayerExclusionRadius) continue;
                 if (p.y >= -.15f && p.y <= app.settings.obstacleMaximumHeight) heightPoints.Add(p);
@@ -376,7 +377,7 @@ namespace MoleHunt.Prototype
             PlacementOutline = MeasureOutline(PlacementPoint);
             string issue = app.Simulation.ObstaclePlacementIssue(PlacementPoint);
             PlacementValid = issue == null;
-            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 중앙을 물체 밑부분에 맞춥니다.");
+            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
         }
         void Manual(string feedback, string detail)
         {

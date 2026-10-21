@@ -184,6 +184,20 @@ namespace MoleHunt.Prototype.Editor
                 && Vector2.Distance(ObjectFootprint.Centre(smallBox), new Vector2(1, .5f)) < .02f,
                 "outline wraps only the aimed small object, not the floor or the object 0.5m away");
             Check(ObjectFootprint.Outline(scene, new Vector2(.3f, .3f), .3f, .04f) == null, "bare floor gives no measured outline");
+            // A 40 x 30 cm bag turned 30 degrees, on a floor measured 3 cm above the board with +/-2 cm noise.
+            var bagScene = new List<Vector3>(); var rng = new System.Random(3);
+            var bagU = new Vector2(Mathf.Cos(30 * Mathf.Deg2Rad), Mathf.Sin(30 * Mathf.Deg2Rad)); var bagV = new Vector2(-bagU.y, bagU.x);
+            for (float x = -.5f; x <= .5f; x += .02f) for (float z = -.5f; z <= .5f; z += .02f)
+            {
+                var g = new Vector2(x, z); float a = Vector2.Dot(g, bagU), b = Vector2.Dot(g, bagV);
+                bool bag = Mathf.Abs(a) <= .2f && Mathf.Abs(b) <= .15f;
+                bagScene.Add(new Vector3(x, (bag ? .15f : .03f) + (float)(rng.NextDouble() - .5) * .04f, z));
+            }
+            var bagBox = ObjectFootprint.Outline(bagScene, Vector2.zero, .4f, .06f);
+            float bagLong = 0, bagShort = 0;
+            if (bagBox != null) foreach (var q in bagBox) { bagLong = Mathf.Max(bagLong, Mathf.Abs(Vector2.Dot(q, bagU))); bagShort = Mathf.Max(bagShort, Mathf.Abs(Vector2.Dot(q, bagV))); }
+            Check(bagBox != null && bagLong > .15f && bagLong < .24f && bagShort > .11f && bagShort < .19f,
+                "a turned rectangular object gets a turned box about its size, not a floor-wide blob");
             var square = ObjectFootprint.Hull(new List<Vector2> { Vector2.zero, Vector2.right, Vector2.one, Vector2.up, new Vector2(.5f, .5f), new Vector2(.5f, 0) });
             Check(square.Length == 4, "hull drops interior and collinear points");
             return new { passed = checks.Count, checks = checks.ToArray() };

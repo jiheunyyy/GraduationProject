@@ -86,8 +86,8 @@ MonoBehaviour:
   obstacleMinimumHeight: 0.1
   automaticObstacleRegistration: 0
   obstacleOutlineSearchRadius: 0.4
-  obstacleOutlineMinimumHeight: 0.04
-  obstacleOutlineSeconds: 1.5
+  obstacleOutlineMinimumHeight: 0.06
+  obstacleOutlineSeconds: 0.5
   arOcclusion: 1
   holeOcclusionLift: 0.015
   arOcclusionDepthMode: 2

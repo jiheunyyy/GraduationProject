@@ -132,9 +132,9 @@ namespace MoleHunt.Prototype
         [Tooltip("상자 버튼으로 등록할 때 + 주변 이 반경(m) 안의 솟은 깊이 점으로 물건 외곽선을 그립니다. 못 찾으면 원으로 표시합니다.")]
         [Min(.05f)] public float obstacleOutlineSearchRadius = .4f;
         [Tooltip("외곽선에 쓰는 깊이 점의 최소 바닥 위 높이(m). 작은 물건도 잡히도록 자동 인식 기준보다 낮습니다.")]
-        [Min(.01f)] public float obstacleOutlineMinimumHeight = .04f;
+        [Min(.01f)] public float obstacleOutlineMinimumHeight = .06f;
         [Tooltip("외곽선을 만들 때 모아 두는 최근 깊이 프레임 시간(초).")]
-        [Min(.1f)] public float obstacleOutlineSeconds = 1.5f;
+        [Min(.1f)] public float obstacleOutlineSeconds = .5f;
         [Tooltip("실제 손·물건이 굴과 두더지 앞에 오면 가려지게 합니다(AR 깊이 가림).")]
         public bool arOcclusion = true;
         [Tooltip("가림을 켤 때 굴 모델을 실제 바닥보다 이만큼 띄워 바닥 깊이 잡음에 깜빡이지 않게 합니다(m).")]
