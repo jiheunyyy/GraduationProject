@@ -63,7 +63,7 @@ namespace MoleHunt.Prototype.Core
         readonly int seed;
         HuntNavigation preparedNavigation;
         public HuntNavigation PreparedNavigation => preparedNavigation ?? (preparedNavigation = holes == null ? null :
-            new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius, useTunnels: true));
+            new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius, useTunnels: behaviour.UseTunnels));
 
         public HuntRound(FloorGrid grid, Vector2[] preparedHoles, HuntRules behaviour, RoundRules rules,
             PrototypeInputQueue inputs, int seed, string unavailableReason = null)
@@ -80,7 +80,7 @@ namespace MoleHunt.Prototype.Core
             inputs.Clear(); movementInputs.Clear();
             Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed);
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
-            Message = "금색 덫과 두더지의 시작 굴, 연결 통로를 확인하십시오"; return true;
+            Message = "금색 덫과 두더지의 시작 굴을 확인하십시오"; return true;
         }
         void SetPhase(RoundPhase phase, float seconds) { Phase = phase; Remaining = phaseDuration = seconds; }
         void Finish(bool won)
