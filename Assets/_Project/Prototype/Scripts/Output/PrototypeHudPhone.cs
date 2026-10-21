@@ -12,6 +12,8 @@ namespace MoleHunt.Prototype
         /// <summary>Editor: draw the phone HUD on the desktop build for previewing.</summary>
         public bool PhonePreview;
         MoleState lastMoleState;
+        const float ResultDelay = 1.5f;
+        HuntRound resultRound; float resultShownAt;
         float startledAt;
 
         void DrawPhone(PrototypeBootstrap app)
@@ -23,7 +25,12 @@ namespace MoleHunt.Prototype
             CozyGui.Begin();
             float w = CozyGui.Width, h = CozyGui.Height;
             if (round.Phase == RoundPhase.Confirming) DrawPhoneConfirm(w, h, sim, round);
-            else if (round.Finished) DrawPhoneResult(app, w, h, round);
+            else if (round.Finished)
+            {
+                // Let the catch (or the escape) play out on the AR view first; the result card follows.
+                if (resultRound != round) { resultRound = round; resultShownAt = Time.unscaledTime + ResultDelay; }
+                if (Time.unscaledTime >= resultShownAt) DrawPhoneResult(app, w, h, round);
+            }
             else DrawPhonePlay(app, w, h, sim, round);
             if (app.Torch.ScreenAlpha > 0)
             { var saved = GUI.color; GUI.color = new Color(1, 1, .85f, app.Torch.ScreenAlpha); GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture); GUI.color = saved; }
