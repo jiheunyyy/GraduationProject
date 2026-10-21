@@ -24,6 +24,38 @@ namespace MoleHunt.Prototype
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
         // Recent raised depth points (board x, height, z) for outlining an object the player registers by hand.
         readonly List<(Vector3 point, double time)> recentRaised = new List<(Vector3, double)>();
+        // The same depth points with their camera colour, collected only while placing an obstacle.
+        readonly List<(Vector3 point, Color color, double time)> recentColored = new List<(Vector3, Color, double)>();
+        readonly ArCameraImageMapping imageMapping = new ArCameraImageMapping();
+        ARSession session;
+        byte[] colorBuffer; int colorWidth, colorHeight; bool colorReady;
+        bool CaptureColor()
+        {
+            if (!session) session = app.arSession ? app.arSession.GetComponent<ARSession>() : null;
+            if (!session || !cameraManager.TryAcquireLatestCpuImage(out var image)) return false;
+            using (image)
+            {
+                if (!imageMapping.Update(session, cameraManager, app.arInput.playerCamera)) return false;
+                colorWidth = Mathf.Min(160, image.width); colorHeight = Mathf.RoundToInt(colorWidth * image.height / (float)image.width);
+                var conversion = new XRCpuImage.ConversionParams {
+                    inputRect = new RectInt(0, 0, image.width, image.height), outputDimensions = new Vector2Int(colorWidth, colorHeight),
+                    outputFormat = TextureFormat.RGB24, transformation = XRCpuImage.Transformation.None };
+                using (var data = new Unity.Collections.NativeArray<byte>(image.GetConvertedDataSize(conversion), Unity.Collections.Allocator.Temp))
+                {
+                    image.Convert(conversion, data);
+                    if (colorBuffer == null || colorBuffer.Length != data.Length) colorBuffer = new byte[data.Length];
+                    data.CopyTo(colorBuffer);
+                }
+                return true;
+            }
+        }
+        Color ColorAt(Vector2 depthUv)
+        {
+            var uv = imageMapping.CameraUv(depthUv);
+            int x = Mathf.Clamp((int)(uv.x * colorWidth), 0, colorWidth - 1), y = Mathf.Clamp((int)(uv.y * colorHeight), 0, colorHeight - 1);
+            int i = (y * colorWidth + x) * 3;
+            return new Color(colorBuffer[i] / 255f, colorBuffer[i + 1] / 255f, colorBuffer[i + 2] / 255f);
+        }
         readonly List<(Vector2 centre, Vector2[] outline)> outlines = new List<(Vector2, Vector2[])>();
         /// <summary>Short player-facing result of the last hand registration attempt (shown under the status bar).</summary>
         public string Feedback { get; private set; }
@@ -49,9 +81,13 @@ namespace MoleHunt.Prototype
         {
             double now = Time.realtimeSinceStartupAsDouble;
             recentRaised.RemoveAll(r => now - r.time > app.settings.obstacleOutlineSeconds);
+            recentColored.RemoveAll(r => now - r.time > app.settings.obstacleOutlineSeconds);
             var points = new List<Vector3>(recentRaised.Count);
             foreach (var sample in recentRaised) points.Add(sample.point);
-            return ObjectFootprint.Outline(points, point, app.settings.obstacleOutlineSearchRadius, app.settings.obstacleOutlineMinimumHeight);
+            var colored = new List<(Vector3 point, Color color)>(recentColored.Count);
+            foreach (var sample in recentColored) colored.Add((sample.point, sample.color));
+            return ObjectFootprint.Outline(points, point, app.settings.obstacleOutlineSearchRadius, app.settings.obstacleOutlineMinimumHeight,
+                colored: colored.Count > 0 ? colored : null);
         }
         /// <summary>Scanned room heights; objects are cells that rose above it during the game. Kept across rounds of the same scan.</summary>
         public readonly DepthHeightMap Heights = new DepthHeightMap();
@@ -161,7 +197,7 @@ namespace MoleHunt.Prototype
             if (committed > 0) Debug.Log($"[DepthObstacle] {committed} changed cell(s) from the previous round added to the environment");
             Running = true; ResetTrial(); SetAutoRegister(app.settings.automaticObstacleRegistration); CorrectionArmed = false;
         }
-        void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); recentRaised.Clear(); Reliable = Sampled = 0; }
+        void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); recentRaised.Clear(); recentColored.Clear(); Reliable = Sampled = 0; }
         void Update()
         {
             if (!app) return;
@@ -228,6 +264,8 @@ namespace MoleHunt.Prototype
                     if (depth.timestamp <= lastDepthTimestamp) return;
                     lastDepthTimestamp = depth.timestamp;
                     var watch = System.Diagnostics.Stopwatch.StartNew();
+                    // While placing an obstacle, sample the camera colour too: it sharpens the outline edges.
+                    colorReady = CorrectionArmed && CaptureColor();
                     Read(depth, confidence, args.displayMatrix.Value, now);
                     watch.Stop(); ProcessingMs = watch.Elapsed.TotalMilliseconds;
                 }
@@ -242,6 +280,7 @@ namespace MoleHunt.Prototype
             Matrix4x4 inverseProjection = camera.projectionMatrix.inverse;
             var frame = app.Frame;
             recentRaised.RemoveAll(r => now - r.time > app.settings.obstacleOutlineSeconds);
+            recentColored.RemoveAll(r => now - r.time > app.settings.obstacleOutlineSeconds);
             // Screen-aligned sampling uses the same crop/rotation as the AR background.
             for (int y = 0; y < app.settings.obstacleScanRows; y++) for (int x = 0; x < app.settings.obstacleScanColumns; x++)
             {
@@ -262,6 +301,8 @@ namespace MoleHunt.Prototype
                 if (!DepthObjectDetector.Finite(p) || local.magnitude > app.settings.obstacleScanRange) continue;
                 // Manual outlines may be close to the phone; the leg filter below belongs to automatic detection.
                 // Floor points are kept too: the outline measures the object against the floor around it.
+                if (colorReady && p.y >= -.1f && p.y <= app.settings.obstacleMaximumHeight && recentColored.Count < 6000)
+                    recentColored.Add((p, ColorAt(uv), now));
                 if (p.y >= -.1f && p.y <= app.settings.obstacleMaximumHeight && recentRaised.Count < 6000)
                     recentRaised.Add((p, now));
                 if (Vector2.Distance(new Vector2(p.x, p.z), app.arInput.Pose.Ground) < app.settings.obstaclePlayerExclusionRadius) continue;

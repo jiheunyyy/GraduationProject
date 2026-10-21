@@ -198,6 +198,19 @@ namespace MoleHunt.Prototype.Editor
             if (bagBox != null) foreach (var q in bagBox) { bagLong = Mathf.Max(bagLong, Mathf.Abs(Vector2.Dot(q, bagU))); bagShort = Mathf.Max(bagShort, Mathf.Abs(Vector2.Dot(q, bagV))); }
             Check(bagBox != null && bagLong > .15f && bagLong < .24f && bagShort > .11f && bagShort < .19f,
                 "a turned rectangular object gets a turned box about its size, not a floor-wide blob");
+            // Colour: a 40 x 30 cm green bag whose outer 6 cm droop below the height threshold, on a grey floor.
+            var droop = new List<Vector3>(); var drooped = new List<(Vector3 point, Color color)>();
+            for (float x = -.5f; x <= .5f; x += .02f) for (float z = -.5f; z <= .5f; z += .02f)
+            {
+                bool body = Mathf.Abs(x) <= .14f && Mathf.Abs(z) <= .09f, edge = !body && Mathf.Abs(x) <= .2f && Mathf.Abs(z) <= .15f;
+                var dp = new Vector3(x, body ? .15f : edge ? .03f : 0, z);
+                droop.Add(dp); drooped.Add((dp, body || edge ? new Color(.45f, .55f, .1f) : new Color(.75f, .75f, .72f)));
+            }
+            var depthOnly = ObjectFootprint.Outline(droop, Vector2.zero, .4f, .06f);
+            var withColor = ObjectFootprint.Outline(droop, Vector2.zero, .4f, .06f, colored: drooped);
+            float Width(Vector2[] outline) { float m = 0; foreach (var q in outline) m = Mathf.Max(m, Mathf.Abs(q.x)); return m; }
+            Check(depthOnly != null && withColor != null && Width(depthOnly) < .16f && Width(withColor) > .17f && Width(withColor) < .22f,
+                "colour recovers drooping edges that depth alone misses, within the margin");
             var square = ObjectFootprint.Hull(new List<Vector2> { Vector2.zero, Vector2.right, Vector2.one, Vector2.up, new Vector2(.5f, .5f), new Vector2(.5f, 0) });
             Check(square.Length == 4, "hull drops interior and collinear points");
             return new { passed = checks.Count, checks = checks.ToArray() };
