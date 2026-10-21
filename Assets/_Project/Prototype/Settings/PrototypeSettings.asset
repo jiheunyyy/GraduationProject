@@ -64,7 +64,7 @@ MonoBehaviour:
   stompRequiredImpacts: 2
   consecutiveInputSeconds: 0.5
   motionEvidenceSeconds: 0.15
-  stompRange: 2
+  stompRange: 0.8
   ambientWindowSeconds: 3
   sensorWarmupSeconds: 1
   minimumImpactRms: 0.008

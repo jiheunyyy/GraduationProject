@@ -85,7 +85,8 @@ namespace MoleHunt.Prototype
         [Range(1, 2)] public int stompRequiredImpacts = 2;
         public float consecutiveInputSeconds = 0.5f;
         public float motionEvidenceSeconds = 0.15f;
-        public float stompRange = 2f;
+        [Tooltip("두더지가 소리에 놀라는 거리(m). 팔을 뻗은 범위 정도.")]
+        public float stompRange = .8f;
         public float ambientWindowSeconds = 3;
         public float sensorWarmupSeconds = 1;
         public float minimumImpactRms = .008f;
