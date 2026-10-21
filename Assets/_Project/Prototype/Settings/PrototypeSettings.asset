@@ -47,7 +47,7 @@ MonoBehaviour:
   escapeConeDegrees: 90
   obstacleBlockDegrees: 30
   trapCaptureBreath: 0.5
-  escapeDirectionTieDegrees: 5
+  escapeDirectionTieDegrees: 30
   normalSpeed: 0.1
   exhaustedSpeedMultiplier: 2
   fullBreathSeconds: 100

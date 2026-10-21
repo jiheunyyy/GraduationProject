@@ -162,9 +162,20 @@ namespace MoleHunt.Prototype.Core
                 if (HuntNavigation.DistanceToSegment(sound, path.Points[i - 1], path.Points[i]) < limit) return true;
             return false;
         }
+        // Scared right under the player the mole-to-sound vector is tracking noise, so the mole flees the way the
+        // player is facing (the player is pushing it forward) instead.
+        const float UnderfootDistance = .4f;
+        Vector2 AwayFrom(Vector2 sound)
+        {
+            Vector2 offset = Motion.Position - sound;
+            if (offset.magnitude >= UnderfootDistance) return offset.normalized;
+            Vector3 facing = Player.Rotation * Vector3.forward;
+            var ground = new Vector2(facing.x, facing.z);
+            return ground.sqrMagnitude > .01f ? ground.normalized : offset.normalized;
+        }
         HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition)
         {
-            Vector2 away = (Motion.Position - soundPosition).normalized;
+            Vector2 away = AwayFrom(soundPosition);
             // Routes past the player are dropped first; then the minimum travel and initial-direction cone relax.
             // Every tier ranks by how well the destination lines up with "away from the sound" (so where the player
             // stands steers the mole); within EscapeTieDegrees the hole farther from the sound wins.

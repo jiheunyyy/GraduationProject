@@ -51,6 +51,18 @@ namespace MoleHunt.Prototype.Editor
             var detour = new List<HuntPath> { new HuntPath(1, new List<Vector2> { Vector2.zero, new Vector2(.5f, 0), new Vector2(-1, -.1f), escapeHoles[1] }, PathSafety.Normal), paths[1] };
             chosen = (HuntPath)selection.Invoke(escape, new object[] { detour, new Vector2(-1, 0) });
             Check(chosen.Hole == 2, "A route running past the player is blocked for escapes");
+            // Player - mole - hole - trap in a line: the nearer hole must not hide the trap beyond it.
+            var lineHoles = new[] { Vector2.zero, new Vector2(.6f, .05f), new Vector2(2, .3f), new Vector2(-1, 0) };
+            rules.MinimumEscapeDistance = 0; rules.EscapeTieDegrees = 30;
+            var line = new HuntSimulation(new HuntNavigation(grid, lineHoles, .1f, .3f), rules, new PrototypeInputQueue());
+            var linePaths = new List<HuntPath>();
+            for (int i = 1; i < lineHoles.Length; i++) linePaths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, lineHoles[i] }, PathSafety.Normal));
+            chosen = (HuntPath)selection.Invoke(line, new object[] { linePaths, new Vector2(-.5f, 0) });
+            Check(chosen.Hole == 2, "Within the tie angle the farther hole wins, so a near hole does not hide the trap behind it");
+            // Scared underfoot the mole flees the way the player faces.
+            line.Player = new PlayerPose(Vector3.zero, Quaternion.LookRotation(Vector3.left), true);
+            chosen = (HuntPath)selection.Invoke(line, new object[] { linePaths, new Vector2(0, -.1f) });
+            Check(chosen.Hole == 3, "A mole scared underfoot flees in the player's facing direction");
             var backOnly = new List<HuntPath> { new HuntPath(1, new List<Vector2> { Vector2.zero, Vector2.left, escapeHoles[1] }, PathSafety.Normal),
                 new HuntPath(3, new List<Vector2> { Vector2.zero, escapeHoles[3] }, PathSafety.Normal) };
             chosen = (HuntPath)selection.Invoke(escape, new object[] { backOnly, new Vector2(-1, 0) });

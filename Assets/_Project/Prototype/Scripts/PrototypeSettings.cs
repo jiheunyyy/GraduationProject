@@ -62,8 +62,8 @@ namespace MoleHunt.Prototype
         [Range(0, 180)] public float obstacleBlockDegrees = 30;
         [Tooltip("놀라서 덫 굴로 향하던 두더지가 덫 반경에 들어갈 때 숨이 이 값 이하이면 성공. 초과면 지나쳐 계속 이동합니다.")]
         [Range(.01f, 1)] public float trapCaptureBreath = .5f;
-        [Tooltip("도망 굴의 방향 차이가 이 각도 이내면 소리에서 더 먼 굴을 고릅니다.")]
-        [Range(0, 180)] public float escapeDirectionTieDegrees = 5;
+        [Tooltip("도망 굴의 방향 차이가 이 각도 이내면 소리에서 더 먼 굴을 고릅니다. 같은 쪽의 가까운 굴이 그 너머의 덫을 가리지 않게 합니다.")]
+        [Range(0, 180)] public float escapeDirectionTieDegrees = 30;
         [Min(0.001f)] public float normalSpeed = 0.1f;
         public float exhaustedSpeedMultiplier = 2;
         public float fullBreathSeconds = 100;
