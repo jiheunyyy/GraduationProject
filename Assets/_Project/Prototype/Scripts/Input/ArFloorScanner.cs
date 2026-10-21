@@ -154,10 +154,12 @@ namespace MoleHunt.Prototype
         {
             if (Frozen || correctingFloor || boardShifts >= 3 || CollectedArea >= 1f || app.arInput.Placing
                 || !app.arInput.BoardPlaced || Time.realtimeSinceStartupAsDouble < nextFloorCorrection) return;
-            if (!floorEstimator.TryCorrection(totalFloorShift, out float offset)) return;
+            // A large AR plane well below the board means it was placed on furniture: move down onto that plane first.
+            bool fromPlane = app.arInput.LowerFloorBelowBoard(out float offset);
+            if (!fromPlane && !floorEstimator.TryCorrection(totalFloorShift, out offset)) return;
             lastFloorOffset = offset; correctingFloor = true;
             nextFloorCorrection = Time.realtimeSinceStartupAsDouble + 3;
-            int shifts = boardShifts + 1; float cumulative = totalFloorShift + offset;
+            int shifts = boardShifts + 1; float cumulative = fromPlane ? 0 : totalFloorShift + offset;
             try
             {
                 int generation = scanGeneration;
@@ -166,7 +168,7 @@ namespace MoleHunt.Prototype
                 if (!this || !app) return;
                 app.NewScan();
                 boardShifts = shifts; totalFloorShift = cumulative;
-                Debug.Log($"[FloorScan] floor correction committed {offset:F3}m; total={cumulative:F3}m shifts={shifts}");
+                Debug.Log($"[FloorScan] floor correction committed {offset:F3}m{(fromPlane ? " onto the lower floor plane" : "")}; total={cumulative:F3}m shifts={shifts}");
             }
             finally { if (this) correctingFloor = false; }
         }

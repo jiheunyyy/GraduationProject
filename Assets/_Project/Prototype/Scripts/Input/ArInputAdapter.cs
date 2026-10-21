@@ -81,9 +81,16 @@ namespace MoleHunt.Prototype
             LogPlanes(floorY);
             PlaceAt(new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)), floorPlane);
         }
+        // A floor-sized plane: smaller planes are usually furniture tops (desk, bed, chair seat).
+        const float FloorPlaneArea = .5f;
+        /// <summary>
+        /// The floor is the lowest large upward plane at least 0.4 m below the phone. The first plane straight below
+        /// the phone is only a fallback: starting over a desk or bed would otherwise put the board on the furniture.
+        /// </summary>
         bool FloorBelow(Vector3 from, out float y, out ARPlane plane)
         {
             y = 0; plane = null;
+            if (LowestLargePlane(from.y - .4f, out plane)) { y = plane.transform.position.y; return true; }
             if (raycasts && raycasts.Raycast(new Ray(from, Vector3.down), hits, TrackableType.PlaneWithinInfinity))
                 foreach (var hit in hits)
                     if (Vector3.Dot(hit.pose.rotation * Vector3.up, Vector3.up) > .98f && from.y - hit.pose.position.y > .4f)
@@ -100,6 +107,31 @@ namespace MoleHunt.Prototype
             }
             if (found) y = lowest;
             return found;
+        }
+        bool LowestLargePlane(float below, out ARPlane plane)
+        {
+            plane = null;
+            if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
+            if (!planes) return false;
+            foreach (var candidate in planes.trackables)
+            {
+                if (candidate.alignment != PlaneAlignment.HorizontalUp || candidate.trackingState != TrackingState.Tracking
+                    || candidate.size.x * candidate.size.y < FloorPlaneArea) continue;
+                float py = candidate.transform.position.y;
+                if (py <= below && (plane == null || py < plane.transform.position.y)) plane = candidate;
+            }
+            return plane != null;
+        }
+        /// <summary>
+        /// Early in a scan: a large plane well below the board means the board sits on furniture (the floor plane
+        /// appeared later). Returns how far to move the board down onto it.
+        /// </summary>
+        public bool LowerFloorBelowBoard(out float dy)
+        {
+            dy = 0;
+            if (!anchor || Placing || !LowestLargePlane(anchor.transform.position.y - .15f, out var floor)) return false;
+            dy = floor.transform.position.y - anchor.transform.position.y;
+            return true;
         }
         // Diagnostics: every upward plane at placement time, to see a wrong or still unrefined floor plane.
         void LogPlanes(float chosen)
