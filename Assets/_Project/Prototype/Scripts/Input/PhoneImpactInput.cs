@@ -127,8 +127,17 @@ namespace MoleHunt.Prototype
         public string Delivery { get; private set; } = "게임 전달 전";
         public bool MicrophoneRunning => recording && Microphone.IsRecording(device);
         public bool Running => running;
+        public void SetDemand(bool needed)
+        {
+            if (paused) return;
+            if (needed && !running) StartSensors();
+            else if (!needed && running) StopSensors();
+        }
         public void StopSensors()
-        { running = false; StopMicrophone(); ResetDetector(); Status = "센서 중지"; }
+        {
+            running = false; StopMicrophone(); ResetDetector(); Status = "센서 중지";
+            if (Accelerometer.current != null) InputSystem.DisableDevice(Accelerometer.current);
+        }
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner; Mode = app.settings.inputMode; Sensitivity = app.settings.stompSensitivity;
@@ -137,10 +146,11 @@ namespace MoleHunt.Prototype
             speech.Heard += OnHeard;
             speech.Logged += line => Debug.Log("[Voice] " + line);
             RequiredImpacts = app.settings.stompRequiredImpacts;
-            ResetTrial(); EnableMotion();
+            ResetTrial();
         }
         void EnableMotion()
         {
+            if (Mode == StompInputMode.VoiceCall) return;
             if (Accelerometer.current != null)
             { InputSystem.EnableDevice(Accelerometer.current); Accelerometer.current.samplingFrequency = 100; }
         }

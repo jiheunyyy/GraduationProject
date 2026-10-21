@@ -49,9 +49,14 @@ namespace MoleHunt.Prototype.Editor
             Check(ready.Elapsed == 0 && ready.Stomps == 0, "Pre-start time and input are excluded", checks);
             Check(ready.Start() && !ready.Start(), "Start is accepted exactly once", checks);
             Vector2 start = ready.Simulation.Motion.Position;
-            ready.Tick(2.99f);
+            Check(ready.SurfaceAmount == 1 && ready.Simulation.TrapHole != ready.Simulation.CurrentHole, "Start mole is visible in a different hole from trap", checks);
+            ready.Tick(8);
+            Check(ready.SurfaceAmount == 1, "Mole stays visible for first eight seconds", checks);
+            ready.Tick(1);
+            Check(Mathf.Abs(ready.SurfaceAmount - .5f) < .001f, "Mole dives during last two seconds", checks);
+            ready.Tick(.99f);
             Check(ready.Phase == RoundPhase.Confirming && ready.Elapsed == 0 && ready.Simulation.Breath == 1
-                && ready.Simulation.Motion.Position == start, "Three-second confirmation freezes motion, breath and timer", checks);
+                && ready.Simulation.Motion.Position == start, "Ten-second confirmation freezes motion, breath and timer", checks);
             ready.Tick(.02f);
             Check(ready.Phase == RoundPhase.Playing && ready.Elapsed > 0 && ready.Elapsed < .02f, "Only time after countdown counts", checks);
             ready.Tick(200);

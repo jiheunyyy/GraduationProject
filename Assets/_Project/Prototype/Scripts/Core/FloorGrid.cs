@@ -46,20 +46,68 @@ namespace MoleHunt.Prototype.Core
         HashSet<Vector2Int> lockedArea;
         /// <summary>True once the maximum area was reached: only the locked region is play area from then on.</summary>
         public bool AreaLocked => lockedArea != null;
+        public string LastFreezeIssue { get; private set; }
+        // Only for selecting the play region: one missing cell may bridge evidence, but is never marked observed.
+        public HashSet<Vector2Int> MainObservedRegion()
+        {
+            var keys = new List<Vector2Int>(observations.Keys);
+            keys.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+            var unseen = new HashSet<Vector2Int>(keys);
+            var best = new HashSet<Vector2Int>(); var queue = new Queue<Vector2Int>();
+            foreach (var key in keys)
+            {
+                if (!unseen.Remove(key)) continue;
+                var component = new HashSet<Vector2Int> { key }; queue.Enqueue(key);
+                while (queue.Count > 0)
+                {
+                    var p = queue.Dequeue();
+                    for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++)
+                    {
+                        if (x * x + z * z > 4) continue;
+                        var q = p + new Vector2Int(x, z);
+                        if (unseen.Remove(q)) { component.Add(q); queue.Enqueue(q); }
+                    }
+                }
+                if (component.Count > best.Count) best = component;
+            }
+            return best;
+        }
 
         /// <summary>
-        /// Maximum-area rule: freeze the play region as every cell observed so far, widened by <paramref name="margin"/>
+        /// Maximum-area rule: freeze the main observed region, widened by <paramref name="margin"/>
         /// so gaps inside it and along its edge can still be filled. Cells observed later outside it stay out of play.
         /// </summary>
-        public void LockArea(float margin)
+        public void LockArea(float margin, HashSet<Vector2Int> region = null)
         {
             if (lockedArea != null || observations.Count == 0) return;
+            if (!Finite(margin) || margin < 0) throw new ArgumentOutOfRangeException(nameof(margin));
+            region = region ?? MainObservedRegion();
+            if (region.Count == 0) return;
             int reach = Mathf.CeilToInt(margin / cellSize);
             lockedArea = new HashSet<Vector2Int>();
-            foreach (var key in observations.Keys)
+            foreach (var key in region)
                 for (int z = -reach; z <= reach; z++)
                 for (int x = -reach; x <= reach; x++)
                     if (x * x + z * z <= reach * reach) lockedArea.Add(new Vector2Int(key.x + x, key.y + z));
+            // Fill enclosed holes in the admission mask only. They still need real observations before counting as floor.
+            var min = new Vector2Int(int.MaxValue, int.MaxValue); var max = new Vector2Int(int.MinValue, int.MinValue);
+            foreach (var p in lockedArea) { min = Vector2Int.Min(min, p); max = Vector2Int.Max(max, p); }
+            min -= Vector2Int.one; max += Vector2Int.one;
+            if ((long)(max.x - min.x + 1) * (max.y - min.y + 1) > 65536) return;
+            var outside = new HashSet<Vector2Int> { min }; var queue = new Queue<Vector2Int>(); queue.Enqueue(min);
+            var directions = new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                foreach (var d in directions)
+                {
+                    var q = p + d;
+                    if (q.x < min.x || q.y < min.y || q.x > max.x || q.y > max.y || lockedArea.Contains(q) || !outside.Add(q)) continue;
+                    queue.Enqueue(q);
+                }
+            }
+            for (int z = min.y; z <= max.y; z++) for (int x = min.x; x <= max.x; x++)
+                if (!outside.Contains(new Vector2Int(x, z))) lockedArea.Add(new Vector2Int(x, z));
         }
 
         /// <summary>Whether a collected cell belongs to the play area (locked region and/or circle).</summary>
@@ -169,6 +217,7 @@ namespace MoleHunt.Prototype.Core
         public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f,
             Vector2? playAreaCentre = null, float playAreaRadius = 2.5f)
         {
+            LastFreezeIssue = null;
             if (observations.Count == 0) throw new InvalidOperationException("At least one reliable floor observation is required.");
             if (!Finite(walkableDistance) || walkableDistance < 0 || !Finite(extraBoundsMargin) || extraBoundsMargin < 0)
                 throw new ArgumentOutOfRangeException(nameof(walkableDistance));
@@ -185,6 +234,8 @@ namespace MoleHunt.Prototype.Core
             int padding = Mathf.CeilToInt((walkableDistance + extraBoundsMargin) / cellSize);
             min -= Vector2Int.one * padding; max += Vector2Int.one * padding;
             int width = checked(max.x - min.x + 1), depth = checked(max.y - min.y + 1);
+            if (width > 256 || depth > 256 || (long)width * depth > 65536)
+            { LastFreezeIssue = "바닥이 너무 넓게 흩어져 있습니다. 한 구역에서 다시 스캔하십시오."; return null; }
             var cells = new FloorCell[checked(width * depth)];
             for (int i = 0; i < cells.Length; i++)
                 cells[i] = new FloorCell(false, false, Color.clear, 0, 0, 0, FloorMaterial.Earth);

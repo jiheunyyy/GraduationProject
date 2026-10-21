@@ -190,11 +190,17 @@ namespace MoleHunt.Prototype
         void OnFrame(ARCameraFrameEventArgs args)
         {
             if (!isActiveAndEnabled || !Running || !app.arInput.Tracking) return;
+            if (app.Opening || app.Round?.Finished == true || app.FlowHud.SettingsOpen) return;
+            bool scanning = !app.FloorScanner.Frozen;
+            bool activeHunt = app.Round?.Phase == RoundPhase.Playing;
+            if (!scanning && !activeHunt && !app.DiagnosticsOpen) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextSample) return;
-            nextSample = now + (SoundPriority ? app.settings.obstacleSoundSampleInterval : app.settings.obstacleSampleInterval);
+            bool intensive = CorrectionArmed || AutoRegister || app.DiagnosticsOpen;
+            nextSample = now + (intensive ? (SoundPriority ? app.settings.obstacleSoundSampleInterval : app.settings.obstacleSampleInterval)
+                : app.settings.idleDepthInterval);
             // Observe the rendering depth independently of raw-depth availability and confidence filtering.
-            if (occlusion.TryAcquireEnvironmentDepthCpuImage(out var renderedDepth))
+            if (app.DiagnosticsOpen && occlusion.TryAcquireEnvironmentDepthCpuImage(out var renderedDepth))
             {
                 using (renderedDepth)
                 {

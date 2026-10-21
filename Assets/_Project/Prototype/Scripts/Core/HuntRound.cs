@@ -7,7 +7,7 @@ namespace MoleHunt.Prototype.Core
 
     public sealed class RoundRules
     {
-        public float Confirmation = 3, Emergence = .6f, Submerge = .5f, WaitForLight = 5, NoLightEmergence = 1.5f;
+        public float Confirmation = 10, Emergence = .6f, Submerge = .5f, WaitForLight = 5, NoLightEmergence = 1.5f;
         public int LightUses = 2;
         public float LightRange = 2, RestoredBreath = .6f;
         public Vector2 CentralViewport = new Vector2(.4f, .4f);
@@ -54,12 +54,16 @@ namespace MoleHunt.Prototype.Core
         // Light exists only for the rescue window: presses at any other time are ignored and never spend a use.
         public bool LightEnabled => Phase == RoundPhase.AwaitingLight && LightsRemaining > 0;
         public bool Audible => Phase == RoundPhase.Playing && Simulation.Moving;
-        public float SurfaceAmount => Phase == RoundPhase.Emerging ? 1 - Remaining / phaseDuration :
+        public float SurfaceAmount => Phase == RoundPhase.Confirming ? Mathf.Clamp01(Remaining / 2f) :
+            Phase == RoundPhase.Emerging ? 1 - Remaining / phaseDuration :
             Phase == RoundPhase.Submerging ? Remaining / phaseDuration :
             Phase == RoundPhase.AwaitingLight || Finished ? 1 : 0;
         readonly FloorGrid grid;
         readonly HuntRules behaviour;
         readonly int seed;
+        HuntNavigation preparedNavigation;
+        public HuntNavigation PreparedNavigation => preparedNavigation ?? (preparedNavigation = holes == null ? null :
+            new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius, useTunnels: true));
 
         public HuntRound(FloorGrid grid, Vector2[] preparedHoles, HuntRules behaviour, RoundRules rules,
             PrototypeInputQueue inputs, int seed, string unavailableReason = null)
@@ -74,9 +78,9 @@ namespace MoleHunt.Prototype.Core
         {
             if (Phase != RoundPhase.Ready || !CanStart) return false;
             inputs.Clear(); movementInputs.Clear();
-            Simulation = new HuntSimulation(new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius), behaviour, movementInputs, 0, seed);
+            Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed);
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
-            Message = "금색 덫 굴을 확인하십시오"; return true;
+            Message = "금색 덫과 두더지의 시작 굴, 연결 통로를 확인하십시오"; return true;
         }
         void SetPhase(RoundPhase phase, float seconds) { Phase = phase; Remaining = phaseDuration = seconds; }
         void Finish(bool won)

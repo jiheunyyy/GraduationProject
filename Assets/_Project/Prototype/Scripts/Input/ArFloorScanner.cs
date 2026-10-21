@@ -39,6 +39,7 @@ namespace MoleHunt.Prototype
         {
             get
             {
+                if (!string.IsNullOrEmpty(builder?.LastFreezeIssue)) return builder.LastFreezeIssue;
                 if (app.Round == null || !app.Round.CanStart) return "빈 바닥을 이어서 넓게 비춰 주십시오";
                 var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
                 var local = camera.transform.InverseTransformPoint(app.Frame.ToWorld(MissingGround));
@@ -103,9 +104,10 @@ namespace MoleHunt.Prototype
         string filterDetails = "filters=pending";
         public void ResetScan()
         {
+            scanGeneration++;
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance);
-            boardShifts = 0; floorStableFrames = 0; Array.Clear(heightBins, 0, heightBins.Length);
+            boardShifts = 0; totalFloorShift = 0; floorEstimator.Reset();
             cachedSnapshot = null; snapshotRevision = -1; observationRevision = 0;
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
             Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
@@ -123,9 +125,14 @@ namespace MoleHunt.Prototype
             if (builder == null || ObservedCount == 0) return null;
             if (snapshotRevision == observationRevision) return cachedSnapshot;
             snapshotRevision = observationRevision;
-            // Maximum area reached: everything scanned so far (plus a small margin) becomes the fixed play region.
+            // Only a sufficiently large connected region triggers the lock; scattered noise does not count.
             float maxArea = app.settings.maximumScanArea;
-            if (maxArea > 0 && !builder.AreaLocked && builder.ObservedArea + .0001f >= maxArea) builder.LockArea(app.settings.maximumAreaMargin);
+            if (maxArea > 0 && !builder.AreaLocked && builder.ObservedArea + .0001f >= maxArea)
+            {
+                var region = builder.MainObservedRegion();
+                if (region.Count * builder.CellSize * builder.CellSize + .0001f >= maxArea)
+                    builder.LockArea(app.settings.maximumAreaMargin, region);
+            }
             cachedSnapshot = !PlayAreaLimited ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin)
                 : builder.TrySetAutomaticCentre(app.settings.minimumArea)
                 ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin,
@@ -136,37 +143,32 @@ namespace MoleHunt.Prototype
         /// <summary>Back from the voice step: keep the observations and the board, and resume scanning.</summary>
         public void Unfreeze() { if (!Frozen) return; Frozen = false; snapshotRevision = -1; Status = "스캔을 이어서 합니다"; }
 
-        // Floor correction: the board sits on the first AR plane found, which can be several centimetres off. The
-        // depth points' height histogram (1 cm bins from -40 cm to +60 cm, decaying) shows where the floor really is:
-        // the lowest dense layer. Early in a scan a stable offset re-places the board and restarts the scan.
-        const float HeightLow = -.4f;
-        readonly float[] heightBins = new float[100];
-        float lastFloorOffset; int floorStableFrames, boardShifts;
-        void CorrectFloor()
+        int scanGeneration;
+        readonly FloorHeightEstimator floorEstimator = new FloorHeightEstimator();
+        float lastFloorOffset, totalFloorShift;
+        int boardShifts;
+        bool correctingFloor;
+        double nextFloorCorrection;
+        public double ProcessingMs { get; private set; }
+        async void CorrectFloor()
         {
-            if (Frozen || boardShifts >= 3 || CollectedArea > 1f || app.arInput.Placing || !app.arInput.BoardPlaced) return;
-            float total = 0, peak = 0;
-            for (int i = 0; i < heightBins.Length; i++) total += heightBins[i];
-            if (total < 300) return;
-            var window = new float[heightBins.Length];
-            for (int i = 1; i < heightBins.Length - 1; i++) { window[i] = heightBins[i - 1] + heightBins[i] + heightBins[i + 1]; peak = Mathf.Max(peak, window[i]); }
-            int floor = -1;
-            for (int i = 1; i < heightBins.Length - 1 && floor < 0; i++) if (window[i] >= peak * .35f) floor = i;
-            if (floor < 0) return;
-            float sum = 0, weight = 0;
-            for (int i = floor - 1; i <= floor + 1; i++) { sum += heightBins[i] * (HeightLow + (i + .5f) * .01f); weight += heightBins[i]; }
-            float offset = weight > 0 ? sum / weight : 0;
-            // Within 3 cm is fine; beyond 20 cm it is more likely furniture than a misplaced floor.
-            if (Mathf.Abs(offset) <= .03f || Mathf.Abs(offset) > .2f) { floorStableFrames = 0; return; }
-            floorStableFrames = Mathf.Abs(offset - lastFloorOffset) < .02f ? floorStableFrames + 1 : 1;
-            lastFloorOffset = offset;
-            if (floorStableFrames < 8) return;
-            Debug.Log($"[FloorScan] floor measured {offset * 100:+0;-0}cm from the board · correcting ({boardShifts + 1}/3)");
-            int shifts = boardShifts + 1;
-            app.arInput.ShiftBoard(offset);
-            app.NewScan();
-            boardShifts = shifts; floorStableFrames = 0;
-            Array.Clear(heightBins, 0, heightBins.Length);
+            if (Frozen || correctingFloor || boardShifts >= 3 || CollectedArea >= 1f || app.arInput.Placing
+                || !app.arInput.BoardPlaced || Time.realtimeSinceStartupAsDouble < nextFloorCorrection) return;
+            if (!floorEstimator.TryCorrection(totalFloorShift, out float offset)) return;
+            lastFloorOffset = offset; correctingFloor = true;
+            nextFloorCorrection = Time.realtimeSinceStartupAsDouble + 3;
+            int shifts = boardShifts + 1; float cumulative = totalFloorShift + offset;
+            try
+            {
+                int generation = scanGeneration;
+                if (!await app.arInput.ShiftBoardAsync(offset, () => this && scanGeneration == generation && !Frozen))
+                { floorEstimator.Reset(); return; }
+                if (!this || !app) return;
+                app.NewScan();
+                boardShifts = shifts; totalFloorShift = cumulative;
+                Debug.Log($"[FloorScan] floor correction committed {offset:F3}m; total={cumulative:F3}m shifts={shifts}");
+            }
+            finally { if (this) correctingFloor = false; }
         }
         public void FreezeSnapshot(FloorGrid shown)
         {
@@ -183,7 +185,7 @@ namespace MoleHunt.Prototype
         }
         void OnFrame(ARCameraFrameEventArgs args)
         {
-            if (app.Opening || Frozen || !isActiveAndEnabled || !app.arInput.Tracking) return;
+            if (app.Opening || Frozen || correctingFloor || app.FlowHud.SettingsOpen || !isActiveAndEnabled || !app.arInput.Tracking) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextFrame) return;
             nextFrame = now + Mathf.Max(.05f, app.settings.floorScanInterval);
@@ -212,7 +214,7 @@ namespace MoleHunt.Prototype
                         if (!imageMapping.Update(session, cameraManager, app.arInput.playerCamera))
                         { Status = "카메라 영상 좌표 변환 준비 대기"; return; }
                         lastTimestamp = depth.timestamp;
-                        try { Read(image, depth, confidence, args.displayMatrix.Value, args.projectionMatrix.Value, now); }
+                        try { var timer = System.Diagnostics.Stopwatch.StartNew(); Read(image, depth, confidence, args.displayMatrix.Value, args.projectionMatrix.Value, now); timer.Stop(); ProcessingMs = timer.Elapsed.TotalMilliseconds; }
                         catch (Exception e) { Status = "스캔 처리 실패: " + e.Message; }
                     }
                 }
@@ -227,9 +229,12 @@ namespace MoleHunt.Prototype
             using (var data = new NativeArray<byte>(image.GetConvertedDataSize(conversion), Allocator.Temp))
             {
                 image.Convert(conversion, data);
-                if (!Image || Image.width != width || Image.height != height)
-                { if (Image) Destroy(Image); Image = new Texture2D(width, height, TextureFormat.RGB24, false); }
-                Image.LoadRawTextureData(data); Image.Apply(false);
+                if (app.DiagnosticsOpen)
+                {
+                    if (!Image || Image.width != width || Image.height != height)
+                    { if (Image) Destroy(Image); Image = new Texture2D(width, height, TextureFormat.RGB24, false); }
+                    Image.LoadRawTextureData(data); Image.Apply(false);
+                }
                 var d = depth.GetPlane(0); var c = confidence.GetPlane(0);
                 if (d.pixelStride < 2 || c.pixelStride < 1) return;
                 var s = app.settings; var inverse = projection.inverse; var camera = app.arInput.playerCamera;
@@ -237,7 +242,7 @@ namespace MoleHunt.Prototype
                 int columns = Mathf.Clamp(s.floorScanColumns, 8, 80), rows = Mathf.Clamp(s.floorScanRows, 8, 60);
                 int reliable = 0, inRange = 0, atFloor = 0, uniform = 0, stable = 0, admitted = 0;
                 float minHeight = float.PositiveInfinity, maxHeight = float.NegativeInfinity;
-                for (int i = 0; i < heightBins.Length; i++) heightBins[i] *= .85f;
+                floorEstimator.BeginFrame();
                 for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++)
                 {
                     var viewport = new Vector2((x + .5f) / columns, (y + .5f) / rows);
@@ -257,7 +262,7 @@ namespace MoleHunt.Prototype
                     if (DepthObjectDetector.Finite(point))
                     {
                         minHeight = Mathf.Min(minHeight, point.y); maxHeight = Mathf.Max(maxHeight, point.y);
-                        if (point.y > HeightLow && point.y < HeightLow + heightBins.Length * .01f) heightBins[Mathf.Min(heightBins.Length - 1, (int)((point.y - HeightLow) * 100))]++;
+                        if (local.magnitude <= s.floorScanRange && Mathf.Abs(point.x) <= s.floorScanExtent && Mathf.Abs(point.z) <= s.floorScanExtent) floorEstimator.Add(point);
                     }
                     if (!DepthObjectDetector.Finite(point) || local.magnitude > s.floorScanRange
                         || Mathf.Abs(point.y) > s.mergeHeightTolerance || Mathf.Abs(point.x) > s.floorScanExtent || Mathf.Abs(point.z) > s.floorScanExtent) continue;
@@ -285,7 +290,7 @@ namespace MoleHunt.Prototype
                     { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
-                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m floorEst={lastFloorOffset * 100:+0;-0}cm×{floorStableFrames} shifts={boardShifts}";
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m floorEst={lastFloorOffset * 100:+0;-0}cm×{floorEstimator.StableFrames} shifts={boardShifts}";
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
                 CorrectFloor();

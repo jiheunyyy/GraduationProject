@@ -36,7 +36,7 @@ namespace MoleHunt.Prototype
             CozyGui.Card(card);
             CozyGui.Mole(new Rect(card.x + 20, card.center.y - 42, 84, 84), card);
             CozyGui.Text(new Rect(card.x + 130, card.y + 8, 170, 66), Mathf.CeilToInt(round.Remaining).ToString(), 52, CozyGui.LeafDark, TextAnchor.MiddleCenter, true);
-            CozyGui.Text(new Rect(card.x + 130, card.y + 78, 170, 28), "덫 위치 확인", 20, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(card.x + 112, card.y + 78, 200, 28), "덫 · 시작 굴 확인", 20, CozyGui.InkSoft, TextAnchor.MiddleCenter);
         }
 
         void DrawPhoneResult(PrototypeBootstrap app, float w, float h, HuntRound round)

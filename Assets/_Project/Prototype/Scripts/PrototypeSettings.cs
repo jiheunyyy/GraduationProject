@@ -46,7 +46,9 @@ namespace MoleHunt.Prototype
         [Min(.001f)] public float holePlacementExclusionDiameter = .2f;
 
         [Header("두더지 행동 / 숨")]
-        public float confirmationSeconds = 3;
+        public float confirmationSeconds = 10;
+        [Range(15, 60)] public int mobileFrameRate = 30;
+        [Min(.1f)] public float idleDepthInterval = .5f;
         public float overlappingDirectionDegrees = 45;
         public float escapePathSampleLength = 0.5f;
         [Min(0)] public float minimumEscapeDistance = 1.5f;

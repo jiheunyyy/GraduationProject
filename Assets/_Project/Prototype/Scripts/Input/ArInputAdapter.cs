@@ -14,6 +14,9 @@ namespace MoleHunt.Prototype
         public Transform boardRoot;
         readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
         ARAnchor anchor;
+        ARPlane attachedPlane;
+        double lostSince = -1, nextRecovery;
+        bool recovering;
         Pose surface;
         int generation;
         public bool HasSurface { get; private set; }
@@ -41,6 +44,16 @@ namespace MoleHunt.Prototype
                     : "화면 중앙으로 바닥을 비추고 휴대폰을 천천히 옆으로 움직여주십시오.";
             if (anchor)
             {
+                if (attachedPlane && attachedPlane.subsumedBy)
+                {
+                    Debug.Log($"[BoardSetup] plane {attachedPlane.trackableId} subsumed by {attachedPlane.subsumedBy.trackableId}; anchor={anchor.trackingState}");
+                    attachedPlane = attachedPlane.subsumedBy;
+                }
+                if (Tracking) lostSince = -1;
+                else if (lostSince < 0) lostSince = Time.realtimeSinceStartupAsDouble;
+                else if (!recovering && !Placing && ARSession.state == ARSessionState.SessionTracking
+                    && Time.realtimeSinceStartupAsDouble - lostSince > 2 && Time.realtimeSinceStartupAsDouble > nextRecovery)
+                    RecoverAnchor();
                 // Keep the board horizontal and metre-scaled while accepting anchor translation/yaw corrections.
                 boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                 var frame = new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
@@ -104,13 +117,32 @@ namespace MoleHunt.Prototype
         /// Floor correction from the scanner: re-place the board <paramref name="dy"/> metres higher (or lower) when the
         /// depth points show the real floor is not where the first AR plane put it.
         /// </summary>
-        public void ShiftBoard(float dy)
+        async void RecoverAnchor()
         {
-            if (!anchor || Placing) return;
-            var pose = new Pose(anchor.transform.position + Vector3.up * dy, anchor.transform.rotation);
-            Debug.Log($"[BoardSetup] floor correction {dy * 100:+0;-0}cm → board y={pose.position.y:F2}");
-            generation++; Destroy(anchor.gameObject); anchor = null; Placing = false;
-            PlaceAt(pose);
+            recovering = true; nextRecovery = Time.realtimeSinceStartupAsDouble + 5;
+            try { await ShiftBoardAsync(0); } finally { recovering = false; }
+        }
+        public async System.Threading.Tasks.Task<bool> ShiftBoardAsync(float dy, System.Func<bool> stillCurrent = null)
+        {
+            if (!anchor || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running) return false;
+            var old = anchor;
+            var pose = new Pose(old.transform.position + Vector3.up * dy, old.transform.rotation);
+            int version = ++generation; Placing = true;
+            try
+            {
+                var result = await anchors.TryAddAnchorAsync(pose);
+                if (!this || version != generation || stillCurrent != null && !stillCurrent())
+                { if (result.status.IsSuccess() && result.value) Destroy(result.value.gameObject); return false; }
+                if (!result.status.IsSuccess() || !result.value) return false;
+                anchor = result.value; attachedPlane = null;
+                anchor.name = "Prototype board anchor";
+                boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
+                if (old) Destroy(old.gameObject);
+                Debug.Log($"[BoardSetup] anchor replacement succeeded; offset={dy:F3}m state={anchor.trackingState}");
+                return true;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[BoardSetup] anchor replacement kept old anchor: " + e.Message); return false; }
+            finally { if (this && version == generation) Placing = false; }
         }
 
         // AR planes are tracking data only: the scan shows its own accepted-cell dots, so the template's dotted plane
@@ -164,6 +196,7 @@ namespace MoleHunt.Prototype
                 {
                     generation++;
                     anchor = attached; anchor.name = "Prototype board anchor";
+                    attachedPlane = plane;
                     Status = "기준점 배치 완료 · 바닥을 이어서 스캔하십시오.";
                     Debug.Log($"[BoardSetup] board anchor attached to plane at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}");
                     Poll(); return;

@@ -38,34 +38,41 @@ namespace MoleHunt.Prototype.Core
         public IReadOnlyList<Vector2> Obstacles => obstacles.AsReadOnly();
         readonly List<Vector2> obstacles = new List<Vector2>();
         readonly float holeRadius, obstacleRadius;
+        TunnelNetwork tunnels;
+        public TunnelNetwork Tunnels => tunnels;
         public int Revision { get; private set; }
         public HuntNavigation(FloorGrid grid, IReadOnlyList<Vector2> holes, float holeRadius,
-            float obstacleRadius, IEnumerable<Vector2> initialObstacles = null)
+            float obstacleRadius, IEnumerable<Vector2> initialObstacles = null, bool useTunnels = false)
         {
             Grid = grid ?? throw new ArgumentNullException(nameof(grid));
             var copy = new List<Vector2>();
             for (int i = 0; i < holes.Count; i++) copy.Add(holes[i]);
             Holes = copy.AsReadOnly(); this.holeRadius = holeRadius; this.obstacleRadius = obstacleRadius;
             if (initialObstacles != null) obstacles.AddRange(initialObstacles);
+            if (useTunnels) tunnels = TunnelNetwork.Build(this);
         }
         internal void AddObstacle(Vector2 point) { obstacles.Add(point); Revision++; }
         internal void UndoCandidateObstacle() { obstacles.RemoveAt(obstacles.Count - 1); Revision++; }
         internal HuntNavigation WithCandidate(Vector2 point)
         {
             var copy = new List<Vector2>(obstacles) { point };
-            return new HuntNavigation(Grid, Holes, holeRadius, obstacleRadius, copy);
+            var candidate = new HuntNavigation(Grid, Holes, holeRadius, obstacleRadius, copy);
+            candidate.tunnels = tunnels;
+            return candidate;
         }
 
-        public HuntPath Find(Vector2 from, int target, PathSafety safety = PathSafety.Normal)
+        public HuntPath Find(Vector2 from, int target, PathSafety safety = PathSafety.Normal, bool gridSteps = false)
         {
             if (target < 0 || target >= Holes.Count || !Finite(from)) return null;
+            if (tunnels != null) return tunnels.Find(this, from, target,
+                safety == PathSafety.IgnoreObstacles ? PathSafety.IgnoreOtherHoles : safety);
             Vector2 to = Holes[target];
             int start = Grid.Index(from), goal = Grid.Index(to);
             if (start < 0 || goal < 0 || !Grid[start].Walkable || !Grid[goal].Walkable) return null;
             int departure = -1;
             for (int i = 0; i < Holes.Count; i++)
                 if (i != target && Vector2.Distance(from, Holes[i]) < holeRadius) { departure = i; break; }
-            if (SegmentClear(from, to, target, departure, safety))
+            if (!gridSteps && SegmentClear(from, to, target, departure, safety))
                 return new HuntPath(target, new List<Vector2> { from, to }, safety);
             var costs = new float[Grid.Count]; var parent = new int[Grid.Count];
             var closed = new bool[Grid.Count];
@@ -84,6 +91,18 @@ namespace MoleHunt.Prototype.Core
                     var raw = new List<Vector2> { to };
                     for (int at = current; at >= 0; at = parent[at]) raw.Add(at == start ? from : Grid.Centre(at));
                     raw.Reverse();
+                    if (gridSteps)
+                    {
+                        // Off-centre hole hubs join the lattice at their lip. Remove tiny inward turns
+                        // inside the opening so the same fixed tunnel can also be traversed in reverse.
+                        while (Vector2.Distance(from, Grid.Centre(start)) > .00001f
+                            && raw.Count > 2 && Vector2.Distance(raw[1], from) < holeRadius
+                            && SegmentClear(from, raw[2], target, departure, safety)) raw.RemoveAt(1);
+                        while (Vector2.Distance(to, Grid.Centre(goal)) > .00001f
+                            && raw.Count > 2 && Vector2.Distance(raw[raw.Count - 2], to) < holeRadius
+                            && SegmentClear(raw[raw.Count - 3], to, target, departure, safety)) raw.RemoveAt(raw.Count - 2);
+                        return new HuntPath(target, raw, safety);
+                    }
                     var smooth = new List<Vector2> { from }; int index = 0;
                     while (index < raw.Count - 1)
                     {
@@ -98,6 +117,7 @@ namespace MoleHunt.Prototype.Core
                 for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
                 {
                     if (dx == 0 && dz == 0) continue;
+                    // Eight neighbours are allowed; SegmentClear checks both cells touching a diagonal corner.
                     int x = cx + dx, z = cz + dz;
                     if (x < 0 || z < 0 || x >= Grid.Width || z >= Grid.Depth) continue;
                     int next = z * Grid.Width + x;
@@ -115,6 +135,7 @@ namespace MoleHunt.Prototype.Core
 
         public bool SegmentClear(Vector2 a, Vector2 b, int target, int departure, PathSafety safety)
         {
+            if (tunnels != null && safety == PathSafety.IgnoreObstacles) safety = PathSafety.IgnoreOtherHoles;
             if (!Grid.IsWalkable(a) || !Grid.IsWalkable(b)) return false;
             // Supercover: inspect every grid square the segment touches, including diagonal corners.
             int x0 = Mathf.FloorToInt(Mathf.Min(a.x, b.x) / Grid.CellSize) - Grid.Minimum.x;
@@ -170,6 +191,12 @@ namespace MoleHunt.Prototype.Core
             return Vector2.Distance(p, a + d * (d.sqrMagnitude < .00000001f ? 0 : Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude)));
         }
         public static bool Finite(Vector2 p) => !float.IsNaN(p.x) && !float.IsNaN(p.y) && !float.IsInfinity(p.x) && !float.IsInfinity(p.y);
+        public bool TunnelBlocked(Vector2 a, Vector2 b)
+        {
+            foreach (var obstacle in obstacles)
+                if (DistanceToSegment(obstacle, a, b) < obstacleRadius) return true;
+            return false;
+        }
 
         sealed class MinHeap
         {

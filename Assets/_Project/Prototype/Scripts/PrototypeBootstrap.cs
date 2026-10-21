@@ -80,6 +80,7 @@ namespace MoleHunt.Prototype
             settings.ValidateFoundation();
             // Platform selects adapters only; both use the same Core assembly.
             Desktop = Application.isEditor || Application.platform != RuntimePlatform.Android;
+            if (!Desktop) Application.targetFrameRate = settings.mobileFrameRate;
             desktopRig.SetActive(Desktop);
             arRig.SetActive(!Desktop);
             arSession.SetActive(!Desktop);
@@ -134,7 +135,6 @@ namespace MoleHunt.Prototype
         public void BeginScanning()
         {
             Opening = false; Inputs.Clear(); Sensors.FreezeGame = false;
-            if (!Desktop && !Sensors.Running) Sensors.StartSensors();
             UpdateHudVisibility();
         }
         public void SetDiagnostics(bool open)
@@ -210,6 +210,9 @@ namespace MoleHunt.Prototype
         void Update()
         {
             UpdateHudVisibility();
+            if (!Desktop) Sensors.SetDemand(Sensors.Enrolling || DiagnosticsOpen ||
+                !Opening && !FlowHud.SettingsOpen && !GameplayPaused && Round != null &&
+                (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2));
             if (Opening)
             {
                 Inputs.Clear();

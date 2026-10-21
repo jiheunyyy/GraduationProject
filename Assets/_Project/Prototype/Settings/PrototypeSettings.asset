@@ -36,7 +36,9 @@ MonoBehaviour:
   holeSpacing: 2
   otherHoleAvoidanceRadius: 0.4
   holePlacementExclusionDiameter: 0.2
-  confirmationSeconds: 3
+  confirmationSeconds: 10
+  mobileFrameRate: 30
+  idleDepthInterval: 0.5
   overlappingDirectionDegrees: 45
   escapePathSampleLength: 0.5
   minimumEscapeDistance: 1.5

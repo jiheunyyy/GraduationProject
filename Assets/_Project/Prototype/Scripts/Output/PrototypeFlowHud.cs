@@ -234,8 +234,8 @@ namespace MoleHunt.Prototype
             else if (step == 1) DrawVoiceStep(w, h);
             else DrawReadyStep(w, h);
             // The crosshair only matters while scanning the floor.
-            if (step == 0) CozyGui.Crosshair(new Vector2(w * .5f, h * .45f));
-            DrawCrosshairMaterial(app, w, h * .45f);
+            if (app.boardView.DebugVisible)
+            { CozyGui.Crosshair(new Vector2(w * .5f, h * .45f)); DrawCrosshairMaterial(app, w, h * .45f); }
         }
 
         // Preparation cards share one frame: same size, title top-left, one icon slot top-right (scan: reset,
