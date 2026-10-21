@@ -38,6 +38,8 @@ namespace MoleHunt.Prototype
         [Min(0)] public float maximumAreaMargin = .3f;
         [Tooltip("결정에 필요한 굴·연결 길 관측 비율. 길은 스캔 안 된 여유 칸(가구 밑 등)을 지날 수 있어 100%는 요구하지 않습니다.")]
         [Range(.5f, 1)] public float requiredRouteCoverage = .8f;
+        [Tooltip("재질 다수결 반경(m). 각 칸은 이 반경 안에서 가장 많은 재질이 됩니다(땡땡이 같은 작은 무늬 제거). 0이면 끔.")]
+        [Min(0)] public float materialSmoothingRadius = .25f;
         public float fourHoleArea = 6;
         public float fiveHoleArea = 9;
         public int smallBoardHoleCount = 3, mediumBoardHoleCount = 4, largeBoardHoleCount = 5;
@@ -54,13 +56,13 @@ namespace MoleHunt.Prototype
         public float overlappingDirectionDegrees = 45;
         public float escapePathSampleLength = 0.5f;
         [Min(0)] public float minimumEscapeDistance = 1.5f;
-        [Tooltip("놀랐을 때 첫 이동 방향이 소리 반대 방향 좌우 이 각도 안인 굴 중 소리 위치에서 가장 먼 굴(덫 포함)로 도망갑니다. 안에 굴이 없으면 방향이 가장 잘 맞는 굴.")]
+        [Tooltip("놀랐을 때 첫 이동 방향이 소리 반대 방향 좌우 이 각도 안인 길만 도망 후보입니다. 플레이어(소리 위치) 곁을 지나가는 길은 막힌 길로 보고, 남은 길 중 굴 방향이 소리 반대 방향과 가장 잘 맞는 굴(덫 포함)로 도망갑니다.")]
         [Range(0, 180)] public float escapeConeDegrees = 90;
         [Tooltip("두더지에서 볼 때 물건 방향 좌우 이 각도 안에 있고 물건보다 먼 굴은 목적지로 고르지 않습니다(다른 선택지가 없을 때만 허용).")]
         [Range(0, 180)] public float obstacleBlockDegrees = 30;
         [Tooltip("놀라서 덫 굴로 향하던 두더지가 덫 반경에 들어갈 때 숨이 이 값 이하이면 성공. 초과면 지나쳐 계속 이동합니다.")]
         [Range(.01f, 1)] public float trapCaptureBreath = .5f;
-        [Tooltip("도망 방향의 최선 각도와 이 각도 이내면 경로가 짧은 굴을 선택합니다.")]
+        [Tooltip("도망 굴의 방향 차이가 이 각도 이내면 소리에서 더 먼 굴을 고릅니다.")]
         [Range(0, 180)] public float escapeDirectionTieDegrees = 5;
         [Min(0.001f)] public float normalSpeed = 0.1f;
         public float exhaustedSpeedMultiplier = 2;

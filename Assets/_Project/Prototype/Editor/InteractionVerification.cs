@@ -46,12 +46,16 @@ namespace MoleHunt.Prototype.Editor
             var paths = new List<HuntPath>();
             for (int i = 1; i < escapeHoles.Length; i++) paths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, escapeHoles[i] }, PathSafety.Normal));
             var chosen = (HuntPath)selection.Invoke(escape, new object[] { paths, new Vector2(-1, 0) });
-            Check(chosen.Hole == 2, "Minimum distance relaxes before direction, with farthest-from-sound ranking");
+            Check(chosen.Hole == 1, "Minimum distance relaxes before direction, with best-aligned ranking");
+            // A route that first heads away but then runs past the player (the sound) counts as blocked.
+            var detour = new List<HuntPath> { new HuntPath(1, new List<Vector2> { Vector2.zero, new Vector2(.5f, 0), new Vector2(-1, -.1f), escapeHoles[1] }, PathSafety.Normal), paths[1] };
+            chosen = (HuntPath)selection.Invoke(escape, new object[] { detour, new Vector2(-1, 0) });
+            Check(chosen.Hole == 2, "A route running past the player is blocked for escapes");
             var backOnly = new List<HuntPath> { new HuntPath(1, new List<Vector2> { Vector2.zero, Vector2.left, escapeHoles[1] }, PathSafety.Normal),
                 new HuntPath(3, new List<Vector2> { Vector2.zero, escapeHoles[3] }, PathSafety.Normal) };
             chosen = (HuntPath)selection.Invoke(escape, new object[] { backOnly, new Vector2(-1, 0) });
             // Hole 1 is farther from the sound than hole 3 even though the latter has the longer path.
-            Check(chosen.Hole == 1, "When all initial directions are blocked, fallback still ranks endpoint distance");
+            Check(chosen.Hole == 1, "When all initial directions are blocked, the fallback still picks a destination");
             var trapSim = new HuntSimulation(new HuntNavigation(grid, holes, .1f, .3f), Rules(), new PrototypeInputQueue());
             Vector2 awayFromTrap = (holes[0] - holes[trapSim.TrapHole]).normalized;
             Check(trapSim.PreviewScare(holes[0] + awayFromTrap * .5f)?.Hole == trapSim.TrapHole,

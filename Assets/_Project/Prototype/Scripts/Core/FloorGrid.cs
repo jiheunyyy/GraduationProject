@@ -300,6 +300,40 @@ namespace MoleHunt.Prototype.Core
             return index >= 0 && cells[index].Observed ? cells[index].Material : FloorMaterial.Earth;
         }
 
+        static readonly int MaterialCount = Enum.GetValues(typeof(FloorMaterial)).Length;
+        /// <summary>
+        /// Each observed cell takes the most common material among observed cells within <paramref name="radius"/>.
+        /// Small spots (polka dots, specks) merge into their surrounding floor; large regions such as a rug stay.
+        /// A cell keeps its own material when it ties for the most common one.
+        /// </summary>
+        public FloorGrid WithSmoothedMaterials(float radius)
+        {
+            int reach = Mathf.FloorToInt(radius / CellSize + .0001f);
+            if (reach <= 0) return this;
+            var copy = (FloorCell[])cells.Clone();
+            var counts = new int[MaterialCount];
+            for (int z = 0; z < Depth; z++)
+            for (int x = 0; x < Width; x++)
+            {
+                var c = cells[z * Width + x];
+                if (!c.Observed) continue;
+                Array.Clear(counts, 0, counts.Length);
+                for (int dz = -reach; dz <= reach; dz++)
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    int nx = x + dx, nz = z + dz;
+                    if (dx * dx + dz * dz > reach * reach || nx < 0 || nz < 0 || nx >= Width || nz >= Depth) continue;
+                    var n = cells[nz * Width + nx];
+                    if (n.Observed) counts[(int)n.Material]++;
+                }
+                int best = (int)c.Material;
+                for (int m = 0; m < counts.Length; m++) if (counts[m] > counts[best]) best = m;
+                if (best != (int)c.Material)
+                    copy[z * Width + x] = new FloorCell(true, c.Walkable, c.Color, c.Height, c.ObservationConfidence, c.ColorConfidence, (FloorMaterial)best);
+            }
+            return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
+        }
+
         public FloorGrid WithVirtualMaterials()
         {
             var copy = (FloorCell[])cells.Clone();

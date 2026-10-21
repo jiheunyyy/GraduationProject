@@ -54,12 +54,12 @@ namespace MoleHunt.Prototype.Editor
                 "Scare prefers the hole farthest from the sound over a nearby hole, and that may be the trap", checks);
             Check(longEscape.PreviewExhausted(true).Hole == 0,
                 "Minimum escape length does not change exhausted nearest-hole selection", checks);
-            // User decision 2026-10-19: inside the escape cone the hole farthest from the sound wins over the best-aligned one.
+            // User decision 2026-10-21 (replaces 2026-10-19): inside the escape cone the best-aligned hole wins.
             var coneNav = new HuntNavigation(grid, new[] { new Vector2(-1.4f, 0), new Vector2(.2f, 0),
                 new Vector2(1.4f, 1.2f), new Vector2(-1.4f, -1.4f) }, .4f, .3f);
             var cone = new HuntSimulation(coneNav, escapeRules, new PrototypeInputQueue());
-            Check(cone.PreviewScare(new Vector2(-2.4f, 0)).Hole == 2,
-                "Scare flees to the hole farthest from the sound inside the escape cone, not the best-aligned nearer one", checks);
+            Check(cone.PreviewScare(new Vector2(-2.4f, 0)).Hole == 1,
+                "Scare flees to the hole best aligned with away-from-the-sound inside the escape cone", checks);
             // The trap no longer wins just by lying ahead: a near trap loses to a hole farther from the sound.
             var trapCone = new HuntSimulation(new HuntNavigation(grid, new[] { new Vector2(-2.4f, .4f), new Vector2(.8f, 0),
                 new Vector2(-1.6f, 1.6f) }, .4f, .3f), escapeRules, new PrototypeInputQueue());

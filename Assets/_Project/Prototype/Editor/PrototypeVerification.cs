@@ -36,6 +36,17 @@ namespace MoleHunt.Prototype.Editor
             Check(capped.AreaLocked && !capped.InPlay(new Vector2Int(42, 2)) && capped.InPlay(new Vector2Int(21, 10))
                 && cappedGrid.ObservedCount == 401,
                 "Maximum area locks the scanned region; later far floor stays out, edge gaps inside the margin still count", checks);
+            // Polka dots: single-cell spots merge into the surrounding floor, a large patch keeps its own material.
+            var dotted = new FloorGridBuilder(.1f);
+            for (int x = 0; x < 30; x++) for (int z = 0; z < 30; z++)
+            {
+                bool dot = x % 4 == 1 && z % 4 == 1, patch = x >= 20 && z >= 20;
+                dotted.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1,
+                    patch ? FloorMaterial.Wood : dot ? FloorMaterial.Water : FloorMaterial.Stone);
+            }
+            var smoothed = dotted.Freeze(1, .1f).WithSmoothedMaterials(.25f);
+            Check(smoothed.MaterialAt(new Vector2(.55f, .55f)) == FloorMaterial.Stone && smoothed.MaterialAt(new Vector2(2.5f, 2.5f)) == FloorMaterial.Wood,
+                "Material majority merges polka-dot spots into the floor and keeps a large patch", checks);
             var boundaryRadius = new Vector2(.1f, .1f).magnitude;
             Check(FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius)
                 && !FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius - .001f),

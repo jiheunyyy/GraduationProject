@@ -274,6 +274,7 @@ namespace MoleHunt.Prototype
             int previousObserved = Grid?.ObservedCount ?? 0;
             Grid = FloorScanner.RefreshSnapshot();
             if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
+            else if (Grid != null && settings.materialSmoothingRadius > 0) Grid = Grid.WithSmoothedMaterials(settings.materialSmoothingRadius);
             FloorScanner.LogMaterialSummary(Grid);
             boardView.SetGrid(Grid);
             int desired = settings.HoleCountForArea(Grid?.ObservedArea ?? 0);

@@ -153,23 +153,37 @@ namespace MoleHunt.Prototype.Core
         public HuntPath PreviewScare(Vector2 soundPosition) => EscapeChoice(Paths(PathSafety.Normal), soundPosition);
         public IReadOnlyList<HuntPath> DebugPaths() => Paths(PathSafety.Normal).AsReadOnly();
         public IReadOnlyList<HuntPath> PreviewNormalCandidates(bool allowPrevious = false) => NormalCandidates(Open(Paths(PathSafety.Normal)), allowPrevious).AsReadOnly();
+        // The player stands where the sound came from: a route that would bring the mole closer to the sound than it
+        // already is runs past the player, so it counts as blocked ("standing on a route closes it").
+        bool PassesPlayer(HuntPath path, Vector2 sound)
+        {
+            float limit = Vector2.Distance(Motion.Position, sound) - .05f;
+            for (int i = 1; i < path.Points.Count; i++)
+                if (HuntNavigation.DistanceToSegment(sound, path.Points[i - 1], path.Points[i]) < limit) return true;
+            return false;
+        }
         HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition)
         {
             Vector2 away = (Motion.Position - soundPosition).normalized;
-            // Relax minimum travel first, then initial direction. Every tier ranks by distance from the sound.
-            for (int tier = 0; tier < 3; tier++)
+            // Routes past the player are dropped first; then the minimum travel and initial-direction cone relax.
+            // Every tier ranks by how well the destination lines up with "away from the sound" (so where the player
+            // stands steers the mole); within EscapeTieDegrees the hole farther from the sound wins.
+            for (int tier = 0; tier < 4; tier++)
             {
-                HuntPath farthest = null; float farthestDistance = -1;
+                HuntPath best = null; float bestAngle = float.PositiveInfinity, bestDistance = -1;
                 foreach (var p in paths)
                 {
                     if (p.Length < .00001f || tier == 0 && p.Length < rules.MinimumEscapeDistance) continue;
                     if (tier < 2 && Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) > rules.EscapeConeDegrees + .00001f) continue;
+                    if (tier < 3 && PassesPlayer(p, soundPosition)) continue;
+                    float angle = Vector2.Angle(away, Navigation.Holes[p.Hole] - Motion.Position);
                     float distance = Vector2.Distance(Navigation.Holes[p.Hole], soundPosition);
-                    if (farthest == null || distance > farthestDistance + .00001f
-                        || Mathf.Abs(distance - farthestDistance) <= .00001f && p.Hole < farthest.Hole)
-                    { farthest = p; farthestDistance = distance; }
+                    bool better = best == null || angle < bestAngle - rules.EscapeTieDegrees
+                        || angle <= bestAngle + rules.EscapeTieDegrees && (distance > bestDistance + .00001f
+                            || Mathf.Abs(distance - bestDistance) <= .00001f && p.Hole < best.Hole);
+                    if (better) { best = p; bestAngle = angle; bestDistance = distance; }
                 }
-                if (farthest != null) return farthest;
+                if (best != null) return best;
             }
             return null;
         }
