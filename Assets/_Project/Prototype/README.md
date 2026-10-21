@@ -12,7 +12,7 @@
 
 최신 폰 빌드는 `Builds/Android/Prototype_Integrated.apk`입니다. [통합 보완 기록](../../../Docs/Prototype/Integration-Report.md)을 참고하세요. 안내 한 장을 터치해 스캔으로 진행합니다. 설정의 Skip Opening으로 안내를 건너뛸 수 있습니다.
 
-통합 씬의 두더지·굴·덫은 트랙 A에서 조정한 리깅 두더지, 빨간 테두리와 고정 흙 표면, 받침대가 있는 나무 덫을 사용합니다. 굴의 AR 지름 20cm를 유지하며 두더지·덫·흙먼지도 같은 비율로 축소합니다. 등장·퇴장은 라운드 단계에 맞춰 재생하고, 미리 설치된 덫의 열린 앞면은 게임 시작 당시 플레이어를 향합니다. 재시작하면 덫과 굴을 새로 배치합니다. 모델 연결 재생성은 `AgentScripts/Setup/ApplyPrototypeModels.cs`의 `ApplyPrototypeModels.Apply`를 사용합니다.
+통합 씬의 두더지·굴·덫은 리깅 두더지, 빨간 테두리와 고정 흙 표면, 받침대가 있는 나무 덫을 사용합니다. 굴의 AR 지름 20cm를 유지하며 두더지·덫·흙먼지도 같은 비율로 축소합니다. 등장·퇴장은 라운드 단계에 맞춰 재생하고, 미리 설치된 덫의 열린 앞면은 게임 시작 당시 플레이어를 향합니다. 재시작하면 덫과 굴을 새로 배치합니다. 모델은 `Models/`에, 동작 스크립트 `BurrowCharacterMotion`과 `BurrowSoilMotion`은 `Scripts/Output/`에 있습니다.
 [마지막 폰 통합 시험 순서](../../../Docs/Prototype/Final-PhoneTest.md) · [9단계 구현 보고](../../../Docs/Prototype/Stage9-Report.md).
 오른쪽 위 시험 화면 버튼 또는 PC F8로 기존 시험 화면을 엽니다. 왼쪽 아래 플레이 화면으로 돌아가기 버튼으로 복귀합니다.
 [8단계 확인 순서](../../../Docs/Prototype/Stage8-PhoneTest.md) · [구현 보고](../../../Docs/Prototype/Stage8-Report.md). PC는 Play 후 F8로 스캔/가상 재질 시험 화면을 엽니다.

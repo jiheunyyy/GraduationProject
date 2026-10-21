@@ -503,7 +503,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9c11fdcd34de6e340bb8e803c8ccf265, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.TrackA.BurrowSoilMotion
+  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.BurrowSoilMotion
   soilPieces:
   - {fileID: 3900547541481282393}
   - {fileID: 3993413831178464127}

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.TrackA
+namespace MoleHunt.Prototype
 {
     /// <summary>Camera gaze and digging poses, optionally layered over an imported animation.</summary>
     public sealed class BurrowCharacterMotion : MonoBehaviour

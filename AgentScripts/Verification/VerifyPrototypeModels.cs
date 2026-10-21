@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using UnityEngine;
 using MoleHunt.Prototype;
 using MoleHunt.Prototype.Core;
-using MoleHunt.TrackA;
 
 public static class VerifyPrototypeModels
 {

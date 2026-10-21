@@ -1,4 +1,3 @@
-using MoleHunt.TrackA;
 using UnityEngine;
 
 namespace MoleHunt.Prototype

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
-using MoleHunt.TrackA;
 using UnityEngine;
 using UnityEngine.Rendering;
 
