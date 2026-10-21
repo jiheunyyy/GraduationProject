@@ -40,7 +40,6 @@ unity command eval "return MoleHunt.Prototype.Editor.PrototypeAndroidBuild.Begin
 에디터 어셈블리에 들어 있어 `unity command eval`로 바로 실행합니다. Play가 필요 없는 규칙 검사:
 
 ```powershell
-unity command eval "return MoleHunt.Prototype.Editor.ImpactVerification.Run();"     # 발 구르기·뒷면 톡톡
 unity command eval "return MoleHunt.Prototype.Editor.VoiceVerification.Run();"      # 음성 단어 유사도 판정
 unity command eval "return MoleHunt.Prototype.Editor.DepthVerification.Run();"      # 깊이 좌표·높이 지도 변화 감지·장애물 승인
 unity command eval "return MoleHunt.Prototype.Editor.FloorScanVerification.Run();"  # 바닥 격자·색 분류·굴 배치

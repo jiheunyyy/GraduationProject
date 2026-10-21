@@ -298,10 +298,7 @@ namespace MoleHunt.Prototype
             string hint = !app.arInput.BoardPlaced ? app.arInput.Status
                 : !app.arInput.Tracking ? "위치를 다시 찾고 있습니다"
                 : scan.TooFast ? "휴대폰을 천천히 움직이십시오."
-                : !scan.HasPlayArea && scan.CollectedArea >= app.settings.minimumArea
-                    ? "놀이할 곳 가운데에 서서 ‘여기를 중심으로’를 누르십시오."
-                : !scan.HasPlayArea ? "바닥을 이어서 천천히 비추십시오."
-                : scan.Area < app.settings.minimumArea ? $"{(scan.PlayAreaLimited ? "원 안의 " : "")}바닥을 최소 {app.settings.minimumArea:F0}㎡ 비춰 주십시오"
+                : scan.Area < app.settings.minimumArea ? $"바닥을 최소 {app.settings.minimumArea:F0}㎡ 비춰 주십시오"
                 : !scan.PlayAreaReady ? scan.CoverageHint
                 : !ScanDone ? app.SetupMessage ?? "굴 자리를 고르는 중입니다"
                 : "시작할 수 있습니다. 결정 버튼을 누르십시오.";
@@ -336,23 +333,21 @@ namespace MoleHunt.Prototype
         const float AreaBarHeight = 110;
 
         /// <summary>
-        /// Floor area bar up to the real maximum (the whole-cell area of the selected circle), with ticks at
-        /// the minimum and recommended areas and a burrow dot group over each hole-count step (3 dots at the
-        /// minimum area, then one more per step). Filled dots are burrows actually placed, hollow green dots are
-        /// allowed by the area but not placed yet, grey dots are not reached.
+        /// Floor area bar up to the maximum scan area, with ticks at the minimum and recommended areas and a
+        /// burrow dot group over each hole-count step (3 dots at the minimum area, then one more per step).
+        /// Filled dots are burrows actually placed, hollow green dots are allowed by the area but not placed yet,
+        /// grey dots are not reached.
         /// </summary>
         float DrawAreaBar(Rect rect)
         {
             var scan = app.FloorScanner; var s = app.settings;
-            // Before the circle exists show raw progress, so the first scanning seconds are not a frozen 0.0.
-            bool circle = scan.HasPlayArea, limited = scan.PlayAreaLimited;
-            float recommended = s.recommendedScanArea, area = circle ? scan.Area : scan.CollectedArea;
-            // The bar ends at the real maximum: the circle's area, else the maximum scan area, else the recommended area.
-            bool hasMax = limited || s.maximumScanArea > 0;
-            float max = limited ? MaximumPlayArea() : hasMax ? s.maximumScanArea : recommended;
-            int allowed = s.HoleCountForArea(area), placed = circle ? app.Placement?.ActualCount ?? 0 : 0;
-            bool enough = circle && area >= recommended;
-            CozyGui.Text(new Rect(rect.x, rect.y, rect.width * .5f, 28), !circle ? "모은 바닥" : limited ? "원 안 바닥" : scan.AreaLocked ? "스캔한 바닥 · 최대" : "스캔한 바닥",
+            float recommended = s.recommendedScanArea, area = scan.Area;
+            // The bar ends at the maximum scan area, else at the recommended area.
+            bool hasMax = s.maximumScanArea > 0;
+            float max = hasMax ? s.maximumScanArea : recommended;
+            int allowed = s.HoleCountForArea(area), placed = app.Placement?.ActualCount ?? 0;
+            bool enough = area >= recommended;
+            CozyGui.Text(new Rect(rect.x, rect.y, rect.width * .5f, 28), scan.AreaLocked ? "스캔한 바닥 · 최대" : "스캔한 바닥",
                 22, CozyGui.InkSoft, TextAnchor.MiddleLeft);
             CozyGui.Text(new Rect(rect.x + rect.width * .4f, rect.y, rect.width * .6f, 28),
                 $"{area:F1}㎡ · 굴 {placed}개", 22, enough ? CozyGui.LeafDark : CozyGui.Ink, TextAnchor.MiddleRight, true);
@@ -388,24 +383,6 @@ namespace MoleHunt.Prototype
             if (hasMax) CozyGui.Text(new Rect(bar.xMax - 160, barY + 20, 160, 24), "최대 넓이", 18,
                 full ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleRight, full);
             return AreaBarHeight;
-        }
-
-        Vector2? maximumAreaCentre;
-        float maximumArea;
-        /// <summary>Largest observable area: whole cells inside the selected circle (or the nominal circle before one exists).</summary>
-        float MaximumPlayArea()
-        {
-            var s = app.settings; var centre = app.FloorScanner.PlayAreaCentre;
-            float r = s.playAreaRadius, size = s.cellSize;
-            if (!centre.HasValue) return Mathf.PI * r * r;
-            if (maximumAreaCentre == centre) return maximumArea;
-            int count = 0;
-            var c = centre.Value;
-            for (int x = Mathf.FloorToInt((c.x - r) / size); x <= Mathf.CeilToInt((c.x + r) / size); x++)
-            for (int z = Mathf.FloorToInt((c.y - r) / size); z <= Mathf.CeilToInt((c.y + r) / size); z++)
-                if (MoleHunt.Prototype.Core.FloorGridBuilder.CellInsideCircle(new Vector2(x + .5f, z + .5f) * size, size, c, r)) count++;
-            maximumAreaCentre = centre; maximumArea = count * size * size;
-            return maximumArea;
         }
 
         public void ConfirmScan()

@@ -111,7 +111,5 @@ namespace MoleHunt.Prototype.Core
             }
             return result.ToString();
         }
-        /// <summary>Kept for callers that only need to know whether any letters remain.</summary>
-        public static string Normalize(string text) => Letters(text);
     }
 }

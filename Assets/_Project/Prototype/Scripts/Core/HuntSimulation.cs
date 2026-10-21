@@ -179,24 +179,27 @@ namespace MoleHunt.Prototype.Core
             // Routes past the player are dropped first; then the minimum travel and initial-direction cone relax.
             // Every tier ranks by how well the destination lines up with "away from the sound" (so where the player
             // stands steers the mole); within EscapeTieDegrees the hole farther from the sound wins.
-            for (int tier = 0; tier < 4; tier++)
-            {
-                HuntPath best = null; float bestAngle = float.PositiveInfinity, bestDistance = -1;
+            // Two passes, so the tie window stays anchored at the best alignment and the hole order never matters.
+            var allowed = new List<HuntPath>();
+            for (int tier = 0; tier < 4 && allowed.Count == 0; tier++)
                 foreach (var p in paths)
                 {
                     if (p.Length < .00001f || tier == 0 && p.Length < rules.MinimumEscapeDistance) continue;
                     if (tier < 2 && Vector2.Angle(away, p.FirstDirection(rules.EscapeSampleLength)) > rules.EscapeConeDegrees + .00001f) continue;
                     if (tier < 3 && PassesPlayer(p, soundPosition)) continue;
-                    float angle = Vector2.Angle(away, Navigation.Holes[p.Hole] - Motion.Position);
-                    float distance = Vector2.Distance(Navigation.Holes[p.Hole], soundPosition);
-                    bool better = best == null || angle < bestAngle - rules.EscapeTieDegrees
-                        || angle <= bestAngle + rules.EscapeTieDegrees && (distance > bestDistance + .00001f
-                            || Mathf.Abs(distance - bestDistance) <= .00001f && p.Hole < best.Hole);
-                    if (better) { best = p; bestAngle = angle; bestDistance = distance; }
+                    allowed.Add(p);
                 }
-                if (best != null) return best;
+            float bestAngle = float.PositiveInfinity;
+            foreach (var p in allowed) bestAngle = Mathf.Min(bestAngle, Vector2.Angle(away, Navigation.Holes[p.Hole] - Motion.Position));
+            HuntPath best = null; float bestDistance = -1;
+            foreach (var p in allowed)
+            {
+                if (Vector2.Angle(away, Navigation.Holes[p.Hole] - Motion.Position) > bestAngle + rules.EscapeTieDegrees) continue;
+                float distance = Vector2.Distance(Navigation.Holes[p.Hole], soundPosition);
+                if (best == null || distance > bestDistance + .00001f
+                    || Mathf.Abs(distance - bestDistance) <= .00001f && p.Hole < best.Hole) { best = p; bestDistance = distance; }
             }
-            return null;
+            return best;
         }
 
         void Follow(HuntPath path)

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum StompInputMode { MicrophoneWithMotion, BackDoubleTap, VoiceCall }
 
     [Serializable]
     public sealed class MaterialFeedback
@@ -30,8 +29,6 @@ namespace MoleHunt.Prototype
         [Range(0, 1)] public float minimumObservationConfidence = 0.7f;
         [Range(0, 1)] public float minimumColorConfidence = 0.6f;
         [Min(0)] public float minimumArea = 3;
-        [Tooltip("게임판으로 쓰는 원의 반경(m). 0이면 제한 없이 스캔한 바닥 전체를 씁니다.")]
-        [Min(0)] public float playAreaRadius = 0;
         [Min(0)] public float recommendedScanArea = 12;
         [Tooltip("인식한 바닥이 이 넓이(㎡)에 닿으면 그때까지 스캔한 영역(+여유 margin)을 게임판으로 고정합니다. 0이면 제한 없음.")]
         [Min(0)] public float maximumScanArea = 18;
@@ -81,48 +78,11 @@ namespace MoleHunt.Prototype
         [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
 
-        [Header("발 구르기 / 센서")]
-        public StompInputMode inputMode = StompInputMode.VoiceCall;
+        [Header("음성 놀래키기")]
         [Tooltip("등록한 놀래킬 말과 들은 말의 자모 유사도가 이 값 이상이면 인정합니다. 낮을수록 넓게 허용")]
         [Range(.3f, 1)] public float voiceSimilarity = .6f;
-        [Min(0.1f)] public float stompSensitivity = 1;
-        [Range(1, 2)] public int stompRequiredImpacts = 2;
-        public float consecutiveInputSeconds = 0.5f;
-        public float motionEvidenceSeconds = 0.15f;
         [Tooltip("두더지가 소리에 놀라는 거리(m). 팔을 뻗은 범위 정도.")]
         public float stompRange = .8f;
-        public float ambientWindowSeconds = 3;
-        public float sensorWarmupSeconds = 1;
-        public float minimumImpactRms = .008f;
-        public float impactNoiseRatio = 3;
-        [Tooltip("발 구르기 소리와 같은 시각(±motionEvidenceSeconds)에 평소 흔들림보다 이만큼 더 큰 휴대폰 충격이 있어야 흔들림 동반으로 봅니다.")]
-        public float motionThresholdG = .10f;
-        [Tooltip("발 구르기 1회(소리 2회) 중 흔들림 동반이 필요한 소리 수. 0이면 소리만으로 인정(주변 소음 오인 가능), 2면 가장 엄격")]
-        [Range(0, 2)] public int stompMotionConfirmedImpacts = 1;
-        [Tooltip("평소 손 흔들림 평균을 구하는 시간. 걷기처럼 계속되는 흔들림은 충격으로 보지 않습니다.")]
-        [Min(.1f)] public float motionBaselineSeconds = 1;
-        [Range(.1f, 1)] public float motionThresholdDiscount = .65f;
-        public float minimumImpactSeconds = .01f;
-        public float maximumImpactSeconds = .16f;
-        public float impactQuietSeconds = .035f;
-        public float impactCooldownSeconds = .12f;
-        public float backTapThresholdG = .7f;
-        public float backTapMaximumSeconds = .10f;
-        [Range(.1f, 1)] public float backTapAxisRatio = .65f;
-
-        public ImpactRules CreateImpactRules(float sensitivity, int count)
-        {
-            var rules = new ImpactRules { Sensitivity = sensitivity, RequiredImpacts = count,
-                AmbientSeconds = ambientWindowSeconds, WarmupSeconds = sensorWarmupSeconds,
-                MinimumRms = minimumImpactRms, NoiseRatio = impactNoiseRatio,
-                MotionThreshold = motionThresholdG, MotionDiscount = motionThresholdDiscount,
-                MinimumDuration = minimumImpactSeconds, MaximumDuration = maximumImpactSeconds,
-                QuietSeconds = impactQuietSeconds, Cooldown = impactCooldownSeconds,
-                BackThreshold = backTapThresholdG, BackMaximumDuration = backTapMaximumSeconds,
-                BackAxisRatio = backTapAxisRatio, PairSeconds = consecutiveInputSeconds, EvidenceSeconds = motionEvidenceSeconds,
-                MotionConfirmedImpacts = stompMotionConfirmedImpacts, MotionBaselineSeconds = motionBaselineSeconds };
-            rules.Validate(); return rules;
-        }
 
         [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
@@ -141,8 +101,7 @@ namespace MoleHunt.Prototype
         [Range(0, .05f)] public float holeOcclusionLift = .015f;
         public UnityEngine.XR.ARSubsystems.EnvironmentDepthMode arOcclusionDepthMode = UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Medium;
         [Range(0, 255)] public int obstacleDepthConfidence = 128;
-        [Min(.01f)] public float obstacleSampleInterval = .15f, obstacleSoundSampleInterval = .08f;
-        [Min(.01f)] public float obstacleSoundPrioritySeconds = 1;
+        [Min(.01f)] public float obstacleSampleInterval = .15f;
         [Min(.01f)] public float obstacleMinimumDepth = .25f, obstacleScanRange = 3;
         [Min(.01f)] public float obstacleMaximumHeight = 1.2f;
         [Min(.01f)] public float obstacleConfidenceTimeTolerance = .03f, obstacleCameraTimeTolerance = .1f;
@@ -284,8 +243,7 @@ namespace MoleHunt.Prototype
 
         public void ValidateFoundation()
         {
-            if (playAreaRadius < 0 || float.IsNaN(playAreaRadius) || float.IsInfinity(playAreaRadius)
-                || recommendedScanArea < minimumArea || float.IsNaN(recommendedScanArea) || float.IsInfinity(recommendedScanArea)
+            if (recommendedScanArea < minimumArea || float.IsNaN(recommendedScanArea) || float.IsInfinity(recommendedScanArea)
                 || maximumScanArea > 0 && maximumScanArea < recommendedScanArea || float.IsNaN(maximumScanArea) || float.IsInfinity(maximumScanArea)
                 || cellSize < 0.01f || float.IsNaN(cellSize) || float.IsInfinity(cellSize)
                 || desktopFloorSize.x < cellSize * 2 || desktopFloorSize.y < cellSize * 2

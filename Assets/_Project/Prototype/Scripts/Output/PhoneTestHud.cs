@@ -46,7 +46,7 @@ namespace MoleHunt.Prototype
             if (depthTab) { depthPanel.Draw(app, this); return; }
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
             float width = Screen.width / scale;
-            var input = app.Sensors; var detector = input.Detector;
+            var input = app.Sensors;
             DemoGui.Begin(1000, 700);
             DemoGui.Panel(new Rect(16, 12, 452, 675));
             DemoGui.Label(new Rect(30, 22, 160, 35), "휴대폰 시험", 23, Color.cyan);
@@ -56,31 +56,16 @@ namespace MoleHunt.Prototype
             if (torchTab) DrawTorch();
             else
             {
-            DemoGui.Label(new Rect(30, 65, 425, 47), "폰을 가볍게 잡으십시오. 먼저 1초간 조용히.\n입력 방식·민감도 변경 시 횟수가 초기화됩니다.", 17);
-            if (GUI.Button(new Rect(30, 118, 202, 40), input.Mode == StompInputMode.VoiceCall ? "● 음성 키워드" : "음성 키워드"))
-                input.Configure(StompInputMode.VoiceCall, input.Sensitivity, input.RequiredImpacts);
-            if (GUI.Button(new Rect(244, 118, 208, 40), input.Mode == StompInputMode.BackDoubleTap ? "● 뒷면 톡톡" : "뒷면 톡톡"))
-                input.Configure(StompInputMode.BackDoubleTap, input.Sensitivity, input.RequiredImpacts);
-            DemoGui.Label(new Rect(30, 167, 425, 30), $"민감도 {input.Sensitivity:F2} · 높을수록 쉽게 인정", 18);
-            if (GUI.Button(new Rect(30, 203, 90, 36), "− 0.25")) input.Configure(input.Mode, input.Sensitivity - .25f, input.RequiredImpacts);
-            if (GUI.Button(new Rect(132, 203, 90, 36), "+ 0.25")) input.Configure(input.Mode, input.Sensitivity + .25f, input.RequiredImpacts);
-            if (GUI.Button(new Rect(234, 203, 218, 36), $"발 구르기 {input.RequiredImpacts}번 조건"))
-                input.Configure(input.Mode, input.Sensitivity, input.RequiredImpacts == 1 ? 2 : 1);
-            if (GUI.Button(new Rect(30, 249, 202, 40), input.Running ? "센서 중지" : "센서 시작 / 재시도"))
+            DemoGui.Label(new Rect(30, 65, 425, 47), "등록한 단어를 말해 음성 인식을 시험합니다.\n소리는 파일로 저장하지 않습니다.", 17);
+            if (GUI.Button(new Rect(30, 249, 202, 40), input.Running ? "음성 인식 중지" : "음성 인식 시작 / 재시도"))
             { if (input.Running) input.StopSensors(); else input.StartSensors(); }
             if (GUI.Button(new Rect(244, 249, 208, 40), "시험 횟수 초기화")) input.ResetTrial();
             DemoGui.Label(new Rect(30, 300, 425, 44), input.Status, 17);
             DemoGui.Label(new Rect(30, 347, 425, 136),
-                input.Mode == StompInputMode.VoiceCall
-                ? $"키워드 “{input.Keyword.Keyword}” · {(input.SpeechOnDevice ? "기기 내 인식" : "시스템 인식")}\n들은 말: {input.Keyword.LastHeard}\n인정 {input.Keyword.Events}회 / 게임 전달 {input.Delivered}회"
-                : $"마이크 RMS {detector.Rms:F4} / 주변 {detector.Ambient:F4}\n인정 기준 {detector.Threshold:F4} · 흔들림 {detector.Motion:F3} g (평소 {detector.MotionBaseline:F3})\n충격음 {detector.MicImpacts}회 / 톡 {detector.BackImpacts}회\n센서 인정 {input.Accepted}회 / 게임 전달 {input.Delivered}회\n{detector.Decision}", 19);
+                $"키워드 “{input.Keyword.Keyword}” · {(input.SpeechOnDevice ? "기기 내 인식" : "시스템 인식")}\n들은 말: {input.Keyword.LastHeard}\n인정 {input.Keyword.Events}회 / 게임 전달 {input.Delivered}회", 19);
             DemoGui.Label(new Rect(30, 490, 425, 47), input.Delivery, 16);
             if (GUI.Button(new Rect(30, 548, 422, 43), input.FreezeGame ? "게임 진행 켜기 (현재 센서만 시험)" : "게임 정지 · 센서만 시험"))
             { input.FreezeGame = !input.FreezeGame; app.Inputs.Clear(); }
-            // Last judgement with its sound/motion values; the full history is in the device log ([Stomp]).
-            DemoGui.Label(new Rect(30, 598, 425, 80), input.Records.Count == 0
-                ? "마이크 소리는 파일로 저장하지 않습니다.\n발 구르기는 소리 + 휴대폰 흔들림이 함께 있어야 인정합니다.\n뒷면 톡톡은 항상 두 번, 0.5초 이내입니다."
-                : "최근 판정: " + input.Records[input.Records.Count - 1], 13);
             }
 
             float x = 485, w = width - x - 16;
@@ -112,7 +97,7 @@ namespace MoleHunt.Prototype
                     {
                         var result = round.Result.Value;
                         DemoGui.Label(new Rect(x + 12, 390, w - 24, 90),
-                            $"{(result.Won ? "성공" : "실패")} · {result.Seconds:F1}초\n발 구르기 {result.Stomps}회 · 물건 {result.Objects}개 · 빛 {result.Lights}회", 19);
+                            $"{(result.Won ? "성공" : "실패")} · {result.Seconds:F1}초\n놀래키기 {result.Stomps}회 · 물건 {result.Objects}개 · 빛 {result.Lights}회", 19);
                     }
                     GUI.enabled = round.LightEnabled && !input.FreezeGame;
                     if (GUI.Button(new Rect(width - 196, 530, 168, 48), $"빛 사용 · {round.LightsRemaining}회")) app.SubmitButton(PrototypeInputKind.FlashRequested);

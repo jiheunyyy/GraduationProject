@@ -57,7 +57,7 @@ namespace MoleHunt.Prototype
                 if (GUI.Button(new Rect(28, 404, 398, 38), showPoints ? "측정점 숨기기" : "측정점 표시하기")) showPoints = !showPoints;
                 if (GUI.Button(new Rect(28, 451, 398, 38), depth.AutoRegister ? "자동 등록 시험 ON → OFF" : "자동 등록 시험 OFF → ON")) depth.SetAutoRegister(!depth.AutoRegister);
                 if (GUI.Button(new Rect(28, 498, 398, 38), depth.CorrectionArmed ? "인식 실패 보정 ON → OFF" : "인식 실패 시 터치 보정 켜기")) depth.CorrectionArmed = !depth.CorrectionArmed;
-                DemoGui.Label(new Rect(28, 547, 398, 57), $"반지름은 항상 {app.settings.obstacleRadius:F1}m입니다.\n충격음 보조 우선 검사: {(depth.SoundPriority ? "켜짐" : "대기 / 입력 탭에서 센서 시작")}", 16);
+                DemoGui.Label(new Rect(28, 547, 398, 57), $"반지름은 항상 {app.settings.obstacleRadius:F1}m입니다.", 16);
             }
             float right = 455, rw = width - right - 16;
             DemoGui.Panel(new Rect(right, 12, rw, 100));

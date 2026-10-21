@@ -20,7 +20,6 @@ namespace MoleHunt.Prototype
         readonly List<string> log = new List<string>();
         int seenDecisions;
         double nextSample, lastFrameAt, lastDepthTimestamp = double.NegativeInfinity;
-        int lastSound;
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
         // Recent raised depth points (board x, height, z) for outlining an object the player registers by hand.
         readonly List<(Vector3 point, double time)> recentRaised = new List<(Vector3, double)>();
@@ -120,8 +119,6 @@ namespace MoleHunt.Prototype
         public string Status { get; private set; } = "바닥에 기준점을 배치하십시오.";
         public string Delivery { get; private set; } = "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
         public string Format { get; private set; } = "아직 깊이 영상 없음";
-        public bool SoundPriority => Time.realtimeSinceStartupAsDouble < priorityUntil;
-        double priorityUntil;
 
         public void Initialize(PrototypeBootstrap owner)
         {
@@ -208,12 +205,6 @@ namespace MoleHunt.Prototype
                 CorrectionArmed && CanDeliver && HasPlacementPreview, PlacementValid && !RegistrationPending, PlacementOutline);
             if (now - lastOcclusionFrame > 1) OcclusionDepthStatus = "새 프레임 대기";
             if (now - lastRawFrame > 1) RawDepthStatus = "새 프레임 대기";
-            if (app.Sensors.Detector.MicImpacts != lastSound)
-            {
-                lastSound = app.Sensors.Detector.MicImpacts; priorityUntil = now + app.settings.obstacleSoundPrioritySeconds;
-                // Sound only speeds up the next depth inspection. It never creates an obstacle.
-                nextSample = 0;
-            }
             Detector.Expire(now);
             if (!Running || !app.arInput.Tracking || now - lastFrameAt > app.settings.obstacleExpirySeconds)
             {
@@ -233,7 +224,7 @@ namespace MoleHunt.Prototype
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextSample) return;
             bool intensive = CorrectionArmed || AutoRegister || app.DiagnosticsOpen;
-            nextSample = now + (intensive ? (SoundPriority ? app.settings.obstacleSoundSampleInterval : app.settings.obstacleSampleInterval)
+            nextSample = now + (intensive ? app.settings.obstacleSampleInterval
                 : app.settings.idleDepthInterval);
             // Observe the rendering depth independently of raw-depth availability and confidence filtering.
             if (app.DiagnosticsOpen && occlusion.TryAcquireEnvironmentDepthCpuImage(out var renderedDepth))

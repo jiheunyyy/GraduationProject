@@ -42,7 +42,6 @@ namespace MoleHunt.Prototype.Core
         public float CellSize => cellSize;
         /// <summary>Every collected cell, before any play-area clipping (scan feedback only).</summary>
         public IEnumerable<Vector2Int> ObservedKeys => observations.Keys;
-        public Vector2? PlayAreaCentre { get; private set; }
         HashSet<Vector2Int> lockedArea;
         /// <summary>True once the maximum area was reached: only the locked region is play area from then on.</summary>
         public bool AreaLocked => lockedArea != null;
@@ -110,75 +109,8 @@ namespace MoleHunt.Prototype.Core
                 if (!outside.Contains(new Vector2Int(x, z))) lockedArea.Add(new Vector2Int(x, z));
         }
 
-        /// <summary>Whether a collected cell belongs to the play area (locked region and/or circle).</summary>
-        public bool InPlay(Vector2Int key, Vector2? centre = null, float radius = 0)
-        {
-            if (lockedArea != null && !lockedArea.Contains(key)) return false;
-            return !centre.HasValue || CellInsideCircle(((Vector2)key + Vector2.one * .5f) * cellSize, cellSize, centre.Value, radius);
-        }
-        int centreCheckedCount = -1;
-
-        public void SetPlayAreaCentre(Vector2 centre)
-        {
-            if (!Finite(centre.x) || !Finite(centre.y)) throw new ArgumentOutOfRangeException(nameof(centre));
-            PlayAreaCentre = centre;
-        }
-
-        // Four-neighbour components; stable ordering also resolves equal-size components and nearest-cell ties.
-        public bool TrySetAutomaticCentre(float minimumArea)
-        {
-            if (PlayAreaCentre.HasValue) return true;
-            if (centreCheckedCount == observations.Count) return false;
-            centreCheckedCount = observations.Count;
-            if (ObservedArea + .0001f < minimumArea) return false;
-            var keys = new List<Vector2Int>(observations.Keys);
-            keys.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
-            var remaining = new HashSet<Vector2Int>(keys);
-            var largest = new List<Vector2Int>();
-            var queue = new Queue<Vector2Int>();
-            var directions = new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
-            foreach (var key in keys)
-            {
-                if (!remaining.Remove(key)) continue;
-                var component = new List<Vector2Int>();
-                queue.Enqueue(key);
-                while (queue.Count > 0)
-                {
-                    var current = queue.Dequeue(); component.Add(current);
-                    foreach (var direction in directions)
-                        if (remaining.Remove(current + direction)) queue.Enqueue(current + direction);
-                }
-                if (component.Count > largest.Count) largest = component;
-            }
-            if (largest.Count * cellSize * cellSize + .0001f < minimumArea) return false;
-            Vector2 mean = Vector2.zero;
-            foreach (var key in largest) mean += ((Vector2)key + Vector2.one * .5f) * cellSize;
-            mean /= largest.Count;
-            var meanKey = new Vector2Int(Mathf.FloorToInt(mean.x / cellSize), Mathf.FloorToInt(mean.y / cellSize));
-            if (!largest.Contains(meanKey))
-            {
-                float nearest = float.PositiveInfinity;
-                Vector2 best = mean;
-                largest.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
-                foreach (var key in largest)
-                {
-                    Vector2 point = ((Vector2)key + Vector2.one * .5f) * cellSize;
-                    float distance = (point - mean).sqrMagnitude;
-                    if (distance < nearest) { nearest = distance; best = point; }
-                }
-                mean = best;
-            }
-            SetPlayAreaCentre(mean);
-            return true;
-        }
-
-        // Keep the whole square cell inside the circle, so movement within a boundary cell cannot escape it.
-        public static bool CellInsideCircle(Vector2 point, float size, Vector2 centre, float radius)
-        {
-            Vector2 farthest = new Vector2(Mathf.Abs(point.x - centre.x), Mathf.Abs(point.y - centre.y))
-                + Vector2.one * (size * .5f);
-            return farthest.sqrMagnitude <= radius * radius + .000001f;
-        }
+        /// <summary>Whether a collected cell belongs to the play area (inside the locked region once there is one).</summary>
+        public bool InPlay(Vector2Int key) => lockedArea == null || lockedArea.Contains(key);
 
         public FloorGridBuilder(float cellSize, float minimumObservationConfidence = 0.7f,
             float minimumColorConfidence = 0.6f, float heightTolerance = 0.05f)
@@ -223,7 +155,7 @@ namespace MoleHunt.Prototype.Core
         /// and their most common material. Two passes close two-cell gaps; open edges are not extended.
         /// The raw observations are untouched.
         /// </summary>
-        void FillGaps(Dictionary<Vector2Int, FloorCell> cells, Vector2? centre, float radius, int passes = 2)
+        void FillGaps(Dictionary<Vector2Int, FloorCell> cells, int passes = 2)
         {
             var counts = new int[Enum.GetValues(typeof(FloorMaterial)).Length];
             for (int pass = 0; pass < passes; pass++)
@@ -233,7 +165,7 @@ namespace MoleHunt.Prototype.Core
                 foreach (var offset in EightNeighbours)
                 {
                     var gap = key + offset;
-                    if (cells.ContainsKey(gap) || added.ContainsKey(gap) || !InPlay(gap, centre, radius)) continue;
+                    if (cells.ContainsKey(gap) || added.ContainsKey(gap) || !InPlay(gap)) continue;
                     int around = 0; Color color = Color.clear; float height = 0, observation = 0, colour = 0;
                     Array.Clear(counts, 0, counts.Length);
                     foreach (var o in EightNeighbours)
@@ -253,21 +185,17 @@ namespace MoleHunt.Prototype.Core
             }
         }
 
-        public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f,
-            Vector2? playAreaCentre = null, float playAreaRadius = 2.5f)
+        public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f)
         {
             LastFreezeIssue = null;
             if (observations.Count == 0) throw new InvalidOperationException("At least one reliable floor observation is required.");
             if (!Finite(walkableDistance) || walkableDistance < 0 || !Finite(extraBoundsMargin) || extraBoundsMargin < 0)
                 throw new ArgumentOutOfRangeException(nameof(walkableDistance));
-            if (playAreaCentre.HasValue && (!Finite(playAreaRadius) || playAreaRadius <= 0
-                || !Finite(playAreaCentre.Value.x) || !Finite(playAreaCentre.Value.y)))
-                throw new ArgumentOutOfRangeException(nameof(playAreaRadius));
             var accepted = new Dictionary<Vector2Int, FloorCell>();
             foreach (var pair in observations)
-                if (InPlay(pair.Key, playAreaCentre, playAreaRadius)) accepted.Add(pair.Key, pair.Value);
+                if (InPlay(pair.Key)) accepted.Add(pair.Key, pair.Value);
             if (accepted.Count == 0) return null;
-            FillGaps(accepted, playAreaCentre, playAreaRadius);
+            FillGaps(accepted);
             var min = new Vector2Int(int.MaxValue, int.MaxValue);
             var max = new Vector2Int(int.MinValue, int.MinValue);
             foreach (var key in accepted.Keys) { min = Vector2Int.Min(min, key); max = Vector2Int.Max(max, key); }
@@ -289,8 +217,7 @@ namespace MoleHunt.Prototype.Core
                 // True horizontal distance between cell centres, not a square or a count of grid steps.
                 if ((x * x + z * z) * cellSize * cellSize > distanceSquared) continue;
                 // The movement halo stays inside the play area too, so the mole never leaves it.
-                if ((playAreaCentre.HasValue || lockedArea != null)
-                    && !InPlay(new Vector2Int(key.x + x, key.y + z), playAreaCentre, playAreaRadius)) continue;
+                if (!InPlay(new Vector2Int(key.x + x, key.y + z))) continue;
                 int index = (key.y + z - min.y) * width + key.x + x - min.x;
                 var cell = cells[index];
                 cells[index] = cell.Observed ? cell.WithWalkable() : new FloorCell(false, true,

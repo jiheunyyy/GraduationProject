@@ -55,27 +55,11 @@ namespace MoleHunt.Prototype
         public int SnapshotRevision => snapshotRevision;
         public float CollectedArea => builder?.ObservedArea ?? 0;
         public FloorGridBuilder Collected => builder;
-        /// <summary>False when playAreaRadius is 0: the whole scanned floor is the board, with no centre or circle.</summary>
-        public bool PlayAreaLimited => app.settings.playAreaRadius > 0;
-        public bool HasPlayArea => !PlayAreaLimited || PlayAreaCentre.HasValue;
-        public Vector2? PlayAreaCentre => PlayAreaLimited ? builder?.PlayAreaCentre : null;
         /// <summary>The maximum scan area was reached; new floor outside the locked region stays out of play (grey).</summary>
         public bool AreaLocked => builder?.AreaLocked ?? false;
-        public bool InPlay(Vector2Int key) => builder == null || builder.InPlay(key, PlayAreaCentre, PlayAreaRadius);
-        public float PlayAreaRadius => app.settings.playAreaRadius;
+        public bool InPlay(Vector2Int key) => builder == null || builder.InPlay(key);
         FloorGrid cachedSnapshot;
         int snapshotRevision = -1, observationRevision;
-        public bool RecenterAtPlayer()
-        {
-            if (!PlayAreaLimited || Frozen || app.FlowHud.ScanConfirmed || !app.arInput.Tracking || !app.arInput.BoardPlaced) return false;
-            builder.SetPlayAreaCentre(app.Frame.GroundPoint(app.arInput.playerCamera.transform.position));
-            snapshotRevision = -1;
-            PlayCoverage = 0; MissingGround = Vector2.zero;
-            app.FlowHud.ResetConfirmation();
-            app.boardView.ClearScanProgress();
-            app.PrepareScannedBoard(true);
-            return true;
-        }
         public int Frames { get; private set; }
         public string Status { get; private set; } = "바닥 기준점 배치 후 천천히 스캔하십시오.";
         public Texture2D Image { get; private set; }
@@ -133,10 +117,7 @@ namespace MoleHunt.Prototype
                 if (region.Count * builder.CellSize * builder.CellSize + .0001f >= maxArea)
                     builder.LockArea(app.settings.maximumAreaMargin, region);
             }
-            cachedSnapshot = !PlayAreaLimited ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin)
-                : builder.TrySetAutomaticCentre(app.settings.minimumArea)
-                ? builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin,
-                    builder.PlayAreaCentre, app.settings.playAreaRadius) : null;
+            cachedSnapshot = builder.Freeze(app.settings.walkableDistance, app.settings.boundsMargin);
             return cachedSnapshot;
         }
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }

@@ -180,9 +180,9 @@ namespace MoleHunt.Prototype
             var sensors = app.Sensors;
             bool matched = Time.realtimeSinceStartupAsDouble - sensors.LastKeywordAt < .7;
             string voice = Time.realtimeSinceStartupAsDouble < sensors.VoiceFeedbackUntil ? sensors.VoiceFeedback : null;
-            bool showVoice = voice != null && sensors.Mode == StompInputMode.VoiceCall;
+            bool showVoice = voice != null;
             if (!string.IsNullOrEmpty(note)) Note(new Rect(16, bar.yMax + (showVoice ? 80 : 16), bar.width, 64), note, accent);
-            if (voice != null && sensors.Mode == StompInputMode.VoiceCall)
+            if (voice != null)
             {
                 var voiceRect = new Rect(16, bar.yMax + 16, bar.width, 52);
                 CozyGui.Box(voiceRect, matched ? CozyGui.Leaf : CozyGui.Cream);

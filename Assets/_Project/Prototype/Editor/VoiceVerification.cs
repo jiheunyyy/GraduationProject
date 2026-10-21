@@ -43,7 +43,6 @@ namespace MoleHunt.Prototype.Editor
             if (!Application.isPlaying || !app) throw new Exception("Enter Play first");
             if (app.Opening) app.BeginScanning();
             var sensors = app.Sensors;
-            sensors.Configure(StompInputMode.VoiceCall, sensors.Sensitivity, sensors.RequiredImpacts);
             sensors.StartSensors(); sensors.BeginEnrollment();
             Check(sensors.Enrolling && !sensors.VoiceReady, "enrollment waits for the player's phrase before the hunt");
             sensors.SimulateHeard("거기", false);
@@ -59,7 +58,7 @@ namespace MoleHunt.Prototype.Editor
             sensors.SimulateHeard("오늘 날씨 좋다"); sensors.Poll(); app.Round.Tick(0);
             Check(app.Round.Stomps == before, "other speech does not scare");
             sensors.SimulateHeard("야 저기 서!"); sensors.Poll(); app.Round.Tick(0);
-            Check(app.Round.Stomps == before + 1 && app.Round.LastInput.Source == PrototypeInputSource.Microphone, "similar phrase during play reaches the round once");
+            Check(app.Round.Stomps == before + 1 && app.Round.LastInput.Source == PrototypeInputSource.Voice, "similar phrase during play reaches the round once");
             sensors.Poll(); app.Round.Tick(0);
             Check(app.Round.Stomps == before + 1, "delivered phrase is not replayed");
             app.Restart(); sensors.FreezeGame = true;

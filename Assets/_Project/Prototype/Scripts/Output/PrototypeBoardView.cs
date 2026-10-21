@@ -42,7 +42,6 @@ namespace MoleHunt.Prototype
         GameObject scanProgress;
         Mesh scanMesh;
         Material scanMaterial, scanOutsideMaterial;
-        Vector2? dotsCentre;
         bool dotsLocked;
         int scanCells = -1;
         float nextScanVisual;
@@ -58,11 +57,10 @@ namespace MoleHunt.Prototype
         {
             if (scanProgress) scanProgress.SetActive(visible);
             var collected = scanner.Collected;
-            Vector2? playCentre = scanner.PlayAreaCentre;
-            if (!visible || (scanner.ObservationRevision == scanCells && playCentre == dotsCentre && scanner.AreaLocked == dotsLocked)
+            if (!visible || (scanner.ObservationRevision == scanCells && scanner.AreaLocked == dotsLocked)
                 || Time.unscaledTime < nextScanVisual) return;
             nextScanVisual = Time.unscaledTime + .5f;
-            scanCells = scanner.ObservationRevision; dotsCentre = playCentre; dotsLocked = scanner.AreaLocked;
+            scanCells = scanner.ObservationRevision; dotsLocked = scanner.AreaLocked;
             if (collected == null || collected.ObservedCount == 0)
             {
                 if (scanMesh) scanMesh.Clear();
@@ -75,7 +73,7 @@ namespace MoleHunt.Prototype
                 scanProgress.transform.SetParent(transform, false);
                 scanMesh = new Mesh { name = "Accepted scan dots", indexFormat = IndexFormat.UInt32, subMeshCount = 2 };
                 scanMaterial = new Material(signalMaterial) { color = Color.white };
-                // Cells collected outside the selected circle stay visible but dim: scanned, not in play.
+                // Cells collected outside the locked maximum area stay visible but dim: scanned, not in play.
                 scanOutsideMaterial = new Material(signalMaterial) { color = new Color(.45f, .45f, .45f) };
                 scanProgress.GetComponent<MeshFilter>().sharedMesh = scanMesh;
                 scanProgress.GetComponent<MeshRenderer>().sharedMaterials = new[] { scanMaterial, scanOutsideMaterial };
@@ -116,7 +114,7 @@ namespace MoleHunt.Prototype
                 }
             }
             // Thin outline along the edge of the scanned play area: it grows with the scan and can
-            // reach at most the selected circle.
+            // never grow past the locked maximum area.
             const float half = .003f, lift = .019f;
             void Edge(float x0, float z0, float x1, float z1)
             {
@@ -334,7 +332,7 @@ namespace MoleHunt.Prototype
                 {
                     var holder = new GameObject("Preinstalled wooden trap").transform;
                     holder.SetParent(hole.transform, false);
-                    // Trap proportions and offsets match the 0.75m Track A burrow.
+                    // Trap proportions and offsets were tuned on a 0.75m burrow model.
                     holder.localScale = Vector3.one / .75f;
                     var visual = Instantiate(trapPrefab, holder, false).transform;
                     visual.localPosition = new Vector3(.12f, 0, .12f);

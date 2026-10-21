@@ -30,7 +30,7 @@ namespace MoleHunt.Prototype.Core
         }
     }
 
-    /// <summary>A* adapted from Track A: variable immutable floor, circular masks and verified shortcutting.</summary>
+    /// <summary>A* over the scanned floor grid with circular hole/obstacle masks and verified shortcutting.</summary>
     public sealed class HuntNavigation
     {
         public FloorGrid Grid { get; }
@@ -52,7 +52,6 @@ namespace MoleHunt.Prototype.Core
             if (useTunnels) tunnels = TunnelNetwork.Build(this);
         }
         internal void AddObstacle(Vector2 point) { obstacles.Add(point); Revision++; }
-        internal void UndoCandidateObstacle() { obstacles.RemoveAt(obstacles.Count - 1); Revision++; }
         internal HuntNavigation WithCandidate(Vector2 point)
         {
             var copy = new List<Vector2>(obstacles) { point };

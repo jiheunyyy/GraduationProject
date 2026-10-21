@@ -84,7 +84,7 @@ namespace MoleHunt.Prototype
                 DemoGui.Label(new Rect(28, 54, Width - 56, 60), app.SetupMessage ?? "준비 중", 18);
                 GUI.enabled = round != null && round.CanStart;
                 if (GUI.Button(new Rect(Width * .5f - 110, Height - 135, 220, 48), "게임 시작 [Enter]")) app.StartRound();
-                GUI.enabled = true;
+            GUI.enabled = true;
                 DemoGui.Label(new Rect(Width * .5f - 245, Height - 70, 490, 50), "WASD 이동 · 우클릭 시점 · Space 놀래키기 · F 빛\nE / 바닥 클릭 물건 등록 · Q 디버그 · R 새 판 준비", 16);
                 DemoGui.End(); return;
             }
@@ -105,7 +105,7 @@ namespace MoleHunt.Prototype
                     result.Won ? new Color(.3f, .95f, .8f) : new Color(1, .65f, .4f));
                 DemoGui.Label(new Rect(Width * .5f - 205, 246, 410, 150),
                     $"걸린 시간  {result.Seconds:F1}초\n놀래키기  {result.Stomps}회\n놓은 물건  {result.Objects}개\n사용한 빛  {result.Lights}회", 23);
-                if (GUI.Button(new Rect(Width * .5f - 120, 425, 240, 45), app.Desktop ? "새 판 준비 [R]" : "바닥 다시 스캔")) { if (app.Desktop) app.Restart(); else app.NewScan(); refreshAt = 0; }
+                if (GUI.Button(new Rect(Width * .5f - 120, 425, 240, 45), "새 판 준비 [R]")) { app.Restart(); refreshAt = 0; }
                 DemoGui.End(); return;
             }
             bool debug = app.boardView.DebugVisible;
@@ -136,7 +136,7 @@ namespace MoleHunt.Prototype
                 DemoGui.Panel(DebugPanel); DemoGui.Label(new Rect(28, 142, 345, 398), debugText, 15);
                 for (int i = 0; i < sim.Navigation.Holes.Count; i++)
                 {
-                    var cam = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+                    var cam = app.desktopInput.playerCamera;
                     Vector3 screen = cam.WorldToScreenPoint(app.Frame.ToWorld(sim.Navigation.Holes[i], .05f));
                     if (screen.z > 0) DemoGui.Label(new Rect(screen.x / Scale - 25, (Screen.height - screen.y) / Scale - 15, 90, 28),
                         $"{i + 1}{(i == sim.TrapHole ? " [덫]" : "")}", 17, Color.white);
@@ -147,7 +147,7 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(28, top + 32, Width - 56, 24), debug ? $"놀래키기 {round.Stomps}회 / 놀람 인정 {sim.ScareCount}회 · {sim.LastDecision}"
                 : $"놀래키기 {round.Stomps}회{(sim.ObstacleFeedback == null ? "" : " · " + sim.ObstacleFeedback)}", 15);
             if (GUI.Button(new Rect(28, top + 61, 175, 30), app.boardView.DebugVisible ? "디버그 끄기 [Q]" : "디버그 켜기 [Q]")) app.ToggleDebug();
-            if (app.Desktop && GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]")) app.SubmitButton(PrototypeInputKind.Stomp);
+            if (GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]")) app.SubmitButton(PrototypeInputKind.Stomp);
             // Grey while unusable; lights up (gently pulsing yellow) only during the rescue window.
             bool lightReady = round.LightEnabled && app.Ready && !app.Sensors.FreezeGame;
             var lightRect = new Rect(387, top + 61, 160, 30);
@@ -165,28 +165,14 @@ namespace MoleHunt.Prototype
             if (GUI.Button(lightRect, lightReady ? $"빛 비추기! · {round.LightsRemaining}회" : $"빛 · {round.LightsRemaining}회"))
                 app.SubmitButton(PrototypeInputKind.FlashRequested);
             GUI.backgroundColor = savedBackground; GUI.contentColor = savedContent; GUI.enabled = true;
-            if (app.Desktop)
-            {
-                GUI.enabled = round.Phase == RoundPhase.Playing && !app.Sensors.FreezeGame;
-                if (GUI.Button(new Rect(560, top + 61, 190, 30), "물건 놓기 [E]"))
-                    app.SubmitButton(PrototypeInputKind.ObstacleRequested);
-                GUI.enabled = true;
-                DemoGui.Label(new Rect(760, top + 61, Width - 788, 30), "중앙 + 아래 바닥에 배치", 15);
-                if (app.desktopInput.PlacementHint != null)
-                    DemoGui.Label(new Rect(Width * .5f - 220, Height * .5f + 26, 440, 30), app.desktopInput.PlacementHint, 18, Color.yellow);
-            }
-            if (!app.Desktop)
-            {
-                GUI.enabled = app.Depth.CanDeliver;
-                if (GUI.Button(new Rect(560, top + 61, 190, 30), "인식 실패 보정"))
-                    app.Depth.CorrectionArmed = !app.Depth.CorrectionArmed;
-                if (app.Depth.CorrectionArmed && GUI.Button(new Rect(760, top + 61, Width - 788, 30), "중앙 물건 등록"))
-                { app.Depth.CorrectAtCentre(); app.Depth.CorrectionArmed = false; }
-                GUI.enabled = true;
-                if (app.Depth.CorrectionArmed)
-                    DemoGui.Label(new Rect(Width * .5f - 220, Height * .5f + 26, 440, 50), "인식되지 않은 물건 밑부분을 +에 맞춘 뒤\n중앙 물건 등록을 누르십시오", 18, Color.yellow);
-            }
-            DemoGui.Label(new Rect(28, top + 98, Width - 56, 25), app.Desktop ? "WASD 이동 · 우클릭 시점 · E / 바닥 클릭 물건 등록 · 빛은 두더지가 나왔을 때만 · R 새 판" : $"{app.Sensors.Status} · {(app.arInput.Tracking ? "추적 정상" : "추적 대기 · 게임 정지")} · 빛은 두더지가 나왔을 때만", 15);
+            GUI.enabled = round.Phase == RoundPhase.Playing && !app.Sensors.FreezeGame;
+            if (GUI.Button(new Rect(560, top + 61, 190, 30), "물건 놓기 [E]"))
+                app.SubmitButton(PrototypeInputKind.ObstacleRequested);
+            GUI.enabled = true;
+            DemoGui.Label(new Rect(760, top + 61, Width - 788, 30), "중앙 + 아래 바닥에 배치", 15);
+            if (app.desktopInput.PlacementHint != null)
+                DemoGui.Label(new Rect(Width * .5f - 220, Height * .5f + 26, 440, 30), app.desktopInput.PlacementHint, 18, Color.yellow);
+            DemoGui.Label(new Rect(28, top + 98, Width - 56, 25), "WASD 이동 · 우클릭 시점 · E / 바닥 클릭 물건 등록 · 빛은 두더지가 나왔을 때만 · R 새 판", 15);
             if (round.Phase == RoundPhase.AwaitingLight)
             {
                 Vector2 size = app.settings.flashCentralViewportSize;

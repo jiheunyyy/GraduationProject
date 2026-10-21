@@ -5,7 +5,7 @@ using UnityEngine;
 namespace MoleHunt.Prototype.Core
 {
     public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested }
-    public enum PrototypeInputSource { Desktop, PhoneButton, Microphone, BackTap, Depth, TouchCorrection }
+    public enum PrototypeInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection }
 
     public readonly struct PlayerPose
     {

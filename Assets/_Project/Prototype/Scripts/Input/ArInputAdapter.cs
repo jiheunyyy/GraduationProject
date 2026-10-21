@@ -215,16 +215,13 @@ namespace MoleHunt.Prototype
         }
         void OnDestroy() { if (planesHidden && planes) planes.trackablesChanged.RemoveListener(OnPlanesChanged); }
 
-        public void ResetTracking()
+        /// <summary>Back to the opening: drop the board anchor so the next game start places it where the player then stands.</summary>
+        public void ReleaseBoard()
         {
-            HidePlanes();
             generation++;
             if (anchor) Destroy(anchor.gameObject);
-            anchor = null; HasSurface = false; Placing = false;
-            var session = FindAnyObjectByType<ARSession>();
-            if (session) session.Reset();
-            PlaceAtStart();
-            Status = "새 필드를 스캔합니다. 바닥을 천천히 비춰 주십시오.";
+            anchor = null; attachedPlane = null; Placing = false; autoPlace = startCaptured = false;
+            Status = "카메라를 준비하는 중입니다";
         }
 
         public void PlaceBoard() { if (HasSurface) PlaceAt(surface); }

@@ -30,7 +30,7 @@ namespace MoleHunt.Prototype.Editor
                 float elapsed = app.Round.Elapsed, breath = app.Simulation.Breath;
                 var point = app.Simulation.Motion.Position;
                 int stomps = app.Round.Stomps;
-                app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Microphone, point, app.Round.Player, 0));
+                app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Voice, point, app.Round.Player, 0));
                 await Task.Delay(350);
                 Check(app.Round.Elapsed == elapsed && app.Simulation.Breath == breath && app.Simulation.Motion.Position == point,
                     "Real update frames preserve timer, breath and position while placing");

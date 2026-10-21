@@ -27,7 +27,7 @@ namespace MoleHunt.Prototype
         public HolePlacementResult Placement { get; private set; }
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
-        public PhoneImpactInput Sensors { get; private set; }
+        public PhoneVoiceInput Sensors { get; private set; }
         public PrototypeTorchOutput Torch { get; private set; }
         public PhoneDepthInput Depth { get; private set; }
         public PrototypeHapticOutput Haptics { get; private set; }
@@ -65,9 +65,7 @@ namespace MoleHunt.Prototype
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 layoutShuffle++;
-                var candidate = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
-                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    LayoutSeed, settings.placementAttempts);
+                var candidate = CreateLayout(desired);
                 if (candidate.Holes == null || candidate.SameLayoutAs(previous)) continue;
                 FloorScanner.EvaluatePlayArea(Grid, candidate.Holes);
                 if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage) continue;
@@ -101,7 +99,7 @@ namespace MoleHunt.Prototype
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             audioOutput.Initialize(settings);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
-            Sensors = gameObject.AddComponent<PhoneImpactInput>();
+            Sensors = gameObject.AddComponent<PhoneVoiceInput>();
             Sensors.Initialize(this);
             Torch = gameObject.AddComponent<PrototypeTorchOutput>();
             Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
@@ -135,7 +133,7 @@ namespace MoleHunt.Prototype
             if (Opening) return;
             if (DiagnosticsOpen) SetDiagnostics(false);
             boardView.SetDebug(false);
-            if (Desktop) Restart(); else NewScan();
+            if (Desktop) Restart(); else { arInput.ReleaseBoard(); NewScan(); }
             Opening = true; Inputs.Clear();
             UpdateHudVisibility();
         }
@@ -179,9 +177,7 @@ namespace MoleHunt.Prototype
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             if (confirmedHoles == null)
-                Placement = HoleLayout.CreatePlayable(Grid, count, settings.holeEdgeMargin, settings.holeSpacing,
-                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    LayoutSeed, settings.placementAttempts);
+                Placement = CreateLayout(count);
             var holes = Placement?.Holes;
             string placement = Placement?.Diagnostic ?? "배치 없음";
             if (confirmedHoles != null)
@@ -288,14 +284,10 @@ namespace MoleHunt.Prototype
             var previous = Placement;
             if (resetLayout || !HoleLayout.CanRetain(Grid, Placement, desired,
                 settings.otherHoleAvoidanceRadius, settings.obstacleRadius))
-                Placement = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
-                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    LayoutSeed, settings.placementAttempts);
+                Placement = CreateLayout(desired);
             else if (Placement.Reduced && Grid.ObservedCount > previousObserved)
             {
-                var improved = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
-                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    LayoutSeed, settings.placementAttempts);
+                var improved = CreateLayout(desired);
                 Placement = HoleLayout.PreferStandard(Placement, improved);
             }
             if (!resetLayout) PreferScannedRoutes(desired);
@@ -312,6 +304,9 @@ namespace MoleHunt.Prototype
                     boardView.SetHoles(Placement.Holes, -1, settings.holeVisualDiameter * .5f);
             }
         }
+        HolePlacementResult CreateLayout(int desired) => HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin,
+            settings.holeSpacing, settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
+            LayoutSeed, settings.placementAttempts);
         float RouteCoverage(HolePlacementResult placement, out Vector2 missing) =>
             HoleLayout.PlayCoverage(Grid, placement.Holes, settings.holeVisualDiameter * .5f,
                 settings.otherHoleAvoidanceRadius, settings.obstacleRadius, out missing);
@@ -334,9 +329,7 @@ namespace MoleHunt.Prototype
             for (int attempt = 0; attempt < 6 && bestCoverage < settings.requiredRouteCoverage; attempt++)
             {
                 layoutShuffle++;
-                var candidate = HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin, settings.holeSpacing,
-                    settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-                    LayoutSeed, settings.placementAttempts);
+                var candidate = CreateLayout(desired);
                 if (candidate.Holes == null || candidate.ActualCount < best.ActualCount) continue;
                 float c = RouteCoverage(candidate, out _);
                 if (c > bestCoverage + .02f) { best = candidate; bestCoverage = c; }

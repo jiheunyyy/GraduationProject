@@ -55,62 +55,23 @@ namespace MoleHunt.Prototype.Editor
             var smoothed = dotted.Freeze(1, .1f).WithSmoothedMaterials(.25f);
             Check(smoothed.MaterialAt(new Vector2(.55f, .55f)) == FloorMaterial.Stone && smoothed.MaterialAt(new Vector2(2.5f, 2.5f)) == FloorMaterial.Wood,
                 "Material majority merges polka-dot spots into the floor and keeps a large patch", checks);
-            var boundaryRadius = new Vector2(.1f, .1f).magnitude;
-            Check(FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius)
-                && !FloorGridBuilder.CellInsideCircle(new Vector2(.05f, .05f), .1f, Vector2.zero, boundaryRadius - .001f),
-                "Circle includes a touching whole cell and rejects a cell crossing the boundary", checks);
-            var corner = new FloorGridBuilder(.1f);
-            Fill(corner, 0, 0, 15, 19);
-            Check(!corner.TrySetAutomaticCentre(3), "Automatic centre waits below three square metres", checks);
-            Fill(corner, 0, 19, 15, 1);
-            Check(corner.TrySetAutomaticCentre(3) && Vector2.Distance(corner.PlayAreaCentre.Value,
-                new Vector2(.75f, 1)) < .0001f, "Exactly three connected square metres set centre away from corner origin", checks);
-            var firstCentre = corner.PlayAreaCentre.Value;
-            Fill(corner, 15, 0, 40, 20);
-            Check(corner.TrySetAutomaticCentre(3) && corner.PlayAreaCentre.Value == firstCentre,
-                "Automatic centre remains fixed while new floor is observed", checks);
-            corner.SetPlayAreaCentre(new Vector2(20, 20));
-            Check(corner.TrySetAutomaticCentre(3) && corner.PlayAreaCentre.Value == new Vector2(20, 20)
-                && corner.Freeze(1, .1f, corner.PlayAreaCentre, 2.5f) == null,
-                "Manual centre is never overwritten and empty selection returns no board", checks);
-            corner.SetPlayAreaCentre(firstCentre);
-            Check(corner.Freeze(1, .1f, firstCentre, 2.5f) != null && corner.ObservedCount == 1100,
-                "Recentering recovers retained observations", checks);
-            var diagonal = new FloorGridBuilder(.1f);
-            Fill(diagonal, 0, 0, 10, 15); Fill(diagonal, 10, 15, 10, 15);
-            Check(!diagonal.TrySetAutomaticCentre(3), "Diagonal-only contact does not join two small components", checks);
-            Fill(diagonal, 40, 0, 15, 20);
-            Check(diagonal.TrySetAutomaticCentre(3) && diagonal.PlayAreaCentre.Value.x > 4,
-                "Automatic centre uses the largest four-neighbour component", checks);
-            var concave = new FloorGridBuilder(.1f);
-            Fill(concave, 0, 0, 40, 5); Fill(concave, 0, 5, 5, 35);
-            Check(concave.TrySetAutomaticCentre(3) && (concave.PlayAreaCentre.Value.x < .5f
-                || concave.PlayAreaCentre.Value.y < .5f), "Outside centroid of an L shape snaps to observed floor", checks);
             var roomy = new FloorGridBuilder(.1f);
             Fill(roomy, -20, -15, 40, 30);
-            roomy.SetPlayAreaCentre(Vector2.zero);
-            var before = roomy.Freeze(1, .1f, Vector2.zero, 2.5f);
+            var before = roomy.Freeze(1, .1f);
             // An unobserved cell beside the rectangle can still be added after the recommended 12m².
             Fill(roomy, 0, 15, 1, 1);
-            var after = roomy.Freeze(1, .1f, Vector2.zero, 2.5f);
+            var after = roomy.Freeze(1, .1f);
             Check(roomy.ObservedArea > 12 && after.ObservedCount == before.ObservedCount + 1
                 && before.ObservedCount == 1200, "Twelve square metres never blocks new floor and snapshots stay immutable", checks);
-            Check(Enumerable.Range(0, after.Count).All(i => !after[i].Walkable
-                || FloorGridBuilder.CellInsideCircle(after.Centre(i), .1f, Vector2.zero, 2.5f)),
-                "All observed and halo cells remain wholly inside the circle", checks);
-            int boundedCount = after.Count;
-            Fill(roomy, 190, 190, 1, 1);
-            Check(roomy.Freeze(1, .1f, Vector2.zero, 2.5f).Count == boundedCount,
-                "Remote observations do not enlarge the clipped array", checks);
             var gap = new FloorGridBuilder(.1f);
             for (int x = -20; x <= 20; x++) for (int z = -15; z < 15; z++)
                 if (Mathf.Abs(x) > 1 || Mathf.Abs(z) > 1) Fill(gap, x, z, 1, 1); // 3x3 hole: too big for gap filling
-            var gapped = gap.Freeze(1, .1f, Vector2.zero, 2.5f);
+            var gapped = gap.Freeze(1, .1f);
             Fill(gap, 0, 0, 1, 1);
-            var filled = gap.Freeze(1, .1f, Vector2.zero, 2.5f);
+            var filled = gap.Freeze(1, .1f);
             Check(gapped.ObservedArea > 12 && !gapped[gapped.Index(new Vector2(.05f, .05f))].Observed
                 && filled[filled.Index(new Vector2(.05f, .05f))].Observed,
-                "An interior unobserved route cell can be filled after twelve selected square metres", checks);
+                "An interior unobserved route cell can be filled after twelve square metres", checks);
             var small = new FloorGridBuilder(.1f); Fill(small, 0, 0, 15, 20);
             var compact = HoleLayout.CreatePlayable(small.Freeze(1), 3, .3f, 2, .1f, .4f, .3f, 17, 120);
             Check(compact.ActualCount == 3 && compact.Compact && compact.AppliedSpacing == 1
@@ -165,8 +126,8 @@ namespace MoleHunt.Prototype.Editor
                     builder.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
                 revision.SetValue(scanner, 1);
                 for (int i = 0; i < 100; i++) { _ = scanner.Area; _ = scanner.Status; _ = scanner.Snapshot(); }
-                Check(scanner.SnapshotRevision == -1 && !scanner.PlayAreaCentre.HasValue,
-                    "Repeated UI reads do not build a grid or search for an automatic centre", checks);
+                Check(scanner.SnapshotRevision == -1,
+                    "Repeated UI reads do not build a grid", checks);
                 var original = scanner.RefreshSnapshot();
                 Check(original != null && scanner.SnapshotRevision == 1 && ReferenceEquals(original, scanner.RefreshSnapshot()),
                     "Explicit preview refresh builds once and reuses the unchanged snapshot", checks);
