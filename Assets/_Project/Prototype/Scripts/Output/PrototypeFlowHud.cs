@@ -23,18 +23,21 @@ namespace MoleHunt.Prototype
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
-        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed";
+        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed", TunnelKey = "MoleHunt.TunnelNetwork";
         public bool SettingsOpen { get; private set; }
         bool freezeBeforeSettings;
         public bool SoundOn { get; private set; } = true;
         public bool HapticsOn { get; private set; } = true;
         /// <summary>Replays the same layouts and mole choices (behaviourSeed). Takes effect from the next layout or round.</summary>
         public bool FixedSeed { get; private set; }
+        /// <summary>Test option: fixed displayed tunnel network instead of free movement. Applies from the next round.</summary>
+        public bool UseTunnels { get; private set; }
 
         void Start()
         {
             SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1; HapticsOn = PlayerPrefs.GetInt(HapticsKey, 1) == 1;
             FixedSeed = PlayerPrefs.GetInt(SeedKey, app && app.settings.fixedSeed ? 1 : 0) == 1;
+            UseTunnels = PlayerPrefs.GetInt(TunnelKey, app && app.settings.useTunnelNetwork ? 1 : 0) == 1;
             ApplyOutputSettings();
         }
         void ApplyOutputSettings()
@@ -56,7 +59,7 @@ namespace MoleHunt.Prototype
         void DrawSettings(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
-            var card = new Rect(40, h * .5f - 286, w - 80, 572);
+            var card = new Rect(40, h * .5f - 332, w - 80, 664);
             CozyGui.Card(card);
             float x = card.x + 30, cw = card.width - 60;
             CozyGui.Text(new Rect(x, card.y + 20, cw - 80, 64), "설정", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
@@ -71,12 +74,13 @@ namespace MoleHunt.Prototype
                 y += 92;
                 return clicked ? !on : on;
             }
-            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), seed = Toggle("고정 시드", FixedSeed);
-            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed)
+            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), seed = Toggle("고정 시드", FixedSeed),
+                tunnels = Toggle("터널망", UseTunnels);
+            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed || tunnels != UseTunnels)
             {
-                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed;
+                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed; UseTunnels = tunnels;
                 PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
-                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.Save();
+                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.SetInt(TunnelKey, UseTunnels ? 1 : 0); PlayerPrefs.Save();
                 ApplyOutputSettings();
             }
             // During a round this replays the same field; before one it starts the scan over.

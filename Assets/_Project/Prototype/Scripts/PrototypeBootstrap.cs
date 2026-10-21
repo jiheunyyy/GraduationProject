@@ -45,6 +45,13 @@ namespace MoleHunt.Prototype
         // Each "굴 다시 배치" press tries a different layout for the same scanned field.
         int layoutShuffle;
         int LayoutSeed => Seed + roundNumber + layoutShuffle * 7919;
+        // Behaviour rules with the settings-card tunnel option applied (runtime only, the asset stays untouched).
+        HuntRules Rules(int holes)
+        {
+            var rules = settings.CreateHuntRules(holes);
+            rules.UseTunnels = FlowHud ? FlowHud.UseTunnels : settings.useTunnelNetwork;
+            return rules;
+        }
         /// <summary>
         /// Pick a new random burrow layout on the current field. While scanning the preview simply re-rolls; on a
         /// confirmed field only a layout whose holes and routes are still scanned enough (requiredRouteCoverage) replaces the old one.
@@ -65,7 +72,7 @@ namespace MoleHunt.Prototype
                 FloorScanner.EvaluatePlayArea(Grid, candidate.Holes);
                 if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage) continue;
                 Placement = candidate;
-                Round = new HuntRound(Grid, candidate.Holes, settings.CreateHuntRules(candidate.ActualCount), settings.CreateRoundRules(),
+                Round = new HuntRound(Grid, candidate.Holes, Rules(candidate.ActualCount), settings.CreateRoundRules(),
                     Inputs, Seed + roundNumber, candidate.Summary);
                 boardView.ClearRound();
                 boardView.SetHoles(candidate.Holes, -1, settings.holeVisualDiameter * .5f);
@@ -188,7 +195,7 @@ namespace MoleHunt.Prototype
             SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주십시오" :
                 holes == null ? placement + " · 빈 부분을 이어서 비춰주십시오" :
                 $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
-            Round = new HuntRound(Grid, holes, settings.CreateHuntRules(count), settings.CreateRoundRules(), Inputs,
+            Round = new HuntRound(Grid, holes, Rules(count), settings.CreateRoundRules(), Inputs,
                 Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, holes);
         }
@@ -295,7 +302,7 @@ namespace MoleHunt.Prototype
             bool changed = Placement == null || !Placement.SameLayoutAs(previous);
             SetupMessage = Placement?.Summary ?? "바닥을 더 비추십시오";
             Round = Grid == null ? null : new HuntRound(Grid, Placement?.Holes,
-                settings.CreateHuntRules(Placement?.ActualCount ?? 0), settings.CreateRoundRules(), Inputs,
+                Rules(Placement?.ActualCount ?? 0), settings.CreateRoundRules(), Inputs,
                 Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, Placement?.Holes);
             if (changed)
