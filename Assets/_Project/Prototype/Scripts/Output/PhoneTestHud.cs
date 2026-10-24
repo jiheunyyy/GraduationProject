@@ -13,8 +13,11 @@ namespace MoleHunt.Prototype
         public bool torchTab = true;
         public bool depthTab = true;
         public bool hapticTab = true;
+        public bool lightingTab;
         readonly HapticTestPanel hapticPanel = new HapticTestPanel();
         readonly DepthTestPanel depthPanel = new DepthTestPanel();
+        readonly LightingDebugPanel lightingPanel = new LightingDebugPanel();
+        public LightingDebugPanel Lighting => lightingPanel;
         void DrawTorch()
         {
             var torch = app.Torch;
@@ -40,7 +43,9 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             if (!app || !app.Sensors) return;
-            if (GUI.Button(new Rect(Screen.width - 115, Screen.height - 32, 110, 28), "바닥 스캔")) scanTab = true;
+            if (GUI.Button(new Rect(Screen.width - 115, Screen.height - 32, 110, 28), "바닥 스캔")) { scanTab = true; lightingTab = false; }
+            if (GUI.Button(new Rect(Screen.width - 235, Screen.height - 32, 110, 28), "조명·색 진단")) { lightingTab = true; scanTab = false; }
+            if (lightingTab) { lightingPanel.Draw(app, this); return; }
             if (scanTab) { scanPanel.Draw(app, this); return; }
             if (hapticTab) { hapticPanel.Draw(app, this); return; }
             if (depthTab) { depthPanel.Draw(app, this); return; }

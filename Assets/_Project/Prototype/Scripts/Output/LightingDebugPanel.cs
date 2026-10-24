@@ -1,0 +1,76 @@
+using MoleHunt.Shared;
+using UnityEngine;
+
+namespace MoleHunt.Prototype
+{
+    /// <summary>
+    /// Diagnostics tab for the lighting / colour / biome / object work (plan 2-4). Stage 0 is the skeleton:
+    /// the four sections exist with their toggles and the CSV recorder; each later stage fills its section in.
+    /// Toggles here change runtime state only; the settings asset is never written from this panel.
+    /// </summary>
+    public sealed class LightingDebugPanel
+    {
+        public readonly DiagnosticsLog Log = new DiagnosticsLog();
+        string labelField = "";
+
+        public void Draw(PrototypeBootstrap app, PhoneTestHud host)
+        {
+            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f), width = Screen.width / scale;
+            DemoGui.Begin(1000, 700);
+            DemoGui.Panel(new Rect(16, 12, width - 32, 675));
+            DemoGui.Label(new Rect(30, 23, 450, 40), "조명 · 색 · 바이옴 · 오브젝트 진단", 24, Color.cyan);
+            if (GUI.Button(new Rect(width - 152, 23, 120, 38), "다른 시험")) host.lightingTab = false;
+
+            float leftWidth = Mathf.Min(470, width * .46f), x = 30 + leftWidth + 32, rightWidth = width - x - 30;
+
+            // Left column: lighting + colour. Values arrive in stages 1 and 2.
+            DemoGui.Label(new Rect(30, 78, leftWidth, 30), "조명 (1단계)", 20, Color.yellow);
+            DemoGui.Label(new Rect(30, 110, leftWidth, 80), "필드 조명: 아직 없음\n추정값: 대기 · 적용값: 대기", 17);
+            GUI.enabled = false;
+            GUI.Button(new Rect(30, 194, leftWidth * .5f - 4, 40), "조명 OFF");
+            GUI.Button(new Rect(30 + leftWidth * .5f + 4, 194, leftWidth * .5f - 4, 40), "그림자 진하기");
+            GUI.enabled = true;
+
+            DemoGui.Label(new Rect(30, 250, leftWidth, 30), "색 판정 (2단계)", 20, Color.yellow);
+            var scan = app.FloorScanner;
+            string probe = scan != null && scan.HasProbe
+                ? $"프로브 {Core.FloorMaterials.Rgb(scan.ProbeColor)} → {scan.ProbeMaterial}\n{scan.ProbeReason}"
+                : "프로브 없음 (스캔 중에만)";
+            DemoGui.Label(new Rect(30, 282, leftWidth, 110), $"밝기 단계: 대기 · Gray-world: OFF\n{probe}", 16);
+            GUI.enabled = false;
+            GUI.Button(new Rect(30, 396, leftWidth * .5f - 4, 40), "화이트밸런스 OFF");
+            GUI.Button(new Rect(30 + leftWidth * .5f + 4, 396, leftWidth * .5f - 4, 40), "밝기 단계 보정 ON");
+            GUI.enabled = true;
+
+            // Right column: biome + objects + recorder. Values arrive in stages 3 and 4.
+            DemoGui.Label(new Rect(x, 78, rightWidth, 30), "바이옴 (3단계)", 20, Color.yellow);
+            DemoGui.Label(new Rect(x, 110, rightWidth, 80), "시드: - · 영역: - · 패치: -\n두더지 칸 바이옴: - · 재생 슬롯: -", 17);
+            GUI.enabled = false;
+            GUI.Button(new Rect(x, 194, rightWidth * .5f - 4, 40), "바이옴 기능 ON");
+            GUI.Button(new Rect(x + rightWidth * .5f + 4, 194, rightWidth * .5f - 4, 40), "같은 시드로 다시 생성");
+            GUI.enabled = true;
+
+            DemoGui.Label(new Rect(x, 250, rightWidth, 30), "터치 오브젝트 (4단계)", 20, Color.yellow);
+            DemoGui.Label(new Rect(x, 282, rightWidth, 110), "오브젝트: 없음\n최근 자극: -\n끌기 남은 시간: -", 16);
+            GUI.enabled = false;
+            GUI.Button(new Rect(x, 396, rightWidth * .5f - 4, 40), "오브젝트 기능 ON");
+            GUI.Button(new Rect(x + rightWidth * .5f + 4, 396, rightWidth * .5f - 4, 40), "디버그 격자 표시");
+            GUI.enabled = true;
+
+            // Recorder: live from stage 0.
+            DemoGui.Label(new Rect(30, 460, width - 60, 30), "CSV 기록", 20, Color.yellow);
+            DemoGui.Label(new Rect(30, 494, 120, 36), "테스트 라벨", 17);
+            labelField = GUI.TextField(new Rect(150, 494, leftWidth - 120, 36), labelField, 40);
+            Log.Label = labelField;
+            if (GUI.Button(new Rect(x, 494, rightWidth * .5f - 4, 40), Log.Recording ? "기록 종료" : "기록 시작"))
+            { if (Log.Recording) Log.End(); else Log.Begin(); }
+            if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 494, rightWidth * .5f - 4, 40), "시험 행 쓰기"))
+                Log.Write(false, "Normal", 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, "", 0f, "", "", 0f, "", "", "", "", 0, "manual test row");
+            string status = Log.Recording ? $"기록 중 · {Log.Rows}행 · {Log.Path}" : $"대기 · 저장 폴더 {DiagnosticsLog.Directory}";
+            if (!string.IsNullOrEmpty(Log.LastError)) status += "\n오류: " + Log.LastError;
+            DemoGui.Label(new Rect(30, 544, width - 60, 60), status, 15);
+            DemoGui.Label(new Rect(30, 612, width - 60, 60), "각 단계가 구현되면 해당 칸의 값과 버튼이 켜집니다. 토글은 재시작 없이 바로 적용됩니다.", 16);
+            DemoGui.End();
+        }
+    }
+}
