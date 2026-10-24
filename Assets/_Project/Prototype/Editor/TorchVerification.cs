@@ -48,7 +48,23 @@ namespace MoleHunt.Prototype.Editor
             device.on = false; p.Tick(9.1); Check(p.State == TorchState.Idle && device.onRequests == 4, "old On is never replayed on return");
             device.fail = true; p.Start(10, .25); Check(p.State == TorchState.Blocked, "request exceptions block unsafe relight");
             device.fail = false; p.Stop(11, "restart"); p.Tick(11.1); Check(p.State == TorchState.Idle, "new round can clean up failed request");
+            Lighting();
             return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+        // Stage 1 field lighting: the three states, the stale-estimate fallback, and the two secrecy rules.
+        static void Lighting()
+        {
+            var s = new FieldLightingState { Enabled = false, TimeoutSeconds = 2 };
+            Check(s.Mode(0) == FieldLightingMode.Off, "lighting OFF is the pre-stage look whatever the estimate");
+            s.Estimate(0); Check(s.Mode(0.5) == FieldLightingMode.Off, "an estimate does not switch a disabled light on");
+            s.Enabled = true; s.Reset();
+            Check(s.Mode(0) == FieldLightingMode.Default, "enabled without an estimate uses the default light");
+            s.Estimate(10); Check(s.Mode(11.9) == FieldLightingMode.Estimated, "fresh estimate drives the light");
+            Check(s.Mode(12.1) == FieldLightingMode.Default, "estimate older than the timeout falls back to default");
+            s.Estimate(20); Check(s.Mode(20) == FieldLightingMode.Estimated && s.Estimates == 2, "a new estimate restores the estimated state (count restarts at Reset)");
+            int mask = FieldLightingState.CullingMask();
+            Check((mask & (1 << FieldLightingState.PortraitLayer)) == 0 && (mask & 1) != 0, "field light skips the UI portrait layer and lights the default layer");
+            Check(!FieldLightingState.CastsShadow(0) && FieldLightingState.CastsShadow(.01f) && FieldLightingState.CastsShadow(1), "the mole casts a shadow only while above ground");
         }
         public static object Live()
         {

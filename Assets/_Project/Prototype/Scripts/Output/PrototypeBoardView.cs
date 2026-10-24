@@ -195,6 +195,7 @@ namespace MoleHunt.Prototype
             characterMotion = surface.GetComponent<BurrowCharacterMotion>();
             if (molePrefab) moleClip = surface.AddComponent<BurrowMoleClip>();
             surface.SetActive(false);
+            SetSurfaceShadow(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
             var routeObject = new GameObject("Debug smoothed A-star route");
@@ -227,7 +228,12 @@ namespace MoleHunt.Prototype
             gridRoot.SetActive(DebugVisible);
         }
 
-        void CreateCellMesh(string name, FloorGrid grid, int category, Material material, Transform parent, float y, float inset, int materialIndex = -1)
+        /// <summary>
+        /// One flat quad per matching cell, merged into a single mesh. category: 0 observed, 1 movement-only,
+        /// 2 excluded, -1 any; materialIndex filters walkable cells by material (-1 any). Shared with the
+        /// shadow receiver (FieldLighting) and, later, the biome tiles.
+        /// </summary>
+        public static Mesh BuildCellMesh(string name, FloorGrid grid, int category, float y, float inset, int materialIndex = -1)
         {
             var vertices = new List<Vector3>(); var indices = new List<int>();
             for (int i = 0; i < grid.Count; i++)
@@ -247,6 +253,12 @@ namespace MoleHunt.Prototype
             }
             var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(vertices); mesh.SetTriangles(indices, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        void CreateCellMesh(string name, FloorGrid grid, int category, Material material, Transform parent, float y, float inset, int materialIndex = -1)
+        {
+            var mesh = BuildCellMesh(name, grid, category, y, inset, materialIndex);
             meshes.Add(mesh);
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
@@ -254,12 +266,26 @@ namespace MoleHunt.Prototype
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
+        Renderer[] surfaceRenderers; bool surfaceCastsShadow = true;
+        /// <summary>True while the mole model may cast a shadow (only once it is coming out of a hole).</summary>
+        public bool SurfaceCastsShadow => surfaceCastsShadow;
+        void SetSurfaceShadow(bool casts)
+        {
+            if (casts == surfaceCastsShadow && surfaceRenderers != null) return;
+            surfaceCastsShadow = casts;
+            surfaceRenderers = surfaceRenderers ?? surface.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in surfaceRenderers) if (r) r.shadowCastingMode = casts ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        }
+
         GameObject MakeMarker(string name, Material material, float size)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = name; go.transform.SetParent(transform, false);
             go.transform.localScale = Vector3.one * size;
-            go.GetComponent<Renderer>().sharedMaterial = material;
+            var renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            // Markers are debug/UI signals, never scene objects: no shadow may hint at the underground position.
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
             Destroy(go.GetComponent<Collider>());
             return go;
         }
@@ -434,6 +460,7 @@ namespace MoleHunt.Prototype
             marker.SetActive(DebugVisible && tracking && !simulation.Surfaced && showUnderground);
             float amount = surfaceAmount < 0 ? (simulation.Surfaced ? 1 : 0) : surfaceAmount;
             surface.SetActive(tracking && amount > 0);
+            SetSurfaceShadow(FieldLightingState.CastsShadow(amount));
             float emergence = Mathf.SmoothStep(0, 1, amount);
             if (characterMotion)
             {

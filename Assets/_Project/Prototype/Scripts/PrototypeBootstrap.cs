@@ -29,6 +29,7 @@ namespace MoleHunt.Prototype
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
         public PhoneVoiceInput Sensors { get; private set; }
         public PrototypeTorchOutput Torch { get; private set; }
+        public FieldLighting Lighting { get; private set; }
         public PhoneDepthInput Depth { get; private set; }
         public PrototypeHapticOutput Haptics { get; private set; }
         public VirtualMaterialTrial MaterialTrial { get; private set; }
@@ -97,6 +98,9 @@ namespace MoleHunt.Prototype
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
             gameObject.AddComponent<MolePortrait>().Initialize(boardView.molePrefab);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
+            Lighting = gameObject.AddComponent<FieldLighting>();
+            Lighting.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(), boardRoot);
+            Lighting.SetGrid(Grid);
             audioOutput.Initialize(settings);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
             Sensors = gameObject.AddComponent<PhoneVoiceInput>();
@@ -279,7 +283,7 @@ namespace MoleHunt.Prototype
             if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
             else if (Grid != null && settings.materialSmoothingRadius > 0) Grid = Grid.WithSmoothedMaterials(settings.materialSmoothingRadius);
             FloorScanner.LogMaterialSummary(Grid);
-            boardView.SetGrid(Grid);
+            boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
             int desired = settings.HoleCountForArea(Grid?.ObservedArea ?? 0);
             var previous = Placement;
             if (resetLayout || !HoleLayout.CanRetain(Grid, Placement, desired,
@@ -346,7 +350,7 @@ namespace MoleHunt.Prototype
             if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || grid.ObservedArea + .0001f < settings.minimumArea) return false;
             bool changed = !placement.SameLayoutAs(Placement);
             Grid = grid; Placement = placement; Round = round;
-            boardView.SetGrid(grid);
+            boardView.SetGrid(grid); Lighting.SetGrid(grid);
             if (changed)
             {
                 boardView.ClearRound();
@@ -364,7 +368,7 @@ namespace MoleHunt.Prototype
             arInput.HidePlanes();
             boardView.ClearScanProgress();
             Debug.Log("[FloorScan] reset observations; keeping AR session and board anchor");
-            Grid = null; boardView.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
+            Grid = null; boardView.SetGrid(null); Lighting.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
 

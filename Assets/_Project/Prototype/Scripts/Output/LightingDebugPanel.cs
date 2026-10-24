@@ -25,11 +25,20 @@ namespace MoleHunt.Prototype
 
             // Left column: lighting + colour. Values arrive in stages 1 and 2.
             DemoGui.Label(new Rect(30, 78, leftWidth, 30), "조명 (1단계)", 20, Color.yellow);
-            DemoGui.Label(new Rect(30, 110, leftWidth, 80), "필드 조명: 아직 없음\n추정값: 대기 · 적용값: 대기", 17);
-            GUI.enabled = false;
-            GUI.Button(new Rect(30, 194, leftWidth * .5f - 4, 40), "조명 OFF");
-            GUI.Button(new Rect(30 + leftWidth * .5f + 4, 194, leftWidth * .5f - 4, 40), "그림자 진하기");
-            GUI.enabled = true;
+            var lighting = app.Lighting;
+            if (lighting)
+            {
+                string estimate = lighting.EstimatedDirection.HasValue
+                    ? $"방향 {lighting.EstimatedDirection.Value.x:F2},{lighting.EstimatedDirection.Value.y:F2},{lighting.EstimatedDirection.Value.z:F2} · 밝기 {lighting.EstimatedBrightness ?? 0:F2} · SH {(lighting.EstimatedProbe ? "있음" : "없음")} · {lighting.State.Estimates}회"
+                    : app.Desktop ? "PC: 추정값 없음(항상 기본 조명)" : "추정값 대기";
+                var d = lighting.AppliedDirection;
+                DemoGui.Label(new Rect(30, 110, leftWidth, 80),
+                    $"상태: {lighting.Mode} · 수신면 {(lighting.ShadowReceiverVisible ? "표시" : "숨김")}\n추정: {estimate}\n적용: 방향 {d.x:F2},{d.y:F2},{d.z:F2} · 세기 {lighting.AppliedIntensity:F2} · 그림자 {lighting.ShadowStrength:F1}", 15);
+                if (GUI.Button(new Rect(30, 194, leftWidth * .5f - 4, 40), lighting.Enabled ? "조명 ON → OFF" : "조명 OFF → ON")) lighting.Enabled = !lighting.Enabled;
+                if (GUI.Button(new Rect(30 + leftWidth * .5f + 4, 194, leftWidth * .5f - 4, 40), $"그림자 진하기 {lighting.ShadowStrength:F1} → 다음"))
+                    lighting.ShadowStrength = lighting.ShadowStrength >= .85f ? .3f : lighting.ShadowStrength + .3f;
+            }
+            else DemoGui.Label(new Rect(30, 110, leftWidth, 80), "필드 조명 없음", 17);
 
             DemoGui.Label(new Rect(30, 250, leftWidth, 30), "색 판정 (2단계)", 20, Color.yellow);
             var scan = app.FloorScanner;

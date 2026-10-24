@@ -137,6 +137,20 @@ namespace MoleHunt.Prototype
         [Min(.1f)] public float torchConfirmationTimeout = 1;
         [Min(.01f)] public float screenFlashSeconds = .12f;
         public bool torchScreenOnly;
+        [Header("게임 필드 조명 · ARCore 조명 추정 (1단계)")]
+        [Tooltip("끄면 필드 조명이 없는 이전 모습 그대로. 켜면 기본 방향광이 생기고, 추정값이 오면 그것을 따릅니다.")]
+        public bool fieldLightingEnabled = true;
+        [Tooltip("추정값이 없을 때(ON·추정 없음) 방향광 세기")]
+        [Min(0)] public float defaultLightIntensity = 1f;
+        [Tooltip("ARCore averageMainLightBrightness(0~1 근처)에 곱해 Light.intensity로 쓰는 배율. 실기기에서 맞춥니다.")]
+        [Min(0)] public float lightIntensityScale = 1f;
+        [Tooltip("추정값으로 다가가는 속도(1/초). 클수록 빨리 따라갑니다.")]
+        [Min(.1f)] public float lightLerpSpeed = 4f;
+        [Tooltip("이 시간 동안 추정값이 안 오면 기본 조명으로 돌아갑니다.")]
+        [Min(.1f)] public float lightEstimationTimeoutSeconds = 2f;
+        [Tooltip("관측된 바닥 위 그림자 진하기(0 없음 ~ 1 검정)")]
+        [Range(0, 1)] public float shadowStrength = .6f;
+
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;
