@@ -42,7 +42,7 @@ namespace MoleHunt.Prototype
         public bool BiomesEnabled
         {
             get => biomesEnabled;
-            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled); soundSlot.Reset(); }
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth); soundSlot.Reset(); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
@@ -85,7 +85,7 @@ namespace MoleHunt.Prototype
             Biomes = biomeProvider.Create(grid, navigation, settings.biomeDefinitions, settings.BiomeRules, seed ^ BiomeSeedSalt);
             biomesPlacementFor = placement;
             Debug.Log($"[Biome] seed={Biomes.Seed} {Biomes.Summary}");
-            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled);
+            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth);
             // Objects after the biomes: patches get their own objects, the rest goes on plain floor.
             Objects = InteractiveObjectSpawner.Create(grid, navigation, biomesEnabled ? Biomes : null, settings.objectDefinitions, settings.ObjectRules, seed ^ ObjectSeedSalt);
             ResetObjectStates();

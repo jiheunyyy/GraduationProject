@@ -7,8 +7,9 @@ using UnityEngine.Rendering;
 namespace MoleHunt.Prototype
 {
     /// <summary>
-    /// Draws the biome patches: one flat merged mesh per biome (Lit, tile texture or placeholder colour) plus one dark
-    /// edge mesh for the border cells, lifted like the burrows so AR depth noise does not flicker through them.
+    /// Draws the biome patches: one flat merged mesh per biome (Lit, tile texture or placeholder colour) plus a thin
+    /// outline (strips of edgeWidth along every cell side that faces out of the patch), lifted like the burrows so AR
+    /// depth noise does not flicker through them.
     /// Flat by decision (the player walks over them); no side faces, no decorations yet.
     /// </summary>
     public sealed class BiomeView : MonoBehaviour
@@ -22,7 +23,7 @@ namespace MoleHunt.Prototype
 
         public void Initialize() { lit = Shader.Find("Universal Render Pipeline/Lit"); }
 
-        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible)
+        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float edgeWidth = .02f)
         {
             Clear(); Visible = visible;
             if (grid == null || layout == null || layout.Definitions == null || !visible) return;
@@ -33,18 +34,9 @@ namespace MoleHunt.Prototype
                 var definition = layout.Definitions[b]; if (definition == null) continue;
                 bool any = false; for (int i = 0; i < cells.Length; i++) if (cells[i] == b) { any = true; break; }
                 if (!any) continue;
-                bool IsEdge(int i)
-                {
-                    int x = i % grid.Width, z = i / grid.Width;
-                    foreach (var d in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
-                    {
-                        int nx = x + d.x, nz = z + d.y;
-                        if (nx < 0 || nz < 0 || nx >= grid.Width || nz >= grid.Depth || cells[nz * grid.Width + nx] != b) return true;
-                    }
-                    return false;
-                }
-                var fill = Create("Biome " + definition.Id, grid, i => cells[i] == b && !IsEdge(i), lift, 0, true);
-                var edge = Create("Biome edge " + definition.Id, grid, i => cells[i] == b && IsEdge(i), lift + .0005f, 0, false);
+                bool Outside(int x, int z) => x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth || cells[z * grid.Width + x] != b;
+                var fill = Create("Biome " + definition.Id, grid, i => cells[i] == b, lift, 0, true);
+                var edge = CreateOutline("Biome edge " + definition.Id, grid, i => cells[i] == b, Outside, lift + .0005f, edgeWidth);
                 var tile = new Material(lit) { name = "Biome tile " + definition.Id };
                 tile.SetColor("_BaseColor", definition.tileTexture ? Color.white : definition.tileColor);
                 if (definition.tileTexture) { tile.SetTexture("_BaseMap", definition.tileTexture); tile.SetTextureScale("_BaseMap", Vector2.one); }
@@ -53,6 +45,32 @@ namespace MoleHunt.Prototype
                 if (fill) fill.GetComponent<MeshRenderer>().sharedMaterial = tile;
                 if (edge) edge.GetComponent<MeshRenderer>().sharedMaterial = border;
             }
+        }
+
+        /// <summary>Strips of the given width just inside every cell side that faces out of the patch; the full cell length, so corners meet.</summary>
+        GameObject CreateOutline(string name, FloorGrid grid, Func<int, bool> include, Func<int, int, bool> outside, float y, float width)
+        {
+            width = Mathf.Clamp(width, 0, grid.CellSize * .5f);
+            if (width <= 0) return null;
+            var vertices = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
+            void Quad(float x0, float z0, float x1, float z1)
+            {
+                int n = vertices.Count;
+                vertices.Add(new Vector3(x0, y, z0)); vertices.Add(new Vector3(x0, y, z1)); vertices.Add(new Vector3(x1, y, z1)); vertices.Add(new Vector3(x1, y, z0));
+                uvs.Add(Vector2.zero); uvs.Add(Vector2.up); uvs.Add(Vector2.one); uvs.Add(Vector2.right);
+                indices.Add(n); indices.Add(n + 1); indices.Add(n + 2); indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
+            }
+            for (int i = 0; i < grid.Count; i++)
+            {
+                if (!include(i)) continue;
+                int x = i % grid.Width, z = i / grid.Width;
+                Vector2 p = grid.Centre(i); float half = grid.CellSize * .5f;
+                if (outside(x - 1, z)) Quad(p.x - half, p.y - half, p.x - half + width, p.y + half);
+                if (outside(x + 1, z)) Quad(p.x + half - width, p.y - half, p.x + half, p.y + half);
+                if (outside(x, z - 1)) Quad(p.x - half, p.y - half, p.x + half, p.y - half + width);
+                if (outside(x, z + 1)) Quad(p.x - half, p.y + half - width, p.x + half, p.y + half);
+            }
+            return Build(name, vertices, uvs, indices);
         }
 
         GameObject Create(string name, FloorGrid grid, Func<int, bool> include, float y, float inset, bool uvPerCell)
@@ -68,6 +86,11 @@ namespace MoleHunt.Prototype
                 uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(0, 1)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(1, 0));
                 indices.Add(n); indices.Add(n + 1); indices.Add(n + 2); indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
             }
+            return Build(name, vertices, uvs, indices);
+        }
+
+        GameObject Build(string name, List<Vector3> vertices, List<Vector2> uvs, List<int> indices)
+        {
             if (vertices.Count == 0) return null;
             var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();

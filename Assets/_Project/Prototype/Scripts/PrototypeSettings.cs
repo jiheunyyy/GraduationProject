@@ -181,6 +181,8 @@ namespace MoleHunt.Prototype
         [Min(.1f)] public float biomeRouteBand = 1f;
         [Tooltip("새 소리 슬롯이 이 시간 이상 유지돼야 전환 (칸 경계 왕복 방지). 숨 찬 속도의 최소 통과 시간보다 짧아야 합니다.")]
         [Min(0)] public float soundSwitchHoldSeconds = .4f;
+        [Tooltip("패치 경계선 폭(m). 0이면 선 없음. 색은 바이옴 에셋의 edgeColor")]
+        [Range(0, .05f)] public float biomeEdgeWidth = .02f;
         [Tooltip("5단계: 바이옴 속도 배율을 이동 소리 피치에도 반영")]
         public bool biomeSpeedAffectsPitch = true;
         [Tooltip("속도 0.5배일 때 피치")]
