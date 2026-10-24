@@ -39,7 +39,9 @@ namespace MoleHunt.Prototype.Editor
             // Sparse sampling: single missing cells inside a scanned floor are filled, the open edge is not grown.
             var sparse = new FloorGridBuilder(.1f);
             for (int x = 0; x < 20; x++) for (int z = 0; z < 20; z++)
-                if ((x + 2 * z) % 5 != 0) sparse.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1, FloorMaterial.Wood);
+                if ((x + 2 * z) % 5 != 0)
+                    // Stage 2: a material is confirmed by the vote window, so the reading arrives three times per cell.
+                    for (int vote = 0; vote < 3; vote++) sparse.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1, FloorMaterial.Wood);
             var gapFilled = sparse.Freeze(0, .1f);
             Check(gapFilled.ObservedCount > sparse.ObservedCount && gapFilled.ObservedCount <= 400
                 && gapFilled.MaterialAt(new Vector2(.35f, .15f)) == FloorMaterial.Wood && !gapFilled.IsWalkable(new Vector2(-.15f, 1)),
@@ -49,8 +51,9 @@ namespace MoleHunt.Prototype.Editor
             for (int x = 0; x < 30; x++) for (int z = 0; z < 30; z++)
             {
                 bool dot = x % 4 == 1 && z % 4 == 1, patch = x >= 20 && z >= 20;
-                dotted.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1,
-                    patch ? FloorMaterial.Wood : dot ? FloorMaterial.Water : FloorMaterial.Stone);
+                for (int vote = 0; vote < 3; vote++) // stage 2: three readings confirm a cell's material
+                    dotted.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1,
+                        patch ? FloorMaterial.Wood : dot ? FloorMaterial.Water : FloorMaterial.Stone);
             }
             var smoothed = dotted.Freeze(1, .1f).WithSmoothedMaterials(.25f);
             Check(smoothed.MaterialAt(new Vector2(.55f, .55f)) == FloorMaterial.Stone && smoothed.MaterialAt(new Vector2(2.5f, 2.5f)) == FloorMaterial.Wood,
@@ -188,12 +191,15 @@ namespace MoleHunt.Prototype.Editor
                 "Three connected holes fit in a 1.5 by 2 metre observed floor", checks);
 
             var builder = new FloorGridBuilder(.1f);
+            // Stage 2: colour uniformity no longer gates the floor (see FloorColorVerification); depth confidence and height still do.
             Check(!builder.Observe(new Vector3(.05f, 0, .05f), Color.red, .2f, 1)
-                && !builder.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, .2f)
                 && !builder.Observe(new Vector3(.05f, .051f, .05f), Color.red, 1, 1)
-                && builder.ObservedCount == 0, "Low confidence and different-height floor remain unobserved", checks);
+                && builder.ObservedCount == 0, "Low depth confidence and different-height floor remain unobserved", checks);
             Check(builder.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1, FloorMaterial.Wood),
                 "Reliable floor within height tolerance is retained", checks);
+            // Stage 2: two more identical readings confirm the material through the vote window.
+            builder.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1, FloorMaterial.Wood);
+            builder.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1, FloorMaterial.Wood);
             var single = builder.Freeze(1);
             Check(single.IsWalkable(new Vector2(.65f, .85f)) && !single.IsWalkable(new Vector2(.85f, .85f)),
                 "Halo uses Euclidean distance: (0.6,0.8) allowed; (0.8,0.8) excluded", checks);

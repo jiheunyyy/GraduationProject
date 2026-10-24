@@ -73,6 +73,26 @@ namespace MoleHunt.Prototype
         public float ProbeDistance { get; private set; }
         public FloorMaterial ProbeMaterial { get; private set; }
         public string ProbeReason { get; private set; } = "";
+        // Stage 2: frame brightness, optional white balance, and the new classification with confidence.
+        public readonly BrightnessTracker Brightness = new BrightnessTracker();
+        public readonly GrayWorldBalance GrayWorld = new GrayWorldBalance();
+        bool grayWorldEnabled, brightnessAdaptation = true;
+        /// <summary>Gray-world white balance. Changing it mid-scan drops the material votes so old and new readings never share a window.</summary>
+        public bool GrayWorldEnabled { get => grayWorldEnabled; set { if (value == grayWorldEnabled) return; grayWorldEnabled = value; if (!grayWorldEnabled) GrayWorld.Reset(); ResetVotes(); } }
+        /// <summary>Dark-frame saturation relaxation (darkSaturationScale). Same vote reset policy.</summary>
+        public bool BrightnessAdaptation { get => brightnessAdaptation; set { if (value == brightnessAdaptation) return; brightnessAdaptation = value; ResetVotes(); } }
+        void ResetVotes() { if (builder == null || Frozen) { pendingNotice = Frozen; return; } builder.ClearVotes(); observationRevision++; }
+        bool pendingNotice;
+        /// <summary>True when a colour setting changed after the board was fixed: it applies from the next scan.</summary>
+        public bool ColorSettingsPending => pendingNotice;
+        public Vector3 FrameMeans { get; private set; }
+        public Color ProbeCorrected { get; private set; }
+        public FloorColorVerdict ProbeVerdict { get; private set; }
+        public FloorMaterial ProbeLegacy { get; private set; }
+        public Vector2Int ProbeKey { get; private set; }
+        double darkSince = double.NegativeInfinity;
+        /// <summary>Set while the frame has been Dark for darkWarningSeconds; the scan card shows it, the game is not blocked.</summary>
+        public string DarkWarning { get; private set; }
         double nextProbeLog;
         int summaryCells = -1; double nextSummary;
         public double ImageDepthDelta { get; private set; }
@@ -90,8 +110,13 @@ namespace MoleHunt.Prototype
         {
             scanGeneration++;
             var s = app.settings;
-            builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance);
+            builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance, s.VoteRule);
             boardShifts = 0; floorEstimator.Reset();
+            if (scanGeneration == 1) { grayWorldEnabled = s.grayWorldEnabled; brightnessAdaptation = true; }
+            Brightness.DarkEnter = s.brightnessDarkEnter; Brightness.DarkExit = s.brightnessDarkExit;
+            Brightness.BrightEnter = s.brightnessBrightEnter; Brightness.BrightExit = s.brightnessBrightExit; Brightness.Reset();
+            GrayWorld.MinimumGain = s.grayWorldGainMin; GrayWorld.MaximumGain = s.grayWorldGainMax; GrayWorld.UpdateRate = s.grayWorldUpdateRate; GrayWorld.Reset();
+            darkSince = double.NegativeInfinity; DarkWarning = null; pendingNotice = false;
             cachedSnapshot = null; snapshotRevision = -1; observationRevision = 0;
             evidence.Clear(); points.Clear(); colors.Clear(); Frozen = false; Frames = 0; HasProbe = false;
             Array.Clear(sectorFrames, 0, sectorFrames.Length); CoveredSectors = 0; TooFast = false; lastYawTime = 0;
@@ -233,8 +258,22 @@ namespace MoleHunt.Prototype
                 var s = app.settings; var inverse = projection.inverse; var camera = app.arInput.playerCamera;
                 var frame = app.Frame; frameCells.Clear(); float best = float.PositiveInfinity;
                 int columns = Mathf.Clamp(s.floorScanColumns, 8, 80), rows = Mathf.Clamp(s.floorScanRows, 8, 60);
-                int reliable = 0, inRange = 0, atFloor = 0, uniform = 0, stable = 0, admitted = 0;
+                int reliable = 0, inRange = 0, atFloor = 0, uniform = 0, stable = 0, admitted = 0, unknownVotes = 0;
                 float minHeight = float.PositiveInfinity, maxHeight = float.NegativeInfinity;
+                // Frame brightness and channel means over the same downsampled buffer (every 2nd pixel each way).
+                double sumR = 0, sumG = 0, sumB = 0; int samples = 0;
+                for (int y = 0; y < height; y += 2) for (int x = 0; x < width; x += 2)
+                { int index = (y * width + x) * 3; sumR += data[index]; sumG += data[index + 1]; sumB += data[index + 2]; samples++; }
+                if (samples > 0)
+                {
+                    FrameMeans = new Vector3((float)(sumR / samples / 255), (float)(sumG / samples / 255), (float)(sumB / samples / 255));
+                    Brightness.Update(FloorColorAnalysis.Luminance(new Color(FrameMeans.x, FrameMeans.y, FrameMeans.z)));
+                    if (grayWorldEnabled) GrayWorld.Update(FrameMeans.x, FrameMeans.y, FrameMeans.z);
+                }
+                if (Brightness.Level == FloorBrightness.Dark) { if (double.IsNegativeInfinity(darkSince)) darkSince = now; }
+                else darkSince = double.NegativeInfinity;
+                DarkWarning = !double.IsNegativeInfinity(darkSince) && now - darkSince >= s.darkWarningSeconds ? "주변이 어두워 바닥 색을 읽기 어렵습니다" : null;
+                var analysis = s.AnalysisRule(brightnessAdaptation);
                 floorEstimator.BeginFrame();
                 for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++)
                 {
@@ -257,9 +296,6 @@ namespace MoleHunt.Prototype
                         minHeight = Mathf.Min(minHeight, point.y); maxHeight = Mathf.Max(maxHeight, point.y);
                         if (local.magnitude <= s.floorScanRange && Mathf.Abs(point.x) <= s.floorScanExtent && Mathf.Abs(point.z) <= s.floorScanExtent) floorEstimator.Add(point);
                     }
-                    if (!DepthObjectDetector.Finite(point) || local.magnitude > s.floorScanRange
-                        || Mathf.Abs(point.y) > s.mergeHeightTolerance || Mathf.Abs(point.x) > s.floorScanExtent || Mathf.Abs(point.z) > s.floorScanExtent) continue;
-                    atFloor++;
                     int ix = Mathf.Clamp((int)(colorUv.x * width), 1, width - 2), iy = Mathf.Clamp((int)(colorUv.y * height), 1, height - 2);
                     Color color = Pixel(data, width, ix, iy); float spread = 0;
                     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
@@ -267,34 +303,57 @@ namespace MoleHunt.Prototype
                         var p = Pixel(data, width, ix + i, iy + j);
                         spread = Mathf.Max(spread, Mathf.Abs(p.r - color.r), Mathf.Abs(p.g - color.g), Mathf.Abs(p.b - color.b));
                     }
-                    if (spread > s.floorColorSpread) continue;
-                    uniform++;
-                    var key = new Vector2Int(Mathf.FloorToInt(point.x / s.cellSize), Mathf.FloorToInt(point.z / s.cellSize));
+                    // Shape and colour are judged separately: floor with an unusable colour is still floor.
+                    var sample = FloorSampleFilter.Evaluate(c.data[ci], s.floorDepthConfidence, distance, .25f, s.floorScanRange,
+                        point, local.magnitude, s.mergeHeightTolerance, s.floorScanExtent, spread, s.floorColorSpread);
+                    if (!sample.Shape) continue;
+                    atFloor++;
+                    if (sample.Color) uniform++;
+                    var corrected = grayWorldEnabled ? GrayWorld.Apply(color) : color;
+                    var verdict = sample.Color ? FloorColorAnalysis.Classify(corrected, s.ColorRule, Brightness.Level, analysis, 1 - spread)
+                        : new FloorColorVerdict(null, 0, "색 불균일 · 투표 없음");
+                    var key = builder.Key(point);
                     float score = (viewport - Vector2.one * .5f).sqrMagnitude;
-                    if (score < best) { best = score; HasProbe = true; ProbeUv = colorUv; ProbeDepthUv = uv; ProbeColor = color; ProbePoint = point; ProbeDistance = distance; }
+                    if (score < best)
+                    {
+                        best = score; HasProbe = true; ProbeUv = colorUv; ProbeDepthUv = uv; ProbeColor = color; ProbeCorrected = corrected;
+                        ProbePoint = point; ProbeDistance = distance; ProbeVerdict = verdict; ProbeKey = key;
+                    }
                     if (!frameCells.Add(key)) continue;
                     evidence.TryGetValue(key, out var e);
                     e.count = now - e.time <= 1 ? e.count + 1 : 1; e.time = now; evidence[key] = e;
                     if (e.count < Mathf.Max(1, s.floorStableFrames)) continue;
                     // Provisional camera mapping: physical pixel/world alignment still needs phone verification.
-                    var material = FloorMaterials.Explain(color, s.ColorRule, out _);
                     stable++;
-                    if (builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, material))
+                    if (!verdict.Known) unknownVotes++;
+                    if (builder.Observe(point, color, c.data[ci] / 255f, 1 - spread, verdict.Material, verdict.Confidence))
                     { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
-                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames} shifts={boardShifts}";
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames} shifts={boardShifts}";
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
                 CorrectFloor();
                 if (HasProbe)
                 {
-                    ProbeMaterial = FloorMaterials.Explain(ProbeColor, s.ColorRule, out string reason); ProbeReason = reason;
+                    // Legacy rule on the raw colour (two-path comparison) next to the new verdict on the corrected colour.
+                    ProbeLegacy = FloorMaterials.Explain(ProbeColor, s.ColorRule, out string reason);
+                    ProbeMaterial = ProbeVerdict.Material ?? ProbeLegacy; ProbeReason = ProbeVerdict.Reason;
+                    var hud = app.GetComponent<PhoneTestHud>();
+                    if (hud != null && hud.Lighting.Log.Recording)
+                    {
+                        Color.RGBToHSV(ProbeCorrected, out float h, out float sat, out float v);
+                        var cell = builder.TopVotes(ProbeKey);
+                        hud.Lighting.Log.Write(grayWorldEnabled, Brightness.Level.ToString(),
+                            ProbeColor.r, ProbeColor.g, ProbeColor.b, ProbeCorrected.r, ProbeCorrected.g, ProbeCorrected.b, h * 360, sat, v,
+                            ProbeVerdict.Material?.ToString() ?? "Unknown", ProbeVerdict.Confidence, ProbeLegacy.ToString(),
+                            cell.first?.ToString() ?? "", cell.firstShare, "", "", "", "", 0, $"votes={cell.votes}");
+                    }
                     if (now >= nextProbeLog)
                     {
                         // Compare these numbers with the floor under the on-screen white marker.
                         nextProbeLog = now + 1;
-                        Debug.Log($"[FloorColor] probe board=({ProbePoint.x:F2}, {ProbePoint.z:F2})m dist={ProbeDistance:F2}m depthUv=({ProbeDepthUv.x:F3}, {ProbeDepthUv.y:F3}) cameraUv=({ProbeUv.x:F3}, {ProbeUv.y:F3}) {FloorMaterials.Rgb(ProbeColor)} → {ProbeMaterial}({FloorMaterials.Korean(ProbeMaterial)}) [{reason}] frameCells={frameCells.Count} timeDelta={ImageDepthDelta * 1000:F0}ms");
+                        Debug.Log($"[FloorColor] probe board=({ProbePoint.x:F2}, {ProbePoint.z:F2})m dist={ProbeDistance:F2}m depthUv=({ProbeDepthUv.x:F3}, {ProbeDepthUv.y:F3}) cameraUv=({ProbeUv.x:F3}, {ProbeUv.y:F3}) {FloorMaterials.Rgb(ProbeColor)} → {(ProbeVerdict.Known ? ProbeVerdict.Material.ToString() : "Unknown")} {ProbeVerdict.Confidence:F2} [{ProbeVerdict.Reason}] legacy={ProbeLegacy} [{reason}] brightness={Brightness.Level} frameCells={frameCells.Count} timeDelta={ImageDepthDelta * 1000:F0}ms");
                     }
                 }
             }
@@ -334,7 +393,7 @@ namespace MoleHunt.Prototype
             for (int i = 0; i < grid.Count; i++)
                 if (grid[i].Observed) { int m = (int)grid[i].Material; counts[m]++; sums[m] += grid[i].Color; }
             var text = new System.Text.StringBuilder();
-            text.Append($"[FloorColor] board {grid.ObservedCount} cells ({grid.ObservedArea:F2}㎡) source={(app.settings.virtualMaterialZones ? "virtual zones (not camera)" : "camera colour rule")}:");
+            text.Append($"[FloorColor] board {grid.ObservedCount} cells ({grid.ObservedArea:F2}㎡) unknown={grid.UnknownCount} ({(grid.ObservedCount > 0 ? 100f * grid.UnknownCount / grid.ObservedCount : 0):F0}%) source={(app.settings.virtualMaterialZones ? "virtual zones (not camera)" : "camera colour rule")}:");
             for (int m = 0; m < counts.Length; m++)
             {
                 if (counts[m] == 0) continue;

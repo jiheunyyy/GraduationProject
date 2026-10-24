@@ -54,7 +54,7 @@ namespace MoleHunt.Prototype
             fieldLight = new GameObject("Field Light").AddComponent<Light>();
             fieldLight.transform.SetParent(transform, false);
             fieldLight.type = LightType.Directional; fieldLight.shadows = LightShadows.Soft;
-            fieldLight.cullingMask = FieldLightingState.CullingMask();
+            fieldLight.cullingMask = FieldLightingState.CullingMask(MolePortrait.Layer);
             fieldLight.transform.rotation = DefaultRotation; fieldLight.color = Color.white;
             fieldLight.intensity = settings.defaultLightIntensity;
             var shader = Shader.Find("MoleHunt/ShadowReceiver");

@@ -181,6 +181,45 @@ namespace MoleHunt.Prototype
         [Range(0, 1)] public float earthBrightnessThreshold = 0.42f;
         public PrototypeColorRule ColorRule => new PrototypeColorRule(lowSaturationThreshold, earthBrightnessThreshold);
 
+        [Header("색 판정 안정화 (2단계) · 밝기 단계 · 화이트밸런스 · 칸별 투표")]
+        [Tooltip("프레임 평균 휘도가 이 값 이하로 내려가면 Dark")]
+        [Range(0, 1)] public float brightnessDarkEnter = .18f;
+        [Tooltip("Dark에서 이 값 이상으로 올라와야 Normal로 복귀 (히스테리시스)")]
+        [Range(0, 1)] public float brightnessDarkExit = .24f;
+        [Tooltip("프레임 평균 휘도가 이 값 이상이면 Bright")]
+        [Range(0, 1)] public float brightnessBrightEnter = .76f;
+        [Tooltip("Bright에서 이 값 이하로 내려와야 Normal로 복귀")]
+        [Range(0, 1)] public float brightnessBrightExit = .70f;
+        [Tooltip("Gray-world 화이트밸런스. 기본 OFF: 단색 바닥에서 색을 지울 수 있어 최종 조정에서 비교 후 켭니다.")]
+        public bool grayWorldEnabled;
+        [Range(.2f, 1)] public float grayWorldGainMin = .6f;
+        [Range(1, 3)] public float grayWorldGainMax = 1.6f;
+        [Tooltip("프레임당 배율 갱신 비율")]
+        [Range(.01f, 1)] public float grayWorldUpdateRate = .1f;
+        [Tooltip("Dark 프레임에서 흰색/회색 채도 기준에 곱하는 배율 (어두우면 채도가 낮게 찍힘)")]
+        [Range(.3f, 1)] public float darkSaturationScale = .75f;
+        [Tooltip("Bright 프레임에서 V가 이 값 이상이고")]
+        [Range(.5f, 1)] public float blownHighlightValue = .95f;
+        [Tooltip("S가 이 값 이하이면 날아감 의심 → 판정 불가")]
+        [Range(0, .5f)] public float blownHighlightSaturation = .08f;
+        [Tooltip("Dark·Bright 프레임의 판정 신뢰도 배율")]
+        [Range(.1f, 1)] public float brightnessConfidenceScale = .7f;
+        [Tooltip("칸마다 보관하는 최근 투표 수")]
+        [Range(1, 32)] public int materialVoteWindow = 8;
+        [Tooltip("확정에 필요한 최소 투표 수")]
+        [Range(1, 32)] public int materialMinimumVotes = 3;
+        [Tooltip("1위 점수가 총점의 이 비율 이상이어야 확정")]
+        [Range(.34f, 1)] public float materialTopShare = .6f;
+        [Tooltip("1위와 2위 점수 차가 총점의 이 비율 이상이어야 확정")]
+        [Range(0, 1)] public float materialMargin = .2f;
+        [Tooltip("총점(신뢰도 합)이 이 값 이상이어야 확정 (0점짜리 표 세 개로 확정 방지)")]
+        [Min(0)] public float materialMinimumWeight = 1f;
+        [Tooltip("Dark가 이 시간 이상 이어지면 스캔 화면에 어두움 안내")]
+        [Min(.5f)] public float darkWarningSeconds = 3f;
+        public FloorAnalysisRule AnalysisRule(bool brightnessAdaptation = true) =>
+            new FloorAnalysisRule(blownHighlightValue, blownHighlightSaturation, brightnessAdaptation ? darkSaturationScale : 1, brightnessConfidenceScale);
+        public MaterialVoteRule VoteRule => new MaterialVoteRule(materialVoteWindow, materialMinimumVotes, materialTopShare, materialMargin, materialMinimumWeight);
+
         [Header("소리 / 진동 패턴")]
         [Range(0, 1)] public float movementVolume = 0.35f;
         public float audioNearDistance = 0.2f, audioFarDistance = 3f;

@@ -42,13 +42,20 @@ namespace MoleHunt.Prototype
 
             DemoGui.Label(new Rect(30, 250, leftWidth, 30), "색 판정 (2단계)", 20, Color.yellow);
             var scan = app.FloorScanner;
-            string probe = scan != null && scan.HasProbe
-                ? $"프로브 {Core.FloorMaterials.Rgb(scan.ProbeColor)} → {scan.ProbeMaterial}\n{scan.ProbeReason}"
-                : "프로브 없음 (스캔 중에만)";
-            DemoGui.Label(new Rect(30, 282, leftWidth, 110), $"밝기 단계: 대기 · Gray-world: OFF\n{probe}", 16);
-            GUI.enabled = false;
-            GUI.Button(new Rect(30, 396, leftWidth * .5f - 4, 40), "화이트밸런스 OFF");
-            GUI.Button(new Rect(30 + leftWidth * .5f + 4, 396, leftWidth * .5f - 4, 40), "밝기 단계 보정 ON");
+            string probe = "프로브 없음 (스캔 중에만)";
+            if (scan != null && scan.HasProbe)
+            {
+                Color.RGBToHSV(scan.ProbeCorrected, out float h, out float sat, out float v);
+                var cell = scan.Collected != null ? scan.Collected.TopVotes(scan.ProbeKey) : default;
+                string votes = cell.first.HasValue ? $"{cell.first} {cell.firstShare:P0}{(cell.second.HasValue ? $" / {cell.second} {cell.secondShare:P0}" : "")} ({cell.votes}표)" : "표 없음";
+                probe = $"원본 {Core.FloorMaterials.Rgb(scan.ProbeColor)} → 보정 {Core.FloorMaterials.Rgb(scan.ProbeCorrected)} · H{h * 360:F0}° S{sat:F2} V{v:F2}\n즉시: {(scan.ProbeVerdict.Known ? $"{scan.ProbeVerdict.Material} {scan.ProbeVerdict.Confidence:F2}" : "판정 불가")} · 기존 규칙: {scan.ProbeLegacy}\n칸 투표: {votes}";
+            }
+            string gains = scan != null ? $"{scan.GrayWorld.Gains.x:F2},{scan.GrayWorld.Gains.y:F2},{scan.GrayWorld.Gains.z:F2}" : "-";
+            DemoGui.Label(new Rect(30, 282, leftWidth, 110),
+                $"휘도 {(scan != null ? scan.Brightness.Luminance : float.NaN):F2} · 단계 {(scan != null ? scan.Brightness.Level.ToString() : "-")} · Gray-world {(scan != null && scan.GrayWorldEnabled ? "ON" : "OFF")} 배율 {gains}{(scan != null && scan.ColorSettingsPending ? " · 다음 스캔부터 적용" : "")}\n{probe}", 14);
+            GUI.enabled = scan != null;
+            if (GUI.Button(new Rect(30, 396, leftWidth * .5f - 4, 40), scan != null && scan.GrayWorldEnabled ? "화이트밸런스 ON → OFF" : "화이트밸런스 OFF → ON")) scan.GrayWorldEnabled = !scan.GrayWorldEnabled;
+            if (GUI.Button(new Rect(30 + leftWidth * .5f + 4, 396, leftWidth * .5f - 4, 40), scan != null && scan.BrightnessAdaptation ? "밝기 단계 보정 ON → OFF" : "밝기 단계 보정 OFF → ON")) scan.BrightnessAdaptation = !scan.BrightnessAdaptation;
             GUI.enabled = true;
 
             // Right column: biome + objects + recorder. Values arrive in stages 3 and 4.

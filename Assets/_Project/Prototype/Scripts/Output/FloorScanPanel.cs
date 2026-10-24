@@ -71,9 +71,9 @@ namespace MoleHunt.Prototype
             }
             else DemoGui.Label(imageRect, "카메라 CPU 영상 대기\nPC에서는 실제 영상이 없습니다.", 18);
             var color = scan.ProbeColor;
-            var material = FloorMaterials.Explain(color, app.settings.ColorRule, out string reason);
+            string verdict = !scan.HasProbe ? "없음" : scan.ProbeVerdict.Known ? $"{scan.ProbeVerdict.Material} {scan.ProbeVerdict.Confidence:F2}" : "판정 불가";
             DemoGui.Label(new Rect(rx + 12, 334, rw - 24, 90),
-                $"표본 {(scan.HasProbe ? material.ToString() : "없음")} · {FloorMaterials.Rgb(color)} · 색 규칙 분류(재질 인식 아님)\n{reason}\n원본 UV {scan.ProbeUv.x:F3}, {scan.ProbeUv.y:F3} · 깊이 UV {scan.ProbeDepthUv.x:F3}, {scan.ProbeDepthUv.y:F3} · 시각 차 {scan.ImageDepthDelta * 1000:F0}ms\n바닥 좌표 {scan.ProbePoint.x:F2}, {scan.ProbePoint.z:F2}m · 거리 {scan.ProbeDistance:F2}m", 14);
+                $"표본 {verdict} (기존 규칙 {(scan.HasProbe ? scan.ProbeLegacy.ToString() : "-")}) · {FloorMaterials.Rgb(color)} · 밝기 {scan.Brightness.Level}\n{scan.ProbeReason}{(scan.DarkWarning != null ? "\n" + scan.DarkWarning : "")}\n원본 UV {scan.ProbeUv.x:F3}, {scan.ProbeUv.y:F3} · 깊이 UV {scan.ProbeDepthUv.x:F3}, {scan.ProbeDepthUv.y:F3} · 시각 차 {scan.ImageDepthDelta * 1000:F0}ms\n바닥 좌표 {scan.ProbePoint.x:F2}, {scan.ProbePoint.z:F2}m · 거리 {scan.ProbeDistance:F2}m", 14);
             DemoGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n지도 테두리: 초록 관측 / 하늘 이동 / 회색 제외 · 중심: 재질", 17);
             DrawMap(app.Grid, new Rect(rx + 12, 486, rw - 24, 120));
             GUI.enabled = app.Round != null && app.Round.LightEnabled && !app.Sensors.FreezeGame;

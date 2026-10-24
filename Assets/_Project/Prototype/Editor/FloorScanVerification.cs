@@ -17,7 +17,8 @@ namespace MoleHunt.Prototype.Editor
             checks.Clear();
             var b = new FloorGridBuilder(.1f);
             Check(!b.Observe(Vector3.zero, Color.red, .6f, 1), "low observation confidence rejected");
-            Check(!b.Observe(Vector3.zero, Color.red, 1, .5f), "low color confidence rejected");
+            // Stage 2: colour never gates the floor itself. A low-uniformity sample is still floor (it just votes nothing).
+            Check(b.Observe(Vector3.zero, Color.red, 1, .5f, null) && b.ObservedCount == 1, "low colour uniformity is still a floor observation");
             Check(!b.Observe(new Vector3(0, .051f, 0), Color.red, 1, 1), "different floor level rejected");
             Check(b.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1), "small threshold height merged");
             b.Observe(new Vector3(.06f, .02f, .06f), Color.red, 1, 1);
@@ -55,8 +56,9 @@ namespace MoleHunt.Prototype.Editor
             Check(FloorMaterials.Korean(FloorMaterial.Wood) == "나무", "wood Korean label");
             Check(FloorMaterials.Rgb(grey) == "RGB(200, 200, 195)", "logged RGB uses 0-255 camera values");
             var colored = new FloorGridBuilder(.1f);
-            colored.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, 1,
-                FloorMaterials.Classify(Color.red, rule));
+            // Stage 2: a material is confirmed by the vote window, so the same reading arrives three times.
+            for (int vote = 0; vote < 3; vote++)
+                colored.Observe(new Vector3(.05f, 0, .05f), Color.red, 1, 1, FloorMaterials.Classify(Color.red, rule), 1);
             var coloredGrid = colored.Freeze(1);
             Check(coloredGrid.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Wood,
                 "classified observed material reaches gameplay grid");

@@ -10,8 +10,6 @@ namespace MoleHunt.Prototype.Core
     /// </summary>
     public sealed class FieldLightingState
     {
-        /// <summary>Layer the UI mole portrait renders on (MolePortrait.Layer); the field light never lights it.</summary>
-        public const int PortraitLayer = 29;
         public bool Enabled;
         public double TimeoutSeconds = 2;
         double lastEstimate = double.NegativeInfinity;
@@ -24,7 +22,8 @@ namespace MoleHunt.Prototype.Core
         public FieldLightingMode Mode(double now) => !Enabled ? FieldLightingMode.Off
             : HasEstimate(now) ? FieldLightingMode.Estimated : FieldLightingMode.Default;
 
-        public static int CullingMask(int portraitLayer = PortraitLayer) => ~(1 << portraitLayer);
+        /// <summary>Every layer except the UI mole portrait's (MolePortrait.Layer), which keeps its own light.</summary>
+        public static int CullingMask(int portraitLayer) => ~(1 << portraitLayer);
         /// <summary>A hidden (underground) mole must not cast a shadow: its position is the secret of the game.</summary>
         public static bool CastsShadow(float surfaceAmount) => surfaceAmount > 0;
     }

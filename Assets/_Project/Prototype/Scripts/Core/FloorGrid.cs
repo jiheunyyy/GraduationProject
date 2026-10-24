@@ -6,6 +6,17 @@ namespace MoleHunt.Prototype.Core
 {
     public enum FloorMaterial { Water, Wood, Grass, Earth, Sand, Stone }
 
+    /// <summary>Where a cell's gameplay material (FloorCell.Material) came from.</summary>
+    public enum MaterialSource
+    {
+        /// <summary>No direct classification and nothing to borrow from: Material is the Earth fallback.</summary>
+        Unknown,
+        /// <summary>Material equals the cell's own confirmed classification.</summary>
+        Direct,
+        /// <summary>Material was changed by, or filled from, the neighbourhood majority.</summary>
+        Interpolated
+    }
+
     public readonly struct FloorCell
     {
         public readonly bool Observed;
@@ -13,11 +24,23 @@ namespace MoleHunt.Prototype.Core
         public readonly Color Color;
         public readonly float Height;
         public readonly float ObservationConfidence;
+        /// <summary>Colour-patch uniformity of the recorded sample (1 = flat colour). Not a classification confidence.</summary>
         public readonly float ColorConfidence;
+        /// <summary>Gameplay material (sound, display). Always has a value; Earth when nothing is known.</summary>
         public readonly FloorMaterial Material;
+        /// <summary>The cell's own confirmed classification from the vote window, or null when none was confirmed.</summary>
+        public readonly FloorMaterial? DirectMaterial;
+        public readonly float DirectConfidence;
+        public readonly MaterialSource Source;
 
         public FloorCell(bool observed, bool walkable, Color color, float height,
             float observationConfidence, float colorConfidence, FloorMaterial material)
+            : this(observed, walkable, color, height, observationConfidence, colorConfidence,
+                observed ? material : FloorMaterial.Earth, observed ? material : (FloorMaterial?)null, observed ? 1 : 0,
+                observed ? MaterialSource.Direct : MaterialSource.Unknown) { }
+
+        public FloorCell(bool observed, bool walkable, Color color, float height, float observationConfidence,
+            float colorConfidence, FloorMaterial material, FloorMaterial? directMaterial, float directConfidence, MaterialSource source)
         {
             Observed = observed;
             Walkable = walkable;
@@ -25,18 +48,85 @@ namespace MoleHunt.Prototype.Core
             Height = height;
             ObservationConfidence = observationConfidence;
             ColorConfidence = colorConfidence;
-            Material = observed ? material : FloorMaterial.Earth;
+            Material = material;
+            DirectMaterial = observed ? directMaterial : null;
+            DirectConfidence = observed && directMaterial.HasValue ? directConfidence : 0;
+            Source = !observed ? MaterialSource.Unknown : source;
         }
 
         public FloorCell WithWalkable() => new FloorCell(Observed, true, Color, Height,
-            ObservationConfidence, ColorConfidence, Material);
+            ObservationConfidence, ColorConfidence, Material, DirectMaterial, DirectConfidence, Source);
+        /// <summary>Same observation with a different gameplay material (smoothing); the direct classification is kept.</summary>
+        public FloorCell WithMaterial(FloorMaterial material, MaterialSource source) => new FloorCell(Observed, Walkable, Color, Height,
+            ObservationConfidence, ColorConfidence, material, DirectMaterial, DirectConfidence, source);
+        public FloorCell WithDirect(FloorMaterial? direct, float confidence) => new FloorCell(Observed, Walkable, Color, Height,
+            ObservationConfidence, ColorConfidence, direct ?? FloorMaterial.Earth, direct, confidence, direct.HasValue ? MaterialSource.Direct : MaterialSource.Unknown);
+    }
+
+    /// <summary>Confirmation thresholds of the per-cell material vote (plan stage 2).</summary>
+    public readonly struct MaterialVoteRule
+    {
+        public readonly int Window, MinimumVotes;
+        public readonly float TopShare, Margin, MinimumWeight;
+        public MaterialVoteRule(int window, int minimumVotes, float topShare, float margin, float minimumWeight)
+        { Window = Mathf.Max(1, window); MinimumVotes = Mathf.Max(1, minimumVotes); TopShare = topShare; Margin = margin; MinimumWeight = minimumWeight; }
+        public static MaterialVoteRule Default => new MaterialVoteRule(8, 3, .6f, .2f, 1f);
+    }
+
+    /// <summary>
+    /// Ring buffer of the last N (material, confidence) votes of one cell. The window makes early misreads fall out
+    /// instead of hardening; confirmation needs enough votes, a clear leader and a clear gap to the runner-up.
+    /// </summary>
+    public sealed class MaterialVotes
+    {
+        static readonly int MaterialCount = Enum.GetValues(typeof(FloorMaterial)).Length;
+        readonly FloorMaterial[] materials; readonly float[] weights; int next, count;
+        public MaterialVotes(int window) { materials = new FloorMaterial[window]; weights = new float[window]; }
+        public int Count => count;
+        public void Add(FloorMaterial material, float weight)
+        {
+            materials[next] = material; weights[next] = Mathf.Max(0, weight);
+            next = (next + 1) % materials.Length; if (count < materials.Length) count++;
+        }
+        /// <summary>Score per material over the window (sum of weights), top two and totals for the decision.</summary>
+        public void Tally(float[] scores, out float total)
+        {
+            Array.Clear(scores, 0, scores.Length); total = 0;
+            for (int i = 0; i < count; i++) { scores[(int)materials[i]] += weights[i]; total += weights[i]; }
+        }
+        public FloorMaterial? Decide(MaterialVoteRule rule, out float confidence)
+        {
+            var scores = new float[MaterialCount]; Tally(scores, out float total);
+            confidence = 0;
+            if (count < rule.MinimumVotes || total < rule.MinimumWeight || total <= 0) return null;
+            int best = 0, second = -1;
+            for (int m = 1; m < scores.Length; m++) if (scores[m] > scores[best]) best = m;
+            for (int m = 0; m < scores.Length; m++) if (m != best && (second < 0 || scores[m] > scores[second])) second = m;
+            float share = scores[best] / total, gap = (scores[best] - (second < 0 ? 0 : scores[second])) / total;
+            if (share < rule.TopShare || gap < rule.Margin) return null;
+            // Average confidence of the winning votes, scaled by how decisive the vote was.
+            int winners = 0; for (int i = 0; i < count; i++) if (materials[i] == (FloorMaterial)best) winners++;
+            confidence = Mathf.Clamp01(scores[best] / Mathf.Max(1, winners)) * share;
+            return (FloorMaterial)best;
+        }
+        /// <summary>Top two (material, share) for diagnostics.</summary>
+        public (FloorMaterial? first, float firstShare, FloorMaterial? second, float secondShare) Top()
+        {
+            var scores = new float[MaterialCount]; Tally(scores, out float total);
+            if (total <= 0) return (null, 0, null, 0);
+            int best = 0; for (int m = 1; m < scores.Length; m++) if (scores[m] > scores[best]) best = m;
+            int second = -1; for (int m = 0; m < scores.Length; m++) if (m != best && scores[m] > 0 && (second < 0 || scores[m] > scores[second])) second = m;
+            return ((FloorMaterial)best, scores[best] / total, second < 0 ? (FloorMaterial?)null : (FloorMaterial)second, second < 0 ? 0 : scores[second] / total);
+        }
     }
 
     /// <summary>Mutable only while gathering observations; Freeze returns an independent immutable board.</summary>
     public sealed class FloorGridBuilder
     {
         readonly Dictionary<Vector2Int, FloorCell> observations = new Dictionary<Vector2Int, FloorCell>();
-        readonly float cellSize, minimumObservationConfidence, minimumColorConfidence, heightTolerance;
+        readonly Dictionary<Vector2Int, MaterialVotes> votes = new Dictionary<Vector2Int, MaterialVotes>();
+        readonly float cellSize, minimumObservationConfidence, heightTolerance;
+        readonly MaterialVoteRule voteRule;
         public int ObservedCount => observations.Count;
         public float ObservedArea => ObservedCount * cellSize * cellSize;
         public float CellSize => cellSize;
@@ -113,37 +203,74 @@ namespace MoleHunt.Prototype.Core
         public bool InPlay(Vector2Int key) => lockedArea == null || lockedArea.Contains(key);
 
         public FloorGridBuilder(float cellSize, float minimumObservationConfidence = 0.7f,
-            float minimumColorConfidence = 0.6f, float heightTolerance = 0.05f)
+            float minimumColorConfidence = 0.6f, float heightTolerance = 0.05f, MaterialVoteRule? voteRule = null)
         {
             if (!Finite(cellSize) || cellSize <= 0 || !Finite(heightTolerance) || heightTolerance < 0)
                 throw new ArgumentOutOfRangeException(nameof(cellSize));
             this.cellSize = cellSize;
             this.minimumObservationConfidence = minimumObservationConfidence;
-            this.minimumColorConfidence = minimumColorConfidence;
+            // minimumColorConfidence is accepted for compatibility; colour never gates the shape observation any more.
             this.heightTolerance = heightTolerance;
+            this.voteRule = voteRule ?? MaterialVoteRule.Default;
         }
 
-        // The caller must supply evidence of visible floor. A plane polygon alone is never an observation.
+        /// <summary>Drop every material vote (a colour-correction setting changed mid-scan); shape observations stay.</summary>
+        public void ClearVotes()
+        {
+            votes.Clear();
+            var keys = new List<Vector2Int>(observations.Keys);
+            foreach (var key in keys) observations[key] = observations[key].WithDirect(null, 0);
+        }
+
+        /// <summary>Top two materials of a cell's vote window (diagnostics); null first when the cell has no votes.</summary>
+        public (FloorMaterial? first, float firstShare, FloorMaterial? second, float secondShare, int votes) TopVotes(Vector2Int key)
+        {
+            if (!votes.TryGetValue(key, out var v)) return (null, 0, null, 0, 0);
+            var top = v.Top(); return (top.first, top.firstShare, top.second, top.secondShare, v.Count);
+        }
+        public Vector2Int Key(Vector3 boardPoint) => new Vector2Int(Mathf.FloorToInt(boardPoint.x / cellSize), Mathf.FloorToInt(boardPoint.z / cellSize));
+
+        /// <summary>
+        /// Records floor evidence at a point and, when a material is given, casts one vote for it. The caller must
+        /// supply evidence of visible floor; a plane polygon alone is never an observation. Colour never decides whether
+        /// the point is floor: a sample whose colour was unusable still arrives here with material null.
+        /// Returns true when the stored cell changed (shape or confirmed material), i.e. the board needs rebuilding.
+        /// </summary>
         public bool Observe(Vector3 boardPoint, Color color, float observationConfidence,
-            float colorConfidence, FloorMaterial material = FloorMaterial.Earth)
+            float colorConfidence, FloorMaterial? material = FloorMaterial.Earth, float materialConfidence = 1)
         {
             if (!Finite(boardPoint.x) || !Finite(boardPoint.y) || !Finite(boardPoint.z)
                 || !Finite(observationConfidence) || !Finite(colorConfidence)
-                || observationConfidence < minimumObservationConfidence || colorConfidence < minimumColorConfidence
+                || observationConfidence < minimumObservationConfidence
                 || Mathf.Abs(boardPoint.y) > heightTolerance) return false;
-            var key = new Vector2Int(Mathf.FloorToInt(boardPoint.x / cellSize), Mathf.FloorToInt(boardPoint.z / cellSize));
-            if (observations.TryGetValue(key, out var existing)
-                && Mathf.Min(existing.ObservationConfidence, existing.ColorConfidence) > Mathf.Min(observationConfidence, colorConfidence))
-                return false;
-            // Camera values jitter every frame; differences below sensor noise are not changes.
-            if (existing.Observed && existing.Material == material
+            var key = Key(boardPoint);
+            bool changed = false;
+            observations.TryGetValue(key, out var existing);
+            // Shape: keep the better-attested sample; camera values jitter every frame, so sub-noise differences are not changes.
+            bool better = !existing.Observed || Mathf.Min(existing.ObservationConfidence, existing.ColorConfidence) <= Mathf.Min(observationConfidence, colorConfidence);
+            bool same = existing.Observed
                 && Mathf.Abs(existing.Color.r - color.r) < .01f && Mathf.Abs(existing.Color.g - color.g) < .01f
                 && Mathf.Abs(existing.Color.b - color.b) < .01f && Mathf.Abs(existing.Height - boardPoint.y) < .005f
                 && Mathf.Abs(existing.ObservationConfidence - Mathf.Clamp01(observationConfidence)) < .01f
-                && Mathf.Abs(existing.ColorConfidence - Mathf.Clamp01(colorConfidence)) < .01f) return false;
-            observations[key] = new FloorCell(true, true, color, boardPoint.y,
-                Mathf.Clamp01(observationConfidence), Mathf.Clamp01(colorConfidence), material);
-            return true;
+                && Mathf.Abs(existing.ColorConfidence - Mathf.Clamp01(colorConfidence)) < .01f;
+            if (better && !same)
+            {
+                existing = new FloorCell(true, true, color, boardPoint.y, Mathf.Clamp01(observationConfidence), Mathf.Clamp01(colorConfidence),
+                    existing.DirectMaterial ?? FloorMaterial.Earth, existing.DirectMaterial, existing.DirectConfidence,
+                    existing.Observed ? existing.Source : MaterialSource.Unknown);
+                observations[key] = existing; changed = true;
+            }
+            else if (!existing.Observed) return false;
+            // Vote: only a usable colour votes; the decision changes the cell only when it actually differs.
+            if (material.HasValue && Finite(materialConfidence) && materialConfidence > 0)
+            {
+                if (!votes.TryGetValue(key, out var v)) votes[key] = v = new MaterialVotes(voteRule.Window);
+                v.Add(material.Value, materialConfidence);
+                var decided = v.Decide(voteRule, out float confidence);
+                if (decided != existing.DirectMaterial || Mathf.Abs(confidence - existing.DirectConfidence) > .02f)
+                { observations[key] = existing.WithDirect(decided, confidence); changed = true; }
+            }
+            return changed;
         }
 
         static readonly Vector2Int[] EightNeighbours = {
@@ -152,8 +279,8 @@ namespace MoleHunt.Prototype.Core
         /// <summary>
         /// The depth samples are a sparse grid, so a scanned floor shows one- and two-cell gaps. A gap cell with at
         /// least 5 of its 8 neighbours scanned is floor too: it takes their average colour, height and confidence
-        /// and their most common material. Two passes close two-cell gaps; open edges are not extended.
-        /// The raw observations are untouched.
+        /// and their most common confirmed material (no direct classification of its own: Interpolated). Two passes
+        /// close two-cell gaps; open edges are not extended. The raw observations are untouched.
         /// </summary>
         void FillGaps(Dictionary<Vector2Int, FloorCell> cells, int passes = 2)
         {
@@ -166,19 +293,20 @@ namespace MoleHunt.Prototype.Core
                 {
                     var gap = key + offset;
                     if (cells.ContainsKey(gap) || added.ContainsKey(gap) || !InPlay(gap)) continue;
-                    int around = 0; Color color = Color.clear; float height = 0, observation = 0, colour = 0;
+                    int around = 0, known = 0; Color color = Color.clear; float height = 0, observation = 0, colour = 0;
                     Array.Clear(counts, 0, counts.Length);
                     foreach (var o in EightNeighbours)
                     {
                         if (!cells.TryGetValue(gap + o, out var n)) continue;
                         around++; color += n.Color; height += n.Height;
-                        observation += n.ObservationConfidence; colour += n.ColorConfidence; counts[(int)n.Material]++;
+                        observation += n.ObservationConfidence; colour += n.ColorConfidence;
+                        if (n.DirectMaterial.HasValue) { counts[(int)n.DirectMaterial.Value]++; known++; }
                     }
                     if (around < 5) continue;
                     int material = 0;
                     for (int m = 1; m < counts.Length; m++) if (counts[m] > counts[material]) material = m;
-                    added[gap] = new FloorCell(true, true, color / around, height / around,
-                        observation / around, colour / around, (FloorMaterial)material);
+                    added[gap] = new FloorCell(true, true, color / around, height / around, observation / around, colour / around,
+                        known > 0 ? (FloorMaterial)material : FloorMaterial.Earth, null, 0, known > 0 ? MaterialSource.Interpolated : MaterialSource.Unknown);
                 }
                 if (added.Count == 0) break;
                 foreach (var pair in added) cells[pair.Key] = pair.Value;
@@ -239,6 +367,8 @@ namespace MoleHunt.Prototype.Core
         public int Count => cells.Length;
         public int ObservedCount { get; }
         public int WalkableCount { get; }
+        /// <summary>Observed cells with no confirmed classification (Material is the Earth fallback or borrowed).</summary>
+        public int UnknownCount { get; }
         public float ObservedArea => ObservedCount * CellSize * CellSize;
         public float WalkableArea => WalkableCount * CellSize * CellSize;
 
@@ -246,9 +376,9 @@ namespace MoleHunt.Prototype.Core
         {
             CellSize = size; Minimum = minimum; Width = width; Depth = depth;
             this.cells = cells; ObservedCount = observed;
-            int count = 0;
-            foreach (var cell in cells) if (cell.Walkable) count++;
-            WalkableCount = count;
+            int count = 0, unknown = 0;
+            foreach (var cell in cells) { if (cell.Walkable) count++; if (cell.Observed && !cell.DirectMaterial.HasValue) unknown++; }
+            WalkableCount = count; UnknownCount = unknown;
         }
 
         public FloorCell this[int index] => cells[index];
@@ -269,9 +399,11 @@ namespace MoleHunt.Prototype.Core
 
         static readonly int MaterialCount = Enum.GetValues(typeof(FloorMaterial)).Length;
         /// <summary>
-        /// Each observed cell takes the most common material among observed cells within <paramref name="radius"/>.
+        /// Each observed cell takes the most common confirmed material among observed cells within <paramref name="radius"/>.
         /// Small spots (polka dots, specks) merge into their surrounding floor; large regions such as a rug stay.
-        /// A cell keeps its own material when it ties for the most common one.
+        /// A cell keeps its own material when it ties for the most common one. Only the gameplay material changes:
+        /// the direct classification is preserved, and a cell whose material was changed, or filled in from
+        /// neighbours, is marked Interpolated. A cell with no direct classification and no classified neighbour stays Unknown.
         /// </summary>
         public FloorGrid WithSmoothedMaterials(float radius)
         {
@@ -284,23 +416,26 @@ namespace MoleHunt.Prototype.Core
             {
                 var c = cells[z * Width + x];
                 if (!c.Observed) continue;
-                Array.Clear(counts, 0, counts.Length);
+                Array.Clear(counts, 0, counts.Length); int known = 0;
                 for (int dz = -reach; dz <= reach; dz++)
                 for (int dx = -reach; dx <= reach; dx++)
                 {
                     int nx = x + dx, nz = z + dz;
                     if (dx * dx + dz * dz > reach * reach || nx < 0 || nz < 0 || nx >= Width || nz >= Depth) continue;
                     var n = cells[nz * Width + nx];
-                    if (n.Observed) counts[(int)n.Material]++;
+                    if (n.Observed && n.DirectMaterial.HasValue) { counts[(int)n.DirectMaterial.Value]++; known++; }
                 }
-                int best = (int)c.Material;
-                for (int m = 0; m < counts.Length; m++) if (counts[m] > counts[best]) best = m;
-                if (best != (int)c.Material)
-                    copy[z * Width + x] = new FloorCell(true, c.Walkable, c.Color, c.Height, c.ObservationConfidence, c.ColorConfidence, (FloorMaterial)best);
+                if (known == 0) { copy[z * Width + x] = c.DirectMaterial.HasValue ? c : c.WithMaterial(FloorMaterial.Earth, MaterialSource.Unknown); continue; }
+                int best = c.DirectMaterial.HasValue ? (int)c.DirectMaterial.Value : -1;
+                for (int m = 0; m < counts.Length; m++) if (best < 0 || counts[m] > counts[best]) best = m;
+                var material = (FloorMaterial)best;
+                var source = c.DirectMaterial.HasValue && c.DirectMaterial.Value == material ? MaterialSource.Direct : MaterialSource.Interpolated;
+                copy[z * Width + x] = c.WithMaterial(material, source);
             }
             return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
         }
 
+        /// <summary>PC test zones: the six materials in one-metre strips, counted as direct classifications.</summary>
         public FloorGrid WithVirtualMaterials()
         {
             var copy = (FloorCell[])cells.Clone();
@@ -308,7 +443,7 @@ namespace MoleHunt.Prototype.Core
             {
                 var c = copy[i]; var m = FloorMaterials.Virtual(Centre(i));
                 copy[i] = new FloorCell(c.Observed, c.Walkable, c.Color, c.Height,
-                    c.ObservationConfidence, c.ColorConfidence, m);
+                    c.ObservationConfidence, c.ColorConfidence, m, m, 1, MaterialSource.Direct);
             }
             return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
         }
