@@ -242,15 +242,33 @@ namespace MoleHunt.Prototype.Editor
                 duplicates.Tick(1.5f, 1);
                 Check(Mathf.Abs(duplicates.Position.x - 1.5f) < .0001f && duplicates.Waypoint == 3 && Mathf.Abs(duplicates.RemainingDistance - .5f) < .0001f, "duplicate waypoints are passed in one tick without losing distance");
                 var onDuplicate = new RouteMotion(new Vector2(1, 0)); onDuplicate.Follow(new[] { new Vector2(1, 0), new Vector2(2, 0) });
-                Check(onDuplicate.Heading == Vector2.zero && float.IsPositiveInfinity(onDuplicate.DistanceToCellBoundary(.1f)), "a zero-length first segment has no heading and no boundary (the simulation steps a hair past it)");
-                Func<Vector2, float> bandY = p => p.y < -1 ? .5f : p.x > 0 ? 1.3f : 1;
-                var bentHoles = new[] { new Vector2(-2, -2), new Vector2(2, -2), new Vector2(2, 2), new Vector2(-2, 2) };
-                var bentNav = new HuntNavigation(grid, bentHoles, .4f, .3f, new[] { new Vector2(0, -2), new Vector2(0, -1.7f), new Vector2(0, -2.3f) });
+                Check(onDuplicate.Heading == Vector2.zero && float.IsPositiveInfinity(onDuplicate.DistanceToCellBoundary(.1f)), "a zero-length first segment has no heading and no boundary");
+                // The simulation itself steps past a duplicate first waypoint: it advances, time and breath are accounted, nothing stalls.
+                var dup = Sim(grid, line, out var qdup, 1); var dupTarget = dup.Navigation.Holes[dup.Destination];
+                dup.Motion.Follow(new[] { dup.Motion.Position, dup.Motion.Position, dupTarget });
+                float dupBreath = dup.Breath; dup.Tick(1);
+                Check(Mathf.Abs(dup.Motion.Travelled - .15f) < .0005f && Mathf.Abs(dup.Elapsed - 1) < .0001f && Mathf.Abs(dupBreath - dup.Breath - 1f / 40) < .0005f && dup.Motion.Waypoint >= 2,
+                    $"a duplicate first waypoint is stepped past: 0.15 m in 1 s, breath down by 1/40 ({dup.Motion.Travelled:F3} m, waypoint {dup.Motion.Waypoint})");
+                // Four holes: the trap is the far corner; both non-trap straight lines carry obstacles, so whichever hole the
+                // mole picks first, its route bends (it takes the right-hand one: (-2,-2) → (0.05,-1.35) → (2,-2)). Bands by x:
+                // slow on the left (x < -1), fast on the right (x > 1). The scales actually sampled are recorded.
+                var usedScales = new HashSet<float>();
+                Func<Vector2, float> bandY = p => { float sc = p.x < -1 ? .5f : p.x > 1 ? 1.3f : 1; usedScales.Add(sc); return sc; };
+                var bentHoles = new[] { new Vector2(-2, -2), new Vector2(2.2f, 2.2f), new Vector2(-.5f, .5f), new Vector2(2, -2) };
+                var bentNav = new HuntNavigation(grid, bentHoles, .4f, .3f, new[] { new Vector2(-1.25f, -.75f), new Vector2(-1.55f, -1.25f), new Vector2(-.95f, -.25f), new Vector2(0, -2), new Vector2(0, -1.7f), new Vector2(0, -2.3f) });
                 var bentOne = new HuntSimulation(bentNav, Rules(), new PrototypeInputQueue(), 0, 4) { SpeedScale = bandY };
+                Check(bentOne.Destination == 3 && bentOne.TrapHole == 1, $"setup: the mole heads for the right-hand hole, the trap is the far corner (dest {bentOne.Destination + 1}, trap {bentOne.TrapHole + 1})");
+                var bentRoute = new List<Vector2>(bentOne.Motion.Route); float turn = 0;
+                for (int i = 2; i < bentRoute.Count; i++) turn += Vector2.Angle(bentRoute[i - 1] - bentRoute[i - 2], bentRoute[i] - bentRoute[i - 1]);
+                bool crossesObstacle = false; foreach (var o in bentNav.Obstacles) for (int i = 1; i < bentRoute.Count; i++) if (HuntNavigation.DistanceToSegment(o, bentRoute[i - 1], bentRoute[i]) < .3f) crossesObstacle = true;
+                Check(bentRoute.Count >= 3 && turn > 30 && !crossesObstacle, $"setup: the route bends around the obstacles ({bentRoute.Count} points, {turn:F0}° of turning)");
                 var bentMany = new HuntSimulation(bentNav, Rules(), new PrototypeInputQueue(), 0, 4) { SpeedScale = bandY };
-                bentOne.Tick(25); for (int i = 0; i < 250; i++) bentMany.Tick(.1f);
-                Check(bentOne.Motion.Travelled > 1 && (bentOne.Motion.Position - bentMany.Motion.Position).magnitude < .0001f && Mathf.Abs(bentOne.Breath - bentMany.Breath) < .0001f && bentOne.Destination == bentMany.Destination,
-                    $"a bent route around an obstacle in negative coordinates with two speed bands: one 25 s tick equals 250 ticks ({bentOne.Motion.Travelled:F2} m)");
+                usedScales.Clear(); bentOne.Tick(40);
+                Check(usedScales.Contains(.5f) && usedScales.Contains(1.3f) && usedScales.Contains(1f), $"both speed bands and the plain floor were sampled while walking it ({string.Join(",", usedScales)})");
+                Check(bentOne.CurrentHole == 3 || bentOne.Motion.Position.x > 1, "the mole reached the fast band on the right within 40 s");
+                for (int i = 0; i < 400; i++) bentMany.Tick(.1f);
+                Check((bentOne.Motion.Position - bentMany.Motion.Position).magnitude < .0001f && Mathf.Abs(bentOne.Breath - bentMany.Breath) < .0001f && bentOne.Destination == bentMany.Destination && bentOne.CurrentHole == bentMany.CurrentHole,
+                    $"the bent route with two speed bands: one 40 s tick equals 400 ticks ({bentOne.Motion.Travelled:F2} m)");
                 // Lure expiry exactly when the breath runs out: both happen, in that tick, with no time lost.
                 var co = Sim(grid, square, out var qco, 7); co.Tick(1);
                 float untilTired = (co.Breath - Rules().Threshold) * Rules().BreathSeconds;
