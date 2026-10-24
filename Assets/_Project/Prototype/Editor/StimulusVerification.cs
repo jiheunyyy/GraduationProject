@@ -199,6 +199,29 @@ namespace MoleHunt.Prototype.Editor
                 string second = DiagnosticsLog.UniquePath(dir, stamp);
                 Check(first.EndsWith("lighting-20261025-123456.csv") && second.EndsWith("lighting-20261025-123456-2.csv"), "a second recording in the same second gets a -2 file");
                 System.IO.Directory.Delete(dir, true);
+                // Review 2: the animation clock restarts after a round reset; the sound pool never moves a playing source.
+                var clockDef = Definition("clock", InteractiveEffect.Scare, 1, 0, 8); defs.Add(clockDef);
+                var clockState = new InteractiveObjectState(clockDef); var clock = new ObjectAnimationClock();
+                clock.Update(clockState.Uses, .1f); clockState.Touch(1, .25f);
+                Check(clock.Update(clockState.Uses, .1f) == 0 && Mathf.Abs(clock.Update(clockState.Uses, .3f) - .3f) < .0001f, "first use starts the animation clock at 0 and it then counts gameplay time");
+                clockState.Reset(); clock.Reset(); clock.Update(clockState.Uses, .1f); clockState.Touch(2, .25f);
+                Check(clock.Update(clockState.Uses, .1f) == 0, "use → reset → use: the second use starts at 0 again");
+                var noReset = new ObjectAnimationClock(); var st2 = new InteractiveObjectState(clockDef); st2.Touch(1, .25f); noReset.Update(st2.Uses, 0); st2.Reset();
+                noReset.Update(st2.Uses, .1f); st2.Touch(2, .25f);
+                Check(noReset.Update(st2.Uses, .1f) == 0, "even without an explicit reset, Uses dropping to 0 re-arms the clock");
+                var playing = new List<bool>(); var starts = new List<double>();
+                for (int i = 0; i < PrototypeAudioOutput.ObjectSourceCount; i++) { playing.Add(false); starts.Add(double.NegativeInfinity); }
+                var picks = new List<int>();
+                for (int n = 0; n < PrototypeAudioOutput.ObjectSourceCount + 3; n++)
+                {
+                    int pick = PrototypeAudioOutput.ChooseObjectSource(playing, starts);
+                    picks.Add(pick); playing[pick] = true; starts[pick] = n;
+                }
+                bool freeFirst = true; for (int i = 0; i < PrototypeAudioOutput.ObjectSourceCount; i++) if (picks[i] != i) freeFirst = false;
+                Check(freeFirst, "free sources are taken first");
+                Check(picks[PrototypeAudioOutput.ObjectSourceCount] == 0 && picks[PrototypeAudioOutput.ObjectSourceCount + 1] == 1 && picks[PrototypeAudioOutput.ObjectSourceCount + 2] == 2,
+                    "with every source busy the one that started earliest is reused (stopped first), nine overlapping sounds");
+                playing[3] = false; Check(PrototypeAudioOutput.ChooseObjectSource(playing, starts) == 3, "a source that finished is preferred over cutting a playing one");
                 // 5. Gates.
                 Check(!InputGate.Ready(true, true, false, true) && InputGate.Ready(true, true, true, false) && InputGate.Ready(false, false, false, true) && !InputGate.Ready(false, true, true, false),
                     "touch-only needs usable objects and ignores the voice word; voice needs the word and ignores objects");

@@ -65,6 +65,10 @@ namespace MoleHunt.Prototype.Core
                 float distance = RouteDistance(p, routes);
                 score[i] = distance <= s.RouteNear ? 1 : distance >= s.RouteBand ? 0 : 1 - (distance - s.RouteNear) / (s.RouteBand - s.RouteNear);
             }
+            // The cheapest traverse any definition accepts (a slow biome needs less); ChooseBiome re-checks per definition.
+            float minimumTraverse = float.PositiveInfinity;
+            foreach (var d in definitions) if (d != null && d.weight > 0) minimumTraverse = Mathf.Min(minimumTraverse, RequiredTraverse(s, d));
+            if (float.IsPositiveInfinity(minimumTraverse)) minimumTraverse = s.MoleSpeed * s.MinimumTraverseSeconds;
             var noise = new float[n]; for (int i = 0; i < n; i++) noise[i] = (float)random.NextDouble();
             int gapCells = Mathf.CeilToInt(s.PatchGap / grid.CellSize);
             var taken = new bool[n]; // patch cells plus their gap
@@ -89,7 +93,7 @@ namespace MoleHunt.Prototype.Core
                     patch = Open(grid, patch, inRegion, excluded, taken);
                     patch = LargestComponent(grid, patch);
                     float area = patch.Count * cellArea; float traverse = TraverseLength(grid, patch, routes);
-                    bool ok = patch.Count > 0 && area <= s.MaximumPatchArea + .0001f && traverse + .0001f >= s.MoleSpeed * s.MinimumTraverseSeconds
+                    bool ok = patch.Count > 0 && area <= s.MaximumPatchArea + .0001f && traverse + .0001f >= minimumTraverse
                         && used + area <= regionArea * s.CoverageShare + .0001f;
                     if (!ok)
                     {

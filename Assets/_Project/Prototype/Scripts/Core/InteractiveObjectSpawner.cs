@@ -54,8 +54,9 @@ namespace MoleHunt.Prototype.Core
                 foreach (var route in routes) for (int k = 1; k < route.Count; k++) if (HuntNavigation.DistanceToSegment(p, route[k - 1], route[k]) <= d.radius) return true;
                 return false;
             }
-            // mode 0: route band score · 1: relaxed (anything off the route) · 2: inside a biome patch, where the patch
-            // follows the route, so cells are only ranked by their distance from it and none is excluded.
+            // mode 0: route band score · 1: relaxed (anything off the route) · 2: inside a biome patch (inner cells only):
+            // the patch follows the route, so no cell is excluded for being on it; cells whose effect radius reaches the
+            // route come first (weighted by distance from it), the rest only when none does.
             int Pick(IReadOnlyList<int> cells, string tag, InteractiveEffect effect, int mode)
             {
                 // Weighted draw over (cell score × definition weight) among definitions that allow the tag and match the effect.
@@ -69,10 +70,18 @@ namespace MoleHunt.Prototype.Core
                     {
                         var def = definitions[d];
                         if (def == null || def.effect != effect || def.weight <= 0 || !def.Allows(tag)) continue;
-                        options.Add((c, d, cellScore * def.weight)); total += cellScore * def.weight;
+                        // Patch mode: a candidate the object could not act from (radius short of the route) is scaled down to a last resort.
+                        float w = cellScore * def.weight * (mode == 2 && routeDistance[c] > def.radius ? .001f : 1);
+                        options.Add((c, d, w)); total += w;
                     }
                 }
                 if (options.Count == 0) return -1;
+                if (mode == 2)
+                {
+                    // Prefer the reachable candidates outright: drop the last-resort ones when any reachable exists.
+                    bool anyReach = false; foreach (var o in options) if (routeDistance[o.cell] <= definitions[o.def].radius) { anyReach = true; break; }
+                    if (anyReach) { total = 0; var kept = new List<(int cell, int def, float w)>(); foreach (var o in options) if (routeDistance[o.cell] <= definitions[o.def].radius) { kept.Add(o); total += o.w; } options = kept; }
+                }
                 double pick = random.NextDouble() * total; var chosen = options[options.Count - 1];
                 foreach (var o in options) { pick -= o.w; if (pick <= 0) { chosen = o; break; } }
                 var position = grid.Centre(chosen.cell); var definition = definitions[chosen.def];
@@ -99,8 +108,7 @@ namespace MoleHunt.Prototype.Core
                     {
                         // The kind that is behind first; if no definition of that kind lives on this biome, the other kind.
                         var effect = Next(); var other = effect == InteractiveEffect.Scare ? InteractiveEffect.Lure : InteractiveEffect.Scare;
-                        if (Pick(inner, tag, effect, 2) < 0 && Pick(patch.Cells, tag, effect, 2) < 0
-                            && Pick(inner, tag, other, 2) < 0 && Pick(patch.Cells, tag, other, 2) < 0) break;
+                        if (Pick(inner, tag, effect, 2) < 0 && Pick(inner, tag, other, 2) < 0) break;
                     }
                 }
             // 2. Common objects on plain floor, by real-material tag, alternating kinds.

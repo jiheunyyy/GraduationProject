@@ -42,7 +42,7 @@ namespace MoleHunt.Prototype
         public bool BiomesEnabled
         {
             get => biomesEnabled;
-            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth); soundSlot.Reset(); }
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth); soundSlot.Reset(); PresentObjects(0); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
@@ -58,7 +58,7 @@ namespace MoleHunt.Prototype
         public bool ObjectsEnabled
         {
             get => objectsEnabled;
-            set { objectsEnabled = value; if (!value) TouchOnly = false; ObjectView.Show(Objects, BiomeLift, objectsEnabled); }
+            set { objectsEnabled = value; if (!value) TouchOnly = false; ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0); }
         }
         /// <summary>Input method: touch-only skips the microphone and needs usable objects to start (InputGate).</summary>
         public bool TouchOnly
@@ -94,7 +94,7 @@ namespace MoleHunt.Prototype
             Objects = InteractiveObjectSpawner.Create(grid, navigation, biomesEnabled ? Biomes : null, settings.objectDefinitions, settings.ObjectRules, seed ^ ObjectSeedSalt);
             ResetObjectStates();
             Debug.Log($"[Object] seed={Objects.Seed} usable={Objects.Usable} {Objects.Summary}");
-            ObjectView.Show(Objects, BiomeLift, objectsEnabled);
+            ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0);
             soundSlot.Reset();
         }
         /// <summary>Speed multiplier of the biome patch at a board position; 1 outside patches or with biomes off.</summary>
@@ -113,7 +113,10 @@ namespace MoleHunt.Prototype
         {
             objectStates.Clear(); blockedObstacles = 0;
             if (Objects != null) for (int i = 0; i < Objects.Objects.Count; i++) objectStates.Add(new InteractiveObjectState(Objects.DefinitionOf(i)));
+            ObjectView.ResetClocks(); PresentObjects(0);
         }
+        /// <summary>Visibility and animation of the objects: also right after a toggle, a rebuild or a reset, with no simulation yet.</summary>
+        void PresentObjects(float dt) { if (Objects != null && objectStates.Count == Objects.Objects.Count) ObjectView.Present(objectStates, dt, ObjectActive); }
         /// <summary>A touched object (from TouchInputRouter): checks its state, then sends its stimulus into the input queue.</summary>
         public string TouchObject(int index, Vector2 screen)
         {
@@ -139,7 +142,8 @@ namespace MoleHunt.Prototype
         }
         void TickObjects()
         {
-            if (Objects == null || Simulation == null) return;
+            if (Objects == null) return;
+            if (Simulation == null) { PresentObjects(0); return; }
             // Same clock as the round: tracking loss, the material trial, a frozen game, diagnostics and obstacle placement all stop it.
             float dt = roundTicked && !GameplayPaused ? Time.deltaTime : 0;
             foreach (var state in objectStates) state.Tick(dt);
@@ -151,7 +155,7 @@ namespace MoleHunt.Prototype
                 for (int i = 0; i < objectStates.Count; i++)
                     foreach (var o in obstacles) if (Vector2.Distance(o, Objects.Objects[i].Position) < settings.objectObstacleMargin) { objectStates[i].Block(); break; }
             }
-            ObjectView.Present(objectStates, dt, ObjectActive);
+            PresentObjects(dt);
         }
         /// <summary>Objects that can still be used this round, by kind (the HUD note when one kind runs out).</summary>
         public int UsableObjects(InteractiveEffect effect)

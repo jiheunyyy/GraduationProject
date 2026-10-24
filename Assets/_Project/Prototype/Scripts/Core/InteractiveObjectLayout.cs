@@ -104,6 +104,25 @@ namespace MoleHunt.Prototype.Core
         public void Block() { if (Status != InteractiveObjectStatus.Depleted) Status = InteractiveObjectStatus.Blocked; CooldownRemaining = 0; }
     }
 
+    /// <summary>
+    /// The view's per-object animation clock: restarts at 0 on each new use (Uses grew), counts gameplay seconds,
+    /// and is reset together with the object states so a new round's first use animates again (review fix).
+    /// </summary>
+    public sealed class ObjectAnimationClock
+    {
+        public const float Idle = 100;
+        public float Age { get; private set; } = Idle;
+        int seenUses;
+        public void Reset() { Age = Idle; seenUses = 0; }
+        public float Update(int uses, float deltaSeconds)
+        {
+            if (uses > seenUses) { seenUses = uses; Age = 0; }
+            else if (uses == 0) { seenUses = 0; Age = Idle; }
+            else Age += Mathf.Max(0, deltaSeconds);
+            return Age;
+        }
+    }
+
     /// <summary>The start condition per input method (plan stage 4): touch-only needs usable objects, voice needs a word.</summary>
     public static class InputGate
     {

@@ -118,8 +118,18 @@ namespace MoleHunt.Prototype
         }
         // Positioned one-shots: a sound's position is play information, so each playing position keeps its own source
         // until it ends; a pool of four covers touch + effect + the mole's sniff with one to spare.
-        readonly List<AudioSource> objectSources = new List<AudioSource>(); AudioClip[] objectPlaceholders; int lastLure, nextObjectSource;
-        public const int ObjectSourceCount = 4;
+        readonly List<AudioSource> objectSources = new List<AudioSource>(); readonly List<double> objectStarts = new List<double>(); AudioClip[] objectPlaceholders; int lastLure;
+        public const int ObjectSourceCount = 6;
+        /// <summary>
+        /// Which pooled source takes a new sound: a free one, else the one that started earliest (it is stopped first, so a
+        /// sound never moves while playing; the oldest is the one cut short). Pure, so the saturation case is testable.
+        /// </summary>
+        public static int ChooseObjectSource(IReadOnlyList<bool> playing, IReadOnlyList<double> starts)
+        {
+            for (int i = 0; i < playing.Count; i++) if (!playing[i]) return i;
+            int oldest = 0; for (int i = 1; i < starts.Count; i++) if (starts[i] < starts[oldest]) oldest = i;
+            return oldest;
+        }
         /// <summary>The source PlayAt last used (tests check its position stays put while an earlier one plays).</summary>
         public AudioSource LastObjectSource { get; private set; }
         /// <summary>3D one-shot at a board position (object touch/effect sounds, the mole's sniff when lured).</summary>
@@ -135,15 +145,15 @@ namespace MoleHunt.Prototype
                     s.playOnAwake = false; s.dopplerLevel = 0; s.spatialBlend = 1; s.spatialize = true;
                     s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
                     s.rolloffMode = AudioRolloffMode.Custom; s.maxDistance = settings.audioFarDistance;
-                    objectSources.Add(s);
+                    objectSources.Add(s); objectStarts.Add(double.NegativeInfinity);
                 }
                 objectPlaceholders = new[] { Tone("Object touch", 520, .1f), Tone("Object effect", 260, .25f), Tone("Mole sniff", 950, .08f) };
             }
-            // A free source first; all busy → the oldest (round robin), which then moves: the only case a sound can jump.
-            AudioSource source = null;
-            for (int i = 0; i < objectSources.Count; i++) { var s = objectSources[(nextObjectSource + i) % objectSources.Count]; if (!s.isPlaying) { source = s; break; } }
-            if (source == null) source = objectSources[nextObjectSource];
-            nextObjectSource = (objectSources.IndexOf(source) + 1) % objectSources.Count;
+            var playing = new bool[objectSources.Count]; for (int i = 0; i < playing.Length; i++) playing[i] = objectSources[i].isPlaying;
+            int index = ChooseObjectSource(playing, objectStarts);
+            var source = objectSources[index];
+            if (source.isPlaying) source.Stop();                 // the oldest sound is cut short rather than moved
+            objectStarts[index] = Time.realtimeSinceStartupAsDouble;
             source.transform.position = frame.ToWorld(position, .05f);
             float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
             float gain = Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
