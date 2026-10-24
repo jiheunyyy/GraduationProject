@@ -63,7 +63,7 @@ namespace MoleHunt.Prototype.Core
         readonly int seed;
         HuntNavigation preparedNavigation;
         public HuntNavigation PreparedNavigation => preparedNavigation ?? (preparedNavigation = holes == null ? null :
-            new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius, useTunnels: behaviour.UseTunnels));
+            new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius));
 
         public HuntRound(FloorGrid grid, Vector2[] preparedHoles, HuntRules behaviour, RoundRules rules,
             PrototypeInputQueue inputs, int seed, string unavailableReason = null)

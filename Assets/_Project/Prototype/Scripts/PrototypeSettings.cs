@@ -61,8 +61,6 @@ namespace MoleHunt.Prototype
         [Range(.01f, 1)] public float trapCaptureBreath = .5f;
         [Tooltip("도망 굴의 방향 차이가 이 각도 이내면 소리에서 더 먼 굴을 고릅니다. 같은 쪽의 가까운 굴이 그 너머의 덫을 가리지 않게 합니다.")]
         [Range(0, 180)] public float escapeDirectionTieDegrees = 30;
-        [Tooltip("켜면 두더지가 화면에 그린 고정 터널로만 다닙니다. 끄면(기본) 스캔된 바닥 위를 자유롭게 다니고 길은 그리지 않아 소리로만 추적합니다.")]
-        public bool useTunnelNetwork;
         [Min(0.001f)] public float normalSpeed = 0.1f;
         public float exhaustedSpeedMultiplier = 2;
         public float fullBreathSeconds = 100;
@@ -353,7 +351,7 @@ namespace MoleHunt.Prototype
         public HuntRules CreateHuntRules(int holes)
         {
             var rules = new HuntRules {
-                HoleRadius = otherHoleAvoidanceRadius, ObstacleRadius = obstacleRadius, UseTunnels = useTunnelNetwork,
+                HoleRadius = otherHoleAvoidanceRadius, ObstacleRadius = obstacleRadius,
                 HolePlacementExclusionRadius = holePlacementExclusionDiameter * .5f,
                 DirectionOverlap = overlappingDirectionDegrees, EscapeSampleLength = escapePathSampleLength,
                 EscapeTieDegrees = escapeDirectionTieDegrees,

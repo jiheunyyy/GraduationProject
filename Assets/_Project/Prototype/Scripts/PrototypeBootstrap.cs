@@ -85,7 +85,7 @@ namespace MoleHunt.Prototype
             if (grid == null || placement?.Holes == null) { ClearLayers(); return; }
             if (!force && Biomes != null && ReferenceEquals(Grid, grid) && placement.SameLayoutAs(biomesPlacementFor)) return;
             var rules = Rules(placement.ActualCount);
-            var navigation = new HuntNavigation(grid, placement.Holes, rules.HoleRadius, rules.ObstacleRadius, useTunnels: rules.UseTunnels);
+            var navigation = new HuntNavigation(grid, placement.Holes, rules.HoleRadius, rules.ObstacleRadius);
             Biomes = biomeProvider.Create(grid, navigation, settings.biomeDefinitions, settings.BiomeRules, seed ^ BiomeSeedSalt);
             biomesPlacementFor = placement;
             Debug.Log($"[Biome] seed={Biomes.Seed} {Biomes.Summary}");
@@ -191,13 +191,7 @@ namespace MoleHunt.Prototype
         // Each "굴 다시 배치" press tries a different layout for the same scanned field.
         int layoutShuffle;
         int LayoutSeed => Seed + roundNumber + layoutShuffle * 7919;
-        // Behaviour rules with the settings-card tunnel option applied (runtime only, the asset stays untouched).
-        HuntRules Rules(int holes)
-        {
-            var rules = settings.CreateHuntRules(holes);
-            rules.UseTunnels = FlowHud ? FlowHud.UseTunnels : settings.useTunnelNetwork;
-            return rules;
-        }
+        HuntRules Rules(int holes) => settings.CreateHuntRules(holes);
         /// <summary>
         /// Pick a new random burrow layout on the current field. While scanning the preview simply re-rolls; on a
         /// confirmed field only a layout whose holes and routes are still scanned enough (requiredRouteCoverage) replaces the old one.

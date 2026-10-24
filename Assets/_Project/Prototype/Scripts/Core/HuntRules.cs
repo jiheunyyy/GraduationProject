@@ -7,8 +7,6 @@ namespace MoleHunt.Prototype.Core
     {
         public float HoleRadius, ObstacleRadius, DirectionOverlap, EscapeSampleLength;
         public float EscapeTieDegrees = 5;
-        // Fixed tunnel network (moves only along displayed tunnels). Off: free movement over the scanned floor, nothing drawn.
-        public bool UseTunnels;
         public float MinimumEscapeDistance;
         // Scared escape: among holes whose route starts within this angle of "away from the sound" (and not past the
         // player), flee to the best-aligned one; within EscapeTieDegrees the one farther from the sound.

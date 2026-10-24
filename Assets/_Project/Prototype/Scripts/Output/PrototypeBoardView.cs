@@ -311,8 +311,6 @@ namespace MoleHunt.Prototype
 
         public void ClearRound()
         {
-            if (tunnelRoot) Destroy(tunnelRoot);
-            tunnelRoot = null; displayedNavigation = null; tunnelLines.Clear(); tunnelRevision = -1;
             foreach (var soil in soils) if (soil) soil.ResetSoil();
             soils.Clear();
             if (holesRoot) Destroy(holesRoot);
@@ -453,7 +451,6 @@ namespace MoleHunt.Prototype
         public void Present(HuntSimulation simulation, bool tracking, float obstacleRadius, float surfaceAmount = -1,
             bool showAllHoles = false, bool showUnderground = true, RoundPhase phase = RoundPhase.Playing)
         {
-            ShowTunnels(simulation.Navigation, tracking);
             var motion = simulation.Motion;
             confirming = showAllHoles; undergroundVisible = showUnderground;
             for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(tracking);
@@ -520,82 +517,8 @@ namespace MoleHunt.Prototype
             requestRemaining -= Time.deltaTime;
             requestMarker.SetActive(DebugVisible && tracking && requestRemaining > 0);
         }
-        GameObject tunnelRoot;
-        Material tunnelMaterial, blockedTunnelMaterial;
-        HuntNavigation displayedNavigation;
-        int tunnelRevision = -1;
-        readonly List<MeshRenderer> tunnelLines = new List<MeshRenderer>();
-        void ShowTunnels(HuntNavigation navigation, bool visible)
-        {
-            if (navigation.Tunnels == null) return;
-            if (!tunnelMaterial)
-            {
-                tunnelMaterial = new Material(signalMaterial) { color = Color.white };
-                blockedTunnelMaterial = new Material(signalMaterial) { color = new Color(.75f, .25f, .18f, 1) };
-            }
-            if (displayedNavigation != navigation || tunnelRevision != navigation.Revision)
-            {
-                if (tunnelRoot) { tunnelRoot.SetActive(false); Destroy(tunnelRoot); }
-                tunnelRoot = new GameObject("Playable tunnels"); tunnelRoot.transform.SetParent(transform, false);
-                tunnelLines.Clear(); displayedNavigation = navigation; tunnelRevision = navigation.Revision;
-                // Batch all grid segments into two meshes, rather than a renderer for every 10cm cell.
-                var vertices = new[] { new List<Vector3>(), new List<Vector3>() };
-                var triangles = new[] { new List<int>(), new List<int>() };
-                const float width = .012f, dash = .06f, gap = .04f;
-                float lip = characterScale * .75f * .5f + width * .5f + .01f;
-                foreach (var edge in navigation.Tunnels.Edges)
-                {
-                    int group = navigation.TunnelBlocked(edge.A, edge.B) ? 1 : 0;
-                    var points = navigation.Tunnels.DisplayPoints(edge);
-                    float along = 0;
-                    for (int segment = 1; segment < points.Count; segment++)
-                    {
-                        Vector2 origin = points[segment - 1], end = points[segment];
-                        float length = Vector2.Distance(origin, end);
-                        Vector2 direction = (end - origin).normalized;
-                        Vector2 side = new Vector2(-direction.y, direction.x) * (width * .5f);
-                        for (float distance = 0; distance < length - .000001f;)
-                        {
-                            float phase = Mathf.Repeat(along + distance, dash + gap);
-                            bool ink = phase < dash;
-                            float step = Mathf.Min(length - distance, (ink ? dash : dash + gap) - phase);
-                            if (step < .000001f) { distance += .000001f; continue; }
-                            Vector2 a = origin + direction * distance, b = a + direction * step;
-                            distance += step;
-                            if (!ink) continue;
-                            bool overlaps = false;
-                            foreach (var hole in navigation.Holes)
-                                if (HuntNavigation.DistanceToSegment(hole, a, b) <= lip) { overlaps = true; break; }
-                            if (overlaps) continue;
-                            int first = vertices[group].Count;
-                            foreach (var point in new[] { a - side, a + side, b + side, b - side })
-                                vertices[group].Add(new Vector3(point.x, .018f, point.y));
-                            triangles[group].Add(first); triangles[group].Add(first + 1); triangles[group].Add(first + 2);
-                            triangles[group].Add(first); triangles[group].Add(first + 2); triangles[group].Add(first + 3);
-                        }
-                        along += length;
-                    }
-                }
-                for (int group = 0; group < 2; group++)
-                {
-                    var go = new GameObject(group == 0 ? "Open tunnel dashes" : "Blocked tunnel dashes");
-                    go.transform.SetParent(tunnelRoot.transform, false);
-                    var mesh = new Mesh { name = "Thin dashed grid tunnels", indexFormat = IndexFormat.UInt32 };
-                    mesh.SetVertices(vertices[group]); mesh.SetTriangles(triangles[group], 0); mesh.RecalculateBounds();
-                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    go.AddComponent<TunnelMeshOwner>().Mesh = mesh;
-                    var renderer = go.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = group == 0 ? tunnelMaterial : blockedTunnelMaterial;
-                    renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
-                    tunnelLines.Add(renderer);
-                }
-            }
-            tunnelRoot.SetActive(visible);
-        }
         void OnDestroy()
         {
-            if (tunnelMaterial) Destroy(tunnelMaterial);
-            if (blockedTunnelMaterial) Destroy(blockedTunnelMaterial);
             if (scanMesh) Destroy(scanMesh);
             if (scanMaterial) Destroy(scanMaterial);
             if (scanOutsideMaterial) Destroy(scanOutsideMaterial);
@@ -603,12 +526,5 @@ namespace MoleHunt.Prototype
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materialColors) if (material) Destroy(material);
         }
-    }
-
-    // Runtime meshes must be released when a round's tunnel objects are replaced.
-    public sealed class TunnelMeshOwner : MonoBehaviour
-    {
-        public Mesh Mesh;
-        void OnDestroy() { if (Mesh) Destroy(Mesh); }
     }
 }
