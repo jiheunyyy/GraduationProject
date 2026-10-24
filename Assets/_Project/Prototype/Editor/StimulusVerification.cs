@@ -222,6 +222,51 @@ namespace MoleHunt.Prototype.Editor
                 Check(picks[PrototypeAudioOutput.ObjectSourceCount] == 0 && picks[PrototypeAudioOutput.ObjectSourceCount + 1] == 1 && picks[PrototypeAudioOutput.ObjectSourceCount + 2] == 2,
                     "with every source busy the one that started earliest is reused (stopped first), nine overlapping sounds");
                 playing[3] = false; Check(PrototypeAudioOutput.ChooseObjectSource(playing, starts) == 3, "a source that finished is preferred over cutting a playing one");
+                // Review 3: a patch whose cells the object's radius cannot reach the route from gets no object at all.
+                var plainFloor = Floor((x, z) => FloorMaterial.Stone);
+                var farPatch = new List<int>(); for (int cx = 10; cx < 20; cx++) for (int cz = 10; cz < 20; cz++) farPatch.Add(plainFloor.Index(new Vector2(cx * .1f + .05f, cz * .1f + .05f)));
+                var farBiome = ScriptableObject.CreateInstance<BiomeDefinition>(); farBiome.id = "biomeA"; farBiome.hideFlags = HideFlags.HideAndDontSave;
+                var tinyReach = Definition("tiny", InteractiveEffect.Scare, .1f, 3, 8, new[] { "biome:biomeA" }); defs.Add(tinyReach);
+                var farLayout = InteractiveObjectSpawner.Create(plainFloor, new HuntNavigation(plainFloor, new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f) }, .4f, .3f),
+                    BiomeLayout.Manual(plainFloor, farPatch, 0, new List<BiomeDefinition> { farBiome }), new List<InteractiveObjectDefinition> { tinyReach }, os, 0);
+                Check(farLayout.Objects.Count == 0 && !farLayout.Usable, $"a patch out of the object's reach gets nothing ({farLayout.Summary})");
+                UnityEngine.Object.DestroyImmediate(farBiome);
+
+                // 6. Movement boundaries (review a): both sides of a grid line, duplicate waypoints, a bent route in negative
+                // coordinates, and lure expiry coinciding with exhaustion and a grid line — one tick always equals many.
+                var justBefore = new RouteMotion(new Vector2(.0999f, .05f)); justBefore.Follow(new[] { new Vector2(3, .05f) });
+                var justAfter = new RouteMotion(new Vector2(.1001f, .05f)); justAfter.Follow(new[] { new Vector2(3, .05f) });
+                Check(Mathf.Abs(justBefore.DistanceToCellBoundary(.1f) - .0001f) < .00002f && Mathf.Abs(justAfter.DistanceToCellBoundary(.1f) - .0999f) < .00002f,
+                    "just before a grid line the line itself is next; just after it the following line is");
+                var duplicates = new RouteMotion(Vector2.zero); duplicates.Follow(new[] { new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(2, 0) });
+                duplicates.Tick(1.5f, 1);
+                Check(Mathf.Abs(duplicates.Position.x - 1.5f) < .0001f && duplicates.Waypoint == 3 && Mathf.Abs(duplicates.RemainingDistance - .5f) < .0001f, "duplicate waypoints are passed in one tick without losing distance");
+                var onDuplicate = new RouteMotion(new Vector2(1, 0)); onDuplicate.Follow(new[] { new Vector2(1, 0), new Vector2(2, 0) });
+                Check(onDuplicate.Heading == Vector2.zero && float.IsPositiveInfinity(onDuplicate.DistanceToCellBoundary(.1f)), "a zero-length first segment has no heading and no boundary (the simulation steps a hair past it)");
+                Func<Vector2, float> bandY = p => p.y < -1 ? .5f : p.x > 0 ? 1.3f : 1;
+                var bentHoles = new[] { new Vector2(-2, -2), new Vector2(2, -2), new Vector2(2, 2), new Vector2(-2, 2) };
+                var bentNav = new HuntNavigation(grid, bentHoles, .4f, .3f, new[] { new Vector2(0, -2), new Vector2(0, -1.7f), new Vector2(0, -2.3f) });
+                var bentOne = new HuntSimulation(bentNav, Rules(), new PrototypeInputQueue(), 0, 4) { SpeedScale = bandY };
+                var bentMany = new HuntSimulation(bentNav, Rules(), new PrototypeInputQueue(), 0, 4) { SpeedScale = bandY };
+                bentOne.Tick(25); for (int i = 0; i < 250; i++) bentMany.Tick(.1f);
+                Check(bentOne.Motion.Travelled > 1 && (bentOne.Motion.Position - bentMany.Motion.Position).magnitude < .0001f && Mathf.Abs(bentOne.Breath - bentMany.Breath) < .0001f && bentOne.Destination == bentMany.Destination,
+                    $"a bent route around an obstacle in negative coordinates with two speed bands: one 25 s tick equals 250 ticks ({bentOne.Motion.Travelled:F2} m)");
+                // Lure expiry exactly when the breath runs out: both happen, in that tick, with no time lost.
+                var co = Sim(grid, square, out var qco, 7); co.Tick(1);
+                float untilTired = (co.Breath - Rules().Threshold) * Rules().BreathSeconds;
+                Send(co, qco, PrototypeInputKind.LureAt, co.Motion.Position, 5, untilTired);
+                Check(co.LureActive && Mathf.Abs(co.LureRemaining - untilTired) < .0001f, "setup: lure lasts exactly until the breath threshold");
+                float t0 = co.Elapsed; co.Tick(untilTired + 1);
+                Check(co.State == MoleState.Exhausted && !co.LureActive && Mathf.Abs(co.Elapsed - t0 - (untilTired + 1)) < .001f, "lure expiry and exhaustion in the same instant: tired, lure gone, time intact");
+                var coMany = Sim(grid, square, out var qcm, 7); coMany.Tick(1);
+                Send(coMany, qcm, PrototypeInputKind.LureAt, coMany.Motion.Position, 5, untilTired);
+                for (int i = 0; i < 100; i++) coMany.Tick((untilTired + 1) / 100);
+                Check(coMany.State == co.State && (coMany.Motion.Position - co.Motion.Position).magnitude < .001f && coMany.Destination == co.Destination, "the same coincidence split into 100 ticks ends in the same place and state");
+                // Lure expiry landing on a grid line (straight route from the origin: lines every 0.1 m, 2 s at 0.15 m/s puts it on x = 0.3).
+                var gl = Sim(grid, line, out var qgl, 2); var glMany = Sim(grid, line, out var qglm, 2);
+                Send(gl, qgl, PrototypeInputKind.LureAt, gl.Motion.Position + new Vector2(.5f, 0), 5, 2); Send(glMany, qglm, PrototypeInputKind.LureAt, glMany.Motion.Position + new Vector2(.5f, 0), 5, 2);
+                gl.Tick(3); for (int i = 0; i < 30; i++) glMany.Tick(.1f);
+                Check(!gl.LureActive && (gl.Motion.Position - glMany.Motion.Position).magnitude < .0001f && Mathf.Abs(gl.Elapsed - glMany.Elapsed) < .0001f, "lure expiry on a grid line: one tick equals thirty");
                 // 5. Gates.
                 Check(!InputGate.Ready(true, true, false, true) && InputGate.Ready(true, true, true, false) && InputGate.Ready(false, false, false, true) && !InputGate.Ready(false, true, true, false),
                     "touch-only needs usable objects and ignores the voice word; voice needs the word and ignores objects");
