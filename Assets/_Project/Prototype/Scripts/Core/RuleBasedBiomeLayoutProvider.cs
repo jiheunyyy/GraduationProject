@@ -85,7 +85,7 @@ namespace MoleHunt.Prototype.Core
                     if (centres.Count == 0) break;
                     double pick = random.NextDouble() * total; int centre = centres[centres.Count - 1];
                     foreach (int c in centres) { pick -= score[c]; if (pick <= 0) { centre = c; break; } }
-                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, s.PatchTargetArea / cellArea);
+                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, score, s.PatchTargetArea / cellArea);
                     patch = Open(grid, patch, inRegion, excluded, taken);
                     patch = LargestComponent(grid, patch);
                     float area = patch.Count * cellArea; float traverse = TraverseLength(grid, patch, routes);
@@ -128,8 +128,12 @@ namespace MoleHunt.Prototype.Core
             return best;
         }
 
-        /// <summary>BFS from the centre, nearest-first with noise so the outline is irregular, up to the target cell count.</summary>
-        static List<int> Grow(FloorGrid grid, int centre, bool[] inRegion, bool[] excluded, bool[] taken, float[] noise, float targetCells)
+        /// <summary>
+        /// BFS from the centre, nearest-first with noise so the outline is irregular, up to the target cell count.
+        /// Cells near a route are cheaper, so the patch leans towards the route instead of growing away from it and
+        /// then failing the traverse check (route score 1 = free, 0 = three cells of extra distance).
+        /// </summary>
+        static List<int> Grow(FloorGrid grid, int centre, bool[] inRegion, bool[] excluded, bool[] taken, float[] noise, float[] routeScore, float targetCells)
         {
             var patch = new List<int>(); var inPatch = new HashSet<int> { centre };
             var frontier = new List<int> { centre }; var c0 = grid.Centre(centre);
@@ -138,7 +142,8 @@ namespace MoleHunt.Prototype.Core
                 int bestIndex = 0; float bestKey = float.PositiveInfinity;
                 for (int i = 0; i < frontier.Count; i++)
                 {
-                    float key = Vector2.Distance(grid.Centre(frontier[i]), c0) / grid.CellSize + noise[frontier[i]] * 1.5f;
+                    int k = frontier[i];
+                    float key = Vector2.Distance(grid.Centre(k), c0) / grid.CellSize + noise[k] * 1.5f + (1 - routeScore[k]) * 3;
                     if (key < bestKey) { bestKey = key; bestIndex = i; }
                 }
                 int c = frontier[bestIndex]; frontier.RemoveAt(bestIndex); patch.Add(c);
