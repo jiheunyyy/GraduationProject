@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using MoleHunt.Prototype.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace MoleHunt.Prototype
+{
+    /// <summary>
+    /// Draws the biome patches: one flat merged mesh per biome (Lit, tile texture or placeholder colour) plus one dark
+    /// edge mesh for the border cells, lifted like the burrows so AR depth noise does not flicker through them.
+    /// Flat by decision (the player walks over them); no side faces, no decorations yet.
+    /// </summary>
+    public sealed class BiomeView : MonoBehaviour
+    {
+        readonly List<GameObject> objects = new List<GameObject>();
+        readonly List<Mesh> meshes = new List<Mesh>();
+        readonly List<Material> materials = new List<Material>();
+        Shader lit;
+        public int DrawnPatches { get; private set; }
+        public bool Visible { get; private set; }
+
+        public void Initialize() { lit = Shader.Find("Universal Render Pipeline/Lit"); }
+
+        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible)
+        {
+            Clear(); Visible = visible;
+            if (grid == null || layout == null || layout.Definitions == null || !visible) return;
+            DrawnPatches = layout.Patches.Count;
+            var cells = layout.CopyCells();
+            for (int b = 0; b < layout.Definitions.Count; b++)
+            {
+                var definition = layout.Definitions[b]; if (definition == null) continue;
+                bool any = false; for (int i = 0; i < cells.Length; i++) if (cells[i] == b) { any = true; break; }
+                if (!any) continue;
+                bool IsEdge(int i)
+                {
+                    int x = i % grid.Width, z = i / grid.Width;
+                    foreach (var d in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+                    {
+                        int nx = x + d.x, nz = z + d.y;
+                        if (nx < 0 || nz < 0 || nx >= grid.Width || nz >= grid.Depth || cells[nz * grid.Width + nx] != b) return true;
+                    }
+                    return false;
+                }
+                var fill = Create("Biome " + definition.Id, grid, i => cells[i] == b && !IsEdge(i), lift, 0, true);
+                var edge = Create("Biome edge " + definition.Id, grid, i => cells[i] == b && IsEdge(i), lift + .0005f, 0, false);
+                var tile = new Material(lit) { name = "Biome tile " + definition.Id };
+                tile.SetColor("_BaseColor", definition.tileTexture ? Color.white : definition.tileColor);
+                if (definition.tileTexture) { tile.SetTexture("_BaseMap", definition.tileTexture); tile.SetTextureScale("_BaseMap", Vector2.one); }
+                var border = new Material(lit) { name = "Biome edge " + definition.Id }; border.SetColor("_BaseColor", definition.edgeColor);
+                materials.Add(tile); materials.Add(border);
+                if (fill) fill.GetComponent<MeshRenderer>().sharedMaterial = tile;
+                if (edge) edge.GetComponent<MeshRenderer>().sharedMaterial = border;
+            }
+        }
+
+        GameObject Create(string name, FloorGrid grid, Func<int, bool> include, float y, float inset, bool uvPerCell)
+        {
+            var vertices = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
+            for (int i = 0; i < grid.Count; i++)
+            {
+                if (!include(i)) continue;
+                Vector2 p = grid.Centre(i); float half = grid.CellSize * .5f - inset; int n = vertices.Count;
+                vertices.Add(new Vector3(p.x - half, y, p.y - half)); vertices.Add(new Vector3(p.x - half, y, p.y + half));
+                vertices.Add(new Vector3(p.x + half, y, p.y + half)); vertices.Add(new Vector3(p.x + half, y, p.y - half));
+                // One texture repeat per cell: pixel-style tiles read as blocks.
+                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(0, 1)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(1, 0));
+                indices.Add(n); indices.Add(n + 1); indices.Add(n + 2); indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
+            }
+            if (vertices.Count == 0) return null;
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            meshes.Add(mesh);
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(transform, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = true;
+            objects.Add(go);
+            return go;
+        }
+
+        public void Clear()
+        {
+            DrawnPatches = 0;
+            foreach (var go in objects) if (go) Destroy(go);
+            foreach (var mesh in meshes) if (mesh) Destroy(mesh);
+            foreach (var material in materials) if (material) Destroy(material);
+            objects.Clear(); meshes.Clear(); materials.Clear();
+        }
+        void OnDestroy() => Clear();
+    }
+}

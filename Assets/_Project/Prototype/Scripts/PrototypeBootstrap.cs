@@ -30,6 +30,47 @@ namespace MoleHunt.Prototype
         public PhoneVoiceInput Sensors { get; private set; }
         public PrototypeTorchOutput Torch { get; private set; }
         public FieldLighting Lighting { get; private set; }
+        /// <summary>Virtual biome patches of the current field (null when the feature is off or no field exists).</summary>
+        public BiomeLayout Biomes { get; private set; }
+        public BiomeView BiomeView { get; private set; }
+        readonly IBiomeLayoutProvider biomeProvider = new RuleBasedBiomeLayoutProvider();
+        readonly SoundSlotStabilizer soundSlot = new SoundSlotStabilizer();
+        public int SoundSlot => soundSlot.Current;
+        bool biomesEnabled;
+        /// <summary>Runtime feature toggle: patches, biome sound and (stage 5) speed together. The layout is kept so ON shows it again.</summary>
+        public bool BiomesEnabled
+        {
+            get => biomesEnabled;
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled); soundSlot.Reset(); }
+        }
+        HolePlacementResult biomesPlacementFor; int biomeShuffle;
+        float BiomeLift => boardView.HoleLift + .002f;
+        const int BiomeSeedSalt = 0x5B10A3;
+        /// <summary>
+        /// Builds the virtual layers for a fixed field + burrow layout. Called wherever that pair is settled: phone
+        /// confirm, phone re-layout after confirm, PC Restart. Same grid and layout → kept as it is.
+        /// </summary>
+        void RebuildLayers(FloorGrid grid, HolePlacementResult placement, int seed, bool force = false)
+        {
+            if (grid == null || placement?.Holes == null) { Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false); soundSlot.Reset(); return; }
+            if (!force && Biomes != null && ReferenceEquals(Grid, grid) && placement.SameLayoutAs(biomesPlacementFor)) return;
+            var rules = Rules(placement.ActualCount);
+            var navigation = new HuntNavigation(grid, placement.Holes, rules.HoleRadius, rules.ObstacleRadius, useTunnels: rules.UseTunnels);
+            Biomes = biomeProvider.Create(grid, navigation, settings.biomeDefinitions, settings.BiomeRules, seed ^ BiomeSeedSalt);
+            biomesPlacementFor = placement;
+            Debug.Log($"[Biome] seed={Biomes.Seed} {Biomes.Summary}");
+            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled);
+            soundSlot.Reset();
+        }
+        /// <summary>Debug: regenerate with the seed the current layout was made with (must give the same layout).</summary>
+        public bool RegenerateBiomes(bool sameSeed)
+        {
+            if (Grid == null || Placement?.Holes == null) return false;
+            // A separate counter: the burrow layout's own shuffle must not move when only the biomes are rerolled.
+            int seed = sameSeed && Biomes != null ? Biomes.Seed ^ BiomeSeedSalt : LayoutSeed + ++biomeShuffle * 31;
+            RebuildLayers(Grid, Placement, seed, true);
+            return true;
+        }
         public PhoneDepthInput Depth { get; private set; }
         public PrototypeHapticOutput Haptics { get; private set; }
         public VirtualMaterialTrial MaterialTrial { get; private set; }
@@ -75,6 +116,7 @@ namespace MoleHunt.Prototype
                     Inputs, Seed + roundNumber, candidate.Summary);
                 boardView.ClearRound();
                 boardView.SetHoles(candidate.Holes, -1, settings.holeVisualDiameter * .5f);
+                RebuildLayers(Grid, candidate, LayoutSeed);
                 return true;
             }
             FloorScanner.EvaluatePlayArea(Grid, previous?.Holes);
@@ -101,7 +143,11 @@ namespace MoleHunt.Prototype
             Lighting = gameObject.AddComponent<FieldLighting>();
             Lighting.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(), boardRoot);
             Lighting.SetGrid(Grid);
+            BiomeView = new GameObject("Biome patches").AddComponent<BiomeView>();
+            BiomeView.transform.SetParent(boardRoot, false); BiomeView.Initialize();
+            biomesEnabled = settings.biomesEnabled;
             audioOutput.Initialize(settings);
+            audioOutput.SetBiomes(settings.biomeDefinitions);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
             Sensors = gameObject.AddComponent<PhoneVoiceInput>();
             Sensors.Initialize(this);
@@ -177,6 +223,7 @@ namespace MoleHunt.Prototype
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
             {
                 Placement = null; FloorScanner.EvaluatePlayArea(null, null);
+                Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false); soundSlot.Reset();
                 SetupMessage = "바닥을 더 넓게 스캔하십시오"; return;
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
@@ -198,6 +245,10 @@ namespace MoleHunt.Prototype
             Round = new HuntRound(Grid, holes, Rules(count), settings.CreateRoundRules(), Inputs,
                 Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, holes);
+            // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
+            if (Desktop) RebuildLayers(Grid, Placement, LayoutSeed);
+            else if (confirmedHoles == null) { Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false); }
+            soundSlot.Reset();
         }
 
         public bool StartRound()
@@ -267,7 +318,10 @@ namespace MoleHunt.Prototype
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
-            audioOutput.Present(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, Grid.MaterialAt(Simulation.Motion.Position));
+            // Sound: the biome of the mole's cell when there is one, else its real material; held briefly against border flapping.
+            int requested = MoleSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
+            int slot = soundSlot.Update(requested, Time.realtimeSinceStartupAsDouble, settings.soundSwitchHoldSeconds);
+            audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
@@ -357,6 +411,7 @@ namespace MoleHunt.Prototype
                 boardView.SetHoles(placement.Holes, -1, settings.holeVisualDiameter * .5f);
             }
             FloorScanner.FreezeSnapshot(grid);
+            RebuildLayers(grid, placement, LayoutSeed);
             return true;
         }
         public void NewScan()
@@ -368,7 +423,8 @@ namespace MoleHunt.Prototype
             arInput.HidePlanes();
             boardView.ClearScanProgress();
             Debug.Log("[FloorScan] reset observations; keeping AR session and board anchor");
-            Grid = null; boardView.SetGrid(null); Lighting.SetGrid(null); FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
+            Grid = null; boardView.SetGrid(null); Lighting.SetGrid(null); Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false);
+            FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);
 

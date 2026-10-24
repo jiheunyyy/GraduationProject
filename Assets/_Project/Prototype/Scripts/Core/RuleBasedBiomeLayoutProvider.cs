@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Core
+{
+    /// <summary>
+    /// Rule-based biome placement (plan stage 3). Every pass walks cells in index order and draws from one seeded
+    /// random, so the same inputs give the same layout whatever order the holes or obstacles were listed in.
+    /// 1 regions of equal confirmed material → 2 large enough regions → 3 exclusions → 4 route proximity score →
+    /// 5 grow a patch, open it (3×3), keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by contrast.
+    /// </summary>
+    public sealed class RuleBasedBiomeLayoutProvider : IBiomeLayoutProvider
+    {
+        static readonly Vector2Int[] Four = { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
+
+        public BiomeLayout Create(FloorGrid grid, HuntNavigation navigation, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s, int seed)
+        {
+            if (grid == null) throw new ArgumentNullException(nameof(grid));
+            int n = grid.Count; float cellArea = grid.CellSize * grid.CellSize;
+            var map = new int[n]; for (int i = 0; i < n; i++) map[i] = -1;
+            var patches = new List<BiomePatch>(); var log = new StringBuilder();
+            var random = new System.Random(seed);
+            // 1. Regions of the same confirmed material (4-connected, index order).
+            var region = new int[n]; for (int i = 0; i < n; i++) region[i] = -1;
+            var regionCells = new List<List<int>>();
+            for (int i = 0; i < n; i++)
+            {
+                if (region[i] >= 0 || !grid[i].Observed || !grid[i].DirectMaterial.HasValue) continue;
+                var material = grid[i].DirectMaterial.Value; int id = regionCells.Count; var cells = new List<int>();
+                var queue = new Queue<int>(); queue.Enqueue(i); region[i] = id;
+                while (queue.Count > 0)
+                {
+                    int c = queue.Dequeue(); cells.Add(c);
+                    foreach (var d in Four)
+                    {
+                        int x = c % grid.Width + d.x, z = c / grid.Width + d.y;
+                        if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth) continue;
+                        int k = z * grid.Width + x;
+                        if (region[k] >= 0 || !grid[k].Observed || grid[k].DirectMaterial != material) continue;
+                        region[k] = id; queue.Enqueue(k);
+                    }
+                }
+                cells.Sort(); regionCells.Add(cells);
+            }
+            // 2. Regions big enough to need a biome.
+            var candidates = new List<int>();
+            for (int r = 0; r < regionCells.Count; r++)
+            {
+                float area = regionCells[r].Count * cellArea;
+                if (area + .0001f >= s.RegionMinimumArea || grid.ObservedCount > 0 && area / (grid.ObservedCount * cellArea) + .0001f >= s.RegionMinimumShare) candidates.Add(r);
+            }
+            log.Append($"regions={regionCells.Count} candidates={candidates.Count}");
+            if (candidates.Count == 0 || definitions == null || definitions.Count == 0)
+                return new BiomeLayout(map, patches, definitions, seed, regionCells.Count, candidates.Count, log + " · no candidate region or no definitions");
+            // 3 + 4. Exclusions and route proximity, once for the whole grid.
+            var routes = Routes(navigation);
+            var excluded = new bool[n]; var score = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                var p = grid.Centre(i);
+                foreach (var hole in navigation.Holes) if (Vector2.Distance(p, hole) < s.HoleExclusionRadius) { excluded[i] = true; break; }
+                if (!excluded[i]) foreach (var o in navigation.Obstacles) if (Vector2.Distance(p, o) < s.ObstacleRadius) { excluded[i] = true; break; }
+                float distance = RouteDistance(p, routes);
+                score[i] = distance <= s.RouteNear ? 1 : distance >= s.RouteBand ? 0 : 1 - (distance - s.RouteNear) / (s.RouteBand - s.RouteNear);
+            }
+            var noise = new float[n]; for (int i = 0; i < n; i++) noise[i] = (float)random.NextDouble();
+            int gapCells = Mathf.CeilToInt(s.PatchGap / grid.CellSize);
+            var taken = new bool[n]; // patch cells plus their gap
+            // 5~8 per candidate region, regions in index order.
+            foreach (int r in candidates)
+            {
+                if (patches.Count >= s.MaximumPatches) break;
+                var cells = regionCells[r]; float regionArea = cells.Count * cellArea;
+                int budget = Mathf.Min(s.PatchesPerRegion, Mathf.FloorToInt(regionArea * s.CoverageShare / Mathf.Max(.01f, s.PatchTargetArea)));
+                float used = 0; int placed = 0, attempts = 0;
+                var inRegion = new bool[n]; foreach (int c in cells) inRegion[c] = true;
+                float brightness = 0; foreach (int c in cells) brightness += BiomeDefinition.Luminance(grid[c].Color); brightness /= Mathf.Max(1, cells.Count);
+                while (placed < budget && patches.Count < s.MaximumPatches && attempts++ < budget * 6)
+                {
+                    // Candidate centres: in region, allowed, scored; weighted draw.
+                    float total = 0; var centres = new List<int>();
+                    foreach (int c in cells) if (!excluded[c] && !taken[c] && score[c] > 0) { centres.Add(c); total += score[c]; }
+                    if (centres.Count == 0) break;
+                    double pick = random.NextDouble() * total; int centre = centres[centres.Count - 1];
+                    foreach (int c in centres) { pick -= score[c]; if (pick <= 0) { centre = c; break; } }
+                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, s.PatchTargetArea / cellArea);
+                    patch = Open(grid, patch, inRegion, excluded, taken);
+                    patch = LargestComponent(grid, patch);
+                    float area = patch.Count * cellArea; float traverse = TraverseLength(grid, patch, routes);
+                    bool ok = patch.Count > 0 && area <= s.MaximumPatchArea + .0001f && traverse + .0001f >= s.MoleSpeed * s.MinimumTraverseSeconds
+                        && used + area <= regionArea * s.CoverageShare + .0001f;
+                    if (!ok)
+                    {
+                        // Give up on this centre (and its neighbourhood) so the next draw tries elsewhere.
+                        MarkGap(grid, new List<int> { centre }, taken, gapCells);
+                        log.Append($" · region {r} rejected patch at {centre} (area {area:F2}, traverse {traverse:F2})");
+                        continue;
+                    }
+                    int biome = ChooseBiome(grid, patch, brightness, definitions, s, patches, map, random);
+                    if (biome < 0) { log.Append($" · region {r}: no biome with contrast ≥ {s.MinimumContrast:F2} (floor brightness {brightness:F2})"); break; }
+                    patch.Sort();
+                    foreach (int c in patch) map[c] = biome;
+                    MarkGap(grid, patch, taken, gapCells);
+                    patches.Add(new BiomePatch(biome, r, patch, area, traverse)); used += area; placed++;
+                }
+            }
+            log.Append($" · patches={patches.Count}");
+            return new BiomeLayout(map, patches, definitions, seed, regionCells.Count, candidates.Count, log.ToString());
+        }
+
+        static List<List<Vector2>> Routes(HuntNavigation navigation)
+        {
+            var routes = new List<List<Vector2>>();
+            for (int a = 0; a < navigation.Holes.Count; a++)
+            for (int b = a + 1; b < navigation.Holes.Count; b++)
+            {
+                var path = navigation.Find(navigation.Holes[a], b);
+                if (path != null) routes.Add(new List<Vector2>(path.Points));
+            }
+            return routes;
+        }
+        static float RouteDistance(Vector2 p, List<List<Vector2>> routes)
+        {
+            float best = float.PositiveInfinity;
+            foreach (var route in routes) for (int i = 1; i < route.Count; i++) best = Mathf.Min(best, HuntNavigation.DistanceToSegment(p, route[i - 1], route[i]));
+            return best;
+        }
+
+        /// <summary>BFS from the centre, nearest-first with noise so the outline is irregular, up to the target cell count.</summary>
+        static List<int> Grow(FloorGrid grid, int centre, bool[] inRegion, bool[] excluded, bool[] taken, float[] noise, float targetCells)
+        {
+            var patch = new List<int>(); var inPatch = new HashSet<int> { centre };
+            var frontier = new List<int> { centre }; var c0 = grid.Centre(centre);
+            while (frontier.Count > 0 && patch.Count < targetCells)
+            {
+                int bestIndex = 0; float bestKey = float.PositiveInfinity;
+                for (int i = 0; i < frontier.Count; i++)
+                {
+                    float key = Vector2.Distance(grid.Centre(frontier[i]), c0) / grid.CellSize + noise[frontier[i]] * 1.5f;
+                    if (key < bestKey) { bestKey = key; bestIndex = i; }
+                }
+                int c = frontier[bestIndex]; frontier.RemoveAt(bestIndex); patch.Add(c);
+                foreach (var d in Four)
+                {
+                    int x = c % grid.Width + d.x, z = c / grid.Width + d.y;
+                    if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth) continue;
+                    int k = z * grid.Width + x;
+                    if (!inRegion[k] || excluded[k] || taken[k] || !inPatch.Add(k)) continue;
+                    frontier.Add(k);
+                }
+            }
+            return patch;
+        }
+
+        /// <summary>3×3 opening (erode then dilate) within the allowed cells: removes anything thinner than 3 cells.</summary>
+        public static List<int> Open(FloorGrid grid, List<int> patch, bool[] inRegion, bool[] excluded, bool[] taken)
+        {
+            var set = new HashSet<int>(patch);
+            bool Allowed(int k) => inRegion[k] && !excluded[k] && !taken[k];
+            bool Has(HashSet<int> s, int x, int z) => x >= 0 && z >= 0 && x < grid.Width && z < grid.Depth && s.Contains(z * grid.Width + x);
+            var eroded = new HashSet<int>();
+            foreach (int c in set)
+            {
+                int cx = c % grid.Width, cz = c / grid.Width; bool full = true;
+                for (int dz = -1; dz <= 1 && full; dz++) for (int dx = -1; dx <= 1; dx++) if (!Has(set, cx + dx, cz + dz)) { full = false; break; }
+                if (full) eroded.Add(c);
+            }
+            var result = new List<int>();
+            foreach (int c in eroded)
+            {
+                int cx = c % grid.Width, cz = c / grid.Width;
+                for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                {
+                    int x = cx + dx, z = cz + dz;
+                    if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth) continue;
+                    int k = z * grid.Width + x;
+                    if (Allowed(k) && !result.Contains(k)) result.Add(k);
+                }
+            }
+            result.Sort();
+            return result;
+        }
+
+        public static List<int> LargestComponent(FloorGrid grid, List<int> patch)
+        {
+            var set = new HashSet<int>(patch); var seen = new HashSet<int>(); var best = new List<int>();
+            foreach (int start in patch)
+            {
+                if (!seen.Add(start)) continue;
+                var component = new List<int>(); var queue = new Queue<int>(); queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    int c = queue.Dequeue(); component.Add(c);
+                    foreach (var d in Four)
+                    {
+                        int x = c % grid.Width + d.x, z = c / grid.Width + d.y;
+                        if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth) continue;
+                        int k = z * grid.Width + x;
+                        if (set.Contains(k) && seen.Add(k)) queue.Enqueue(k);
+                    }
+                }
+                if (component.Count > best.Count) best = component;
+            }
+            best.Sort(); return best;
+        }
+
+        /// <summary>Longest continuous stretch of any route inside the patch (sampled every quarter cell).</summary>
+        public static float TraverseLength(FloorGrid grid, List<int> patch, List<List<Vector2>> routes)
+        {
+            var set = new HashSet<int>(patch); float best = 0, step = grid.CellSize * .25f;
+            foreach (var route in routes)
+            {
+                float run = 0;
+                for (int i = 1; i < route.Count; i++)
+                {
+                    Vector2 a = route[i - 1], b = route[i]; float length = Vector2.Distance(a, b); int steps = Mathf.Max(1, Mathf.CeilToInt(length / step));
+                    for (int k = 1; k <= steps; k++)
+                    {
+                        var p = Vector2.Lerp(a, b, (float)k / steps);
+                        if (set.Contains(grid.Index(p))) { run += length / steps; best = Mathf.Max(best, run); } else run = 0;
+                    }
+                }
+            }
+            return best;
+        }
+
+        static void MarkGap(FloorGrid grid, List<int> cells, bool[] taken, int reach)
+        {
+            foreach (int c in cells)
+            {
+                int cx = c % grid.Width, cz = c / grid.Width;
+                for (int dz = -reach; dz <= reach; dz++) for (int dx = -reach; dx <= reach; dx++)
+                {
+                    int x = cx + dx, z = cz + dz;
+                    if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth) continue;
+                    taken[z * grid.Width + x] = true;
+                }
+            }
+        }
+
+        /// <summary>Weighted draw among definitions that contrast with the floor and differ from any touching patch.</summary>
+        static int ChooseBiome(FloorGrid grid, List<int> patch, float floorBrightness, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s,
+            List<BiomePatch> existing, int[] map, System.Random random)
+        {
+            var neighbours = new HashSet<int>();
+            foreach (var other in existing)
+            {
+                bool near = false;
+                foreach (int a in patch) { var pa = grid.Centre(a); foreach (int b in other.Cells) if (Vector2.Distance(pa, grid.Centre(b)) < .5f) { near = true; break; } if (near) break; }
+                if (near) neighbours.Add(other.Biome);
+            }
+            var options = new List<int>(); float total = 0;
+            for (int i = 0; i < definitions.Count; i++)
+            {
+                var d = definitions[i];
+                if (d == null || d.weight <= 0 || neighbours.Contains(i) || Mathf.Abs(d.TileBrightness - floorBrightness) < s.MinimumContrast) continue;
+                options.Add(i); total += d.weight;
+            }
+            if (options.Count == 0) return -1;
+            double pick = random.NextDouble() * total; int chosen = options[options.Count - 1];
+            foreach (int i in options) { pick -= definitions[i].weight; if (pick <= 0) { chosen = i; break; } }
+            return chosen;
+        }
+    }
+}

@@ -60,18 +60,29 @@ namespace MoleHunt.Prototype
 
             // Right column: biome + objects + recorder. Values arrive in stages 3 and 4.
             DemoGui.Label(new Rect(x, 78, rightWidth, 30), "바이옴 (3단계)", 20, Color.yellow);
-            DemoGui.Label(new Rect(x, 110, rightWidth, 80), "시드: - · 영역: - · 패치: -\n두더지 칸 바이옴: - · 재생 슬롯: -", 17);
-            GUI.enabled = false;
-            GUI.Button(new Rect(x, 194, rightWidth * .5f - 4, 40), "바이옴 기능 ON");
-            GUI.Button(new Rect(x + rightWidth * .5f + 4, 194, rightWidth * .5f - 4, 40), "같은 시드로 다시 생성");
+            var biomes = app.Biomes;
+            string moleBiome = "-";
+            if (app.Simulation != null && app.Grid != null)
+            {
+                var def = biomes?.DefinitionAt(app.Grid, app.Simulation.Motion.Position);
+                moleBiome = def ? def.Id : "없음";
+            }
+            string slotName = app.Grid != null ? Core.MoleSoundResolver.Name(app.SoundSlot < 0 ? (int)Core.FloorMaterial.Earth : app.SoundSlot, biomes) : "-";
+            DemoGui.Label(new Rect(x, 110, rightWidth, 80), biomes == null
+                ? $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 배치 없음 (필드 확정 뒤 생성)"
+                : $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 시드 {biomes.Seed} · 영역 {biomes.RegionCount}(후보 {biomes.CandidateRegionCount}) · 패치 {biomes.Patches.Count} (표시 {app.BiomeView.DrawnPatches})\n두더지 칸: {moleBiome} · 재생 슬롯: {slotName}\n{biomes.Summary}", 14);
+            if (GUI.Button(new Rect(x, 194, rightWidth * .5f - 4, 40), app.BiomesEnabled ? "바이옴 기능 ON → OFF" : "바이옴 기능 OFF → ON")) app.BiomesEnabled = !app.BiomesEnabled;
+            GUI.enabled = app.Grid != null && app.Placement?.Holes != null;
+            if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 194, rightWidth * .25f - 4, 40), "같은 시드")) app.RegenerateBiomes(true);
+            if (GUI.Button(new Rect(x + rightWidth * .75f + 2, 194, rightWidth * .25f - 4, 40), "새 시드")) app.RegenerateBiomes(false);
             GUI.enabled = true;
 
             DemoGui.Label(new Rect(x, 250, rightWidth, 30), "터치 오브젝트 (4단계)", 20, Color.yellow);
             DemoGui.Label(new Rect(x, 282, rightWidth, 110), "오브젝트: 없음\n최근 자극: -\n끌기 남은 시간: -", 16);
             GUI.enabled = false;
             GUI.Button(new Rect(x, 396, rightWidth * .5f - 4, 40), "오브젝트 기능 ON");
-            GUI.Button(new Rect(x + rightWidth * .5f + 4, 396, rightWidth * .5f - 4, 40), "디버그 격자 표시");
             GUI.enabled = true;
+            if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 396, rightWidth * .5f - 4, 40), app.boardView.DebugVisible ? "디버그 격자 표시 끄기" : "디버그 격자 표시 켜기")) app.ToggleDebug();
 
             // Recorder: live from stage 0.
             DemoGui.Label(new Rect(30, 460, width - 60, 30), "CSV 기록", 20, Color.yellow);

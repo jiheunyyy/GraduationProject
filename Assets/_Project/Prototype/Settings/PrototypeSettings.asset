@@ -21,7 +21,6 @@ MonoBehaviour:
   minimumObservationConfidence: 0.7
   minimumColorConfidence: 0.6
   minimumArea: 3
-  playAreaRadius: 0
   recommendedScanArea: 12
   maximumScanArea: 18
   maximumAreaMargin: 0.3
@@ -57,31 +56,12 @@ MonoBehaviour:
   startledPauseSeconds: 2.5
   destinationRetrySeconds: 1
   recoveryDelaySeconds: 3
+  fixedSeed: 0
   behaviourSeed: 17
   placementAttempts: 120
   debugRefreshSeconds: 0.25
-  inputMode: 2
   voiceSimilarity: 0.6
-  stompSensitivity: 1
-  stompRequiredImpacts: 2
-  consecutiveInputSeconds: 0.5
-  motionEvidenceSeconds: 0.15
   stompRange: 0.8
-  ambientWindowSeconds: 3
-  sensorWarmupSeconds: 1
-  minimumImpactRms: 0.008
-  impactNoiseRatio: 3
-  motionThresholdG: 0.1
-  stompMotionConfirmedImpacts: 1
-  motionBaselineSeconds: 1
-  motionThresholdDiscount: 0.65
-  minimumImpactSeconds: 0.01
-  maximumImpactSeconds: 0.16
-  impactQuietSeconds: 0.035
-  impactCooldownSeconds: 0.12
-  backTapThresholdG: 0.7
-  backTapMaximumSeconds: 0.1
-  backTapAxisRatio: 0.65
   obstacleRadius: 0.3
   obstacleMinimumHeight: 0.1
   automaticObstacleRegistration: 0
@@ -93,8 +73,6 @@ MonoBehaviour:
   arOcclusionDepthMode: 2
   obstacleDepthConfidence: 128
   obstacleSampleInterval: 0.15
-  obstacleSoundSampleInterval: 0.08
-  obstacleSoundPrioritySeconds: 1
   obstacleMinimumDepth: 0.25
   obstacleScanRange: 3
   obstacleMaximumHeight: 1.2
@@ -130,6 +108,30 @@ MonoBehaviour:
   torchConfirmationTimeout: 1
   screenFlashSeconds: 0.12
   torchScreenOnly: 0
+  fieldLightingEnabled: 1
+  defaultLightIntensity: 1
+  lightIntensityScale: 1
+  lightLerpSpeed: 4
+  lightEstimationTimeoutSeconds: 2
+  shadowStrength: 0.6
+  biomesEnabled: 1
+  biomeDefinitions:
+  - {fileID: 11400000, guid: 12a6f4d03115cc34a8755b7d08f6c10e, type: 2}
+  - {fileID: 11400000, guid: e30511dadfd380a4ea52d4f97b2eda25, type: 2}
+  biomeRegionMinimumArea: 2
+  biomeRegionMinimumShare: 0.4
+  biomeHoleMargin: 0.3
+  biomePatchGap: 0.3
+  biomePatchesPerRegion: 2
+  biomeMaximumPatches: 4
+  biomeCoverageShare: 0.35
+  biomeMinimumTraverseSeconds: 3
+  biomePatchTargetArea: 0.4
+  biomeMaximumPatchArea: 1
+  biomeMinimumContrast: 0.3
+  biomeRouteNear: 0.2
+  biomeRouteBand: 1
+  soundSwitchHoldSeconds: 0.4
   scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
   successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
   failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}
@@ -151,6 +153,24 @@ MonoBehaviour:
   scanMaximumTurnDegreesPerSecond: 60
   lowSaturationThreshold: 0.2
   earthBrightnessThreshold: 0.42
+  brightnessDarkEnter: 0.18
+  brightnessDarkExit: 0.24
+  brightnessBrightEnter: 0.76
+  brightnessBrightExit: 0.7
+  grayWorldEnabled: 0
+  grayWorldGainMin: 0.6
+  grayWorldGainMax: 1.6
+  grayWorldUpdateRate: 0.1
+  darkSaturationScale: 0.75
+  blownHighlightValue: 0.95
+  blownHighlightSaturation: 0.08
+  brightnessConfidenceScale: 0.7
+  materialVoteWindow: 8
+  materialMinimumVotes: 3
+  materialTopShare: 0.6
+  materialMargin: 0.2
+  materialMinimumWeight: 1
+  darkWarningSeconds: 3
   movementVolume: 0.35
   audioNearDistance: 0.2
   audioFarDistance: 3

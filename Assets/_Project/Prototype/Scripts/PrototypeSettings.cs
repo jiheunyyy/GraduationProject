@@ -151,6 +151,46 @@ namespace MoleHunt.Prototype
         [Tooltip("관측된 바닥 위 그림자 진하기(0 없음 ~ 1 검정)")]
         [Range(0, 1)] public float shadowStrength = .6f;
 
+        [Header("바이옴 (3단계) · 같은 재질이 넓게 깔린 곳에 가상 패치")]
+        [Tooltip("끄면 패치 표시·바이옴 소리·(5단계) 속도·바이옴 전용 오브젝트가 모두 꺼집니다.")]
+        public bool biomesEnabled = true;
+        [Tooltip("검증용 임시 정의 A/B. 실제 바이옴은 에셋을 추가해 끼웁니다.")]
+        public BiomeDefinition[] biomeDefinitions;
+        [Tooltip("같은 재질 영역이 이 면적(㎡) 이상이면 보강 대상")]
+        [Min(0)] public float biomeRegionMinimumArea = 2f;
+        [Tooltip("또는 관측 면적의 이 비율 이상이면 보강 대상")]
+        [Range(0, 1)] public float biomeRegionMinimumShare = .4f;
+        [Tooltip("굴 표시 반지름에 더하는 제외 여유(m)")]
+        [Min(0)] public float biomeHoleMargin = .3f;
+        [Tooltip("패치끼리 최소 간격(m)")]
+        [Min(0)] public float biomePatchGap = .3f;
+        [Range(1, 8)] public int biomePatchesPerRegion = 2;
+        [Range(1, 16)] public int biomeMaximumPatches = 4;
+        [Tooltip("영역 면적 대비 패치가 차지할 수 있는 최대 비율")]
+        [Range(0, 1)] public float biomeCoverageShare = .35f;
+        [Tooltip("일반 속도로 예상 경로가 패치 안에 연속으로 머무는 최소 시간(초)")]
+        [Min(.5f)] public float biomeMinimumTraverseSeconds = 3f;
+        [Tooltip("패치 목표 면적(㎡)")]
+        [Min(.05f)] public float biomePatchTargetArea = .4f;
+        [Min(.05f)] public float biomeMaximumPatchArea = 1f;
+        [Tooltip("타일 밝기와 바닥 밝기의 최소 차이(상대 휘도)")]
+        [Range(0, 1)] public float biomeMinimumContrast = .3f;
+        [Tooltip("굴 사이 경로에서 이 거리(m) 안은 만점")]
+        [Min(0)] public float biomeRouteNear = .2f;
+        [Tooltip("경로에서 이 거리(m) 밖은 후보에서 제외")]
+        [Min(.1f)] public float biomeRouteBand = 1f;
+        [Tooltip("새 소리 슬롯이 이 시간 이상 유지돼야 전환 (칸 경계 왕복 방지). 숨 찬 속도의 최소 통과 시간보다 짧아야 합니다.")]
+        [Min(0)] public float soundSwitchHoldSeconds = .4f;
+        public BiomeSettings BiomeRules => new BiomeSettings
+        {
+            RegionMinimumArea = biomeRegionMinimumArea, RegionMinimumShare = biomeRegionMinimumShare,
+            HoleExclusionRadius = holeVisualDiameter * .5f + biomeHoleMargin, ObstacleRadius = obstacleRadius, PatchGap = biomePatchGap,
+            PatchesPerRegion = biomePatchesPerRegion, MaximumPatches = biomeMaximumPatches, MinimumWidthCells = 3,
+            CoverageShare = biomeCoverageShare, MinimumTraverseSeconds = biomeMinimumTraverseSeconds, PatchTargetArea = biomePatchTargetArea,
+            MaximumPatchArea = biomeMaximumPatchArea, MinimumContrast = biomeMinimumContrast, RouteNear = biomeRouteNear, RouteBand = biomeRouteBand,
+            MoleSpeed = normalSpeed
+        };
+
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;
@@ -304,6 +344,9 @@ namespace MoleHunt.Prototype
                 || float.IsInfinity(desktopFloorSize.x) || float.IsInfinity(desktopFloorSize.y)
                 || normalSpeed <= 0 || desktopEyeHeight <= 0 || audioFarDistance <= audioNearDistance)
                 throw new InvalidOperationException("PrototypeSettings: check cell size, floor size, speed, eye height and audio distances.");
+            // The switch hold must be shorter than the shortest biome traverse, even at the tired speed, or a patch could pass unheard.
+            if (biomesEnabled && soundSwitchHoldSeconds >= biomeMinimumTraverseSeconds / Mathf.Max(1, exhaustedSpeedMultiplier))
+                throw new InvalidOperationException("PrototypeSettings: soundSwitchHoldSeconds must be below biomeMinimumTraverseSeconds / exhaustedSpeedMultiplier.");
         }
     }
 }

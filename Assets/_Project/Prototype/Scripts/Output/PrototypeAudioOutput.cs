@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
 
@@ -7,11 +9,15 @@ namespace MoleHunt.Prototype
     public sealed class PrototypeAudioOutput : MonoBehaviour
     {
         AudioSource source;
-        readonly AudioSource[] loops = new AudioSource[6];
-        readonly AudioClip[] placeholders = new AudioClip[6];
-        readonly float[] weights = new float[6];
+        // Sound slots: 0~5 the six floor materials, then one per biome definition (SetBiomes).
+        readonly List<AudioSource> loops = new List<AudioSource>();
+        readonly List<AudioClip> placeholders = new List<AudioClip>();
+        float[] weights = new float[6];
         public FloorMaterial Material { get; private set; } = FloorMaterial.Earth;
+        public int Slot { get; private set; } = (int)FloorMaterial.Earth;
+        public int SlotCount => loops.Count;
         public float Weight(FloorMaterial material) => weights[(int)material];
+        public float SlotWeight(int slot) => slot >= 0 && slot < weights.Length ? weights[slot] : 0;
         PrototypeSettings settings;
         AudioSource uiSource, emergeSource;
         RoundPhase lastPhase;
@@ -38,27 +44,7 @@ namespace MoleHunt.Prototype
         public void Initialize(PrototypeSettings configuration)
         {
             settings = configuration;
-            for (int m = 0; m < 6; m++)
-            {
-                var loop = gameObject.AddComponent<AudioSource>(); loops[m] = loop;
-                loop.playOnAwake = false; loop.loop = true; loop.dopplerLevel = 0;
-                loop.spatialBlend = 1; loop.spatialize = true;
-                // Distance is applied once, in board space below. HRTF still uses the actual 3D direction.
-                loop.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
-                loop.rolloffMode = AudioRolloffMode.Custom;
-                loop.minDistance = settings.audioNearDistance; loop.maxDistance = settings.audioFarDistance; loop.volume = 0;
-                const int rate = 24000; var samples = new float[rate];
-                for (int i = 0; i < rate; i++)
-                {
-                    float t = i / (float)rate;
-                    float envelope = .25f + .75f * Mathf.Pow(Mathf.Sin(t * Mathf.PI * (m + 2)), 2);
-                    samples[i] = .2f * envelope * Mathf.Sin(2 * Mathf.PI * (140 + m * 70) * t);
-                }
-                placeholders[m] = AudioClip.Create("Temporary mono " + (FloorMaterial)m, rate, 1, rate, false);
-                placeholders[m].SetData(samples, 0);
-                loop.clip = settings.Feedback((FloorMaterial)m)?.movementLoop;
-                if (!loop.clip) loop.clip = placeholders[m];
-            }
+            for (int m = 0; m < 6; m++) AddSlot("Temporary mono " + (FloorMaterial)m, m, settings.Feedback((FloorMaterial)m)?.movementLoop);
             source = loops[(int)FloorMaterial.Earth];
             uiSource = gameObject.AddComponent<AudioSource>();
             uiSource.playOnAwake = false; uiSource.spatialBlend = 0; uiSource.spatialize = false;
@@ -70,6 +56,35 @@ namespace MoleHunt.Prototype
             emergeSource.rolloffMode = AudioRolloffMode.Custom; emergeSource.maxDistance = settings.audioFarDistance;
             uiPlaceholders = new[] { Tone("Scare UI", 700, .12f), Tone("Success UI", 880, .4f),
                 Tone("Failure UI", 180, .4f), Tone("Flash UI", 1200, .12f) };
+        }
+
+        void AddSlot(string placeholderName, int toneIndex, AudioClip clip)
+        {
+            var loop = gameObject.AddComponent<AudioSource>(); loops.Add(loop);
+            loop.playOnAwake = false; loop.loop = true; loop.dopplerLevel = 0;
+            loop.spatialBlend = 1; loop.spatialize = true;
+            // Distance is applied once, in board space below. HRTF still uses the actual 3D direction.
+            loop.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+            loop.rolloffMode = AudioRolloffMode.Custom;
+            loop.minDistance = settings.audioNearDistance; loop.maxDistance = settings.audioFarDistance; loop.volume = 0;
+            const int rate = 24000; var samples = new float[rate];
+            for (int i = 0; i < rate; i++)
+            {
+                float t = i / (float)rate;
+                float envelope = .25f + .75f * Mathf.Pow(Mathf.Sin(t * Mathf.PI * (toneIndex + 2)), 2);
+                samples[i] = .2f * envelope * Mathf.Sin(2 * Mathf.PI * (140 + toneIndex * 70) * t);
+            }
+            var placeholder = AudioClip.Create(placeholderName, rate, 1, rate, false);
+            placeholder.SetData(samples, 0); placeholders.Add(placeholder);
+            loop.clip = clip ? clip : placeholder;
+            if (weights.Length < loops.Count) Array.Resize(ref weights, loops.Count);
+        }
+        /// <summary>One extra slot per biome, after the six materials. Call once after Initialize; later calls are ignored.</summary>
+        public void SetBiomes(IReadOnlyList<BiomeDefinition> definitions)
+        {
+            if (loops.Count > 6 || definitions == null) return;
+            for (int i = 0; i < definitions.Count; i++)
+                AddSlot("Temporary biome " + (definitions[i] ? definitions[i].Id : i.ToString()), 6 + i, definitions[i] ? definitions[i].movementLoop : null);
         }
 
         static AudioClip Tone(string name, float frequency, float seconds)
@@ -114,10 +129,16 @@ namespace MoleHunt.Prototype
         }
 
         public void Present(BoardFrame frame, Vector2 position, bool moving, bool tracking, FloorMaterial material = FloorMaterial.Earth)
+            => PresentSlot(frame, position, moving, tracking, (int)material);
+
+        /// <summary>Plays the loop of one sound slot (material 0~5 or biome 6+) at the mole's position, crossfading from the previous slot.</summary>
+        public void PresentSlot(BoardFrame frame, Vector2 position, bool moving, bool tracking, int slot)
         {
             transform.position = frame.ToWorld(position, settings.undergroundAudioHeight);
             bool audible = moving && tracking && isActiveAndEnabled;
-            Material = material; source = loops[(int)material];
+            if (slot < 0 || slot >= loops.Count) slot = (int)FloorMaterial.Earth;
+            Slot = slot; if (slot < 6) Material = (FloorMaterial)slot;
+            source = loops[slot];
             if (!audible) { StopMovement(); return; }
             if (!Listener)
             {
@@ -130,8 +151,8 @@ namespace MoleHunt.Prototype
             MovementPlaying = true;
             float step = Time.deltaTime / Mathf.Max(.01f, settings.audioCrossfadeSeconds);
             float sum = 0;
-            for (int i = 0; i < 6; i++) { weights[i] = Mathf.MoveTowards(weights[i], i == (int)material ? 1 : 0, step); sum += weights[i]; }
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < loops.Count; i++) { weights[i] = Mathf.MoveTowards(weights[i], i == slot ? 1 : 0, step); sum += weights[i]; }
+            for (int i = 0; i < loops.Count; i++)
             {
                 loops[i].volume = settings.movementVolume * DistanceGain * weights[i] / Mathf.Max(1, sum);
                 if (weights[i] > 0 && !loops[i].isPlaying) { loops[i].Play(); ConfigureSpatializer(loops[i]); }
@@ -154,7 +175,7 @@ namespace MoleHunt.Prototype
             Debug.Log($"[Audio] spatializer={AudioSettings.GetSpatializerPluginName()} hrtfLoaded={SteamAudio.SteamAudioManager.CurrentHRTF != null} binaural={binaural} steamDistanceAttenuation={attenuation} output={AudioSettings.speakerMode} sampleRate={AudioSettings.outputSampleRate}");
         }
         public void StopMovement()
-        { MovementPlaying = false; DistanceGain = 0; for (int i = 0; i < loops.Length; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
+        { MovementPlaying = false; DistanceGain = 0; for (int i = 0; i < loops.Count; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
         void OnApplicationPause(bool paused) { if (paused) StopMovement(); }
         void OnApplicationFocus(bool focused) { if (!focused && !Application.isEditor) StopMovement(); }
         void OnDisable() => StopMovement();

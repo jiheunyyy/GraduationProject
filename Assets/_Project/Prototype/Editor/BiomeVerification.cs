@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using MoleHunt.Prototype.Core;
+using UnityEditor;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Editor
+{
+    /// <summary>Stage 3 biome generation: regions, exclusions, shape, traverse length, caps, contrast, reproducibility, sound slots.</summary>
+    public static class BiomeVerification
+    {
+        static List<string> checks;
+        static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
+
+        [MenuItem("Mole Hunt/Prototype/Verify Biomes")]
+        public static void FromMenu() => Debug.Log(Run());
+
+        static FloorGrid Floor(int cells, Func<int, int, FloorMaterial?> material, Color? colour = null)
+        {
+            var b = new FloorGridBuilder(.1f);
+            for (int x = 0; x < cells; x++) for (int z = 0; z < cells; z++)
+            {
+                var m = material(x, z);
+                for (int v = 0; v < 3; v++) b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), colour ?? Color.gray, 1, 1, m, 1);
+            }
+            return b.Freeze(1);
+        }
+        static BiomeDefinition Definition(string id, Color colour, float weight = 1)
+        {
+            var d = ScriptableObject.CreateInstance<BiomeDefinition>(); d.id = id; d.tileColor = colour; d.weight = weight; d.hideFlags = HideFlags.HideAndDontSave; return d;
+        }
+
+        public static object Run()
+        {
+            checks = new List<string>();
+            var provider = new RuleBasedBiomeLayoutProvider();
+            var s = BiomeSettings.Default;
+            var dark = Definition("dark", new Color(.1f, .1f, .1f)); var bright = Definition("bright", new Color(.95f, .95f, .95f));
+            var defs = new List<BiomeDefinition> { dark, bright };
+            try
+            {
+                // Uniform 4×4 m white floor, four holes in a square: one region, patches appear on the routes between holes.
+                var grid = Floor(40, (x, z) => FloorMaterial.Stone, new Color(.85f, .85f, .85f));
+                var holes = new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f), new Vector2(.5f, 3.5f), new Vector2(3.5f, 3.5f) };
+                var navigation = new HuntNavigation(grid, holes, .4f, .3f);
+                var layout = provider.Create(grid, navigation, defs, s, 17);
+                Check(layout.RegionCount == 1 && layout.CandidateRegionCount == 1 && layout.Patches.Count >= 1, $"monotone floor produces patches ({layout.Patches.Count}; {layout.Summary})");
+                Check(layout.Patches.Count <= s.MaximumPatches, "global patch cap respected");
+                float cellArea = grid.CellSize * grid.CellSize; float total = 0;
+                foreach (var p in layout.Patches)
+                {
+                    total += p.Area;
+                    Check(p.Area <= s.MaximumPatchArea + .0001f, "patch area within the maximum");
+                    Check(p.TraverseLength + .0001f >= s.MoleSpeed * s.MinimumTraverseSeconds, $"a route stays inside the patch for at least the minimum traverse ({p.TraverseLength:F2}m)");
+                    Check(p.Biome == 0, "only the dark biome contrasts with a bright floor");
+                    foreach (int c in p.Cells)
+                    {
+                        var centre = grid.Centre(c);
+                        foreach (var h in holes) Check(Vector2.Distance(centre, h) >= s.HoleExclusionRadius, "patch keeps clear of burrows");
+                        Check(grid[c].DirectMaterial.HasValue, "patch cells have a direct classification");
+                    }
+                    // Width: every cell has at least one 3×3 block fully inside the patch (result of the opening).
+                    var set = new HashSet<int>(p.Cells);
+                    foreach (int c in p.Cells)
+                    {
+                        bool inBlock = false; int cx = c % grid.Width, cz = c / grid.Width;
+                        for (int ox = -1; ox <= 1 && !inBlock; ox++) for (int oz = -1; oz <= 1 && !inBlock; oz++)
+                        {
+                            bool full = true;
+                            for (int dx = -1; dx <= 1 && full; dx++) for (int dz = -1; dz <= 1; dz++)
+                            { int x = cx + ox + dx, z = cz + oz + dz; if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth || !set.Contains(z * grid.Width + x)) { full = false; break; } }
+                            if (full) inBlock = true;
+                        }
+                        Check(inBlock, "no part of a patch is thinner than 3 cells");
+                    }
+                }
+                Check(total <= grid.ObservedCount * cellArea * s.CoverageShare + .0001f, "patches cover at most the coverage share of the region");
+                // Walkable is untouched: the layout never writes to the grid.
+                int walkable = grid.WalkableCount; provider.Create(grid, navigation, defs, s, 17);
+                Check(grid.WalkableCount == walkable, "generation leaves Walkable unchanged");
+                // Reproducibility: same inputs and seed, and hole order reversed, give the same cells; another seed differs.
+                var again = provider.Create(grid, navigation, defs, s, 17);
+                Check(layout.SameAs(again), "same inputs and seed reproduce the same layout");
+                var reversed = new HuntNavigation(grid, new[] { holes[3], holes[2], holes[1], holes[0] }, .4f, .3f);
+                Check(layout.SameAs(provider.Create(grid, reversed, defs, s, 17)), "hole order does not change the layout");
+                bool differs = false;
+                for (int seed = 1; seed < 6 && !differs; seed++) if (!layout.SameAs(provider.Create(grid, navigation, defs, s, seed))) differs = true;
+                Check(differs, "another seed gives another layout");
+                // Varied floor: 0.3 m stripes of six materials (1.2 m² each, 7.5 %), no region reaches the area or share thresholds.
+                var striped = Floor(40, (x, z) => (FloorMaterial)(x / 3 % 6));
+                var none = provider.Create(striped, new HuntNavigation(striped, holes, .4f, .3f), defs, s, 17);
+                Check(none.CandidateRegionCount == 0 && none.Patches.Count == 0, "a varied floor gets no patches");
+                // Unknown cells never join a region; interpolated ones neither.
+                var holed = Floor(40, (x, z) => x >= 15 && x < 25 ? (FloorMaterial?)null : FloorMaterial.Stone, new Color(.85f, .85f, .85f));
+                var unknownLayout = provider.Create(holed, new HuntNavigation(holed, holes, .4f, .3f), defs, s, 17);
+                foreach (var p in unknownLayout.Patches) foreach (int c in p.Cells) Check(holed[c].DirectMaterial.HasValue, "unknown cells are never part of a patch");
+                Check(unknownLayout.RegionCount == 2, "an unknown band splits the floor into two regions");
+                // Obstacles are excluded.
+                var blocked = new HuntNavigation(grid, holes, .4f, .3f, new[] { new Vector2(2, 2) });
+                var withObstacle = provider.Create(grid, blocked, defs, s, 17);
+                foreach (var p in withObstacle.Patches) foreach (int c in p.Cells) Check(Vector2.Distance(grid.Centre(c), new Vector2(2, 2)) >= s.ObstacleRadius, "patches keep clear of obstacles");
+                // Contrast: a dark floor takes the bright biome; a mid-grey floor takes neither.
+                var darkFloor = Floor(40, (x, z) => FloorMaterial.Earth, new Color(.15f, .1f, .08f));
+                var darkLayout = provider.Create(darkFloor, new HuntNavigation(darkFloor, holes, .4f, .3f), defs, s, 17);
+                Check(darkLayout.Patches.Count >= 1 && darkLayout.Patches[0].Biome == 1, "a dark floor takes the bright biome");
+                var mid = Floor(40, (x, z) => FloorMaterial.Stone, new Color(.5f, .5f, .5f));
+                var midLayout = provider.Create(mid, new HuntNavigation(mid, holes, .4f, .3f), new List<BiomeDefinition> { Definition("mid", new Color(.55f, .55f, .55f)) }, s, 17);
+                Check(midLayout.Patches.Count == 0 && midLayout.CandidateRegionCount == 1, "no biome without enough contrast: the region stays plain");
+                // Opening removes a 2-wide strip and keeps a 4×4 block.
+                var strip = new List<int>(); for (int x = 5; x < 25; x++) for (int z = 10; z < 12; z++) strip.Add(z * grid.Width + x);
+                var allowed = new bool[grid.Count]; for (int i = 0; i < allowed.Length; i++) allowed[i] = true;
+                var opened = RuleBasedBiomeLayoutProvider.Open(grid, strip, allowed, new bool[grid.Count], new bool[grid.Count]);
+                Check(opened.Count == 0, "a 2-cell-wide strip is removed by the opening");
+                var block = new List<int>(); for (int x = 5; x < 9; x++) for (int z = 10; z < 14; z++) block.Add(z * grid.Width + x);
+                Check(RuleBasedBiomeLayoutProvider.Open(grid, block, allowed, new bool[grid.Count], new bool[grid.Count]).Count == 16, "a 4×4 block survives the opening intact");
+                // Traverse length counts the longest continuous stretch, not the sum of re-entries.
+                var route = new List<List<Vector2>> { new List<Vector2> { new Vector2(0, 1.05f), new Vector2(4, 1.05f) } };
+                var twoPieces = new List<int>();
+                for (int x = 5; x < 10; x++) twoPieces.Add(grid.Index(new Vector2(x * .1f + .05f, 1.05f)));
+                for (int x = 20; x < 22; x++) twoPieces.Add(grid.Index(new Vector2(x * .1f + .05f, 1.05f)));
+                float traverse = RuleBasedBiomeLayoutProvider.TraverseLength(grid, twoPieces, route);
+                Check(Mathf.Abs(traverse - .5f) < .03f, $"traverse is the longest continuous run (0.5m), not 0.7m ({traverse:F2})");
+                // Sound slot: biome cells ask for a biome slot, others for the material; the hold suppresses flapping.
+                var manual = BiomeLayout.Manual(grid, new[] { grid.Index(new Vector2(2, 2)) }, 1, defs);
+                Check(MoleSoundResolver.Slot(grid, manual, new Vector2(2, 2)) == MoleSoundResolver.MaterialSlots + 1
+                    && MoleSoundResolver.Slot(grid, manual, new Vector2(1, 1)) == (int)FloorMaterial.Stone
+                    && MoleSoundResolver.Slot(grid, null, new Vector2(2, 2)) == (int)FloorMaterial.Stone, "resolver: biome slot inside a patch, material slot elsewhere or when biomes are off");
+                var stabilizer = new SoundSlotStabilizer();
+                Check(stabilizer.Update(3, 0, .4) == 3, "first request applies at once");
+                Check(stabilizer.Update(7, 0.1, .4) == 3 && stabilizer.Update(3, 0.2, .4) == 3 && stabilizer.Update(7, 0.3, .4) == 3, "a flapping request never switches");
+                Check(stabilizer.Update(7, 0.5, .4) == 3 && stabilizer.Update(7, 0.71, .4) == 7, "a request held for the hold time switches");
+                return new { passed = checks.Count, checks = checks.ToArray() };
+            }
+            finally { foreach (var d in defs) UnityEngine.Object.DestroyImmediate(d); }
+        }
+    }
+}
