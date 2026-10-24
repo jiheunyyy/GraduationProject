@@ -20,4 +20,4 @@ MonoBehaviour:
   edgeColor: {r: 0.45, g: 0.2, b: 0.3, a: 1}
   decorations: []
   weight: 1
-  speedMultiplier: 1
+  speedMultiplier: 1.2

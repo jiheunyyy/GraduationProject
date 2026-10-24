@@ -30,7 +30,17 @@ namespace MoleHunt.Prototype.Core
         public int TrapHole { get; }
         public bool Surfaced { get; private set; }
         public bool Moving => !Surfaced && State != MoleState.Startled && Motion.Moving;
-        public float Speed => rules.Speed * (State == MoleState.Exhausted ? rules.ExhaustedMultiplier : 1);
+        /// <summary>Speed at the mole's current position: the rule speed × tired multiplier × the floor's scale (stage 5).</summary>
+        public float Speed => SpeedAt(Motion.Position);
+        public float BaseSpeed => rules.Speed * (State == MoleState.Exhausted ? rules.ExhaustedMultiplier : 1);
+        /// <summary>Per-position speed multiplier (biome patches); null or 1 = unchanged. Breath stays time-based (decision 12).</summary>
+        public Func<Vector2, float> SpeedScale { get; set; }
+        public float ScaleAt(Vector2 position)
+        {
+            float scale = SpeedScale?.Invoke(position) ?? 1;
+            return float.IsNaN(scale) || float.IsInfinity(scale) || scale <= 0 ? 1 : scale;
+        }
+        public float SpeedAt(Vector2 position) => BaseSpeed * ScaleAt(position);
         public float PauseRemaining => pauseRemaining;
         public int RecoveryCount { get; private set; }
         public IReadOnlyList<string> RecoveryLog => recoveryLog.AsReadOnly();
@@ -488,17 +498,20 @@ namespace MoleHunt.Prototype.Core
                     continue;
                 }
                 float remaining = Motion.RemainingDistance;
-                float step = Mathf.Min(seconds, remaining / Speed);
+                // Step boundaries: the end of the current route segment (stage 4), the lure's expiry (stage 4) and the
+                // next grid line (stage 5). A step never crosses one, so one speed — sampled at the middle of the slice
+                // it covers — is exact for the whole step; a zero-length remainder still advances by a hair so the loop
+                // cannot stall, with its time and breath accounted for.
+                float slice = Mathf.Max(Mathf.Min(Motion.DistanceToWaypoint, Motion.DistanceToCellBoundary(Navigation.Grid.CellSize)), .00001f);
+                float speed = SpeedAt(Motion.Position + Motion.Heading * (slice * .5f));
+                float step = Mathf.Min(seconds, remaining / speed);
                 if (State == MoleState.Normal) step = Mathf.Min(step, Mathf.Max(0, (Breath - rules.Threshold) * rules.BreathSeconds));
                 // Stop exactly at the trap radius so capture timing does not depend on frame length.
                 bool towardTrap = Destination == TrapHole;
-                if (towardTrap && remaining > rules.HoleRadius + .00001f) step = Mathf.Min(step, (remaining - rules.HoleRadius) / Speed);
-                // Step boundaries (stage 4): the end of the current route segment, and the lure's expiry.
-                // A step never crosses a segment corner, so a per-segment speed (stage 5) is exact; a zero-length
-                // remainder still advances by a hair so the loop cannot stall, with its time and breath accounted for.
-                step = Mathf.Min(step, Mathf.Max(Motion.DistanceToWaypoint, .00001f) / Speed);
+                if (towardTrap && remaining > rules.HoleRadius + .00001f) step = Mathf.Min(step, (remaining - rules.HoleRadius) / speed);
+                step = Mathf.Min(step, slice / speed);
                 if (lureActive) step = Mathf.Min(step, Mathf.Max(.000001f, lureUntil - Elapsed));
-                Motion.Tick(step, Speed); Advance(step); seconds -= step;
+                Motion.Tick(step, speed); Advance(step); seconds -= step;
                 if (State == MoleState.Normal)
                 {
                     Breath = Mathf.Max(0, Breath - step / rules.BreathSeconds);

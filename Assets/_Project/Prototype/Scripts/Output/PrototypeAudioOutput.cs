@@ -156,6 +156,8 @@ namespace MoleHunt.Prototype
             => PresentSlot(frame, position, moving, tracking, (int)material);
 
         /// <summary>Plays the loop of one sound slot (material 0~5 or biome 6+) at the mole's position, crossfading from the previous slot.</summary>
+        /// <summary>Pitch of the movement loops (stage 5: the biome speed scale); 1 = unchanged.</summary>
+        public float MovementPitch { get; set; } = 1;
         public void PresentSlot(BoardFrame frame, Vector2 position, bool moving, bool tracking, int slot)
         {
             transform.position = frame.ToWorld(position, settings.undergroundAudioHeight);
@@ -179,6 +181,7 @@ namespace MoleHunt.Prototype
             for (int i = 0; i < loops.Count; i++)
             {
                 loops[i].volume = settings.movementVolume * DistanceGain * weights[i] / Mathf.Max(1, sum);
+                loops[i].pitch = MovementPitch;
                 if (weights[i] > 0 && !loops[i].isPlaying) { loops[i].Play(); ConfigureSpatializer(loops[i]); }
                 else if (weights[i] <= 0 && loops[i].isPlaying) loops[i].Stop();
             }

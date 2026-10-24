@@ -129,6 +129,42 @@ namespace MoleHunt.Prototype.Editor
                 Check(stabilizer.Update(3, 0, .4) == 3, "first request applies at once");
                 Check(stabilizer.Update(7, 0.1, .4) == 3 && stabilizer.Update(3, 0.2, .4) == 3 && stabilizer.Update(7, 0.3, .4) == 3, "a flapping request never switches");
                 Check(stabilizer.Update(7, 0.5, .4) == 3 && stabilizer.Update(7, 0.71, .4) == 7, "a request held for the hold time switches");
+                // Stage 5: cell boundaries, the speed scale and the pitch mapping.
+                var motion = new RouteMotion(new Vector2(.05f, .05f)); motion.Follow(new[] { new Vector2(3, .05f) });
+                Check(Mathf.Abs(motion.DistanceToCellBoundary(.1f) - .05f) < .0001f, "distance to the next grid line from a cell centre");
+                var onLine = new RouteMotion(new Vector2(.1f, .05f)); onLine.Follow(new[] { new Vector2(3, .05f) });
+                Check(Mathf.Abs(onLine.DistanceToCellBoundary(.1f) - .1f) < .0001f, "on a grid line the next line beyond counts");
+                var back = new RouteMotion(new Vector2(.1f, .05f)); back.Follow(new[] { new Vector2(-3, .05f) });
+                Check(Mathf.Abs(back.DistanceToCellBoundary(.1f) - .1f) < .0001f, "heading backwards counts the previous line");
+                var diagonal = new RouteMotion(new Vector2(.05f, .02f)); diagonal.Follow(new[] { new Vector2(3, 2.97f) });
+                Check(Mathf.Abs(diagonal.DistanceToCellBoundary(.1f) - .05f * Mathf.Sqrt(2)) < .0001f, "a diagonal heading stops at the first line of either axis");
+                Check(float.IsPositiveInfinity(new RouteMotion(Vector2.zero).DistanceToCellBoundary(.1f)), "not moving: no boundary");
+                var rules = new HuntRules {
+                    HoleRadius = .4f, ObstacleRadius = .3f, DirectionOverlap = 45, EscapeSampleLength = .5f, EscapeConeDegrees = 90, EscapeTieDegrees = 30,
+                    Speed = .15f, ExhaustedMultiplier = 2, BreathSeconds = 40, ScareLoss = .2f, Threshold = .25f,
+                    PauseSeconds = 2.5f, RetrySeconds = 1, RecoverySeconds = 3, StompRange = 1.2f, ObstacleLimit = 3, MinimumEscapeDistance = 1.5f, TrapCaptureBreath = .5f, ObstacleBlockDegrees = 30 };
+                var speedHoles = new[] { new Vector2(.5f, .5f), new Vector2(2.5f, .5f), new Vector2(3.5f, 3.5f) };
+                Func<HuntSimulation> make = () => new HuntSimulation(new HuntNavigation(grid, speedHoles, .4f, .3f), rules, new PrototypeInputQueue(), 0, 3);
+                var plain = make(); var half = make(); half.SpeedScale = p => .5f;
+                plain.Tick(5); half.Tick(5);
+                Check(Mathf.Abs(plain.Motion.Travelled - .75f) < .001f && Mathf.Abs(half.Motion.Travelled - .375f) < .001f, $"a 0.5× floor halves the distance covered in the same time ({half.Motion.Travelled:F3} vs {plain.Motion.Travelled:F3})");
+                Check(Mathf.Abs(plain.Breath - half.Breath) < .0001f && Mathf.Abs(plain.Elapsed - half.Elapsed) < .0001f, "breath and time stay time-based on a slow floor (decision 12)");
+                Check(Mathf.Abs(half.Speed - .075f) < .0001f && Mathf.Abs(half.BaseSpeed - .15f) < .0001f, "Speed reports the scaled value, BaseSpeed the rule value");
+                Func<Vector2, float> band = p => p.x >= 1 && p.x < 2 ? .5f : 1;
+                var one = make(); one.SpeedScale = band; var many = make(); many.SpeedScale = band;
+                one.Tick(10); for (int i = 0; i < 100; i++) many.Tick(.1f);
+                Check((one.Motion.Position - many.Motion.Position).magnitude < .0001f && Mathf.Abs(one.Motion.Travelled - many.Motion.Travelled) < .0001f && Mathf.Abs(one.Breath - many.Breath) < .0001f,
+                    "a slow band: one 10 s tick equals a hundred 0.1 s ticks (cell boundaries split the step)");
+                Check(one.Motion.Travelled < plain.Motion.Travelled * 2 && one.Motion.Travelled > .75f, $"the band slows only the part inside it ({one.Motion.Travelled:F3} m in 10 s; 1.5 m plain, 0.75 m half)");
+                var unchanged = make(); unchanged.SpeedScale = p => 1; var bare = make();
+                unchanged.Tick(7.3f); bare.Tick(7.3f);
+                Check((unchanged.Motion.Position - bare.Motion.Position).magnitude < .00001f && unchanged.Destination == bare.Destination, "a scale of 1 reproduces the unscaled simulation exactly");
+                var guarded = make(); guarded.SpeedScale = p => 0; guarded.Tick(1);
+                Check(Mathf.Abs(guarded.Motion.Travelled - .15f) < .0001f, "an invalid scale (0) falls back to 1 instead of freezing the mole");
+                Check(Mathf.Abs(MoleSoundResolver.PitchFor(1, .85f, 1.2f) - 1) < .0001f && Mathf.Abs(MoleSoundResolver.PitchFor(.5f, .85f, 1.2f) - .85f) < .0001f
+                    && Mathf.Abs(MoleSoundResolver.PitchFor(1.5f, .85f, 1.2f) - 1.2f) < .0001f && Mathf.Abs(MoleSoundResolver.PitchFor(.25f, .85f, 1.2f) - .85f) < .0001f
+                    && Mathf.Abs(MoleSoundResolver.PitchFor(3, .85f, 1.2f) - 1.2f) < .0001f && Mathf.Abs(MoleSoundResolver.PitchFor(.6f, .85f, 1.2f) - .88f) < .0001f
+                    && Mathf.Abs(MoleSoundResolver.PitchFor(1.2f, .85f, 1.2f) - 1.08f) < .0001f, "pitch mapping: 0.5× → 0.85, 1× → 1, 1.5× → 1.2, linear between and clamped");
                 return new { passed = checks.Count, checks = checks.ToArray() };
             }
             finally { foreach (var d in defs) UnityEngine.Object.DestroyImmediate(d); }

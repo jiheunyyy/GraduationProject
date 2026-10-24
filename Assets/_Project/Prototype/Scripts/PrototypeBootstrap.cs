@@ -93,6 +93,13 @@ namespace MoleHunt.Prototype
             ObjectView.Show(Objects, BiomeLift, objectsEnabled);
             soundSlot.Reset();
         }
+        /// <summary>Speed multiplier of the biome patch at a board position; 1 outside patches or with biomes off.</summary>
+        public float BiomeSpeedScale(Vector2 position)
+        {
+            if (!biomesEnabled || Biomes == null || Grid == null) return 1;
+            var definition = Biomes.DefinitionAt(Grid, position);
+            return definition ? definition.speedMultiplier : 1;
+        }
         void ClearLayers()
         {
             Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false);
@@ -398,7 +405,12 @@ namespace MoleHunt.Prototype
             if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
-            else if (!MaterialTrial.Running && !Sensors.FreezeGame) Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);
+            else if (!MaterialTrial.Running && !Sensors.FreezeGame)
+            {
+                // Stage 5: the biome under the mole scales its speed; the delegate reads the live layout, so regeneration needs nothing more.
+                if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
+                Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);
+            }
             else Inputs.Clear();
             Sensors.PresentVoiceResult();
             Torch.Present(Round, torchTracking);
@@ -416,6 +428,7 @@ namespace MoleHunt.Prototype
             // Sound: the biome of the mole's cell when there is one, else its real material; held briefly against border flapping.
             int requested = MoleSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
             int slot = soundSlot.Update(requested, Time.realtimeSinceStartupAsDouble, settings.soundSwitchHoldSeconds);
+            audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch ? MoleSoundResolver.PitchFor(Simulation.ScaleAt(Simulation.Motion.Position), settings.biomePitchMinimum, settings.biomePitchMaximum) : 1;
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
             TickObjects();

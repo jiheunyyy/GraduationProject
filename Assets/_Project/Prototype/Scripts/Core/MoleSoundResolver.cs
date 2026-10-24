@@ -9,6 +9,15 @@ namespace MoleHunt.Prototype.Core
     /// </summary>
     public static class MoleSoundResolver
     {
+        /// <summary>
+        /// Movement-loop pitch for a speed scale (stage 5): 0.5× → minimum, 1× → 1, 1.5× → maximum, linear between
+        /// and clamped outside, so a slow swamp sounds heavier and dry leaves lighter.
+        /// </summary>
+        public static float PitchFor(float scale, float minimum, float maximum)
+        {
+            if (float.IsNaN(scale) || minimum > 1 || maximum < 1) return 1;
+            return scale <= 1 ? Mathf.Lerp(minimum, 1, Mathf.InverseLerp(.5f, 1, scale)) : Mathf.Lerp(1, maximum, Mathf.InverseLerp(1, 1.5f, scale));
+        }
         public const int MaterialSlots = 6;
         public static int Slot(FloorGrid grid, BiomeLayout biomes, Vector2 position)
         {

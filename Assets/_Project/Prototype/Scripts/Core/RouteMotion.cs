@@ -26,6 +26,27 @@ namespace MoleHunt.Prototype.Core
 
         /// <summary>Distance to the end of the current segment (0 when not moving). Stage 4 splits movement steps here.</summary>
         public float DistanceToWaypoint => Moving ? Vector2.Distance(Position, route[Waypoint]) : 0;
+        public Vector2 Heading { get { if (!Moving) return Vector2.zero; var d = route[Waypoint] - Position; return d.sqrMagnitude < .000000001f ? Vector2.zero : d.normalized; } }
+        /// <summary>
+        /// Distance along the current heading to the next grid line (cells are cellSize-aligned at the origin), so a
+        /// step can stop exactly where the floor cell — and with it the biome speed (stage 5) — changes. On a line
+        /// already, the next line beyond it counts; not moving = infinity.
+        /// </summary>
+        public float DistanceToCellBoundary(float cellSize)
+        {
+            if (!Moving || cellSize <= 0) return float.PositiveInfinity;
+            Vector2 direction = Heading;
+            if (direction == Vector2.zero) return float.PositiveInfinity;
+            float best = float.PositiveInfinity;
+            for (int axis = 0; axis < 2; axis++)
+            {
+                float d = direction[axis]; if (Mathf.Abs(d) < .000001f) continue;
+                float c = Position[axis] / cellSize;
+                float next = d > 0 ? Mathf.Floor(c + .0001f) + 1 : Mathf.Ceil(c - .0001f) - 1;
+                best = Mathf.Min(best, (next - c) * cellSize / d);
+            }
+            return best;
+        }
 
         public RouteMotion(Vector2 start) { Position = start; routeView = route.AsReadOnly(); }
 

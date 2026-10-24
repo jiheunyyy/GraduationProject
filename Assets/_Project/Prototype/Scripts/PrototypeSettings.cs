@@ -181,6 +181,12 @@ namespace MoleHunt.Prototype
         [Min(.1f)] public float biomeRouteBand = 1f;
         [Tooltip("새 소리 슬롯이 이 시간 이상 유지돼야 전환 (칸 경계 왕복 방지). 숨 찬 속도의 최소 통과 시간보다 짧아야 합니다.")]
         [Min(0)] public float soundSwitchHoldSeconds = .4f;
+        [Tooltip("5단계: 바이옴 속도 배율을 이동 소리 피치에도 반영")]
+        public bool biomeSpeedAffectsPitch = true;
+        [Tooltip("속도 0.5배일 때 피치")]
+        [Range(.5f, 1)] public float biomePitchMinimum = .85f;
+        [Tooltip("속도 1.5배일 때 피치")]
+        [Range(1, 2)] public float biomePitchMaximum = 1.2f;
         public BiomeSettings BiomeRules => new BiomeSettings
         {
             RegionMinimumArea = biomeRegionMinimumArea, RegionMinimumShare = biomeRegionMinimumShare,
@@ -381,6 +387,10 @@ namespace MoleHunt.Prototype
             // The switch hold must be shorter than the shortest biome traverse, even at the tired speed, or a patch could pass unheard.
             if (biomesEnabled && soundSwitchHoldSeconds >= biomeMinimumTraverseSeconds / Mathf.Max(1, exhaustedSpeedMultiplier))
                 throw new InvalidOperationException("PrototypeSettings: soundSwitchHoldSeconds must be below biomeMinimumTraverseSeconds / exhaustedSpeedMultiplier.");
+            // Stage 5: a biome may slow the mole to a crawl or speed it up, but never stop it or make a patch unhearable.
+            if (biomeDefinitions != null) foreach (var b in biomeDefinitions)
+                if (b && (b.speedMultiplier < .25f || b.speedMultiplier > 3 || float.IsNaN(b.speedMultiplier)))
+                    throw new InvalidOperationException($"PrototypeSettings: biome '{b.Id}' speedMultiplier must be within 0.25~3.");
         }
     }
 }
