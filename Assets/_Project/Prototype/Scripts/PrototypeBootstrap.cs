@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -44,6 +45,31 @@ namespace MoleHunt.Prototype
             set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled); soundSlot.Reset(); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
+        // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
+        public InteractiveObjectLayout Objects { get; private set; }
+        readonly List<InteractiveObjectState> objectStates = new List<InteractiveObjectState>();
+        public IReadOnlyList<InteractiveObjectState> ObjectStates => objectStates;
+        public InteractiveObjectView ObjectView { get; private set; }
+        public TouchInputRouter Touch { get; private set; }
+        bool objectsEnabled; int blockedObstacles;
+        const int ObjectSeedSalt = 0x0B1EC7, TouchOnlyPref = 1;
+        const string TouchOnlyKey = "MoleHunt.TouchOnly";
+        public string LastObjectEvent { get; private set; } = "";
+        public bool ObjectsEnabled
+        {
+            get => objectsEnabled;
+            set { objectsEnabled = value; if (!value) TouchOnly = false; ObjectView.Show(Objects, BiomeLift, objectsEnabled); }
+        }
+        /// <summary>Input method: touch-only skips the microphone and needs usable objects to start (InputGate).</summary>
+        public bool TouchOnly
+        {
+            get => touchOnly;
+            set { touchOnly = value && objectsEnabled; PlayerPrefs.SetInt(TouchOnlyKey, touchOnly ? 1 : 0); PlayerPrefs.Save(); }
+        }
+        bool touchOnly;
+        public bool InputReady => InputGate.Ready(touchOnly, objectsEnabled, Objects != null && Objects.Usable, Sensors != null && Sensors.VoiceReady);
+        public string InputBlockReason => !touchOnly ? null : !objectsEnabled ? "오브젝트 기능이 꺼져 있습니다"
+            : Objects == null ? "필드를 확정하면 터치할 물건을 놓습니다" : !Objects.Usable ? "터치할 물건을 놓을 자리가 부족합니다 · 굴 배치를 바꾸거나 말로 놀래키기를 쓰십시오" : null;
         float BiomeLift => boardView.HoleLift + .002f;
         const int BiomeSeedSalt = 0x5B10A3;
         /// <summary>
@@ -52,7 +78,7 @@ namespace MoleHunt.Prototype
         /// </summary>
         void RebuildLayers(FloorGrid grid, HolePlacementResult placement, int seed, bool force = false)
         {
-            if (grid == null || placement?.Holes == null) { Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false); soundSlot.Reset(); return; }
+            if (grid == null || placement?.Holes == null) { ClearLayers(); return; }
             if (!force && Biomes != null && ReferenceEquals(Grid, grid) && placement.SameLayoutAs(biomesPlacementFor)) return;
             var rules = Rules(placement.ActualCount);
             var navigation = new HuntNavigation(grid, placement.Holes, rules.HoleRadius, rules.ObstacleRadius, useTunnels: rules.UseTunnels);
@@ -60,7 +86,68 @@ namespace MoleHunt.Prototype
             biomesPlacementFor = placement;
             Debug.Log($"[Biome] seed={Biomes.Seed} {Biomes.Summary}");
             BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled);
+            // Objects after the biomes: patches get their own objects, the rest goes on plain floor.
+            Objects = InteractiveObjectSpawner.Create(grid, navigation, biomesEnabled ? Biomes : null, settings.objectDefinitions, settings.ObjectRules, seed ^ ObjectSeedSalt);
+            ResetObjectStates();
+            Debug.Log($"[Object] seed={Objects.Seed} usable={Objects.Usable} {Objects.Summary}");
+            ObjectView.Show(Objects, BiomeLift, objectsEnabled);
             soundSlot.Reset();
+        }
+        void ClearLayers()
+        {
+            Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false);
+            Objects = null; objectStates.Clear(); ObjectView.Show(null, 0, false); soundSlot.Reset();
+        }
+        void ResetObjectStates()
+        {
+            objectStates.Clear(); blockedObstacles = 0;
+            if (Objects != null) for (int i = 0; i < Objects.Objects.Count; i++) objectStates.Add(new InteractiveObjectState(Objects.DefinitionOf(i)));
+        }
+        /// <summary>A touched object (from TouchInputRouter): checks its state, then sends its stimulus into the input queue.</summary>
+        public string TouchObject(int index, Vector2 screen)
+        {
+            if (Objects == null || index < 0 || index >= Objects.Objects.Count || index >= objectStates.Count) return "없는 오브젝트";
+            // Only a playing round reacts (the router already gates on this; a direct call must not spend a use for nothing).
+            if (Round == null || Round.Phase != RoundPhase.Playing) return LastObjectEvent = "플레이 중이 아니라 반응 없음";
+            var placement = Objects.Objects[index]; var definition = Objects.DefinitionOf(index); var state = objectStates[index];
+            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            if (settings.objectTouchRange > 0 && Vector2.Distance(pose.Ground, placement.Position) > settings.objectTouchRange)
+                return LastObjectEvent = $"{definition.Id}: 너무 멀어요 ({Vector2.Distance(pose.Ground, placement.Position):F1}m)";
+            if (!state.Touch(Time.realtimeSinceStartupAsDouble, settings.objectRetapSeconds))
+            {
+                audioOutput.PlayAt(Frame, placement.Position, null, 0, .25f);
+                return LastObjectEvent = $"{definition.Id}: {state.Status}{(state.Status == InteractiveObjectStatus.Cooldown ? $" {state.CooldownRemaining:F0}s" : "")}";
+            }
+            var kind = definition.effect == InteractiveEffect.Lure ? PrototypeInputKind.LureAt : PrototypeInputKind.ScareAt;
+            Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds));
+            audioOutput.PlayAt(Frame, placement.Position, definition.touchClip, 0);
+            audioOutput.PlayAt(Frame, placement.Position, definition.effectClip, 1);
+            boardView.ShowRequest(placement.Position);
+            return LastObjectEvent = $"{definition.Id}: {kind} 반경 {definition.radius:F1}m";
+        }
+        void TickObjects()
+        {
+            if (Objects == null || Simulation == null) return;
+            float dt = GameplayPaused ? 0 : Time.deltaTime;
+            foreach (var state in objectStates) state.Tick(dt);
+            // A real obstacle registered on top of an object blocks it for the round.
+            var obstacles = Simulation.Navigation.Obstacles;
+            if (obstacles.Count != blockedObstacles)
+            {
+                blockedObstacles = obstacles.Count;
+                for (int i = 0; i < objectStates.Count; i++)
+                    foreach (var o in obstacles) if (Vector2.Distance(o, Objects.Objects[i].Position) < settings.objectObstacleMargin) { objectStates[i].Block(); break; }
+            }
+            ObjectView.Present(objectStates, Time.time);
+        }
+        /// <summary>Objects that can still be used this round, by kind (the HUD note when one kind runs out).</summary>
+        public int UsableObjects(InteractiveEffect effect)
+        {
+            int n = 0;
+            if (Objects == null) return 0;
+            for (int i = 0; i < objectStates.Count; i++)
+                if (Objects.Objects[i].Usable && Objects.DefinitionOf(i).effect == effect && objectStates[i].Status != InteractiveObjectStatus.Depleted && objectStates[i].Status != InteractiveObjectStatus.Blocked) n++;
+            return n;
         }
         /// <summary>Debug: regenerate with the seed the current layout was made with (must give the same layout).</summary>
         public bool RegenerateBiomes(bool sameSeed)
@@ -146,6 +233,11 @@ namespace MoleHunt.Prototype
             BiomeView = new GameObject("Biome patches").AddComponent<BiomeView>();
             BiomeView.transform.SetParent(boardRoot, false); BiomeView.Initialize();
             biomesEnabled = settings.biomesEnabled;
+            ObjectView = new GameObject("Touch objects").AddComponent<InteractiveObjectView>();
+            ObjectView.transform.SetParent(boardRoot, false); ObjectView.Initialize();
+            objectsEnabled = settings.objectsEnabled;
+            touchOnly = objectsEnabled && PlayerPrefs.GetInt(TouchOnlyKey, 0) == TouchOnlyPref;
+            Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
             audioOutput.Initialize(settings);
             audioOutput.SetBiomes(settings.biomeDefinitions);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
@@ -223,7 +315,7 @@ namespace MoleHunt.Prototype
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
             {
                 Placement = null; FloorScanner.EvaluatePlayArea(null, null);
-                Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false); soundSlot.Reset();
+                ClearLayers();
                 SetupMessage = "바닥을 더 넓게 스캔하십시오"; return;
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
@@ -247,13 +339,14 @@ namespace MoleHunt.Prototype
             FloorScanner.EvaluatePlayArea(Grid, holes);
             // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
             if (Desktop) RebuildLayers(Grid, Placement, LayoutSeed);
-            else if (confirmedHoles == null) { Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false); }
+            else if (confirmedHoles == null) ClearLayers();
+            ResetObjectStates();
             soundSlot.Reset();
         }
 
         public bool StartRound()
         {
-            if (Opening || (!Desktop && (!arInput.Tracking || !Sensors.VoiceReady || !FlowHud.ScanConfirmed || !FloorScanner.PlayAreaReady)) || Round == null || !Round.Start()) return false;
+            if (Opening || (!Desktop && (!arInput.Tracking || !InputReady || !FlowHud.ScanConfirmed || !FloorScanner.PlayAreaReady)) || Round == null || !Round.Start()) return false;
             roundNumber++;
             Debug.Log($"[BoardSetup] game started: area={Grid.ObservedArea:F2}, holes={Simulation.Navigation.Holes.Count}");
             if (!DiagnosticsOpen) Sensors.FreezeGame = false;
@@ -268,8 +361,9 @@ namespace MoleHunt.Prototype
         void Update()
         {
             UpdateHudVisibility();
+            // Touch-only rounds never open the microphone; enrolment and diagnostics still can.
             if (!Desktop) Sensors.SetDemand(Sensors.Enrolling || DiagnosticsOpen ||
-                !Opening && !FlowHud.SettingsOpen && !GameplayPaused && Round != null &&
+                !touchOnly && !Opening && !FlowHud.SettingsOpen && !GameplayPaused && Round != null &&
                 (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2));
             if (Opening)
             {
@@ -314,7 +408,8 @@ namespace MoleHunt.Prototype
                 lastInputCount = Round.InputCount;
                 var input = Round.LastInput;
                 string name = input.Kind == PrototypeInputKind.Stomp ? "놀래키기" :
-                    input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" : "빛 사용 요청";
+                    input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" :
+                    input.Kind == PrototypeInputKind.ScareAt ? "오브젝트 쫓기" : input.Kind == PrototypeInputKind.LureAt ? "오브젝트 끌기" : "빛 사용 요청";
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
@@ -323,6 +418,7 @@ namespace MoleHunt.Prototype
             int slot = soundSlot.Update(requested, Time.realtimeSinceStartupAsDouble, settings.soundSwitchHoldSeconds);
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
+            TickObjects();
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);
@@ -423,7 +519,7 @@ namespace MoleHunt.Prototype
             arInput.HidePlanes();
             boardView.ClearScanProgress();
             Debug.Log("[FloorScan] reset observations; keeping AR session and board anchor");
-            Grid = null; boardView.SetGrid(null); Lighting.SetGrid(null); Biomes = null; biomesPlacementFor = null; BiomeView.Show(null, null, 0, false);
+            Grid = null; boardView.SetGrid(null); Lighting.SetGrid(null); ClearLayers();
             FloorScanner.ResetScan(); Depth.ClearBaseline(); Restart();
         }
         public void ToggleDebug() => boardView.SetDebug(!boardView.DebugVisible);

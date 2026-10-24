@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Core
+{
+    /// <summary>Scare and Lure are implemented (stage 4). The others reserve their place but need code to work.</summary>
+    public enum InteractiveEffect { Scare, Lure, Block, Slow, Reveal }
+    /// <summary>Shared touch animations: a model picks one instead of shipping its own clips.</summary>
+    public enum InteractiveAnimation { Topple, Jump, DropFruit, SpillFood }
+
+    /// <summary>
+    /// A touchable object kind (plan stage 4). New scare/lure variants are assets + prefabs only; a new effect
+    /// needs code. Floor tags: "real:<FloorMaterial>" or "biome:<id>"; empty = anywhere outside biome patches.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Mole Hunt/Interactive Object Definition")]
+    public sealed class InteractiveObjectDefinition : ScriptableObject
+    {
+        public string id;
+        public string displayName;
+        [Tooltip("모델 프리팹. 비어 있으면 임시 도형(쫓기: 빨간 원기둥, 끌기: 초록 구)")]
+        public GameObject prefab;
+        public InteractiveEffect effect = InteractiveEffect.Scare;
+        public InteractiveAnimation animation = InteractiveAnimation.Topple;
+        [Tooltip("효과 반경(m): 이 안의 두더지만 반응")]
+        [Min(.1f)] public float radius = 1f;
+        [Tooltip("터치 뒤 다시 쓸 수 있을 때까지(초)")]
+        [Min(0)] public float cooldownSeconds = 8f;
+        [Tooltip("라운드당 사용 횟수. 0이면 무제한")]
+        [Min(0)] public int usesPerRound = 3;
+        [Tooltip("끌기 지속 시간(초)")]
+        [Min(.1f)] public float lureDurationSeconds = 6f;
+        public AudioClip touchClip, effectClip;
+        [Tooltip("배치 가능한 바닥 태그. 비어 있으면 바이옴 밖 어디든.")]
+        public string[] floorTags;
+        [Min(0)] public float weight = 1;
+        [Tooltip("모델 높이(m). 임시 도형과 콜라이더 크기에 쓴다.")]
+        [Min(.05f)] public float height = .2f;
+
+        public string Id => string.IsNullOrEmpty(id) ? name : id;
+        public bool IsCommon => floorTags == null || floorTags.Length == 0;
+        public bool Allows(string tag)
+        {
+            if (IsCommon) return tag != null && tag.StartsWith("real:");
+            foreach (var t in floorTags) if (t == tag) return true;
+            return false;
+        }
+        public bool BiomeOnly
+        {
+            get { if (IsCommon) return false; foreach (var t in floorTags) if (!t.StartsWith("biome:")) return false; return true; }
+        }
+    }
+}

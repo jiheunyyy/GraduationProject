@@ -78,10 +78,20 @@ namespace MoleHunt.Prototype
             GUI.enabled = true;
 
             DemoGui.Label(new Rect(x, 250, rightWidth, 30), "터치 오브젝트 (4단계)", 20, Color.yellow);
-            DemoGui.Label(new Rect(x, 282, rightWidth, 110), "오브젝트: 없음\n최근 자극: -\n끌기 남은 시간: -", 16);
-            GUI.enabled = false;
-            GUI.Button(new Rect(x, 396, rightWidth * .5f - 4, 40), "오브젝트 기능 ON");
-            GUI.enabled = true;
+            var objects = app.Objects; var states = app.ObjectStates; var sim = app.Simulation;
+            string objectText;
+            if (objects == null) objectText = $"기능 {(app.ObjectsEnabled ? "ON" : "OFF")} · 배치 없음 · 입력 {(app.TouchOnly ? "터치 전용" : "음성")} · 시작 가능 {app.InputReady}";
+            else
+            {
+                int ready = 0, cooldown = 0, depleted = 0, blocked = 0;
+                foreach (var st in states) { switch (st.Status) { case Core.InteractiveObjectStatus.Ready: ready++; break; case Core.InteractiveObjectStatus.Cooldown: cooldown++; break; case Core.InteractiveObjectStatus.Depleted: depleted++; break; default: blocked++; break; } }
+                objectText = $"기능 {(app.ObjectsEnabled ? "ON" : "OFF")} · 시드 {objects.Seed} · {objects.Objects.Count}개 (쫓기 {objects.Count(Core.InteractiveEffect.Scare)} 끌기 {objects.Count(Core.InteractiveEffect.Lure)}) · Usable {objects.Usable}\n"
+                    + $"Ready {ready} · Cooldown {cooldown} · Depleted {depleted} · Blocked {blocked} · 입력 {(app.TouchOnly ? "터치 전용" : "음성")} · 시작 가능 {app.InputReady}\n"
+                    + $"마지막 탭: {app.Touch.LastTap} · {app.LastObjectEvent}\n"
+                    + (sim != null ? $"쫓기 {sim.LastSoundResult ?? "-"} · 끌기 {sim.LastLureResult ?? "-"} · 끌기 남은 {sim.LureRemaining:F1}s (굴 {(sim.LureHole < 0 ? "-" : (sim.LureHole + 1).ToString())})" : "");
+            }
+            DemoGui.Label(new Rect(x, 282, rightWidth, 110), objectText, 13);
+            if (GUI.Button(new Rect(x, 396, rightWidth * .5f - 4, 40), app.ObjectsEnabled ? "오브젝트 기능 ON → OFF" : "오브젝트 기능 OFF → ON")) app.ObjectsEnabled = !app.ObjectsEnabled;
             if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 396, rightWidth * .5f - 4, 40), app.boardView.DebugVisible ? "디버그 격자 표시 끄기" : "디버그 격자 표시 켜기")) app.ToggleDebug();
 
             // Recorder: live from stage 0.

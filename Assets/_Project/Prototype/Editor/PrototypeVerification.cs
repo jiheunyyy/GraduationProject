@@ -250,13 +250,13 @@ namespace MoleHunt.Prototype.Editor
                 phoneQueue.Submit(new PrototypeInput(kind, PrototypeInputSource.PhoneButton, pose.Ground, pose, 1));
             }
             pc.Tick(1); phone.Tick(1);
-            Check(pc.InputCount == 3 && pc.StompInputs == phone.StompInputs && pc.ObstacleInputs == phone.ObstacleInputs
+            Check(pc.InputCount == Enum.GetValues(typeof(PrototypeInputKind)).Length && pc.StompInputs == phone.StompInputs && pc.ObstacleInputs == phone.ObstacleInputs
                 && pc.FlashInputs == phone.FlashInputs && pc.Motion.Position == phone.Motion.Position,
                 "PC and phone event sources use the same simulation", checks);
-            Check(pcQueue.Count == 0 && pc.LastInput.Kind == PrototypeInputKind.FlashRequested,
+            Check(pcQueue.Count == 0 && pc.LastInput.Kind == PrototypeInputKind.LureAt,
                 "Input order is stable and events are consumed once", checks);
             pc.Tick(0);
-            Check(pc.InputCount == 3, "Paused tick does not replay consumed events", checks);
+            Check(pc.InputCount == Enum.GetValues(typeof(PrototypeInputKind)).Length, "Paused tick does not replay consumed events", checks);
             return new { passed = checks.Count, checks };
         }
 

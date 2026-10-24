@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
+  m_Name: Object Basket
+  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  id: basket
+  displayName: "\uCC44\uC18C \uBC14\uAD6C\uB2C8"
+  prefab: {fileID: 0}
+  effect: 1
+  animation: 3
+  radius: 1.2
+  cooldownSeconds: 8
+  usesPerRound: 3
+  lureDurationSeconds: 6
+  touchClip: {fileID: 0}
+  effectClip: {fileID: 0}
+  floorTags: []
+  weight: 1
+  height: 0.2

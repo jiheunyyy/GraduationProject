@@ -24,6 +24,9 @@ namespace MoleHunt.Prototype.Core
             }
         }
 
+        /// <summary>Distance to the end of the current segment (0 when not moving). Stage 4 splits movement steps here.</summary>
+        public float DistanceToWaypoint => Moving ? Vector2.Distance(Position, route[Waypoint]) : 0;
+
         public RouteMotion(Vector2 start) { Position = start; routeView = route.AsReadOnly(); }
 
         public void Follow(IReadOnlyList<Vector2> points)

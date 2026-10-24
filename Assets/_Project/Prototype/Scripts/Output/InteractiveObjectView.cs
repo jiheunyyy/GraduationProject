@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using MoleHunt.Prototype.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace MoleHunt.Prototype
+{
+    /// <summary>
+    /// Draws the touchable objects: the definition's prefab or a placeholder (scare: red cylinder, lure: green sphere),
+    /// a generous sphere collider on the object layer, and the four shared touch animations driven by the object's
+    /// state (cooldown = toppled / fruit on the ground, depleted = a small stump, blocked = hidden).
+    /// </summary>
+    public sealed class InteractiveObjectView : MonoBehaviour
+    {
+        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public float TouchedAt = -100; public Vector3 BaseScale; }
+        readonly List<Item> items = new List<Item>();
+        Material scareMaterial, lureMaterial, stumpMaterial, fruitMaterial;
+        public int Count => items.Count;
+
+        public void Initialize()
+        {
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            scareMaterial = new Material(lit) { name = "Object placeholder scare" }; scareMaterial.SetColor("_BaseColor", new Color(.85f, .25f, .2f));
+            lureMaterial = new Material(lit) { name = "Object placeholder lure" }; lureMaterial.SetColor("_BaseColor", new Color(.3f, .7f, .35f));
+            stumpMaterial = new Material(lit) { name = "Object stump" }; stumpMaterial.SetColor("_BaseColor", new Color(.35f, .28f, .2f));
+            fruitMaterial = new Material(lit) { name = "Object fruit" }; fruitMaterial.SetColor("_BaseColor", new Color(.95f, .6f, .2f));
+        }
+
+        public void Show(InteractiveObjectLayout layout, float lift, bool visible)
+        {
+            Clear();
+            if (layout == null || !visible) return;
+            for (int i = 0; i < layout.Objects.Count; i++)
+            {
+                var placement = layout.Objects[i]; var definition = layout.DefinitionOf(i); if (definition == null) continue;
+                var root = new GameObject($"Object {i} {definition.Id}");
+                root.transform.SetParent(transform, false);
+                root.transform.localPosition = new Vector3(placement.Position.x, lift, placement.Position.y);
+                root.layer = TouchInputRouter.ObjectLayer;
+                root.AddComponent<InteractiveObjectHandle>().Index = i;
+                GameObject model;
+                if (definition.prefab) { model = Instantiate(definition.prefab, root.transform, false); }
+                else
+                {
+                    bool scare = definition.effect == InteractiveEffect.Scare;
+                    model = GameObject.CreatePrimitive(scare ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
+                    Destroy(model.GetComponent<Collider>());
+                    model.transform.SetParent(root.transform, false);
+                    float h = definition.height;
+                    model.transform.localScale = scare ? new Vector3(h * .45f, h * .5f, h * .45f) : Vector3.one * h * .8f;
+                    model.transform.localPosition = new Vector3(0, scare ? h * .5f : h * .4f, 0);
+                    model.GetComponent<Renderer>().sharedMaterial = scare ? scareMaterial : lureMaterial;
+                }
+                foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = TouchInputRouter.ObjectLayer;
+                // Generous collider: 1.5× the model so a thumb hits it on a phone.
+                var collider = root.AddComponent<SphereCollider>();
+                collider.center = new Vector3(0, definition.height * .5f, 0); collider.radius = definition.height * .75f;
+                var fruit = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(fruit.GetComponent<Collider>());
+                fruit.transform.SetParent(root.transform, false); fruit.transform.localScale = Vector3.one * definition.height * .25f;
+                fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial; fruit.SetActive(false);
+                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, BaseScale = model.transform.localScale });
+            }
+        }
+
+        /// <summary>Applies state and animation. Call every frame with the states of the same layout.</summary>
+        public void Present(IReadOnlyList<InteractiveObjectState> states, float now)
+        {
+            for (int i = 0; i < items.Count && i < states.Count; i++)
+            {
+                var item = items[i]; var state = states[i]; var model = item.Model.transform;
+                bool blocked = state.Status == InteractiveObjectStatus.Blocked, depleted = state.Status == InteractiveObjectStatus.Depleted;
+                item.Root.SetActive(!blocked);
+                if (blocked) continue;
+                if (state.LastTouch > item.TouchedAt) item.TouchedAt = (float)state.LastTouch;
+                float age = now - item.TouchedAt; bool resting = state.Status == InteractiveObjectStatus.Ready;
+                // Depleted: a small stump remains so the player keeps the spot in mind.
+                model.localScale = depleted ? item.BaseScale * .35f : item.BaseScale;
+                switch (item.Definition.animation)
+                {
+                    case InteractiveAnimation.Topple:
+                        // Falls over in 0.3 s and stays down while cooling; stands up again when ready.
+                        float tilt = resting ? 0 : Mathf.SmoothStep(0, 80, Mathf.Clamp01(age / .3f));
+                        model.localRotation = Quaternion.Euler(0, 0, tilt); break;
+                    case InteractiveAnimation.Jump:
+                        float hop = age < .5f ? Mathf.Sin(Mathf.Clamp01(age / .5f) * Mathf.PI) * item.Definition.height * .8f : 0;
+                        model.localPosition = new Vector3(0, (item.Definition.effect == InteractiveEffect.Scare ? item.Definition.height * .5f : item.Definition.height * .4f) + hop, 0); break;
+                    case InteractiveAnimation.DropFruit:
+                    case InteractiveAnimation.SpillFood:
+                        // Shakes briefly; the fruit/food falls and lies on the ground until the object is ready again.
+                        float shake = age < .4f ? Mathf.Sin(age * 40) * 6 * (1 - age / .4f) : 0;
+                        model.localRotation = Quaternion.Euler(0, 0, shake);
+                        bool shown = !resting && age >= 0;
+                        item.Fruit.SetActive(shown);
+                        if (shown)
+                        {
+                            float fall = Mathf.Clamp01(age / .35f);
+                            item.Fruit.transform.localPosition = new Vector3(item.Definition.height * .4f, Mathf.Lerp(item.Definition.height * .9f, item.Definition.height * .12f, fall * fall), item.Definition.height * .2f);
+                        }
+                        break;
+                }
+            }
+        }
+
+        public void Clear()
+        {
+            foreach (var item in items) if (item.Root) Destroy(item.Root);
+            items.Clear();
+        }
+        void OnDestroy()
+        {
+            Clear();
+            foreach (var m in new[] { scareMaterial, lureMaterial, stumpMaterial, fruitMaterial }) if (m) Destroy(m);
+        }
+    }
+}

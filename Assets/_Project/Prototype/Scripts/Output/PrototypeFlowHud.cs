@@ -174,7 +174,7 @@ namespace MoleHunt.Prototype
 #if UNITY_EDITOR
                 if (PreviewStep >= 0) return PreviewStep;
 #endif
-                return !ScanDone || !ScanConfirmed ? 0 : !app.Sensors.VoiceReady || voiceReview ? 1 : 2;
+                return !ScanDone || !ScanConfirmed ? 0 : !app.InputReady || voiceReview ? 1 : 2;
             }
         }
 
@@ -420,15 +420,24 @@ namespace MoleHunt.Prototype
                 CozyIcons.Draw(new Rect(centre.x - 30, centre.y - 30, 60, 60), CozyIcon.Mic, Color.white);
                 return;
             }
-            PrepTitle(card, "음성 등록");
+            PrepTitle(card, app.TouchOnly ? "입력 방식 · 터치" : "음성 등록");
             if (TopRight(card, CozyIcon.Back)) StepBack(1);
             CozyGui.Mole(new Rect(x + 4, content + 14, 110, 110), card);
-            CozyGui.Text(new Rect(x + 140, content + 4, cw - 140, 36), "몰이에 사용할 단어를 등록합니다.", 22, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            // Touch-only (stage 4): no microphone; the round starts once usable scare and lure objects are placed.
+            string touchNote = app.TouchOnly ? app.InputBlockReason ?? "터치할 물건이 준비됐습니다. 말 없이 몰이합니다." : "몰이에 사용할 단어를 등록합니다.";
+            CozyGui.Text(new Rect(x + 140, content + 4, cw - 140, 36), touchNote, app.TouchOnly && app.InputBlockReason != null ? 19 : 22,
+                app.TouchOnly && app.InputBlockReason != null ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
             // The word heard last (or saved earlier), confirmed with 결정.
             string candidate = sensors.Candidate;
             WordPill(new Rect(x + 140, content + 56, Mathf.Min(cw - 140, 320), 48), candidate);
-            if (Secondary(ActionLeft(card), "말하기", CozyIcon.Mic)) sensors.BeginEnrollment();
-            if (Main(ActionRight(card), "결정", CozyIcon.Check, !string.IsNullOrEmpty(candidate)))
+            if (app.ObjectsEnabled)
+            {
+                var toggle = new Rect(x, card.yMax - 20 - ActionHeight - 66, cw, 56);
+                if (CozyGui.Button(toggle, app.TouchOnly ? "말 없이 터치로만 · 켜짐 (음성으로 바꾸기)" : "말 없이 터치로만 몰이하기", app.TouchOnly ? CozyGui.Leaf : CozyGui.Sky,
+                    app.TouchOnly ? CozyGui.LeafDark : CozyGui.SkyDark, true, 20, CozyIcon.Obstacle)) app.TouchOnly = !app.TouchOnly;
+            }
+            if (Secondary(ActionLeft(card), "말하기", CozyIcon.Mic, !app.TouchOnly)) sensors.BeginEnrollment();
+            if (Main(ActionRight(card), "결정", CozyIcon.Check, !app.TouchOnly && !string.IsNullOrEmpty(candidate)))
             { sensors.ConfirmCandidate(); voiceReview = false; }
         }
 

@@ -191,6 +191,40 @@ namespace MoleHunt.Prototype
             MoleSpeed = normalSpeed
         };
 
+        [Header("터치 오브젝트 (4단계) · 쫓기·끌기")]
+        [Tooltip("끄면 배치·터치·Usable 판정이 모두 꺼지고 터치 전용 입력을 고를 수 없습니다.")]
+        public bool objectsEnabled = true;
+        [Tooltip("정의 에셋. 임시 2종으로 시작해 10종을 추가합니다.")]
+        public InteractiveObjectDefinition[] objectDefinitions;
+        [Tooltip("관측 면적 이 넓이(㎡)당 오브젝트 1개 (최소 2, 최대 objectMaximum)")]
+        [Min(.5f)] public float objectAreaPerObject = 2f;
+        [Range(2, 16)] public int objectMaximum = 8;
+        [Tooltip("이 면적(㎡) 이상인 바이옴 패치에는 쫓기·끌기 하나씩 2개")]
+        [Min(.1f)] public float objectDoublePatchArea = .8f;
+        [Tooltip("굴 중심에서 이 거리(m) 안에는 놓지 않음")]
+        [Min(0)] public float objectHoleMargin = .5f;
+        [Tooltip("오브젝트끼리 최소 간격(m)")]
+        [Min(0)] public float objectSpacing = .8f;
+        [Tooltip("현실 장애물에서 이 거리(m) 안에는 놓지 않음 / 플레이 중 이 안에 장애물이 등록되면 Blocked")]
+        [Min(0)] public float objectObstacleMargin = .6f;
+        [Tooltip("경로에서 이 거리(m) 안은 경로 위라 제외")]
+        [Min(0)] public float objectRouteNear = .2f;
+        [Tooltip("경로에서 이 거리(m)까지 만점")]
+        [Min(0)] public float objectRouteFull = .5f;
+        [Tooltip("경로에서 이 거리(m) 밖은 후보 제외")]
+        [Min(.1f)] public float objectRouteBand = .8f;
+        [Tooltip("플레이어와 오브젝트 최대 터치 거리(m). 0이면 무제한")]
+        [Min(0)] public float objectTouchRange = 0;
+        [Tooltip("같은 오브젝트 재탭 무시 시간(초)")]
+        [Min(0)] public float objectRetapSeconds = .25f;
+        [Tooltip("끌렸을 때 두더지 위치에서 나는 소리. 비어 있으면 임시 톤")]
+        public AudioClip lureCueClip;
+        public InteractiveObjectSettings ObjectRules => new InteractiveObjectSettings
+        {
+            AreaPerObject = objectAreaPerObject, Maximum = objectMaximum, DoublePatchArea = objectDoublePatchArea, HoleMargin = objectHoleMargin,
+            Spacing = objectSpacing, ObstacleMargin = objectObstacleMargin, RouteNear = objectRouteNear, RouteFull = objectRouteFull, RouteBand = objectRouteBand
+        };
+
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;

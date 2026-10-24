@@ -52,13 +52,12 @@ namespace MoleHunt.Prototype
             if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) Emit(PrototypeInputKind.Stomp, Pose.Ground, sink);
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame) Emit(PrototypeInputKind.FlashRequested, Pose.Ground, sink);
             if (keyboard != null && keyboard.eKey.wasPressedThisFrame) RequestObstacleAtCentre(frame, sink);
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !pointerOverHud)
-            {
-                Vector2 screen = looking ? new Vector2(Screen.width * .5f, Screen.height * .5f) : mouse.position.ReadValue();
-                Ray ray = playerCamera.ScreenPointToRay(screen);
-                RequestObstacle(ray, frame, sink);
-            }
+            // Left clicks go through TouchInputRouter (stage 4): UI first, then touchable objects, then the floor.
         }
+        /// <summary>Right button held: the view turns with the mouse and clicks aim at the screen centre.</summary>
+        public bool Looking => looking;
+        public bool RequestObstacleFromScreen(Vector2 screen, BoardFrame frame, IPrototypeInputSink sink) =>
+            RequestObstacle(playerCamera.ScreenPointToRay(screen), frame, sink);
 
         public bool RequestObstacleAtCentre(BoardFrame frame, IPrototypeInputSink sink)
         {

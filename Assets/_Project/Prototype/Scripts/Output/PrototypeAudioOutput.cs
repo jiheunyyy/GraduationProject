@@ -96,8 +96,8 @@ namespace MoleHunt.Prototype
         }
         public void Silence()
         {
-            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop();
-            previousRound = null; lastScare = lastFlash = 0; resultPlayed = false; FlashPulse = 0; lastPhase = RoundPhase.Ready;
+            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop(); if (objectSource) objectSource.Stop();
+            previousRound = null; lastScare = lastFlash = lastLure = 0; resultPlayed = false; FlashPulse = 0; lastPhase = RoundPhase.Ready;
         }
         public void PauseOutputs()
         {
@@ -116,9 +116,33 @@ namespace MoleHunt.Prototype
             emergeSource.clip = settings.emergeClip; emergeSource.Play(); ConfigureSpatializer(emergeSource);
             EmergeCount++;
         }
+        AudioSource objectSource; AudioClip[] objectPlaceholders; int lastLure;
+        /// <summary>3D one-shot at a board position (object touch/effect sounds, the mole's sniff when lured).</summary>
+        public void PlayAt(BoardFrame frame, Vector2 position, AudioClip clip, int fallback, float volume = .6f)
+        {
+            if (!isActiveAndEnabled) return;
+            if (!objectSource)
+            {
+                objectSource = new GameObject("Object sound").AddComponent<AudioSource>();
+                objectSource.transform.SetParent(transform.parent, false);
+                objectSource.playOnAwake = false; objectSource.dopplerLevel = 0; objectSource.spatialBlend = 1; objectSource.spatialize = true;
+                objectSource.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+                objectSource.rolloffMode = AudioRolloffMode.Custom; objectSource.maxDistance = settings.audioFarDistance;
+                objectPlaceholders = new[] { Tone("Object touch", 520, .1f), Tone("Object effect", 260, .25f), Tone("Mole sniff", 950, .08f) };
+            }
+            objectSource.transform.position = frame.ToWorld(position, .05f);
+            float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
+            float gain = Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
+            objectSource.PlayOneShot(clip ? clip : objectPlaceholders[Mathf.Clamp(fallback, 0, objectPlaceholders.Length - 1)], volume * gain);
+            ConfigureSpatializer(objectSource);
+        }
+
         public void PresentCues(HuntRound round, BoardFrame frame)
         {
-            if (round != previousRound) { previousRound = round; lastScare = lastFlash = 0; resultPlayed = false; lastPhase = RoundPhase.Ready; }
+            if (round != previousRound) { previousRound = round; lastScare = lastFlash = lastLure = 0; resultPlayed = false; lastPhase = RoundPhase.Ready; }
+            // Lured: the underground mole sniffs from where it is (the only hint, since it stays hidden).
+            if (round.Simulation != null && round.Simulation.LureCount > lastLure)
+            { lastLure = round.Simulation.LureCount; PlayAt(frame, round.Simulation.Motion.Position, settings.lureCueClip, 2, .5f); }
             if (round.Phase == RoundPhase.Emerging && lastPhase != RoundPhase.Emerging && round.Simulation != null) Emerge(frame, round.Simulation.Motion.Position);
             lastPhase = round.Phase;
             FlashPulse = Mathf.Max(0, FlashPulse - Time.deltaTime);
@@ -183,6 +207,7 @@ namespace MoleHunt.Prototype
         {
             foreach (var clip in placeholders) if (clip) Destroy(clip);
             if (uiPlaceholders != null) foreach (var clip in uiPlaceholders) if (clip) Destroy(clip);
+            if (objectPlaceholders != null) foreach (var clip in objectPlaceholders) if (clip) Destroy(clip);
         }
     }
 }

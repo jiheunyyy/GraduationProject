@@ -4,8 +4,12 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype.Core
 {
-    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested }
-    public enum PrototypeInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection }
+    /// <summary>
+    /// Stomp = the player's own scare (voice; "Stomp" is the historical name), measured from the player.
+    /// ScareAt / LureAt = a touched object's stimulus, measured from the object (stage 4).
+    /// </summary>
+    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt }
+    public enum PrototypeInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection, Object }
 
     public readonly struct PlayerPose
     {
@@ -26,9 +30,15 @@ namespace MoleHunt.Prototype.Core
         public readonly Vector2 GroundPosition;
         public readonly PlayerPose Player;
         public readonly double Timestamp;
+        /// <summary>Effect radius of an object stimulus (m); 0 for the other kinds.</summary>
+        public readonly float Radius;
+        /// <summary>How long a lure keeps steering the mole (s); 0 for the other kinds.</summary>
+        public readonly float Duration;
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
-            PlayerPose player, double timestamp)
-        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; }
+            PlayerPose player, double timestamp) : this(kind, source, groundPosition, player, timestamp, 0, 0) { }
+        public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
+            PlayerPose player, double timestamp, float radius, float duration)
+        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; }
     }
 
     public interface IPrototypeInputSink { void Submit(PrototypeInput input); }

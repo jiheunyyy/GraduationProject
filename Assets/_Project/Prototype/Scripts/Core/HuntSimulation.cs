@@ -50,6 +50,15 @@ namespace MoleHunt.Prototype.Core
         public int ScareCount { get; private set; }
         /// <summary>Voice/stomp sounds that actually startled the mole (result screen count).</summary>
         public int EffectiveStomps { get; private set; }
+        // Stage 4 lure: while active (Normal state only) the destination is the hole nearest the lure position.
+        Vector2 lurePosition; float lureUntil; int lureHole = -1; bool lureActive;
+        public int LureCount { get; private set; }
+        public int LureInputs { get; private set; }
+        public int ObjectScareInputs { get; private set; }
+        public bool LureActive => lureActive;
+        public int LureHole => lureActive ? lureHole : -1;
+        public float LureRemaining => lureActive ? Mathf.Max(0, lureUntil - Elapsed) : 0;
+        public string LastLureResult { get; private set; }
         /// <summary>Counts each time a fleeing mole crossed the trap with too much breath to be caught; the HUD shows a note.</summary>
         public int TrapPasses { get; private set; }
         public PrototypeInput LastInput { get; private set; }
@@ -132,7 +141,19 @@ namespace MoleHunt.Prototype.Core
         List<HuntPath> Open(List<HuntPath> paths) => paths.FindAll(p => !Shadowed(p.Hole));
         // Each choice prefers unblocked directions and relaxes the object cones only when nothing else remains.
         HuntPath ExhaustedChoice(List<HuntPath> paths, bool includeTrap) => Nearest(Open(paths), includeTrap) ?? Nearest(paths, includeTrap);
-        HuntPath EscapeChoice(List<HuntPath> paths, Vector2 sound) => SelectEscape(Open(paths), sound) ?? SelectEscape(paths, sound);
+        HuntPath EscapeChoice(List<HuntPath> paths, Vector2 sound, bool fromPlayer = true) => SelectEscape(Open(paths), sound, fromPlayer) ?? SelectEscape(paths, sound, fromPlayer);
+        // Lure: the reachable hole nearest the lure position (any hole but the current one, the trap included).
+        HuntPath LureChoice(List<HuntPath> paths)
+        {
+            HuntPath best = null; float bestDistance = float.PositiveInfinity;
+            foreach (var p in paths)
+            {
+                if (p.Hole == CurrentHole || p.Length < .00001f) continue;
+                float d = Vector2.Distance(Navigation.Holes[p.Hole], lurePosition);
+                if (d < bestDistance - .00001f || Mathf.Abs(d - bestDistance) <= .00001f && p.Hole < best.Hole) { best = p; bestDistance = d; }
+            }
+            return best;
+        }
         List<HuntPath> NormalChoices(List<HuntPath> paths)
         {
             var open = Open(paths);
@@ -150,7 +171,7 @@ namespace MoleHunt.Prototype.Core
             return candidates;
         }
         public HuntPath PreviewExhausted(bool fromScare) => ExhaustedChoice(Paths(PathSafety.Normal), fromScare);
-        public HuntPath PreviewScare(Vector2 soundPosition) => EscapeChoice(Paths(PathSafety.Normal), soundPosition);
+        public HuntPath PreviewScare(Vector2 soundPosition, bool fromPlayer = true) => EscapeChoice(Paths(PathSafety.Normal), soundPosition, fromPlayer);
         public IReadOnlyList<HuntPath> DebugPaths() => Paths(PathSafety.Normal).AsReadOnly();
         public IReadOnlyList<HuntPath> PreviewNormalCandidates(bool allowPrevious = false) => NormalCandidates(Open(Paths(PathSafety.Normal)), allowPrevious).AsReadOnly();
         // The player stands where the sound came from: a route that would bring the mole closer to the sound than it
@@ -163,19 +184,27 @@ namespace MoleHunt.Prototype.Core
             return false;
         }
         // Scared right under the player the mole-to-sound vector is tracking noise, so the mole flees the way the
-        // player is facing (the player is pushing it forward) instead.
+        // player is facing (the player is pushing it forward) instead. An object's scare has no player behind it:
+        // it always flees from the object; at the exact same spot it reverses its heading, or picks a seeded direction.
         const float UnderfootDistance = .4f;
-        Vector2 AwayFrom(Vector2 sound)
+        Vector2 AwayFrom(Vector2 sound, bool fromPlayer)
         {
             Vector2 offset = Motion.Position - sound;
-            if (offset.magnitude >= UnderfootDistance) return offset.normalized;
-            Vector3 facing = Player.Rotation * Vector3.forward;
-            var ground = new Vector2(facing.x, facing.z);
-            return ground.sqrMagnitude > .01f ? ground.normalized : offset.normalized;
+            if (fromPlayer)
+            {
+                if (offset.magnitude >= UnderfootDistance) return offset.normalized;
+                Vector3 facing = Player.Rotation * Vector3.forward;
+                var ground = new Vector2(facing.x, facing.z);
+                return ground.sqrMagnitude > .01f ? ground.normalized : offset.normalized;
+            }
+            if (offset.sqrMagnitude > .000001f) return offset.normalized;
+            if (Motion.Moving) { Vector2 heading = Motion.Route[Motion.Waypoint] - Motion.Position; if (heading.sqrMagnitude > .000001f) return -heading.normalized; }
+            float angle = (float)(random.NextDouble() * Mathf.PI * 2);
+            return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         }
-        HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition)
+        HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition, bool fromPlayer = true)
         {
-            Vector2 away = AwayFrom(soundPosition);
+            Vector2 away = AwayFrom(soundPosition, fromPlayer);
             // Routes past the player are dropped first; then the minimum travel and initial-direction cone relax.
             // Every tier ranks by how well the destination lines up with "away from the sound" (so where the player
             // stands steers the mole); within EscapeTieDegrees the hole farther from the sound wins.
@@ -233,6 +262,8 @@ namespace MoleHunt.Prototype.Core
         {
             HuntPath choice;
             if (State == MoleState.Exhausted) choice = ExhaustedChoice(paths, Cause == ExhaustionCause.Scare);
+            else if (lureActive && (choice = LureChoice(Open(paths)) ?? LureChoice(paths)) != null)
+            { Follow(choice); lureHole = choice.Hole; LastDecision = $"끌림: 굴 {choice.Hole + 1}로"; return true; }
             else
             {
                 var candidates = NormalChoices(paths);
@@ -249,6 +280,8 @@ namespace MoleHunt.Prototype.Core
             bool fleeingRun = State == MoleState.Normal && fleeing && target >= 0;
             State = MoleState.Exhausted;
             Cause = crossingCause == ExhaustionCause.None ? ExhaustionCause.Natural : crossingCause;
+            // A tired mole follows the exhaustion rules only; a running lure ends here.
+            lureActive = false;
             escape = null; Stop(); blockedSeconds = 0;
             // Only the player's scare can make the trap a destination, so natural exhaustion on that run keeps it.
             if (fleeingRun || towardTrap && Cause == ExhaustionCause.Natural)
@@ -263,15 +296,21 @@ namespace MoleHunt.Prototype.Core
             LastDecision = Cause == ExhaustionCause.Scare ? "놀람으로 숨 참: 도망 굴 없음 · 가장 가까운 굴" : "자연 감소로 숨 참: 덫 제외";
             TryDestination();
         }
-        void Scare(Vector2 sound)
+        /// <summary>
+        /// A scare at <paramref name="sound"/>. fromPlayer: the player's own voice (range = StompRange, flees the way
+        /// the player faces when underfoot). Otherwise an object's scare with its own range, always fleeing from the
+        /// object. A successful scare cancels a running lure so the mole is not pulled straight back.
+        /// </summary>
+        void Scare(Vector2 sound, float range, bool fromPlayer)
         {
             float distance = Vector2.Distance(sound, Motion.Position);
             if (Surfaced) { LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤"; return; }
             if (State == MoleState.Startled) { LastSoundResult = "소리 무시: 이미 놀라 멈춘 중"; return; }
-            if (distance > rules.StompRange) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {rules.StompRange:F1}m"; return; }
+            if (distance > range) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m"; return; }
             // A tired mole still flees from a sound in range (even right before surfacing) and stays tired.
             tiredEscape = State == MoleState.Exhausted;
-            escape = PreviewScare(sound); Stop();
+            lureActive = false;
+            escape = PreviewScare(sound, fromPlayer); Stop();
             float previous = Breath; Breath = Mathf.Max(0, Breath - rules.ScareLoss);
             if (tiredEscape) Cause = ExhaustionCause.Scare;
             else if (previous > rules.Threshold && Breath <= rules.Threshold) crossingCause = ExhaustionCause.Scare;
@@ -279,6 +318,34 @@ namespace MoleHunt.Prototype.Core
             State = MoleState.Startled; ScareCount++; pauseRemaining = rules.PauseSeconds;
             Destination = escape?.Hole ?? -1;
             LastDecision = escape == null ? "놀람: 도망갈 굴 없음 · 정지 후 평소 복귀" : $"놀람 순간 도망 굴 {escape.Hole + 1} 결정";
+        }
+
+        /// <summary>
+        /// A lure at <paramref name="position"/>: within its radius a roaming mole heads for the hole nearest the lure
+        /// for <paramref name="duration"/> seconds of mole time (the timer runs only inside Tick, so pauses pause it).
+        /// A startled or tired mole ignores it; a newer lure replaces an older one.
+        /// </summary>
+        void Lure(Vector2 position, float radius, float duration)
+        {
+            float distance = Vector2.Distance(position, Motion.Position);
+            if (Surfaced) { LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤"; return; }
+            if (State == MoleState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; return; }
+            if (State == MoleState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; return; }
+            if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; return; }
+            lurePosition = position; lureUntil = Elapsed + Mathf.Max(0, duration); lureActive = true;
+            var paths = Paths(PathSafety.Normal);
+            var choice = LureChoice(Open(paths)) ?? LureChoice(paths);
+            if (choice == null) { lureActive = false; LastLureResult = "끌기 무시: 갈 수 있는 굴 없음"; return; }
+            Follow(choice); lureHole = choice.Hole; LureCount++;
+            LastLureResult = $"끌기 인정: 거리 {distance:F2}m · 굴 {choice.Hole + 1}로 {duration:F1}초";
+            LastDecision = LastLureResult;
+        }
+        void ExpireLure()
+        {
+            lureActive = false;
+            if (State == MoleState.Normal && Destination == lureHole && Motion.Moving)
+            { Stop(); LastDecision = "끌기 끝: 평소 목적지 선택"; TryDestination(); }
+            lureHole = -1;
         }
 
         // Player-facing wording never names the mole, its route or a hole number; LastDecision stays debug-only.
@@ -340,7 +407,7 @@ namespace MoleHunt.Prototype.Core
                 }
             }
             else TryDestination();
-            Scare(point); return true;
+            Scare(point, rules.StompRange, true); return true;
         }
         bool RouteTouches(Vector2 obstacle)
         {
@@ -361,17 +428,30 @@ namespace MoleHunt.Prototype.Core
         public void Tick(float seconds)
         {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
+            // Scares (voice, object, obstacle) first, lures after: in one tick a scare always beats a lure.
+            var lures = new List<PrototypeInput>();
             while (inputs.TryRead(out var input))
             {
                 LastInput = input; InputCount++;
                 if (input.Kind == PrototypeInputKind.Stomp)
                 {
                     StompInputs++; int before = ScareCount;
-                    if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition);
+                    if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition, rules.StompRange, true);
                     if (ScareCount > before) EffectiveStomps++;
                 }
+                else if (input.Kind == PrototypeInputKind.ScareAt)
+                {
+                    ObjectScareInputs++;
+                    if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition, input.Radius, false);
+                }
+                else if (input.Kind == PrototypeInputKind.LureAt) lures.Add(input);
                 else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; RegisterObstacle(input.GroundPosition); }
                 else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리합니다"; }
+            }
+            foreach (var lure in lures)
+            {
+                LureInputs++;
+                if (HuntNavigation.Finite(lure.GroundPosition)) Lure(lure.GroundPosition, lure.Radius, lure.Duration);
             }
             // Split at state boundaries, arrivals and retry times so long frames cannot skip breath crossings.
             while (seconds > .000001f && !Surfaced)
@@ -397,9 +477,12 @@ namespace MoleHunt.Prototype.Core
                     continue;
                 }
                 if (State == MoleState.Normal && Breath <= rules.Threshold + .0000001f) { Exhaust(); continue; }
+                // A lure that has run out ends before anything else moves (its expiry is a step boundary below).
+                if (lureActive && Elapsed >= lureUntil - .0000001f) { ExpireLure(); continue; }
                 if (!Motion.Moving)
                 {
                     float dt = Mathf.Min(seconds, Mathf.Max(.000001f, retryRemaining));
+                    if (lureActive) dt = Mathf.Min(dt, Mathf.Max(.000001f, lureUntil - Elapsed));
                     Advance(dt); seconds -= dt; retryRemaining -= dt; blockedSeconds += dt;
                     if (retryRemaining <= .000001f) { retryRemaining = rules.RetrySeconds; TryDestination(); }
                     continue;
@@ -410,6 +493,11 @@ namespace MoleHunt.Prototype.Core
                 // Stop exactly at the trap radius so capture timing does not depend on frame length.
                 bool towardTrap = Destination == TrapHole;
                 if (towardTrap && remaining > rules.HoleRadius + .00001f) step = Mathf.Min(step, (remaining - rules.HoleRadius) / Speed);
+                // Step boundaries (stage 4): the end of the current route segment, and the lure's expiry.
+                // A step never crosses a segment corner, so a per-segment speed (stage 5) is exact; a zero-length
+                // remainder still advances by a hair so the loop cannot stall, with its time and breath accounted for.
+                step = Mathf.Min(step, Mathf.Max(Motion.DistanceToWaypoint, .00001f) / Speed);
+                if (lureActive) step = Mathf.Min(step, Mathf.Max(.000001f, lureUntil - Elapsed));
                 Motion.Tick(step, Speed); Advance(step); seconds -= step;
                 if (State == MoleState.Normal)
                 {
@@ -442,7 +530,7 @@ namespace MoleHunt.Prototype.Core
                 throw new ArgumentOutOfRangeException(nameof(restoredBreath));
             Surfaced = false; Breath = restoredBreath; State = MoleState.Normal;
             Cause = ExhaustionCause.None; crossingCause = ExhaustionCause.None;
-            pauseRemaining = blockedSeconds = 0; escape = null; tiredEscape = false; Stop();
+            pauseRemaining = blockedSeconds = 0; escape = null; tiredEscape = false; lureActive = false; Stop();
             LastDecision = "빛 만회 성공 · 숨 회복 후 배회"; TryDestination();
         }
     }

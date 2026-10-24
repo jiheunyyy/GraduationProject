@@ -49,6 +49,33 @@ namespace MoleHunt.Prototype
         public static void End() { DrawMoles(); GUI.matrix = Matrix4x4.identity; }
         public static Vector2 ToGui(Vector2 screen) => new Vector2(screen.x / Scale, (Screen.height - screen.y) / Scale);
 
+        // World-input blocking (stage 4). Buttons consume their own MouseDown through hotControl, but disabled
+        // buttons and card backgrounds do not, so UI containers register their area here during each event pass;
+        // the touch router (which runs after every HUD) asks Covers() for the same pass. Plain Box/Circle never block:
+        // the crosshair and other world cues are drawn with them.
+        static readonly List<Rect> blocks = new List<Rect>();
+        static int blockFrame = -1; static EventType blockEvent;
+        static void BeginBlockPass()
+        {
+            var e = Event.current; if (e == null) return;
+            if (blockFrame != Time.frameCount || blockEvent != e.type) { blocks.Clear(); blockFrame = Time.frameCount; blockEvent = e.type; }
+        }
+        /// <summary>Registers a GUI-space rectangle (current CozyGui scale) that must not pass a tap to the world.</summary>
+        public static void BlockWorldInput(Rect guiRect)
+        {
+            BeginBlockPass();
+            blocks.Add(new Rect(guiRect.x * Scale, guiRect.y * Scale, guiRect.width * Scale, guiRect.height * Scale));
+        }
+        /// <summary>Whether a top-left-origin screen pixel lies in a UI area registered in this event pass.</summary>
+        public static bool Covers(Vector2 screenPixelTopLeft)
+        {
+            var e = Event.current;
+            if (e == null || blockFrame != Time.frameCount || blockEvent != e.type) return false;
+            foreach (var r in blocks) if (r.Contains(screenPixelTopLeft)) return true;
+            return false;
+        }
+        public static int BlockCount => blocks.Count;
+
         // Anti-aliased rounded square, white, used tinted through GUI.color and 9-sliced.
         static Texture2D MakeRounded(int size, float radius)
         {
@@ -78,12 +105,14 @@ namespace MoleHunt.Prototype
         /// <summary>Translucent cream panel for overlays that should not hide the camera view (debug).</summary>
         public static void Glass(Rect rect)
         {
+            BlockWorldInput(rect);
             Box(rect, new Color(CreamEdge.r, CreamEdge.g, CreamEdge.b, .75f));
             Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), new Color(1, .97f, .89f, .78f));
         }
         /// <summary>Cream card with a soft shadow and a warm edge.</summary>
         public static void Card(Rect rect)
         {
+            BlockWorldInput(rect);
             Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f));
             Box(rect, CreamEdge);
             Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), Cream);
@@ -159,6 +188,8 @@ namespace MoleHunt.Prototype
         }
         static bool Clickable(Rect rect, bool enabled, out bool hot)
         {
+            // Enabled or not, a button's area is UI: a tap on a greyed button must not reach the world.
+            BlockWorldInput(rect);
             int id = GUIUtility.GetControlID(FocusType.Passive);
             var e = Event.current;
             hot = enabled && GUIUtility.hotControl == id;

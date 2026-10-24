@@ -132,6 +132,22 @@ MonoBehaviour:
   biomeRouteNear: 0.2
   biomeRouteBand: 1
   soundSwitchHoldSeconds: 0.4
+  objectsEnabled: 1
+  objectDefinitions:
+  - {fileID: 11400000, guid: abe7e03ddbd9a5441908e002a35131ee, type: 2}
+  - {fileID: 11400000, guid: 7ccde67194763704d81fd9617c2e40c0, type: 2}
+  objectAreaPerObject: 2
+  objectMaximum: 8
+  objectDoublePatchArea: 0.8
+  objectHoleMargin: 0.5
+  objectSpacing: 0.8
+  objectObstacleMargin: 0.6
+  objectRouteNear: 0.2
+  objectRouteFull: 0.5
+  objectRouteBand: 0.8
+  objectTouchRange: 0
+  objectRetapSeconds: 0.25
+  lureCueClip: {fileID: 0}
   scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
   successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
   failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}
