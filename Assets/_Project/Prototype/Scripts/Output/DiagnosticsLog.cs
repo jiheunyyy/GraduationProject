@@ -36,7 +36,7 @@ namespace MoleHunt.Prototype
             try
             {
                 System.IO.Directory.CreateDirectory(Directory);
-                Path = System.IO.Path.Combine(Directory, $"lighting-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+                Path = UniquePath(Directory, DateTime.Now);
                 writer = new StreamWriter(Path, false, new UTF8Encoding(true));
                 writer.WriteLine(string.Join(",", Columns));
                 writer.Flush();
@@ -45,6 +45,15 @@ namespace MoleHunt.Prototype
                 return true;
             }
             catch (Exception e) { LastError = e.Message; Debug.LogWarning("[Diagnostics] CSV start failed: " + e.Message); return false; }
+        }
+
+        /// <summary>A name no earlier recording used: second-precise stamp, then -2, -3… while the file exists.</summary>
+        public static string UniquePath(string directory, DateTime now)
+        {
+            string stem = System.IO.Path.Combine(directory, $"lighting-{now:yyyyMMdd-HHmmss}");
+            string path = stem + ".csv";
+            for (int n = 2; File.Exists(path); n++) path = $"{stem}-{n}.csv";
+            return path;
         }
 
         public void End()

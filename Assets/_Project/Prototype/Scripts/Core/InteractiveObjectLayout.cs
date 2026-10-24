@@ -46,6 +46,18 @@ namespace MoleHunt.Prototype.Core
             }
             Usable = scare && lure;
         }
+        /// <summary>Usable again, counting only the objects the filter accepts (biomes off = biome objects inactive).</summary>
+        public bool UsableWhere(Func<int, bool> active)
+        {
+            bool scare = false, lure = false;
+            for (int i = 0; i < Objects.Count; i++)
+            {
+                var d = DefinitionOf(i);
+                if (d == null || !Objects[i].Usable || active != null && !active(i)) continue;
+                if (d.effect == InteractiveEffect.Scare) scare = true; else if (d.effect == InteractiveEffect.Lure) lure = true;
+            }
+            return scare && lure;
+        }
         public InteractiveObjectDefinition DefinitionOf(int index) =>
             index < 0 || index >= Objects.Count || Definitions == null ? null : Definitions[Objects[index].Definition];
         public int Count(InteractiveEffect effect)

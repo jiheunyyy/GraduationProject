@@ -15,6 +15,17 @@ namespace MoleHunt.Prototype.Editor
             HoleRadius = .4f, ObstacleRadius = .3f, DirectionOverlap = 45, EscapeSampleLength = .5f, EscapeConeDegrees = 90, EscapeTieDegrees = 30,
             Speed = .15f, ExhaustedMultiplier = 2, BreathSeconds = 40, ScareLoss = .2f, Threshold = .25f,
             PauseSeconds = 2.5f, RetrySeconds = 1, RecoverySeconds = 3, StompRange = 1.2f, ObstacleLimit = 3, MinimumEscapeDistance = 1.5f, TrapCaptureBreath = .5f, ObstacleBlockDegrees = 30 };
+        /// <summary>A 4×4 m floor from (0,0) with a material per cell (null = observed but unknown).</summary>
+        static FloorGrid Floor(Func<float, float, FloorMaterial?> material)
+        {
+            var b = new FloorGridBuilder(.1f);
+            for (int z = 0; z < 40; z++) for (int x = 0; x < 40; x++)
+            {
+                var m = material((x + .5f) * .1f, (z + .5f) * .1f);
+                for (int v = 0; v < 3; v++) b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1, m, 1);
+            }
+            return b.Freeze(1);
+        }
         static FloorGrid Floor(int half = 25)
         {
             var b = new FloorGridBuilder(.1f);
@@ -66,6 +77,7 @@ namespace MoleHunt.Prototype.Editor
 
                 // 2. Lure: heads for the hole nearest the lure, for the given time; expiry ends the pull mid-route.
                 var square = new[] { new Vector2(-1.5f, -1.5f), new Vector2(1.5f, -1.5f), new Vector2(1.5f, 1.5f), new Vector2(-1.5f, 1.5f) };
+                var square2 = new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f), new Vector2(3.5f, 3.5f), new Vector2(.5f, 3.5f) };
                 var l = Sim(grid, square, out var ql); l.Tick(1);
                 Send(l, ql, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6);
                 Check(l.LureActive && l.Destination == 2 && l.LureCount == 1 && Mathf.Abs(l.LureRemaining - 6) < .0001f, "a lure in range sends the mole to the hole nearest the lure");
@@ -141,8 +153,52 @@ namespace MoleHunt.Prototype.Editor
                 var withBiome = InteractiveObjectSpawner.Create(big, navigation, manual, objectDefs, os, 3);
                 bool biomeObject = false; foreach (var o in withBiome.Objects) if (o.Definition == 2) { biomeObject = true; Check(manual.BiomeAt(big, o.Position) == 0 && o.FloorTag == "biome:biomeA", "the biome object sits inside the patch with the biome tag"); }
                 Check(biomeObject, "a biome patch gets its own object");
+                // Only a lure lives on the biome: the patch still gets it even though the scare kind is tried first.
+                var biomeLure = Definition("frog", InteractiveEffect.Lure, 1.2f, 3, 8, new[] { "biome:biomeA" }); defs.Add(biomeLure);
+                var lureOnly = InteractiveObjectSpawner.Create(big, navigation, manual, new List<InteractiveObjectDefinition> { scareDef, lureDef, biomeLure }, os, 3);
+                bool frog = false; foreach (var o in lureOnly.Objects) if (o.Definition == 2) frog = true;
+                Check(frog, $"a biome whose only object kind is a lure still gets it ({lureOnly.Summary})");
+                // A patch that follows the route (every cell within 0.2 m of it) still gets an object: patch cells are ranked, not excluded.
+                var routePatch = new List<int>(); for (int cx = 6; cx < 12; cx++) for (int cz = -2; cz < 1; cz++) routePatch.Add(big.Index(new Vector2(cx * .1f + .05f, cz * .1f + .05f)));
+                var alongRoute = InteractiveObjectSpawner.Create(big, new HuntNavigation(big, new[] { new Vector2(-1.5f, -.05f), new Vector2(1.5f, -.05f), new Vector2(0, 1.5f) }, .4f, .3f),
+                    BiomeLayout.Manual(big, routePatch, 0, new List<BiomeDefinition> { biome }), objectDefs, os, 3);
+                bool onRoutePatch = false; foreach (var o in alongRoute.Objects) if (o.FloorTag == "biome:biomeA") onRoutePatch = true;
+                Check(onRoutePatch, $"a patch lying on the route still gets its object ({alongRoute.Summary})");
                 UnityEngine.Object.DestroyImmediate(biome);
 
+                // 4b. Review fixes: the cap and the kind balance hold when each kind has its own floor; unknown floor gets nothing.
+                var split = Floor((x, z) => z >= 2.5f ? FloorMaterial.Grass : FloorMaterial.Stone);
+                var splitHoles = new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f), new Vector2(.5f, 1.5f) };
+                var stoneScare = Definition("stone-bell", InteractiveEffect.Scare, 1, 3, 8, new[] { "real:Stone" });
+                var grassLure = Definition("grass-basket", InteractiveEffect.Lure, 1.2f, 3, 8, new[] { "real:Grass" });
+                defs.Add(stoneScare); defs.Add(grassLure);
+                var splitDefs = new List<InteractiveObjectDefinition> { stoneScare, grassLure };
+                for (int seed = 0; seed < 10; seed++)
+                {
+                    var sl = InteractiveObjectSpawner.Create(split, new HuntNavigation(split, splitHoles, .4f, .3f), null, splitDefs, os, seed);
+                    int sc = sl.Count(InteractiveEffect.Scare), lu = sl.Count(InteractiveEffect.Lure);
+                    Check(sl.Objects.Count <= os.Maximum, $"seed {seed}: the cap holds with per-kind floors ({sl.Summary})");
+                    Check(sc > 0 && lu > 0 && (Mathf.Abs(sc - lu) <= 1 || sl.Summary.Contains("out of room")), $"seed {seed}: both kinds placed; imbalance only when one kind ran out of room ({sl.Summary})");
+                    // Same floors with a burrow on the grass: both kinds have normal room, so the counts stay within one.
+                    var both = InteractiveObjectSpawner.Create(split, new HuntNavigation(split, new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f), new Vector2(.5f, 3.5f) }, .4f, .3f), null, splitDefs, os, seed);
+                    int bs = both.Count(InteractiveEffect.Scare), bl = both.Count(InteractiveEffect.Lure);
+                    Check(both.Objects.Count <= os.Maximum && Mathf.Abs(bs - bl) <= 1 && !both.Summary.Contains("out of room"), $"seed {seed}: with room for both kinds the counts differ by at most one ({both.Summary})");
+                    Check(sl.Summary.Contains($"scare={sc} lure={lu}"), $"seed {seed}: the summary counters equal the real counts");
+                }
+                var unknown = Floor((x, z) => null);
+                Check(unknown.UnknownCount == unknown.ObservedCount && unknown.ObservedCount == 1600, "setup: 1600 observed cells without a material verdict");
+                var unknownLayout = InteractiveObjectSpawner.Create(unknown, new HuntNavigation(unknown, square2, .4f, .3f), null, objectDefs, os, 3);
+                Check(unknownLayout.Objects.Count == 0 && !unknownLayout.Usable, "unknown floor gets no objects");
+                Check(layout.UsableWhere(null) == layout.Usable && !layout.UsableWhere(i => false), "UsableWhere honours the activity filter");
+                Check(withBiome.UsableWhere(i => withBiome.Objects[i].FloorTag.StartsWith("real:")) == withBiome.UsableWhere(i => withBiome.Objects[i].Definition != 2),
+                    "biome objects off (biomes disabled) leaves the plain-floor objects to decide usability");
+                // CSV names: two recordings in the same second get different files.
+                string dir = System.IO.Path.Combine(Application.temporaryCachePath, "diag-test"); System.IO.Directory.CreateDirectory(dir);
+                var stamp = new DateTime(2026, 10, 25, 12, 34, 56);
+                string first = DiagnosticsLog.UniquePath(dir, stamp); System.IO.File.WriteAllText(first, "x");
+                string second = DiagnosticsLog.UniquePath(dir, stamp);
+                Check(first.EndsWith("lighting-20261025-123456.csv") && second.EndsWith("lighting-20261025-123456-2.csv"), "a second recording in the same second gets a -2 file");
+                System.IO.Directory.Delete(dir, true);
                 // 5. Gates.
                 Check(!InputGate.Ready(true, true, false, true) && InputGate.Ready(true, true, true, false) && InputGate.Ready(false, false, false, true) && !InputGate.Ready(false, true, true, false),
                     "touch-only needs usable objects and ignores the voice word; voice needs the word and ignores objects");

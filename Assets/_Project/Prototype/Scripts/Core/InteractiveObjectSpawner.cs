@@ -34,7 +34,8 @@ namespace MoleHunt.Prototype.Core
             var routeDistance = new float[n]; var score = new float[n]; var allowed = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                if (!grid[i].Observed) continue;
+                // Unknown floor (observed but no material verdict yet) gets nothing; direct and interpolated verdicts both count.
+                if (!grid[i].Observed || grid[i].Source == MaterialSource.Unknown) continue;
                 var p = grid.Centre(i); bool excluded = false;
                 foreach (var h in navigation.Holes) if (Vector2.Distance(p, h) < s.HoleMargin) { excluded = true; break; }
                 if (!excluded) foreach (var o in navigation.Obstacles) if (Vector2.Distance(p, o) < s.ObstacleMargin) { excluded = true; break; }
@@ -53,14 +54,16 @@ namespace MoleHunt.Prototype.Core
                 foreach (var route in routes) for (int k = 1; k < route.Count; k++) if (HuntNavigation.DistanceToSegment(p, route[k - 1], route[k]) <= d.radius) return true;
                 return false;
             }
-            int Pick(List<int> cells, string tag, InteractiveEffect effect, bool relaxed)
+            // mode 0: route band score · 1: relaxed (anything off the route) · 2: inside a biome patch, where the patch
+            // follows the route, so cells are only ranked by their distance from it and none is excluded.
+            int Pick(IReadOnlyList<int> cells, string tag, InteractiveEffect effect, int mode)
             {
                 // Weighted draw over (cell score × definition weight) among definitions that allow the tag and match the effect.
                 var options = new List<(int cell, int def, float w)>(); float total = 0;
                 foreach (int c in cells)
                 {
                     if (!allowed[c] || !Far(grid.Centre(c))) continue;
-                    float cellScore = relaxed ? (routeDistance[c] < s.RouteNear ? 0 : 1) : score[c];
+                    float cellScore = mode == 2 ? Mathf.Max(routeDistance[c], .05f) : mode == 1 ? (routeDistance[c] < s.RouteNear ? 0 : 1) : score[c];
                     if (cellScore <= 0) continue;
                     for (int d = 0; d < definitions.Count; d++)
                     {
@@ -92,7 +95,13 @@ namespace MoleHunt.Prototype.Core
                     }
                     string tag = Tag(grid, biomes, patch.Cells[0]);
                     int wanted = patch.Area + .0001f >= s.DoublePatchArea ? 2 : 1;
-                    for (int k = 0; k < wanted && placed.Count < target; k++) if (Pick(inner, tag, Next(), false) < 0) break;
+                    for (int k = 0; k < wanted && placed.Count < target; k++)
+                    {
+                        // The kind that is behind first; if no definition of that kind lives on this biome, the other kind.
+                        var effect = Next(); var other = effect == InteractiveEffect.Scare ? InteractiveEffect.Lure : InteractiveEffect.Scare;
+                        if (Pick(inner, tag, effect, 2) < 0 && Pick(patch.Cells, tag, effect, 2) < 0
+                            && Pick(inner, tag, other, 2) < 0 && Pick(patch.Cells, tag, other, 2) < 0) break;
+                    }
                 }
             // 2. Common objects on plain floor, by real-material tag, alternating kinds.
             var plain = new Dictionary<string, List<int>>();
@@ -104,24 +113,36 @@ namespace MoleHunt.Prototype.Core
                 list.Add(i);
             }
             var tags = new List<string>(plain.Keys); tags.Sort(StringComparer.Ordinal);
-            var all = new List<int>(); foreach (var t in tags) all.AddRange(plain[t]); all.Sort();
-            int guard = 0;
-            while (placed.Count < target && guard++ < target * 4)
+            bool PickPlain(InteractiveEffect effect, bool relaxed) { foreach (var t in tags) if (Pick(plain[t], t, effect, relaxed ? 1 : 0) >= 0) return true; return false; }
+            // The kind with fewer objects goes first; a kind that once found no room never will (candidates only shrink),
+            // so its flag stays set and the other kind fills the rest. The counters count real placements only.
+            bool scareFull = false, lureFull = false;
+            while (placed.Count < target && !(scareFull && lureFull))
             {
-                var effect = Next(); bool any = false;
-                // Any plain cell; the definition must allow that cell's own tag.
-                var options = new List<int>(all);
-                foreach (var t in tags) { if (Pick(plain[t], t, effect, false) >= 0) { any = true; break; } }
-                if (!any) { if (effect == InteractiveEffect.Scare) scares++; else lures++; if (scares + lures > target * 2) break; }
+                var effect = Next();
+                if (effect == InteractiveEffect.Scare && scareFull) effect = InteractiveEffect.Lure;
+                else if (effect == InteractiveEffect.Lure && lureFull) effect = InteractiveEffect.Scare;
+                if (!PickPlain(effect, false)) { if (effect == InteractiveEffect.Scare) scareFull = true; else lureFull = true; }
             }
-            // 3. A kind that is still missing gets one object with the route score relaxed (exclusions stay).
+            if (scareFull && placed.Count < target || scareFull && lures > scares + 1) log.Append(" · scare: out of room");
+            if (lureFull && placed.Count < target || lureFull && scares > lures + 1) log.Append(" · lure: out of room");
+            // 3. A kind that is still missing gets one object with the route score relaxed (exclusions stay), within the
+            // cap: when full, the last object of the other kind makes room (and comes back if nothing fits anyway).
             foreach (var effect in new[] { InteractiveEffect.Scare, InteractiveEffect.Lure })
             {
-                bool present = false; foreach (var o in placed) if (definitions[o.Definition].effect == effect) present = true;
-                if (present) continue;
-                bool got = false;
-                foreach (var t in tags) if (Pick(plain[t], t, effect, true) >= 0) { got = true; break; }
-                if (!got) log.Append($" · no room for a {effect} object");
+                if ((effect == InteractiveEffect.Scare ? scares : lures) > 0) continue;
+                InteractiveObjectPlacement removed = null;
+                if (placed.Count >= target)
+                {
+                    for (int i = placed.Count - 1; i >= 0; i--) if (definitions[placed[i].Definition].effect != effect) { removed = placed[i]; placed.RemoveAt(i); break; }
+                    if (removed == null) continue;
+                    if (effect == InteractiveEffect.Scare) lures--; else scares--;
+                }
+                if (!PickPlain(effect, true))
+                {
+                    log.Append($" · no room for a {effect} object");
+                    if (removed != null) { placed.Add(removed); if (effect == InteractiveEffect.Scare) lures++; else scares++; }
+                }
             }
             int scareCount = 0, lureCount = 0, usable = 0;
             foreach (var o in placed) { if (definitions[o.Definition].effect == InteractiveEffect.Scare) scareCount++; else lureCount++; if (o.Usable) usable++; }

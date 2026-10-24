@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype
         public IReadOnlyList<InteractiveObjectState> ObjectStates => objectStates;
         public InteractiveObjectView ObjectView { get; private set; }
         public TouchInputRouter Touch { get; private set; }
-        bool objectsEnabled; int blockedObstacles;
+        bool objectsEnabled; int blockedObstacles; bool roundTicked;
         const int ObjectSeedSalt = 0x0B1EC7, TouchOnlyPref = 1;
         const string TouchOnlyKey = "MoleHunt.TouchOnly";
         public string LastObjectEvent { get; private set; } = "";
@@ -67,9 +67,13 @@ namespace MoleHunt.Prototype
             set { touchOnly = value && objectsEnabled; PlayerPrefs.SetInt(TouchOnlyKey, touchOnly ? 1 : 0); PlayerPrefs.Save(); }
         }
         bool touchOnly;
-        public bool InputReady => InputGate.Ready(touchOnly, objectsEnabled, Objects != null && Objects.Usable, Sensors != null && Sensors.VoiceReady);
+        /// <summary>An object placed on a biome patch is inactive while biomes are off: hidden, untouchable, not counted. Its state is kept.</summary>
+        public bool ObjectActive(int index) => Objects != null && index >= 0 && index < Objects.Objects.Count
+            && (biomesEnabled || Objects.Objects[index].FloorTag == null || !Objects.Objects[index].FloorTag.StartsWith("biome:"));
+        public bool ObjectsUsable => Objects != null && Objects.UsableWhere(ObjectActive);
+        public bool InputReady => InputGate.Ready(touchOnly, objectsEnabled, ObjectsUsable, Sensors != null && Sensors.VoiceReady);
         public string InputBlockReason => !touchOnly ? null : !objectsEnabled ? "오브젝트 기능이 꺼져 있습니다"
-            : Objects == null ? "필드를 확정하면 터치할 물건을 놓습니다" : !Objects.Usable ? "터치할 물건을 놓을 자리가 부족합니다 · 굴 배치를 바꾸거나 말로 놀래키기를 쓰십시오" : null;
+            : Objects == null ? "필드를 확정하면 터치할 물건을 놓습니다" : !ObjectsUsable ? "터치할 물건을 놓을 자리가 부족합니다 · 굴 배치를 바꾸거나 말로 놀래키기를 쓰십시오" : null;
         float BiomeLift => boardView.HoleLift + .002f;
         const int BiomeSeedSalt = 0x5B10A3;
         /// <summary>
@@ -116,6 +120,7 @@ namespace MoleHunt.Prototype
             if (Objects == null || index < 0 || index >= Objects.Objects.Count || index >= objectStates.Count) return "없는 오브젝트";
             // Only a playing round reacts (the router already gates on this; a direct call must not spend a use for nothing).
             if (Round == null || Round.Phase != RoundPhase.Playing) return LastObjectEvent = "플레이 중이 아니라 반응 없음";
+            if (!ObjectActive(index)) return LastObjectEvent = "바이옴이 꺼져 있어 비활성";
             var placement = Objects.Objects[index]; var definition = Objects.DefinitionOf(index); var state = objectStates[index];
             var pose = Desktop ? desktopInput.Pose : arInput.Pose;
             if (settings.objectTouchRange > 0 && Vector2.Distance(pose.Ground, placement.Position) > settings.objectTouchRange)
@@ -135,7 +140,8 @@ namespace MoleHunt.Prototype
         void TickObjects()
         {
             if (Objects == null || Simulation == null) return;
-            float dt = GameplayPaused ? 0 : Time.deltaTime;
+            // Same clock as the round: tracking loss, the material trial, a frozen game, diagnostics and obstacle placement all stop it.
+            float dt = roundTicked && !GameplayPaused ? Time.deltaTime : 0;
             foreach (var state in objectStates) state.Tick(dt);
             // A real obstacle registered on top of an object blocks it for the round.
             var obstacles = Simulation.Navigation.Obstacles;
@@ -145,7 +151,7 @@ namespace MoleHunt.Prototype
                 for (int i = 0; i < objectStates.Count; i++)
                     foreach (var o in obstacles) if (Vector2.Distance(o, Objects.Objects[i].Position) < settings.objectObstacleMargin) { objectStates[i].Block(); break; }
             }
-            ObjectView.Present(objectStates, Time.time);
+            ObjectView.Present(objectStates, dt, ObjectActive);
         }
         /// <summary>Objects that can still be used this round, by kind (the HUD note when one kind runs out).</summary>
         public int UsableObjects(InteractiveEffect effect)
@@ -153,7 +159,7 @@ namespace MoleHunt.Prototype
             int n = 0;
             if (Objects == null) return 0;
             for (int i = 0; i < objectStates.Count; i++)
-                if (Objects.Objects[i].Usable && Objects.DefinitionOf(i).effect == effect && objectStates[i].Status != InteractiveObjectStatus.Depleted && objectStates[i].Status != InteractiveObjectStatus.Blocked) n++;
+                if (ObjectActive(i) && Objects.Objects[i].Usable && Objects.DefinitionOf(i).effect == effect && objectStates[i].Status != InteractiveObjectStatus.Depleted && objectStates[i].Status != InteractiveObjectStatus.Blocked) n++;
             return n;
         }
         /// <summary>Debug: regenerate with the seed the current layout was made with (must give the same layout).</summary>
@@ -404,9 +410,11 @@ namespace MoleHunt.Prototype
             bool torchTracking = Desktop || UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
             if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); Inputs.Clear(); return; }
             // Do not deliver stale sensor events after a tracking pause.
+            roundTicked = false;
             if (!Desktop && !arInput.Tracking) Inputs.Clear();
             else if (!MaterialTrial.Running && !Sensors.FreezeGame)
             {
+                roundTicked = true;
                 // Stage 5: the biome under the mole scales its speed; the delegate reads the live layout, so regeneration needs nothing more.
                 if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
                 Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);

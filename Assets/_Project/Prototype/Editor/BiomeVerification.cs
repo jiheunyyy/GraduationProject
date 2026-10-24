@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype.Editor
                 {
                     total += p.Area;
                     Check(p.Area <= s.MaximumPatchArea + .0001f, "patch area within the maximum");
-                    Check(p.TraverseLength + .0001f >= s.MoleSpeed * s.MinimumTraverseSeconds, $"a route stays inside the patch for at least the minimum traverse ({p.TraverseLength:F2}m)");
+                    Check(p.TraverseLength + .0001f >= RuleBasedBiomeLayoutProvider.RequiredTraverse(s, defs[p.Biome]), $"a route stays inside the patch for at least the minimum traverse at the biome's own speed ({p.TraverseLength:F2}m)");
                     Check(p.Biome == 0, "only the dark biome contrasts with a bright floor");
                     foreach (int c in p.Cells)
                     {
@@ -129,6 +129,13 @@ namespace MoleHunt.Prototype.Editor
                 Check(stabilizer.Update(3, 0, .4) == 3, "first request applies at once");
                 Check(stabilizer.Update(7, 0.1, .4) == 3 && stabilizer.Update(3, 0.2, .4) == 3 && stabilizer.Update(7, 0.3, .4) == 3, "a flapping request never switches");
                 Check(stabilizer.Update(7, 0.5, .4) == 3 && stabilizer.Update(7, 0.71, .4) == 7, "a request held for the hold time switches");
+                // Review fix: a fast biome needs a longer patch (traverse / (speed × multiplier) ≥ minimum seconds).
+                var fast = Definition("fast", new Color(.1f, .1f, .1f)); fast.speedMultiplier = 1.2f; defs.Add(fast);
+                var fastLayout = provider.Create(grid, navigation, new List<BiomeDefinition> { fast }, s, 23);
+                Check(fastLayout.Patches.Count >= 1, $"setup: the fast biome still gets patches ({fastLayout.Summary})");
+                foreach (var p in fastLayout.Patches)
+                    Check(p.TraverseLength / (s.MoleSpeed * 1.2f) + .001f >= s.MinimumTraverseSeconds, $"a 1.2× biome patch takes at least {s.MinimumTraverseSeconds}s to cross ({p.TraverseLength / (s.MoleSpeed * 1.2f):F2}s)");
+                Check(Mathf.Abs(RuleBasedBiomeLayoutProvider.RequiredTraverse(s, fast) - s.MoleSpeed * 1.2f * s.MinimumTraverseSeconds) < .0001f, "RequiredTraverse scales with the multiplier");
                 // Stage 5: cell boundaries, the speed scale and the pitch mapping.
                 var motion = new RouteMotion(new Vector2(.05f, .05f)); motion.Follow(new[] { new Vector2(3, .05f) });
                 Check(Mathf.Abs(motion.DistanceToCellBoundary(.1f) - .05f) < .0001f, "distance to the next grid line from a cell centre");

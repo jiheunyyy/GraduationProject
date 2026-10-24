@@ -98,8 +98,15 @@ namespace MoleHunt.Prototype.Core
                         log.Append($" · region {r} rejected patch at {centre} (area {area:F2}, traverse {traverse:F2})");
                         continue;
                     }
-                    int biome = ChooseBiome(grid, patch, brightness, definitions, s, patches, map, random);
-                    if (biome < 0) { log.Append($" · region {r}: no biome with contrast ≥ {s.MinimumContrast:F2} (floor brightness {brightness:F2})"); break; }
+                    // The traverse check above used the base speed; each biome re-checks it with its own speed multiplier
+                    // (a fast biome needs a longer patch), so a patch that fits no biome is dropped and another centre tried.
+                    int biome = ChooseBiome(grid, patch, brightness, definitions, s, patches, map, random, traverse);
+                    if (biome < 0)
+                    {
+                        MarkGap(grid, new List<int> { centre }, taken, gapCells);
+                        log.Append($" · region {r}: no biome fits patch at {centre} (contrast ≥ {s.MinimumContrast:F2} vs floor {brightness:F2}, traverse {traverse:F2}m)");
+                        continue;
+                    }
                     patch.Sort();
                     foreach (int c in patch) map[c] = biome;
                     MarkGap(grid, patch, taken, gapCells);
@@ -246,8 +253,10 @@ namespace MoleHunt.Prototype.Core
         }
 
         /// <summary>Weighted draw among definitions that contrast with the floor and differ from any touching patch.</summary>
+        /// <summary>Minimum traverse length for a biome: the mole must take MinimumTraverseSeconds to cross it at that biome's speed.</summary>
+        public static float RequiredTraverse(BiomeSettings s, BiomeDefinition definition) => s.MoleSpeed * Mathf.Max(.01f, definition ? definition.speedMultiplier : 1) * s.MinimumTraverseSeconds;
         static int ChooseBiome(FloorGrid grid, List<int> patch, float floorBrightness, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s,
-            List<BiomePatch> existing, int[] map, System.Random random)
+            List<BiomePatch> existing, int[] map, System.Random random, float traverse)
         {
             var neighbours = new HashSet<int>();
             foreach (var other in existing)
@@ -260,7 +269,7 @@ namespace MoleHunt.Prototype.Core
             for (int i = 0; i < definitions.Count; i++)
             {
                 var d = definitions[i];
-                if (d == null || d.weight <= 0 || neighbours.Contains(i) || Mathf.Abs(d.TileBrightness - floorBrightness) < s.MinimumContrast) continue;
+                if (d == null || d.weight <= 0 || neighbours.Contains(i) || Mathf.Abs(d.TileBrightness - floorBrightness) < s.MinimumContrast || traverse + .0001f < RequiredTraverse(s, d)) continue;
                 options.Add(i); total += d.weight;
             }
             if (options.Count == 0) return -1;

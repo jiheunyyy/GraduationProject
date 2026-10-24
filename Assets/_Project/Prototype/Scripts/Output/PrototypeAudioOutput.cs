@@ -96,7 +96,7 @@ namespace MoleHunt.Prototype
         }
         public void Silence()
         {
-            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop(); if (objectSource) objectSource.Stop();
+            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop(); foreach (var s in objectSources) if (s) s.Stop();
             previousRound = null; lastScare = lastFlash = lastLure = 0; resultPlayed = false; FlashPulse = 0; lastPhase = RoundPhase.Ready;
         }
         public void PauseOutputs()
@@ -116,25 +116,39 @@ namespace MoleHunt.Prototype
             emergeSource.clip = settings.emergeClip; emergeSource.Play(); ConfigureSpatializer(emergeSource);
             EmergeCount++;
         }
-        AudioSource objectSource; AudioClip[] objectPlaceholders; int lastLure;
+        // Positioned one-shots: a sound's position is play information, so each playing position keeps its own source
+        // until it ends; a pool of four covers touch + effect + the mole's sniff with one to spare.
+        readonly List<AudioSource> objectSources = new List<AudioSource>(); AudioClip[] objectPlaceholders; int lastLure, nextObjectSource;
+        public const int ObjectSourceCount = 4;
+        /// <summary>The source PlayAt last used (tests check its position stays put while an earlier one plays).</summary>
+        public AudioSource LastObjectSource { get; private set; }
         /// <summary>3D one-shot at a board position (object touch/effect sounds, the mole's sniff when lured).</summary>
         public void PlayAt(BoardFrame frame, Vector2 position, AudioClip clip, int fallback, float volume = .6f)
         {
             if (!isActiveAndEnabled) return;
-            if (!objectSource)
+            if (objectSources.Count == 0)
             {
-                objectSource = new GameObject("Object sound").AddComponent<AudioSource>();
-                objectSource.transform.SetParent(transform.parent, false);
-                objectSource.playOnAwake = false; objectSource.dopplerLevel = 0; objectSource.spatialBlend = 1; objectSource.spatialize = true;
-                objectSource.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
-                objectSource.rolloffMode = AudioRolloffMode.Custom; objectSource.maxDistance = settings.audioFarDistance;
+                for (int i = 0; i < ObjectSourceCount; i++)
+                {
+                    var s = new GameObject("Object sound " + (i + 1)).AddComponent<AudioSource>();
+                    s.transform.SetParent(transform.parent, false);
+                    s.playOnAwake = false; s.dopplerLevel = 0; s.spatialBlend = 1; s.spatialize = true;
+                    s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+                    s.rolloffMode = AudioRolloffMode.Custom; s.maxDistance = settings.audioFarDistance;
+                    objectSources.Add(s);
+                }
                 objectPlaceholders = new[] { Tone("Object touch", 520, .1f), Tone("Object effect", 260, .25f), Tone("Mole sniff", 950, .08f) };
             }
-            objectSource.transform.position = frame.ToWorld(position, .05f);
+            // A free source first; all busy → the oldest (round robin), which then moves: the only case a sound can jump.
+            AudioSource source = null;
+            for (int i = 0; i < objectSources.Count; i++) { var s = objectSources[(nextObjectSource + i) % objectSources.Count]; if (!s.isPlaying) { source = s; break; } }
+            if (source == null) source = objectSources[nextObjectSource];
+            nextObjectSource = (objectSources.IndexOf(source) + 1) % objectSources.Count;
+            source.transform.position = frame.ToWorld(position, .05f);
             float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
             float gain = Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
-            objectSource.PlayOneShot(clip ? clip : objectPlaceholders[Mathf.Clamp(fallback, 0, objectPlaceholders.Length - 1)], volume * gain);
-            ConfigureSpatializer(objectSource);
+            source.PlayOneShot(clip ? clip : objectPlaceholders[Mathf.Clamp(fallback, 0, objectPlaceholders.Length - 1)], volume * gain);
+            ConfigureSpatializer(source); LastObjectSource = source;
         }
 
         public void PresentCues(HuntRound round, BoardFrame frame)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace MoleHunt.Prototype
     /// </summary>
     public sealed class InteractiveObjectView : MonoBehaviour
     {
-        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public float TouchedAt = -100; public Vector3 BaseScale; }
+        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public float Age = 100; public int SeenUses; public Vector3 BaseScale; }
         readonly List<Item> items = new List<Item>();
         Material scareMaterial, lureMaterial, stumpMaterial, fruitMaterial;
         public int Count => items.Count;
@@ -63,17 +64,24 @@ namespace MoleHunt.Prototype
             }
         }
 
-        /// <summary>Applies state and animation. Call every frame with the states of the same layout.</summary>
-        public void Present(IReadOnlyList<InteractiveObjectState> states, float now)
+        /// <summary>
+        /// Applies state and animation. Call every frame with the states of the same layout and the gameplay delta
+        /// (0 while paused): the animation clock is the view's own, restarted by each new use, so it never depends on
+        /// which engine clock the touch was stamped with. Inactive objects (filter) are hidden, collider included.
+        /// </summary>
+        public void Present(IReadOnlyList<InteractiveObjectState> states, float deltaSeconds, Func<int, bool> active = null)
         {
             for (int i = 0; i < items.Count && i < states.Count; i++)
             {
                 var item = items[i]; var state = states[i]; var model = item.Model.transform;
                 bool blocked = state.Status == InteractiveObjectStatus.Blocked, depleted = state.Status == InteractiveObjectStatus.Depleted;
-                item.Root.SetActive(!blocked);
-                if (blocked) continue;
-                if (state.LastTouch > item.TouchedAt) item.TouchedAt = (float)state.LastTouch;
-                float age = now - item.TouchedAt; bool resting = state.Status == InteractiveObjectStatus.Ready;
+                bool visible = !blocked && (active == null || active(i));
+                item.Root.SetActive(visible);
+                if (!visible) continue;
+                if (state.Uses > item.SeenUses) { item.SeenUses = state.Uses; item.Age = 0; }
+                else item.Age += Mathf.Max(0, deltaSeconds);
+                if (state.Uses == 0) item.Age = 100;
+                float age = item.Age; bool resting = state.Status == InteractiveObjectStatus.Ready;
                 // Depleted: a small stump remains so the player keeps the spot in mind.
                 model.localScale = depleted ? item.BaseScale * .35f : item.BaseScale;
                 switch (item.Definition.animation)
