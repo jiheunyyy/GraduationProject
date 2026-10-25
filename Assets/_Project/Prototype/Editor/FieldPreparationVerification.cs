@@ -114,6 +114,48 @@ namespace MoleHunt.Prototype.Editor
                     "edge margin by area: 0.1 at 3 ㎡, 0.15 at 6 ㎡, the full 0.3 from the recommended area on");
                 var smallSearch = Search(small, rule.CountFor(small.ObservedArea), 5, smallSettings, biomes, objects); var smallField = smallSearch.RunNow();
                 Check(rule.CountFor(small.ObservedArea) == 3 && smallField != null && smallField.HoleCount == 3, $"3 ㎡ → 3 burrows placed ({small.ObservedArea:F1} ㎡, spacing {smallSettings.Spacing:F2}; {smallSearch.FailureReason})");
+                // 7. Scan readiness rules (stage 3): the bar holds under the next tick until that count is prepared; dots; hints.
+                Check(Mathf.Abs(ScanReadiness.BarValue(7, 3, 4, rule, 18) - (6 - .18f)) < .0001f, "7 ㎡ with 3 prepared and 4 allowed: the fill holds just under the 6 ㎡ tick");
+                Check(Mathf.Abs(ScanReadiness.BarValue(7, 4, 4, rule, 18) - 7) < .0001f, "7 ㎡ with 4 prepared: the fill follows the area");
+                Check(Mathf.Abs(ScanReadiness.BarValue(4, 0, 3, rule, 18) - (3 - .18f)) < .0001f && ScanReadiness.BarValue(2, 0, 0, rule, 18) == 2, "nothing prepared yet: the fill holds under the first tick; below the minimum it just shows the area");
+                Check(Mathf.Abs(ScanReadiness.BarValue(16, 7, 7, rule, 18) - 16) < .0001f && Mathf.Abs(ScanReadiness.BarValue(30, 7, 7, rule, 18) - 18) < .0001f, "at the maximum count the fill follows the area, capped at the bar's end");
+                Check(ScanReadiness.DotState(2, 3, 4) == ScanDotState.Prepared && ScanReadiness.DotState(3, 3, 4) == ScanDotState.Allowed && ScanReadiness.DotState(4, 3, 4) == ScanDotState.Locked, "dots: prepared / allowed by area / locked");
+                Check(ScanReadiness.Hint(2.5f, 3, 0, 0, false, null, null) == "바닥을 더 넓게 비춰 주세요"
+                    && ScanReadiness.Hint(7, 3, 3, 4, false, null, null) == "굴 3개 준비 완료 · 더 스캔하면 굴이 늘어납니다"
+                    && ScanReadiness.Hint(7, 3, 3, 4, true, null, null).Contains("4개 배치 확인 중")
+                    && ScanReadiness.Hint(4, 3, 0, 3, true, null, null) == "굴 3개 배치 확인 중"
+                    && ScanReadiness.Hint(4, 3, 0, 3, false, "x", "옆쪽 바닥도 비춰 주세요") == "옆쪽 바닥도 비춰 주세요", "hints per state");
+
+                // 8. The preparer: grows only when a count is prepared, keeps the field on a failed reshuffle, ignores an input-method change.
+                var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                var preparer = new FieldPreparer(settings);
+                int frames = 0; while (!preparer.Update(square, 11, false, 1000) && frames++ < 50) { }
+                Check(preparer.Prepared != null && preparer.PreparedCount == 7 && !preparer.Searching, $"the preparer prepares 7 on 16 ㎡ ({preparer.Status})");
+                var keep = preparer.Prepared;
+                preparer.Update(square, 11, true, 1000);
+                Check(ReferenceEquals(preparer.Prepared, keep), "switching to touch-only does not change the prepared field by itself");
+                Check(preparer.Reshuffle(square, 99, false), "setup: a reshuffle starts");
+                frames = 0; while (preparer.Searching && frames++ < 50) preparer.Update(square, 99, false, 1000);
+                Check(preparer.Prepared != null && preparer.PreparedCount == 7 && !ReferenceEquals(preparer.Prepared, keep), "a reshuffle replaces the field with another valid 7-burrow layout");
+                // A smaller snapshot that invalidates the field (a burrow's floor gone) drops it; a floor too small for more never lowers the count.
+                var smallerPreparer = new FieldPreparer(settings);
+                frames = 0; while (!smallerPreparer.Update(square, 11, false, 1000) && frames++ < 50) { }
+                var hole = smallerPreparer.Prepared.Holes[0];
+                var gone = Floor(4, 4, (x, z) => Vector2.Distance(new Vector2(x, z), hole) < .25f);
+                smallerPreparer.Update(gone, 11, false, 0);
+                Check(smallerPreparer.Prepared == null || !ReferenceEquals(smallerPreparer.Prepared, keep), "a field whose burrow floor vanished is not kept as prepared");
+                // Growing: 3 prepared on 3.0 ㎡, then the area reaches 6 ㎡ but the search for 4 keeps 3 until it succeeds; no grow on a frozen field.
+                var grow = new FieldPreparer(settings); var threeFloor = Floor(2, 1.5f);
+                frames = 0; while (!grow.Update(threeFloor, 5, false, 1000) && frames++ < 50) { }
+                Check(grow.PreparedCount == 3, $"3 prepared on 3 ㎡ ({grow.Status})");
+                var sixFloor = Floor(3, 2);
+                grow.Update(sixFloor, 5, false, 0);
+                Check(grow.TargetCount == 4 && grow.PreparedCount == 3 && grow.Searching, "6 ㎡: the target is 4, the prepared 3 stays while the search runs");
+                frames = 0; while (grow.Searching && frames++ < 50) grow.Update(sixFloor, 5, false, 1000);
+                Check(grow.PreparedCount == 4, $"…and becomes 4 once the layout is prepared ({grow.Status})");
+                var frozen = new FieldPreparer(settings); frames = 0; while (!frozen.Update(threeFloor, 5, false, 1000) && frames++ < 50) { }
+                frozen.Update(sixFloor, 5, false, 1000, allowGrow: false);
+                Check(frozen.PreparedCount == 3 && !frozen.Searching, "a confirmed field never grows its count");
                 return new { passed = checks.Count, checks = checks.ToArray() };
             }
             finally { foreach (var o in owned) if (o) UnityEngine.Object.DestroyImmediate(o); }

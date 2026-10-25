@@ -37,7 +37,7 @@ namespace MoleHunt.Prototype
         /// budgetMs, applies or discards its result, and starts the next search when the area allows more burrows.
         /// Returns true when the prepared field changed this call.
         /// </summary>
-        public bool Update(FloorGrid latest, int seedBase, bool touchOnly, double budgetMs)
+        public bool Update(FloorGrid latest, int seedBase, bool touchOnly, double budgetMs, bool allowGrow = true)
         {
             bool changed = false;
             if (latest == null) { TargetCount = 0; return false; }
@@ -45,7 +45,7 @@ namespace MoleHunt.Prototype
             // A prepared field made on an older snapshot must still hold on this one (observations only add floor, but the area lock can trim it).
             if (Prepared != null && !ReferenceEquals(Prepared.Grid, latest))
             {
-                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.SearchSettings(latest.ObservedArea, Prepared.HoleCount, touchOnly));
+                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.ObservedArea, touchOnly));
                 if (why != null) { Debug.Log($"[Field] prepared layout no longer valid on the latest floor: {why}"); Prepared = null; changed = true; }
             }
             if (job != null)
@@ -56,7 +56,7 @@ namespace MoleHunt.Prototype
             if (job == null)
             {
                 int wanted = Mathf.Max(TargetCount, PreparedCount);
-                bool need = wanted >= HoleCountRule.FirstCount && wanted > PreparedCount;
+                bool need = allowGrow && wanted >= HoleCountRule.FirstCount && wanted > PreparedCount;
                 bool retry = !ReferenceEquals(failedGrid, latest) || failedCount != wanted;
                 if (need && retry) Start(latest, wanted, seedBase, touchOnly, false);
             }
@@ -102,7 +102,7 @@ namespace MoleHunt.Prototype
             }
             if (!ReferenceEquals(jobGrid, latest))
             {
-                string why = HoleCandidateSearch.Revalidate(result, latest, settings.SearchSettings(latest.ObservedArea, result.HoleCount, touchOnly));
+                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.ObservedArea, touchOnly));
                 if (why != null) { Debug.Log($"[Field] result discarded on the latest floor: {why}"); failedGrid = null; return false; }
             }
             if (!jobIsReshuffle && result.HoleCount < PreparedCount) return false;

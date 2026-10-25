@@ -356,6 +356,9 @@ namespace MoleHunt.Prototype
             FootprintRadius = holeVisualDiameter * .5f, RequiredCoverage = requiredRouteCoverage, Candidates = holeCandidates, TopCandidates = holeTopCandidates,
             SampleAttempts = holeSampleAttempts, Tolerance = holeScoreTolerance, TouchOnly = touchOnly, Weights = holeScoreWeights
         };
+        /// <summary>Settings to re-check a prepared field with: the spacing and margin it was made under (a larger area must not retroactively demand more).</summary>
+        public HoleSearchSettings RevalidationSettings(PreparedField field, float area, bool touchOnly)
+        { var s = SearchSettings(area, field.HoleCount, touchOnly); s.Spacing = field.Spacing; s.EdgeMargin = field.EdgeMargin; return s; }
         public int ObstacleLimitForHoles(int count) => count == 0 ? 0 :
             count <= HoleCountRule.FirstCount ? smallBoardObstacleLimit : largeBoardObstacleLimit;
         public MaterialFeedback Feedback(FloorMaterial material)

@@ -397,7 +397,7 @@ namespace MoleHunt.Prototype
         {
             UpdateHudVisibility();
             // Touch-only rounds never open the microphone; enrolment and diagnostics still can.
-            if (!Desktop) Sensors.SetDemand(Sensors.Enrolling || DiagnosticsOpen ||
+            if (!Desktop) Sensors.SetDemand(Sensors.Enrolling || DiagnosticsOpen || FlowHud.VoiceTesting && !touchOnly ||
                 !touchOnly && !Opening && !FlowHud.SettingsOpen && !GameplayPaused && Round != null &&
                 (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2));
             if (Opening)
@@ -406,7 +406,7 @@ namespace MoleHunt.Prototype
                 if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginScanning();
                 return;
             }
-            if (!Desktop && Simulation == null && !FloorScanner.Frozen && arInput.Tracking && !DiagnosticsOpen) StepPreparer();
+            if (!Desktop && Simulation == null && arInput.Tracking && !DiagnosticsOpen) StepPreparer();
             if (Desktop)
             {
                 desktopInput.Poll(Frame, Inputs, DiagnosticsOpen || hud.PointerOverPanel);
@@ -488,32 +488,37 @@ namespace MoleHunt.Prototype
         /// </summary>
         void StepPreparer()
         {
-            if (Desktop || Grid == null || FloorScanner.Frozen) return;
+            if (Desktop || Grid == null) return;
             var before = Prepared;
-            Preparer.Update(Grid, LayoutSeed, touchOnly, settings.holeSearchBudgetMs);
+            // On a confirmed (frozen) field only a reshuffle may finish; the count never grows there.
+            Preparer.Update(Grid, LayoutSeed, touchOnly, settings.holeSearchBudgetMs, allowGrow: !FloorScanner.Frozen);
             SetupMessage = Preparer.Status;
             if (ReferenceEquals(before, Prepared) && Round != null && ReferenceEquals(Round.Grid, Grid)) return;
             Round = new HuntRound(Grid, Prepared?.Holes, Rules(Prepared?.HoleCount ?? 0), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, Prepared?.Holes);
-            if (!ReferenceEquals(before, Prepared))
-            {
-                boardView.ClearRound();
-                if (Prepared != null) boardView.SetHoles(Prepared.Holes, -1, settings.holeVisualDiameter * .5f);
-                ApplyPrepared(Prepared);
-            }
+            // While scanning the burrows stay hidden (decision 4); a confirmed field shows every change at once.
+            if (!ReferenceEquals(before, Prepared) && FloorScanner.Frozen) ShowPrepared();
         }
+        void ShowPrepared()
+        {
+            boardView.ClearRound();
+            if (Prepared != null) boardView.SetHoles(Prepared.Holes, -1, settings.holeVisualDiameter * .5f);
+            ApplyPrepared(Prepared);
+        }
+        /// <summary>Back to scanning: the burrows and layers leave the floor again (the prepared field itself is kept).</summary>
+        public void HideBoardForScan() { boardView.ClearRound(); ApplyPrepared(null); }
         /// <summary>결정 on the scan card: the shown prepared field is frozen as the game board (preview and start share it).</summary>
         public bool ConfirmShownBoard(PreparedField shown)
         {
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen || shown == null || Grid == null || Round == null || !Round.CanStart) return false;
             if (!ReferenceEquals(shown, Prepared)) return false;
-            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.SearchSettings(Grid.ObservedArea, shown.HoleCount, touchOnly));
+            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.RevalidationSettings(shown, Grid.ObservedArea, touchOnly));
             if (why != null) { Debug.Log("[Field] confirm refused: " + why); return false; }
             FloorScanner.EvaluatePlayArea(Grid, shown.Holes);
             if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.ObservedArea + .0001f < settings.minimumArea) return false;
             boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
             FloorScanner.FreezeSnapshot(Grid);
-            ApplyPrepared(shown);
+            ShowPrepared();
             return true;
         }
         public void NewScan()
