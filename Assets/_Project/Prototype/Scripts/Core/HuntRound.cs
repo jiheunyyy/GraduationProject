@@ -64,6 +64,8 @@ namespace MoleHunt.Prototype.Core
             Phase == RoundPhase.Submerging ? Remaining / phaseDuration :
             Phase == RoundPhase.AwaitingLight || Finished ? 1 : 0;
         readonly FloorGrid grid;
+        /// <summary>The floor this round was prepared on (stage 2: the bootstrap rebuilds the round when the snapshot changes).</summary>
+        public FloorGrid Grid => grid;
         readonly HuntRules behaviour;
         readonly int seed;
         HuntNavigation preparedNavigation;

@@ -176,11 +176,13 @@ namespace MoleHunt.Prototype.Editor
             var grid = DesktopFloorProvider.Create(settings);
             Check(grid.ObservedCount == 3600 && Mathf.Abs(grid.ObservedArea - 36) < .0001f,
                 "Default PC floor has exactly 3600 observed cells and 36 square metres", checks);
-            Check(grid.WalkableCount > grid.ObservedCount && settings.HoleCountForArea(grid.ObservedArea) == 5,
-                "Movement halo does not inflate observed area or hole count", checks);
+            Check(grid.WalkableCount > grid.ObservedCount && settings.HoleCountForArea(grid.ObservedArea) == settings.HoleRule.MaximumCount
+                && settings.HoleCountForArea(grid.WalkableCount * settings.cellSize * settings.cellSize) == settings.HoleRule.MaximumCount,
+                "Movement halo does not inflate observed area; 36 ㎡ reaches the rule's maximum count (7)", checks);
             Check(settings.HoleCountForArea(2.99f) == 0 && settings.HoleCountForArea(3) == 3
-                && settings.HoleCountForArea(6) == 4 && settings.HoleCountForArea(9) == 5,
-                "Area table preserves 3 / 6 / 9 boundaries", checks);
+                && settings.HoleCountForArea(6) == 4 && settings.HoleCountForArea(9) == 5
+                && settings.HoleCountForArea(12) == 6 && settings.HoleCountForArea(15) == 7 && settings.HoleCountForArea(18) == 7,
+                "Area table: 3 / 6 / 9 / 12 / 15 ㎡ boundaries → 3…7 burrows", checks);
             var compact = new FloorGridBuilder(settings.cellSize);
             for (int x = 0; x < 15; x++) for (int z = 0; z < 20; z++)
                 compact.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);

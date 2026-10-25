@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ namespace MoleHunt.Prototype
 #endif
         int checkedCells = -1;
         float nextCheck;
-        HolePlacementResult shownPlacement;
+        PreparedField shownField;
         FloorGrid shownGrid;
         HuntRound shownRound;
         bool shownReady;
@@ -140,7 +141,7 @@ namespace MoleHunt.Prototype
         public bool ScanDone => app.arInput.BoardPlaced && app.FloorScanner.Area >= app.settings.minimumArea
             && app.arInput.Tracking && app.FloorScanner.PlayAreaReady;
         public void ResetConfirmation()
-        { ScanConfirmed = false; checkedCells = -1; shownPlacement = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false; }
+        { ScanConfirmed = false; checkedCells = -1; shownField = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false; }
         // Ready step "이전" shows the voice step again even though a word is already registered.
         bool voiceReview;
         /// <summary>"이전" button: ready → voice, voice → scan (the scan resumes with its observations and layout kept).</summary>
@@ -324,7 +325,7 @@ namespace MoleHunt.Prototype
                 app.ShuffleLayout();
             if (Main(ActionRight(card), "결정", CozyIcon.Check, shownReady && app.arInput.Tracking)) ConfirmScan();
             if (Event.current.type == EventType.Repaint)
-            { shownPlacement = app.Placement; shownGrid = app.Grid; shownRound = app.Round; shownReady = ScanDone; }
+            { shownField = app.Prepared; shownGrid = app.Grid; shownRound = app.Round; shownReady = ScanDone; }
         }
         const float AreaBarHeight = 110;
 
@@ -352,8 +353,7 @@ namespace MoleHunt.Prototype
             float X(float value) => bar.x + bar.width * Mathf.Clamp01(value / max);
             CozyGui.Box(bar, new Color32(236, 224, 196, 255));
             if (area > 0) CozyGui.Box(new Rect(bar.x, bar.y, Mathf.Max(16, X(area) - bar.x), bar.height), CozyGui.Leaf);
-            var steps = new[] { (s.minimumArea, s.smallBoardHoleCount), (s.fourHoleArea, s.mediumBoardHoleCount),
-                (s.fiveHoleArea, s.largeBoardHoleCount) };
+            var steps = new List<(float, int)>(); for (int i = 0; i < s.holeAreaSteps.Length; i++) steps.Add((s.holeAreaSteps[i], HoleCountRule.FirstCount + i));
             int index = 0;
             foreach (var (at, count) in steps)
             {
@@ -384,7 +384,7 @@ namespace MoleHunt.Prototype
         public void ConfirmScan()
         {
             if (ScanConfirmed || app.FloorScanner.Frozen) return;
-            if (shownReady && app.ConfirmShownBoard(shownGrid, shownPlacement, shownRound)) ScanConfirmed = true;
+            if (shownReady && app.ConfirmShownBoard(shownField)) ScanConfirmed = true;
         }
 
         // Word pill shared by the voice and ready cards.

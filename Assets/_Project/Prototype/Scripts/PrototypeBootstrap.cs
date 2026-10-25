@@ -25,7 +25,11 @@ namespace MoleHunt.Prototype
         public bool Desktop { get; private set; }
         public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
         public string SetupMessage { get; private set; }
-        public HolePlacementResult Placement { get; private set; }
+        /// <summary>The guaranteed layout (expansion stage 2) and its HolePlacementResult view for older readers.</summary>
+        public FieldPreparer Preparer { get; private set; }
+        public PreparedField Prepared => Preparer?.Prepared;
+        public HolePlacementResult Placement => Prepared?.Placement;
+        PreparedField appliedField;
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
         public PhoneVoiceInput Sensors { get; private set; }
@@ -80,10 +84,23 @@ namespace MoleHunt.Prototype
         /// Builds the virtual layers for a fixed field + burrow layout. Called wherever that pair is settled: phone
         /// confirm, phone re-layout after confirm, PC Restart. Same grid and layout → kept as it is.
         /// </summary>
+        /// <summary>Shows the layers a prepared field already carries (data computed during the search; nothing is recomputed here).</summary>
+        void ApplyPrepared(PreparedField field)
+        {
+            if (field == null) { ClearLayers(); appliedField = null; return; }
+            if (ReferenceEquals(appliedField, field)) return;
+            appliedField = field; biomesPlacementFor = field.Placement;
+            Biomes = field.Biomes; BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth);
+            Objects = field.Objects; ResetObjectStates();
+            ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0);
+            soundSlot.Reset();
+        }
+        /// <summary>Debug "같은 시드 / 새 시드": recomputes the layers on the current burrows (the prepared field keeps its own).</summary>
         void RebuildLayers(FloorGrid grid, HolePlacementResult placement, int seed, bool force = false)
         {
             if (grid == null || placement?.Holes == null) { ClearLayers(); return; }
             if (!force && Biomes != null && ReferenceEquals(Grid, grid) && placement.SameLayoutAs(biomesPlacementFor)) return;
+            appliedField = null;
             var rules = Rules(placement.ActualCount);
             var navigation = new HuntNavigation(grid, placement.Holes, rules.HoleRadius, rules.ObstacleRadius);
             Biomes = biomeProvider.Create(grid, navigation, settings.biomeDefinitions, settings.BiomeRules, seed ^ BiomeSeedSalt);
@@ -221,26 +238,10 @@ namespace MoleHunt.Prototype
         public bool ShuffleLayout()
         {
             if (Desktop || Grid == null || Round != null && Round.Phase != RoundPhase.Ready) return false;
-            if (!FloorScanner.Frozen) { layoutShuffle++; PrepareScannedBoard(true); return true; }
-            var previous = Placement;
-            int desired = settings.HoleCountForArea(Grid.ObservedArea);
-            for (int attempt = 0; attempt < 8; attempt++)
-            {
-                layoutShuffle++;
-                var candidate = CreateLayout(desired);
-                if (candidate.Holes == null || candidate.SameLayoutAs(previous)) continue;
-                FloorScanner.EvaluatePlayArea(Grid, candidate.Holes);
-                if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage) continue;
-                Placement = candidate;
-                Round = new HuntRound(Grid, candidate.Holes, Rules(candidate.ActualCount), settings.CreateRoundRules(),
-                    Inputs, Seed + roundNumber, candidate.Summary);
-                boardView.ClearRound();
-                boardView.SetHoles(candidate.Holes, -1, settings.holeVisualDiameter * .5f);
-                RebuildLayers(Grid, candidate, LayoutSeed);
-                return true;
-            }
-            FloorScanner.EvaluatePlayArea(Grid, previous?.Holes);
-            return false;
+            layoutShuffle++;
+            // Same floor, same count, another seed; the search runs over the next frames and only a valid, different
+            // layout replaces the current one (decision 7). Works while scanning and on a confirmed field alike.
+            return Preparer.Reshuffle(Grid, LayoutSeed, touchOnly);
         }
 
         void Awake()
@@ -271,6 +272,7 @@ namespace MoleHunt.Prototype
             objectsEnabled = settings.objectsEnabled;
             touchOnly = objectsEnabled && PlayerPrefs.GetInt(TouchOnlyKey, 0) == TouchOnlyPref;
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
+            Preparer = new FieldPreparer(settings);
             audioOutput.Initialize(settings);
             audioOutput.SetBiomes(settings.biomeDefinitions);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
@@ -347,15 +349,15 @@ namespace MoleHunt.Prototype
             boardView.ClearRound(); audioOutput.Silence();
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
             {
-                Placement = null; FloorScanner.EvaluatePlayArea(null, null);
+                Preparer.Reset(); FloorScanner.EvaluatePlayArea(null, null);
                 ClearLayers();
                 SetupMessage = "바닥을 더 넓게 스캔하십시오"; return;
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
-            if (confirmedHoles == null)
-                Placement = CreateLayout(count);
+            // PC: the whole search at once on the desktop floor; the phone keeps whatever the scan has prepared.
+            if (confirmedHoles == null && Desktop) Preparer.RunNow(Grid, LayoutSeed, touchOnly);
             var holes = Placement?.Holes;
-            string placement = Placement?.Diagnostic ?? "배치 없음";
+            string placement = Placement?.Diagnostic ?? Preparer.LastFailure ?? "배치 없음";
             if (confirmedHoles != null)
             {
                 holes = new Vector2[confirmedHoles.Count];
@@ -371,8 +373,8 @@ namespace MoleHunt.Prototype
                 Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, holes);
             // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
-            if (Desktop) RebuildLayers(Grid, Placement, LayoutSeed);
-            else if (confirmedHoles == null) ClearLayers();
+            if (Desktop) ApplyPrepared(Prepared);
+            else if (confirmedHoles == null) { ApplyPrepared(null); }
             ResetObjectStates();
             soundSlot.Reset();
         }
@@ -404,6 +406,7 @@ namespace MoleHunt.Prototype
                 if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginScanning();
                 return;
             }
+            if (!Desktop && Simulation == null && !FloorScanner.Frozen && arInput.Tracking && !DiagnosticsOpen) StepPreparer();
             if (Desktop)
             {
                 desktopInput.Poll(Frame, Inputs, DiagnosticsOpen || hud.PointerOverPanel);
@@ -467,89 +470,50 @@ namespace MoleHunt.Prototype
             boardView.ShowStompRange(Round.Player.Ground, settings.stompRange, Ready && Round.Phase == RoundPhase.Playing);
         }
 
+        /// <summary>New observations: take the snapshot and let the preparer work on it (the search itself runs per frame in StepPreparer).</summary>
         public void PrepareScannedBoard(bool resetLayout = false)
         {
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen) return;
-            int previousObserved = Grid?.ObservedCount ?? 0;
             Grid = FloorScanner.RefreshSnapshot();
             if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
             else if (Grid != null && settings.materialSmoothingRadius > 0) Grid = Grid.WithSmoothedMaterials(settings.materialSmoothingRadius);
             FloorScanner.LogMaterialSummary(Grid);
             boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
-            int desired = settings.HoleCountForArea(Grid?.ObservedArea ?? 0);
-            var previous = Placement;
-            if (resetLayout || !HoleLayout.CanRetain(Grid, Placement, desired,
-                settings.otherHoleAvoidanceRadius, settings.obstacleRadius))
-                Placement = CreateLayout(desired);
-            else if (Placement.Reduced && Grid.ObservedCount > previousObserved)
-            {
-                var improved = CreateLayout(desired);
-                Placement = HoleLayout.PreferStandard(Placement, improved);
-            }
-            if (!resetLayout) PreferScannedRoutes(desired);
-            bool changed = Placement == null || !Placement.SameLayoutAs(previous);
-            SetupMessage = Placement?.Summary ?? "바닥을 더 비추십시오";
-            Round = Grid == null ? null : new HuntRound(Grid, Placement?.Holes,
-                Rules(Placement?.ActualCount ?? 0), settings.CreateRoundRules(), Inputs,
-                Seed + roundNumber, SetupMessage);
-            FloorScanner.EvaluatePlayArea(Grid, Placement?.Holes);
-            if (changed)
-            {
-                boardView.ClearRound();
-                if (Placement?.Holes != null)
-                    boardView.SetHoles(Placement.Holes, -1, settings.holeVisualDiameter * .5f);
-            }
+            if (resetLayout) Preparer.Reset();
+            StepPreparer();
         }
-        HolePlacementResult CreateLayout(int desired) => HoleLayout.CreatePlayable(Grid, desired, settings.holeEdgeMargin,
-            settings.holeSpacing, settings.holeVisualDiameter * .5f, settings.otherHoleAvoidanceRadius, settings.obstacleRadius,
-            LayoutSeed, settings.placementAttempts);
-        float RouteCoverage(HolePlacementResult placement, out Vector2 missing) =>
-            HoleLayout.PlayCoverage(Grid, placement.Holes, settings.holeVisualDiameter * .5f,
-                settings.otherHoleAvoidanceRadius, settings.obstacleRadius, out missing);
-        float nextRouteSearch;
         /// <summary>
-        /// Routes may cross the unscanned movement halo (often furniture or walls that can never be scanned), which
-        /// stalls the route percentage. While it is below the requirement, try a few other layouts on the same board
-        /// and keep one whose routes stay on scanned floor (same burrow count, clearly better coverage).
+        /// One frame of field preparation while scanning (expansion stage 2): advances the candidate search by the
+        /// budget, and when the guaranteed layout changes, rebuilds the round on it and shows it.
         /// </summary>
-        void PreferScannedRoutes(int desired)
+        void StepPreparer()
         {
-            if (Grid == null || Placement?.Holes == null || Time.unscaledTime < nextRouteSearch) return;
-            float coverage = RouteCoverage(Placement, out var missing);
-            if (coverage >= settings.requiredRouteCoverage) return;
-            nextRouteSearch = Time.unscaledTime + 2;
-            int index = Grid.Index(missing);
-            Debug.Log($"[RouteCoverage] {coverage:P0} < {settings.requiredRouteCoverage:P0} · missing ({missing.x:F2}, {missing.y:F2}) " +
-                $"{(index < 0 ? "outside board" : Grid[index].Observed ? "observed" : Grid[index].Walkable ? "unscanned halo" : "blocked")}");
-            var best = Placement; float bestCoverage = coverage;
-            for (int attempt = 0; attempt < 6 && bestCoverage < settings.requiredRouteCoverage; attempt++)
-            {
-                layoutShuffle++;
-                var candidate = CreateLayout(desired);
-                if (candidate.Holes == null || candidate.ActualCount < best.ActualCount) continue;
-                float c = RouteCoverage(candidate, out _);
-                if (c > bestCoverage + .02f) { best = candidate; bestCoverage = c; }
-            }
-            if (best == Placement) return;
-            Debug.Log($"[RouteCoverage] layout switched {coverage:P0} → {bestCoverage:P0}");
-            Placement = best;
-        }
-        public bool ConfirmShownBoard(FloorGrid grid, HolePlacementResult placement, HuntRound round)
-        {
-            if (Desktop || !arInput.Tracking || FloorScanner.Frozen || grid == null
-                || placement?.Holes == null || round == null || !round.CanStart) return false;
-            FloorScanner.EvaluatePlayArea(grid, placement.Holes);
-            if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || grid.ObservedArea + .0001f < settings.minimumArea) return false;
-            bool changed = !placement.SameLayoutAs(Placement);
-            Grid = grid; Placement = placement; Round = round;
-            boardView.SetGrid(grid); Lighting.SetGrid(grid);
-            if (changed)
+            if (Desktop || Grid == null || FloorScanner.Frozen) return;
+            var before = Prepared;
+            Preparer.Update(Grid, LayoutSeed, touchOnly, settings.holeSearchBudgetMs);
+            SetupMessage = Preparer.Status;
+            if (ReferenceEquals(before, Prepared) && Round != null && ReferenceEquals(Round.Grid, Grid)) return;
+            Round = new HuntRound(Grid, Prepared?.Holes, Rules(Prepared?.HoleCount ?? 0), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
+            FloorScanner.EvaluatePlayArea(Grid, Prepared?.Holes);
+            if (!ReferenceEquals(before, Prepared))
             {
                 boardView.ClearRound();
-                boardView.SetHoles(placement.Holes, -1, settings.holeVisualDiameter * .5f);
+                if (Prepared != null) boardView.SetHoles(Prepared.Holes, -1, settings.holeVisualDiameter * .5f);
+                ApplyPrepared(Prepared);
             }
-            FloorScanner.FreezeSnapshot(grid);
-            RebuildLayers(grid, placement, LayoutSeed);
+        }
+        /// <summary>결정 on the scan card: the shown prepared field is frozen as the game board (preview and start share it).</summary>
+        public bool ConfirmShownBoard(PreparedField shown)
+        {
+            if (Desktop || !arInput.Tracking || FloorScanner.Frozen || shown == null || Grid == null || Round == null || !Round.CanStart) return false;
+            if (!ReferenceEquals(shown, Prepared)) return false;
+            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.SearchSettings(Grid.ObservedArea, shown.HoleCount, touchOnly));
+            if (why != null) { Debug.Log("[Field] confirm refused: " + why); return false; }
+            FloorScanner.EvaluatePlayArea(Grid, shown.Holes);
+            if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.ObservedArea + .0001f < settings.minimumArea) return false;
+            boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
+            FloorScanner.FreezeSnapshot(Grid);
+            ApplyPrepared(shown);
             return true;
         }
         public void NewScan()
