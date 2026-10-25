@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using MoleHunt.Prototype.Core;
+using UnityEditor;
+using UnityEngine;
+
+namespace MoleHunt.Prototype.Editor
+{
+    /// <summary>Expansion stage 5: quest selection, judgement pairs (works / does not), biome visits by segment, the score.</summary>
+    public static class QuestVerification
+    {
+        static List<string> checks;
+        static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
+        static RoundEventLog Log(params (RoundEventKind kind, RoundEventSource source, int id, string detail)[] events)
+        {
+            var log = new RoundEventLog("t");
+            float t = 0; foreach (var e in events) log.Record(t += 1, e.kind, e.source, e.id, Vector2.zero, e.detail);
+            return log;
+        }
+        static QuestProgress Judge(QuestKind kind, RoundEventLog log, bool captured, string[] biomes = null) => QuestJudge.Evaluate(new Quest(kind, biomes), log, captured);
+
+        [MenuItem("Mole Hunt/Prototype/Verify Quests")]
+        public static void FromMenu() => Debug.Log(Run());
+
+        public static object Run()
+        {
+            checks = new List<string>();
+            var empty = Log();
+            // 1. Twelve pairs: each quest in a state that counts and one that does not.
+            Check(Judge(QuestKind.PerfectHunt, empty, true).Achieved, "완벽한 사냥: no light, captured → achieved");
+            Check(!Judge(QuestKind.PerfectHunt, empty, false).Achieved && Judge(QuestKind.PerfectHunt, empty, false).ConditionMet, "완벽한 사냥: no light but no capture → not yet (condition met)");
+            var lit = Log((RoundEventKind.FlashUsed, RoundEventSource.Light, -1, "miss"));
+            Check(!Judge(QuestKind.PerfectHunt, lit, true).Achieved && Judge(QuestKind.PerfectHunt, lit, true).Failed, "완벽한 사냥: a light used → failed even with the capture");
+            var objectScare = Log((RoundEventKind.ScareAccepted, RoundEventSource.Object, -1, "hole:1"));
+            Check(Judge(QuestKind.CleverHunter, objectScare, true).Achieved, "똑똑한 사냥꾼: an object scare applied, captured → achieved");
+            var voiceOnly = Log((RoundEventKind.ScareAccepted, RoundEventSource.Voice, -1, ""), (RoundEventKind.ScareIgnored, RoundEventSource.Object, -1, "distance"));
+            Check(!Judge(QuestKind.CleverHunter, voiceOnly, true).Achieved, "똑똑한 사냥꾼: voice scares and an out-of-range object touch do not count");
+            Check(!Judge(QuestKind.CleverHunter, objectScare, false).Achieved, "똑똑한 사냥꾼: without the capture nothing is paid");
+            var three = Log((RoundEventKind.ScareAccepted, RoundEventSource.Voice, -1, ""), (RoundEventKind.ScareIgnored, RoundEventSource.Object, -1, "distance"), (RoundEventKind.LureAccepted, RoundEventSource.Object, -1, ""),
+                (RoundEventKind.ScareIgnored, RoundEventSource.Voice, -1, "startled"), (RoundEventKind.FlashUsed, RoundEventSource.Light, -1, "hit"), (RoundEventKind.SensorEntered, RoundEventSource.System, 100, ""));
+            Check(Judge(QuestKind.CarefulDrive, three, true).Achieved && three.StimulusCount() == 3, "신중한 몰이: 3 stimuli (startled rejection, light, sensor not counted), captured → achieved");
+            var four = Log((RoundEventKind.ScareAccepted, RoundEventSource.Voice, -1, ""), (RoundEventKind.ScareAccepted, RoundEventSource.Voice, -1, ""), (RoundEventKind.ScareIgnored, RoundEventSource.Voice, -1, "distance"), (RoundEventKind.LureIgnored, RoundEventSource.Object, -1, "distance"));
+            Check(!Judge(QuestKind.CarefulDrive, four, true).Achieved && Judge(QuestKind.CarefulDrive, four, true).Failed, "신중한 몰이: 4 stimuli (out-of-range ones included) → failed");
+            var visits = Log((RoundEventKind.BiomeEntered, RoundEventSource.System, -1, "swamp"), (RoundEventKind.BiomeEntered, RoundEventSource.System, -1, "snow"), (RoundEventKind.BiomeEntered, RoundEventSource.System, -1, "swamp"));
+            Check(Judge(QuestKind.AllAsPlanned, visits, false, new[] { "snow", "swamp" }).Achieved, "모든 건 계획대로: both kinds entered (order free, repeats ignored), no capture needed → achieved");
+            Check(!Judge(QuestKind.AllAsPlanned, visits, true, new[] { "snow", "swamp", "leaves" }).Achieved && Judge(QuestKind.AllAsPlanned, visits, true, new[] { "snow", "swamp", "leaves" }).Detail.Contains("☐ leaves"), "모든 건 계획대로: a missing kind → not achieved, the detail shows which");
+            var rerouted = Log((RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, 0, ""), (RoundEventKind.RouteChanged, RoundEventSource.Obstacle, 0, "route"));
+            Check(Judge(QuestKind.MyWay, rerouted, false).Achieved, "길은 내가 정한다: an obstacle changed the route → achieved at once");
+            var registeredOnly = Log((RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, 0, ""), (RoundEventKind.ScareAccepted, RoundEventSource.Obstacle, -1, ""), (RoundEventKind.ObstacleRemoved, RoundEventSource.Obstacle, 0, ""), (RoundEventKind.SensorPlaced, RoundEventSource.System, 100, ""));
+            Check(!Judge(QuestKind.MyWay, registeredOnly, true).Achieved, "길은 내가 정한다: registration, its scare, a release or a sensor alone do not count");
+            var sensed = Log((RoundEventKind.SensorPlaced, RoundEventSource.System, 100, "outside"), (RoundEventKind.SensorEntered, RoundEventSource.System, 100, ""), (RoundEventKind.SensorEntered, RoundEventSource.System, 101, ""), (RoundEventKind.SensorRemoved, RoundEventSource.System, 100, ""));
+            Check(Judge(QuestKind.TrustedMyGut, sensed, false).Achieved && Judge(QuestKind.TrustedMyGut, sensed, false).Points == 100, "내 감을 믿었지: a detection → achieved once, kept after the release, two sensors still 100");
+            var placedOnly = Log((RoundEventKind.SensorPlaced, RoundEventSource.System, 100, "inside"));
+            Check(!Judge(QuestKind.TrustedMyGut, placedOnly, true).Achieved, "내 감을 믿었지: placing (even over the mole) is not a detection");
+
+            // 2. Score: 500 + quests, paid once; failure keeps the immediate ones.
+            var set = new QuestSet(new[] { new Quest(QuestKind.PerfectHunt), new Quest(QuestKind.MyWay) }, 1);
+            var won = RoundScore.Compute(set, rerouted, true); var lost = RoundScore.Compute(set, rerouted, false);
+            Check(won.Total == 700 && won.Capture == 500, "won with both quests: 700");
+            Check(lost.Total == 100 && lost.Capture == 0 && lost.Quests[1].Achieved && !lost.Quests[0].Achieved, "lost: the immediate quest's 100 stays, capture and capture-quests pay nothing");
+            Check(RoundScore.Compute(set, rerouted, true).Total == 700 && RoundScore.Compute(set, rerouted, true).Total == 700, "computing twice from the same log gives the same total (no double pay)");
+            Check(RoundScore.Compute(null, rerouted, true).Total == 500, "no quests: capture only");
+
+            // 3. Selection: capabilities decide the pool, seeds reproduce, two distinct quests, biome ids from the field.
+            var full = new QuestCapabilities { ObjectsUsable = true, ObstaclesAllowed = true, SensorsAllowed = true, BiomeIds = new[] { "snow", "swamp", "leaves" } };
+            var a = QuestSet.Select(full, 5); var b = QuestSet.Select(full, 5);
+            Check(a.Quests.Length == 2 && a.Quests[0].Kind != a.Quests[1].Kind && a.Quests[0].Kind == b.Quests[0].Kind && a.Quests[1].Kind == b.Quests[1].Kind, "two distinct quests, reproducible per seed");
+            bool sawSensor = false, sawClever = false, sawBiome = false;
+            for (int seed = 0; seed < 40; seed++) { var q = QuestSet.Select(full, seed); if (q.Has(QuestKind.TrustedMyGut)) sawSensor = true; if (q.Has(QuestKind.CleverHunter)) sawClever = true; if (q.Has(QuestKind.AllAsPlanned)) sawBiome = true; }
+            Check(sawSensor && sawClever && sawBiome, "every kind can be selected when the field allows it");
+            var none = new QuestCapabilities { ObjectsUsable = false, ObstaclesAllowed = false, SensorsAllowed = false, BiomeIds = Array.Empty<string>() };
+            for (int seed = 0; seed < 20; seed++) { var q = QuestSet.Select(none, seed); Check(!q.Has(QuestKind.TrustedMyGut) && !q.Has(QuestKind.CleverHunter) && !q.Has(QuestKind.AllAsPlanned) && !q.Has(QuestKind.MyWay) && q.Quests.Length == 2, "with nothing available only the two always-possible quests remain"); }
+            for (int seed = 0; seed < 40; seed++) foreach (var q in QuestSet.Select(full, seed).Quests) if (q.Kind == QuestKind.AllAsPlanned) Check(q.BiomeIds.Length >= 1 && q.BiomeIds.Length <= 3, "the biome quest names 1‥3 of the field's kinds");
+
+            // 4. Biome visits by segment: a big tick through a patch counts, a bent route is checked piece by piece, repeats add nothing, sync is silent.
+            var b2 = new FloorGridBuilder(.1f);
+            for (int z = 0; z < 30; z++) for (int x = 0; x < 30; x++) for (int v = 0; v < 3; v++) b2.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1, FloorMaterial.Stone, 1);
+            var grid = b2.Freeze(1);
+            var swamp = ScriptableObject.CreateInstance<BiomeDefinition>(); swamp.id = "swamp"; swamp.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var cells = new List<int>(); for (int cx = 10; cx < 15; cx++) for (int cz = 10; cz < 15; cz++) cells.Add(grid.Index(new Vector2(cx * .1f + .05f, cz * .1f + .05f)));
+                var layout = BiomeLayout.Manual(grid, cells, 0, new List<BiomeDefinition> { swamp });
+                var log = new RoundEventLog("v"); var tracker = new BiomeVisitTracker(grid, layout, new Vector2(.5f, 1.25f));
+                int n = tracker.Observe(new[] { (new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f)) }, 1, log);
+                Check(n == 1 && log.CountOf(RoundEventKind.BiomeEntered) == 1 && log.Last(RoundEventKind.BiomeEntered).Value.Detail == "swamp", "one long segment through the patch: entered once");
+                n = tracker.Observe(new[] { (new Vector2(2.5f, 1.25f), new Vector2(.5f, 1.25f)), (new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f)) }, 2, log);
+                Check(n == 2 && log.CountOf(RoundEventKind.BiomeEntered) == 3 && tracker.Visited.Count == 1, "back and forth: each entry is logged, the visited kinds stay one");
+                var corner = new BiomeVisitTracker(grid, layout, new Vector2(.5f, .5f));
+                Check(corner.Observe(new[] { (new Vector2(.5f, .5f), new Vector2(.5f, 2.5f)), (new Vector2(.5f, 2.5f), new Vector2(2.5f, 2.5f)) }, 1, log) == 0, "a bent route around the patch (whose chord would cross it) never enters");
+                var synced = new BiomeVisitTracker(grid, layout, new Vector2(.5f, .5f)); int before = log.Count;
+                synced.Sync(new Vector2(1.25f, 1.25f));
+                Check(log.Count == before && synced.Observe(new[] { (new Vector2(1.25f, 1.25f), new Vector2(1.3f, 1.25f)) }, 3, log) == 0, "sync inside the patch records nothing and moving inside does not re-enter");
+                var one = new BiomeVisitTracker(grid, layout, new Vector2(.5f, 1.25f)); var many = new BiomeVisitTracker(grid, layout, new Vector2(.5f, 1.25f));
+                var l1 = new RoundEventLog("1"); var l2 = new RoundEventLog("2");
+                one.Observe(new[] { (new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f)) }, 1, l1);
+                for (int i = 0; i < 20; i++) many.Observe(new[] { (Vector2.Lerp(new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f), i / 20f), Vector2.Lerp(new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f), (i + 1) / 20f)) }, 1, l2);
+                Check(l1.CountOf(RoundEventKind.BiomeEntered) == l2.CountOf(RoundEventKind.BiomeEntered), "one big tick and twenty small ones record the same entries");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(swamp); }
+            return new { passed = checks.Count, checks = checks.ToArray() };
+        }
+    }
+}

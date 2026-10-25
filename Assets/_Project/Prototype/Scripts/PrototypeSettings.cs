@@ -244,6 +244,10 @@ namespace MoleHunt.Prototype
             Spacing = objectSpacing, ObstacleMargin = objectObstacleMargin, RouteNear = objectRouteNear, RouteFull = objectRouteFull, RouteBand = objectRouteBand
         };
 
+        [Header("퀘스트·점수 (확장 5단계)")]
+        public bool questsEnabled = true;
+        [Tooltip("신중한 몰이: 음성·터치 물건 자극(수락 + 거리 거절) 합계가 이 값 이하로 포획")]
+        [Range(1, 10)] public int carefulDriveStimulusLimit = 3;
         [Header("감지 센서 (확장 4단계)")]
         public bool sensorsEnabled = true;
         [Range(0, 4)] public int sensorLimit = 2;

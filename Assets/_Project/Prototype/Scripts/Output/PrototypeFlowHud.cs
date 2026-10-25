@@ -449,8 +449,14 @@ namespace MoleHunt.Prototype
                 y += 56;
             }
             // 4. Goals: the base goal now, two bonus quests from stage 5.
-            CozyGui.Text(new Rect(x, y, cw, 28), "기본 목표 · 두더지를 덫 굴로 몰아 포획", 20, CozyGui.Ink, TextAnchor.MiddleLeft, true); y += 30;
-            CozyGui.Text(new Rect(x, y, cw, 28), "추가 퀘스트 · (5단계에서 2개)", 19, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            CozyGui.Text(new Rect(x, y, cw, 28), "기본 목표 · 두더지를 덫 굴로 몰아 포획 (+500)", 20, CozyGui.Ink, TextAnchor.MiddleLeft, true); y += 30;
+            var quests = app.Quests;
+            if (quests == null || quests.Quests.Length == 0) CozyGui.Text(new Rect(x, y, cw, 28), "추가 퀘스트 없음", 19, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            else foreach (var q in quests.Quests)
+            {
+                string extra = q.BiomeIds.Length > 0 ? " · " + string.Join(", ", q.BiomeIds) : "";
+                CozyGui.Text(new Rect(x, y, cw, 26), $"{QuestCatalog.Name(q.Kind)} (+100) · {QuestCatalog.Description(q.Kind, app.settings.carefulDriveStimulusLimit)}{extra}", 18, CozyGui.InkSoft, TextAnchor.MiddleLeft); y += 26;
+            }
             // Buttons.
             string blocked = !app.arInput.Tracking ? "위치를 다시 찾는 중" : app.InputBlockReason;
             if (blocked != null) CozyGui.Text(new Rect(x, card.yMax - 20 - ActionHeight - 30, cw, 28), blocked, 18, CozyGui.PeachDark, TextAnchor.MiddleLeft);

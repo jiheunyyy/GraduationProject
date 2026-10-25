@@ -57,6 +57,45 @@ namespace MoleHunt.Prototype
         public TouchInputRouter Touch { get; private set; }
         // Stage 4: which installation the phone placement flow registers next, the sensor markers, and resync bookkeeping.
         public InstallationKind PendingInstallation { get; private set; } = InstallationKind.Obstacle;
+        // Stage 5: the field's two quests (chosen once per applied field, kept on a retry), the biome visit tracker per round, the score at the end.
+        public QuestSet Quests { get; private set; }
+        public BiomeVisitTracker BiomeVisits { get; private set; }
+        public RoundScore LastScore { get; private set; }
+        HuntRound scoredRound; HuntSimulation visitsFor;
+        QuestCapabilities Capabilities(PreparedField field)
+        {
+            var ids = new List<string>();
+            if (biomesEnabled && field?.Biomes != null) foreach (var patch in field.Biomes.Patches) { var d = field.Biomes.Definitions[patch.Biome]; if (d && !ids.Contains(d.Id)) ids.Add(d.Id); }
+            return new QuestCapabilities
+            {
+                ObjectsUsable = objectsEnabled && field?.Objects != null && field.Objects.Usable,
+                ObstaclesAllowed = settings.ObstacleLimitForHoles(field?.HoleCount ?? 0) > 0,
+                SensorsAllowed = settings.sensorsEnabled && settings.sensorLimit > 0,
+                BiomeIds = ids.ToArray()
+            };
+        }
+        /// <summary>Live progress of the quests for the HUD; the final judgement is LastScore.</summary>
+        public QuestProgress[] QuestProgress => Quests == null || Round == null ? System.Array.Empty<QuestProgress>()
+            : QuestJudge.Evaluate(Quests, Round.Events, Round.Phase == RoundPhase.Won, settings.carefulDriveStimulusLimit);
+        void TickQuests()
+        {
+            if (Round == null) { visitsFor = null; return; }
+            if (Simulation != null && !ReferenceEquals(visitsFor, Simulation)) { visitsFor = Simulation; BiomeVisits = new BiomeVisitTracker(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position); }
+            bool tracking = Desktop || arInput.Tracking;
+            if (BiomeVisits != null && Simulation != null)
+            {
+                if ((tracking && !wasTracking) || (!GameplayPaused && wasPaused)) BiomeVisits.Sync(Simulation.Motion.Position);
+                if (Round.Phase == RoundPhase.Playing) BiomeVisits.Observe(Simulation.Segments, Simulation.Elapsed, Round.Events);
+            }
+            wasTracking = tracking; wasPaused = GameplayPaused;
+            // The score is fixed once, when the round ends (decision 13); the result screen only shows it.
+            if (Round.Finished && !ReferenceEquals(scoredRound, Round))
+            {
+                scoredRound = Round;
+                LastScore = RoundScore.Compute(settings.questsEnabled ? Quests : null, Round.Events, Round.Phase == RoundPhase.Won, settings.carefulDriveStimulusLimit);
+                Debug.Log($"[Score] {LastScore}");
+            }
+        }
         public DetectionSensorView SensorView { get; private set; }
         bool wasTracking = true, wasPaused; int heardDetections;
         public void BeginInstallation(InstallationKind kind) { PendingInstallation = kind; Depth.BeginPlacement(); }
@@ -81,7 +120,6 @@ namespace MoleHunt.Prototype
             var field = Round?.Detection;
             bool tracking = Desktop || arInput.Tracking, paused = GameplayPaused;
             if (field != null && Simulation != null && ((tracking && !wasTracking) || (!paused && wasPaused))) Round.ResyncSensors();
-            wasTracking = tracking; wasPaused = paused;
             if (field == null) { SensorView.Present(null, Time.time, BiomeLift); heardDetections = 0; return; }
             if (field.Detections > heardDetections)
             {
@@ -123,9 +161,11 @@ namespace MoleHunt.Prototype
         /// <summary>Shows the layers a prepared field already carries (data computed during the search; nothing is recomputed here).</summary>
         void ApplyPrepared(PreparedField field)
         {
-            if (field == null) { ClearLayers(); appliedField = null; return; }
+            if (field == null) { ClearLayers(); appliedField = null; Quests = null; return; }
             if (ReferenceEquals(appliedField, field)) return;
             appliedField = field; biomesPlacementFor = field.Placement;
+            Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, 2) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
+            Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
             Biomes = field.Biomes; BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth);
             Objects = field.Objects; ResetObjectStates();
             ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0);
@@ -273,8 +313,9 @@ namespace MoleHunt.Prototype
         /// </summary>
         public bool ShuffleLayout()
         {
-            if (Desktop || Grid == null || Round != null && Round.Phase != RoundPhase.Ready) return false;
+            if (Grid == null || Round != null && Round.Phase != RoundPhase.Ready) return false;
             layoutShuffle++;
+            if (Desktop) { Preparer.RunNow(Grid, LayoutSeed, touchOnly); Restart(); return true; }
             // Same floor, same count, another seed; the search runs over the next frames and only a valid, different
             // layout replaces the current one (decision 7). Works while scanning and on a confirmed field alike.
             return Preparer.Reshuffle(Grid, LayoutSeed, touchOnly);
@@ -392,8 +433,9 @@ namespace MoleHunt.Prototype
                 SetupMessage = "바닥을 더 넓게 스캔하십시오"; return;
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
-            // PC: the whole search at once on the desktop floor; the phone keeps whatever the scan has prepared.
-            if (confirmedHoles == null && Desktop) Preparer.RunNow(Grid, LayoutSeed, touchOnly);
+            // PC: the whole search at once on the desktop floor, kept across retries like a confirmed phone field (quests stay);
+            // N re-rolls it. The phone keeps whatever the scan has prepared.
+            if (confirmedHoles == null && Desktop && (Prepared == null || !ReferenceEquals(Prepared.Grid, Grid))) Preparer.RunNow(Grid, LayoutSeed, touchOnly);
             var holes = Placement?.Holes;
             string placement = Placement?.Diagnostic ?? Preparer.LastFailure ?? "배치 없음";
             if (confirmedHoles != null)
@@ -458,6 +500,7 @@ namespace MoleHunt.Prototype
                 }
                 if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) ToggleDebug();
                 if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) Restart();
+                if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) { Restart(); ShuffleLayout(); }
                 if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) StartRound();
             }
             else
@@ -505,7 +548,7 @@ namespace MoleHunt.Prototype
             audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch ? MoleSoundResolver.PitchFor(Simulation.ScaleAt(Simulation.Motion.Position), settings.biomePitchMinimum, settings.biomePitchMaximum) : 1;
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
-            TickObjects(); TickSensors();
+            TickObjects(); TickSensors(); TickQuests();
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);

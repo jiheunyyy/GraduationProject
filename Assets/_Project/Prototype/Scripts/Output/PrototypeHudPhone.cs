@@ -62,10 +62,20 @@ namespace MoleHunt.Prototype
             CozyGui.Text(new Rect(x, card.y + 228, cw, 48), result.Won ? "포획 성공" : "몰이 종료", 36, result.Won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleCenter, true);
             string reason = result.Won ? "두더지를 잡았습니다" : "두더지가 탈출했습니다";
             CozyGui.Text(new Rect(x, card.y + 278, cw, 36), reason, 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
-            CozyIcon[] icons = { CozyIcon.Clock, CozyIcon.Mic, CozyIcon.Obstacle, CozyIcon.Flashlight };
-            string[] values = { $"{result.Seconds:F0}초", $"{result.Stomps}", $"{result.Objects}", $"{result.Lights}" };
-            float chip = (cw - 36) / 4;
-            for (int i = 0; i < 4; i++) CozyGui.Chip(new Rect(x + i * (chip + 12), card.y + 338, chip, 44), icons[i], values[i]);
+            // Score lines (stage 5; the sequential reveal is stage 7): capture, each quest, total.
+            var score = app.LastScore; float ly = card.y + 318;
+            if (score != null)
+            {
+                CozyGui.Text(new Rect(x, ly, cw - 90, 26), result.Won ? "기본 포획 점수" : "포획 실패", 19, CozyGui.Ink, TextAnchor.MiddleLeft);
+                CozyGui.Text(new Rect(card.xMax - 30 - 90, ly, 90, 26), $"+{score.Capture}", 19, CozyGui.Ink, TextAnchor.MiddleRight, true); ly += 26;
+                foreach (var q in score.Quests)
+                {
+                    CozyGui.Text(new Rect(x, ly, cw - 90, 26), $"{QuestCatalog.Name(q.Quest.Kind)} {(q.Achieved ? "달성" : "미달성")}", 19, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
+                    CozyGui.Text(new Rect(card.xMax - 30 - 90, ly, 90, 26), $"+{q.Points}", 19, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true); ly += 26;
+                }
+                CozyGui.Text(new Rect(x, ly, cw - 120, 30), $"총점 · 시간 {result.Seconds:F0}초", 22, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                CozyGui.Text(new Rect(card.xMax - 30 - 120, ly, 120, 30), $"{score.Total}점", 24, CozyGui.LeafDark, TextAnchor.MiddleRight, true);
+            }
             // Same field again, or back to the opening (as in the settings card).
             float half = (cw - 16) * .5f;
             if (CozyGui.Primary(new Rect(x, card.y + 428, half, 72), "재시도", true, CozyIcon.Refresh)) { app.Restart(); refreshAt = 0; }
@@ -209,7 +219,8 @@ namespace MoleHunt.Prototype
                 : Time.unscaledTime < trapNoteUntil ? TrapNote
                 : depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil ? depth.Feedback
                 : depth.CorrectionArmed ? null
-                : Time.unscaledTime < feedbackUntil ? sim.ObstacleFeedback : null;
+                : Time.unscaledTime < feedbackUntil ? sim.ObstacleFeedback
+                : QuestNote(app);
             Color accent = aim != null && note == aim ? (hit ? CozyGui.Leaf : CozyGui.Sun)
                 : note == TrapNote ? CozyGui.Sun
                 : depth.CorrectionArmed ? CozyGui.Leaf : CozyGui.Sky;
@@ -232,6 +243,14 @@ namespace MoleHunt.Prototype
         int trapPasses; float trapNoteUntil;
         const string TrapNote = "아직 숨이 남아 덫을 빠져나갔습니다";
 
+        /// <summary>The quests' live state, one line (stage 5): ☑ achieved, ✕ no longer possible, ☐ open.</summary>
+        static string QuestNote(PrototypeBootstrap app)
+        {
+            var progress = app.QuestProgress; if (progress.Length == 0) return null;
+            var parts = new List<string>();
+            foreach (var p in progress) parts.Add((p.Achieved ? "☑ " : p.Failed ? "✕ " : "☐ ") + QuestCatalog.Name(p.Quest.Kind) + (p.Quest.Kind == QuestKind.AllAsPlanned || p.Quest.Kind == QuestKind.CarefulDrive ? " " + p.Detail : ""));
+            return string.Join("   ", parts);
+        }
         static void Note(Rect r, string text, Color accent)
         {
             CozyGui.Card(r); CozyGui.Box(new Rect(r.x + 16, r.y + 16, 8, r.height - 32), accent);
