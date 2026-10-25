@@ -61,6 +61,12 @@ namespace MoleHunt.Prototype
         public QuestSet Quests { get; private set; }
         public BiomeVisitTracker BiomeVisits { get; private set; }
         public RoundScore LastScore { get; private set; }
+        // Stage 6: the device's records; the finished round is saved the moment its score is fixed, before any reveal.
+        public RecordStore Records { get; private set; }
+        public RoundRecord LastRecord { get; private set; }
+        public int LastRank { get; private set; }
+        public bool LastPersonalBest { get; private set; }
+        public string InputMethodName => touchOnly ? "touch" : "voice";
         HuntRound scoredRound; HuntSimulation visitsFor;
         QuestCapabilities Capabilities(PreparedField field)
         {
@@ -94,6 +100,10 @@ namespace MoleHunt.Prototype
                 scoredRound = Round;
                 LastScore = RoundScore.Compute(settings.questsEnabled ? Quests : null, Round.Events, Round.Phase == RoundPhase.Won, settings.carefulDriveStimulusLimit);
                 Debug.Log($"[Score] {LastScore}");
+                LastRecord = RoundRecord.From(Round.RoundId, Round.Events, LastScore, Round.Elapsed, Simulation?.Navigation.Holes.Count ?? 0, InputMethodName, Prepared?.Seed ?? 0, System.DateTimeOffset.Now);
+                bool saved = Records.Add(LastRecord);
+                LastRank = RecordRanking.Rank(Records.Records, LastRecord); LastPersonalBest = RecordRanking.IsPersonalBest(Records.Records, LastRecord);
+                Debug.Log($"[Record] {(saved ? "saved" : "NOT saved: " + Records.LastError)} · {LastRecord.EndedText} · {RoundRecord.Clock(LastRecord.playSeconds)} · rank {LastRank}{(LastPersonalBest ? " (personal best)" : "")} · {Records.Path}");
             }
         }
         public DetectionSensorView SensorView { get; private set; }
@@ -350,6 +360,8 @@ namespace MoleHunt.Prototype
             touchOnly = objectsEnabled && PlayerPrefs.GetInt(TouchOnlyKey, 0) == TouchOnlyPref;
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
             Preparer = new FieldPreparer(settings);
+            Records = new RecordStore(); Records.Load();
+            if (Records.LastError != null) Debug.LogWarning("[Record] " + Records.LastError);
             SensorView = new GameObject("Detection sensors").AddComponent<DetectionSensorView>();
             SensorView.transform.SetParent(boardRoot, false); SensorView.Initialize();
             audioOutput.Initialize(settings);
