@@ -372,10 +372,27 @@ namespace MoleHunt.Prototype.Core
             ObstacleDecisions++; LastObstaclePoint = point; LastObstacleAccepted = false;
             string issue = ObstaclePlacementIssue(point);
             if (issue != null) return RejectObstacle("장애물 거부: " + (issue.Contains("굴과 너무 가까움") ? "굴 보호 범위와 겹침" : issue), issue);
-            Navigation.AddObstacle(point);
-            int id = Navigation.Obstacles.Count - 1;      // provisional id until installations get their own (stage 1)
+            int id = Navigation.AddObstacle(point); ObstaclesRegistered++;
             Events.Record(Elapsed, RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, id, point);
             return AcceptObstacle(point, id);
+        }
+        /// <summary>Obstacles registered this round in total (removed ones included); Navigation.Obstacles.Count is the current number.</summary>
+        public int ObstaclesRegistered { get; private set; }
+        public int ObstacleRemovals { get; private set; }
+        public int ReleaseInputs { get; private set; }
+        public string LastReleaseResult { get; private set; }
+        /// <summary>
+        /// Unregisters an obstacle (stage 1). Routes and destination choices made from now on see the freed floor;
+        /// the current plan is kept (it is still valid), nothing is startled and no destination is forced.
+        /// </summary>
+        public bool RemoveObstacle(int installationId)
+        {
+            var installation = Navigation.ObstacleById(installationId);
+            if (installation == null) { LastReleaseResult = $"해제 무시: 등록되지 않은 물건 #{installationId}"; return false; }
+            Navigation.RemoveObstacle(installationId); ObstacleRemovals++;
+            Events.Record(Elapsed, RoundEventKind.ObstacleRemoved, RoundEventSource.Obstacle, installationId, installation.Value.Position);
+            LastReleaseResult = $"물건 #{installationId} 등록 해제"; LastDecision = "물건 해제: 다음 결정부터 반영";
+            return true;
         }
         /// <summary>Checks the same admission rules as registration, without changing gameplay state.</summary>
         public string ObstaclePlacementIssue(Vector2 point)
@@ -493,6 +510,7 @@ namespace MoleHunt.Prototype.Core
                 }
                 else if (input.Kind == PrototypeInputKind.LureAt) lures.Add(input);
                 else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; RegisterObstacle(input.GroundPosition); }
+                else if (input.Kind == PrototypeInputKind.ObstacleReleaseRequested) { ReleaseInputs++; RemoveObstacle(input.InstallationId); }
                 else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리합니다"; }
             }
             foreach (var lure in lures)

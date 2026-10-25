@@ -33,8 +33,9 @@ namespace MoleHunt.Prototype
         GameObject holesRoot, obstacleRoot, surface, stompRing;
         float stompRingRadius;
         readonly List<GameObject> holeObjects = new List<GameObject>();
-        int shownObstacles, trap;
-        readonly List<LineRenderer> objectOutlines = new List<LineRenderer>();
+        int trap, shownObstacleRevision = -1;
+        readonly Dictionary<int, LineRenderer> obstacleOutlines = new Dictionary<int, LineRenderer>();
+        readonly Dictionary<int, GameObject> obstacleProps = new Dictionary<int, GameObject>();
         float requestRemaining;
         bool confirming, undergroundVisible = true;
         bool cameraBackground;
@@ -315,7 +316,7 @@ namespace MoleHunt.Prototype
             soils.Clear();
             if (holesRoot) Destroy(holesRoot);
             if (obstacleRoot) Destroy(obstacleRoot);
-            holeObjects.Clear(); objectOutlines.Clear(); shownObstacles = 0; requestRemaining = 0;
+            holeObjects.Clear(); obstacleOutlines.Clear(); obstacleProps.Clear(); shownObstacleRevision = -1; requestRemaining = 0;
             undergroundVisible = confirming = false; route.positionCount = 0;
             marker.SetActive(false); surface.SetActive(false); requestMarker.SetActive(false); route.enabled = false;
             if (stompRing) stompRing.SetActive(false);
@@ -328,7 +329,7 @@ namespace MoleHunt.Prototype
             if (obstacleRoot) Destroy(obstacleRoot);
             holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
             obstacleRoot = new GameObject("Accepted obstacles"); obstacleRoot.transform.SetParent(transform, false);
-            holeObjects.Clear(); soils.Clear(); objectOutlines.Clear(); shownObstacles = 0; trap = trapHole;
+            holeObjects.Clear(); soils.Clear(); obstacleOutlines.Clear(); obstacleProps.Clear(); shownObstacleRevision = -1; trap = trapHole;
             characterScale = radius * 2 / .75f;
             for (int i = 0; i < holes.Count; i++)
             {
@@ -479,30 +480,44 @@ namespace MoleHunt.Prototype
                 surface.transform.localPosition = new Vector3(motion.Position.x,
                     Mathf.Lerp(-surfaceHeight, surfaceHeight, emergence), motion.Position.y);
             }
-            while (shownObstacles < simulation.Navigation.Obstacles.Count)
+            // Obstacle markers follow the navigation's obstacle set by id: added on registration, removed on release (stage 1).
+            if (simulation.Navigation.Revision != shownObstacleRevision)
             {
-                var registered = simulation.Navigation.Obstacles[shownObstacles];
-                var accepted = Polygon("Accepted obstacle " + (shownObstacles + 1), Array.Empty<Vector2>(), PlacementMaterial, obstacleRoot.transform);
-                var acceptedLine = accepted.GetComponent<LineRenderer>();
-                objectOutlines.Add(acceptedLine);
-                acceptedLine.startColor = acceptedLine.endColor = new Color(.35f, 1, .4f);
-                if (!cameraBackground)
+                shownObstacleRevision = simulation.Navigation.Revision;
+                var ids = simulation.Navigation.ObstacleIds; var keep = new HashSet<int>(ids);
+                foreach (var id in new List<int>(obstacleOutlines.Keys)) if (!keep.Contains(id))
                 {
-                    var point = simulation.Navigation.Obstacles[shownObstacles];
-                    var prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    prop.name = "Registered PC object " + (shownObstacles + 1);
-                    prop.transform.SetParent(obstacleRoot.transform, false);
-                    prop.transform.localPosition = new Vector3(point.x, .1f, point.y);
-                    prop.transform.localScale = new Vector3(obstacleRadius * 2, .1f, obstacleRadius * 2);
-                    prop.GetComponent<Renderer>().sharedMaterial = requestMaterial;
-                    Destroy(prop.GetComponent<Collider>());
+                    if (obstacleOutlines[id]) Destroy(obstacleOutlines[id].gameObject); obstacleOutlines.Remove(id);
+                    if (obstacleProps.TryGetValue(id, out var prop) && prop) Destroy(prop); obstacleProps.Remove(id);
                 }
-                shownObstacles++;
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    if (obstacleOutlines.ContainsKey(ids[i])) continue;
+                    var point = simulation.Navigation.Obstacles[i];
+                    var accepted = Polygon("Accepted obstacle #" + ids[i], Array.Empty<Vector2>(), PlacementMaterial, obstacleRoot.transform);
+                    var acceptedLine = accepted.GetComponent<LineRenderer>();
+                    acceptedLine.startColor = acceptedLine.endColor = new Color(.35f, 1, .4f);
+                    obstacleOutlines[ids[i]] = acceptedLine;
+                    if (!cameraBackground)
+                    {
+                        var prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        prop.name = "Registered PC object #" + ids[i];
+                        prop.transform.SetParent(obstacleRoot.transform, false);
+                        prop.transform.localPosition = new Vector3(point.x, .1f, point.y);
+                        prop.transform.localScale = new Vector3(obstacleRadius * 2, .1f, obstacleRadius * 2);
+                        prop.GetComponent<Renderer>().sharedMaterial = requestMaterial;
+                        Destroy(prop.GetComponent<Collider>());
+                        obstacleProps[ids[i]] = prop;
+                    }
+                }
             }
-            for (int i = 0; i < objectOutlines.Count; i++)
             {
-                var point = simulation.Navigation.Obstacles[i];
-                SetObjectOutline(objectOutlines[i], point, ObstacleOutline?.Invoke(point));
+                var ids = simulation.Navigation.ObstacleIds;
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    var point = simulation.Navigation.Obstacles[i];
+                    if (obstacleOutlines.TryGetValue(ids[i], out var line) && line) SetObjectOutline(line, point, ObstacleOutline?.Invoke(point));
+                }
             }
             marker.transform.localPosition = new Vector3(motion.Position.x, .09f, motion.Position.y);
             route.enabled = DebugVisible && tracking && showUnderground;

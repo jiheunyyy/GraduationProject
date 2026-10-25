@@ -253,7 +253,7 @@ namespace MoleHunt.Prototype.Editor
             Check(pc.InputCount == Enum.GetValues(typeof(PrototypeInputKind)).Length && pc.StompInputs == phone.StompInputs && pc.ObstacleInputs == phone.ObstacleInputs
                 && pc.FlashInputs == phone.FlashInputs && pc.Motion.Position == phone.Motion.Position,
                 "PC and phone event sources use the same simulation", checks);
-            Check(pcQueue.Count == 0 && pc.LastInput.Kind == PrototypeInputKind.LureAt,
+            Check(pcQueue.Count == 0 && (int)pc.LastInput.Kind == Enum.GetValues(typeof(PrototypeInputKind)).Length - 1,
                 "Input order is stable and events are consumed once", checks);
             pc.Tick(0);
             Check(pc.InputCount == Enum.GetValues(typeof(PrototypeInputKind)).Length, "Paused tick does not replay consumed events", checks);

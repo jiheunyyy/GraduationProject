@@ -25,8 +25,10 @@ namespace MoleHunt.Prototype.Core
         public readonly bool Won;
         public readonly float Seconds;
         public readonly int Stomps, Objects, Lights;
-        public RoundResult(bool won, float seconds, int stomps, int objects, int lights)
-        { Won = won; Seconds = seconds; Stomps = stomps; Objects = objects; Lights = lights; }
+        /// <summary>Obstacles registered during the round in total; Objects is how many were still registered at the end.</summary>
+        public readonly int ObjectsRegistered;
+        public RoundResult(bool won, float seconds, int stomps, int objects, int lights, int objectsRegistered = -1)
+        { Won = won; Seconds = seconds; Stomps = stomps; Objects = objects; Lights = lights; ObjectsRegistered = objectsRegistered < 0 ? objects : objectsRegistered; }
     }
 
     /// <summary>Single-round lifecycle. Input adapters supply snapshots; rendering never determines a result.</summary>
@@ -91,7 +93,7 @@ namespace MoleHunt.Prototype.Core
         {
             Phase = won ? RoundPhase.Won : RoundPhase.Lost; Remaining = 0;
             Events.Record(Simulation.Elapsed, won ? RoundEventKind.RoundWon : RoundEventKind.RoundLost, RoundEventSource.System, -1, Simulation.Motion.Position, $"elapsed:{Elapsed:F2}");
-            Result = new RoundResult(won, Elapsed, Simulation.EffectiveStomps, Simulation.Navigation.Obstacles.Count, LightsUsed);
+            Result = new RoundResult(won, Elapsed, Simulation.EffectiveStomps, Simulation.Navigation.Obstacles.Count, LightsUsed, Simulation.ObstaclesRegistered);
             Message = won ? "덫 굴로 몰아넣었습니다!" : "두더지가 다른 굴로 빠져나갔습니다.";
             inputs.Clear(); movementInputs.Clear();
         }

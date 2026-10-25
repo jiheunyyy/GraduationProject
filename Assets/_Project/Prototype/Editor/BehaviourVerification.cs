@@ -36,8 +36,7 @@ namespace MoleHunt.Prototype.Editor
             sim.Tick(0);
         }
         // Editor-only fault injection exercises recovery that legal obstacle admission prevents.
-        static void InjectObstacle(HuntNavigation nav, Vector2 position) => typeof(HuntNavigation)
-            .GetMethod("AddObstacle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(nav, new object[] { position });
+        static void InjectObstacle(HuntNavigation nav, Vector2 position) => nav.AddObstacle(position);   // public since stage 1 (ids)
 
         [MenuItem("Mole Hunt/Prototype/Verify Stage 2 Behaviour")]
         public static void FromMenu() => Debug.Log(Run());

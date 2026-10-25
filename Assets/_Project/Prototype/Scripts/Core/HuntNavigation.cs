@@ -36,7 +36,11 @@ namespace MoleHunt.Prototype.Core
         public FloorGrid Grid { get; }
         public IReadOnlyList<Vector2> Holes { get; }
         public IReadOnlyList<Vector2> Obstacles => obstacles.AsReadOnly();
+        /// <summary>Installation id of each obstacle, index-aligned with Obstacles (stage 1). Ids are never reused.</summary>
+        public IReadOnlyList<int> ObstacleIds => obstacleIds.AsReadOnly();
         readonly List<Vector2> obstacles = new List<Vector2>();
+        readonly List<int> obstacleIds = new List<int>();
+        int nextObstacleId;
         readonly float holeRadius, obstacleRadius;
         public int Revision { get; private set; }
         public HuntNavigation(FloorGrid grid, IReadOnlyList<Vector2> holes, float holeRadius,
@@ -46,9 +50,18 @@ namespace MoleHunt.Prototype.Core
             var copy = new List<Vector2>();
             for (int i = 0; i < holes.Count; i++) copy.Add(holes[i]);
             Holes = copy.AsReadOnly(); this.holeRadius = holeRadius; this.obstacleRadius = obstacleRadius;
-            if (initialObstacles != null) obstacles.AddRange(initialObstacles);
+            if (initialObstacles != null) foreach (var o in initialObstacles) { obstacles.Add(o); obstacleIds.Add(nextObstacleId++); }
         }
-        internal void AddObstacle(Vector2 point) { obstacles.Add(point); Revision++; }
+        public int AddObstacle(Vector2 point) { obstacles.Add(point); obstacleIds.Add(nextObstacleId); Revision++; return nextObstacleId++; }
+        /// <summary>Removes the obstacle with that id; false when there is none. The revision bumps so route caches re-plan.</summary>
+        public bool RemoveObstacle(int id)
+        {
+            int index = obstacleIds.IndexOf(id);
+            if (index < 0) return false;
+            obstacles.RemoveAt(index); obstacleIds.RemoveAt(index); Revision++; return true;
+        }
+        public int ObstacleIndex(int id) => obstacleIds.IndexOf(id);
+        public Installation? ObstacleById(int id) { int i = obstacleIds.IndexOf(id); return i < 0 ? (Installation?)null : new Installation(id, InstallationKind.Obstacle, obstacles[i]); }
         internal HuntNavigation WithCandidate(Vector2 point)
         {
             var copy = new List<Vector2>(obstacles) { point };

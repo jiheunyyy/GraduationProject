@@ -8,7 +8,8 @@ namespace MoleHunt.Prototype.Core
     /// Stomp = the player's own scare (voice; "Stomp" is the historical name), measured from the player.
     /// ScareAt / LureAt = a touched object's stimulus, measured from the object (stage 4).
     /// </summary>
-    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt }
+    /// <summary>ObstacleReleaseRequested = the player unregistered an obstacle by id (stage 1); no scare, no forced re-choice.</summary>
+    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt, ObstacleReleaseRequested }
     public enum PrototypeInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection, Object }
 
     public readonly struct PlayerPose
@@ -34,11 +35,17 @@ namespace MoleHunt.Prototype.Core
         public readonly float Radius;
         /// <summary>How long a lure keeps steering the mole (s); 0 for the other kinds.</summary>
         public readonly float Duration;
+        /// <summary>The installation an ObstacleReleaseRequested names; -1 for the other kinds.</summary>
+        public readonly int InstallationId;
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
-            PlayerPose player, double timestamp) : this(kind, source, groundPosition, player, timestamp, 0, 0) { }
+            PlayerPose player, double timestamp) : this(kind, source, groundPosition, player, timestamp, 0, 0, -1) { }
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
-            PlayerPose player, double timestamp, float radius, float duration)
-        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; }
+            PlayerPose player, double timestamp, float radius, float duration) : this(kind, source, groundPosition, player, timestamp, radius, duration, -1) { }
+        public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
+            PlayerPose player, double timestamp, float radius, float duration, int installationId)
+        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; }
+        public static PrototypeInput Release(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
+            => new PrototypeInput(PrototypeInputKind.ObstacleReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
     }
 
     public interface IPrototypeInputSink { void Submit(PrototypeInput input); }

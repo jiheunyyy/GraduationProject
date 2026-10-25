@@ -96,12 +96,19 @@ namespace MoleHunt.Prototype.Core
         }
         public void Tick(float seconds)
         {
-            if (Status != InteractiveObjectStatus.Cooldown) return;
+            // The cooldown keeps running while blocked, so unblocking never refunds time (plan decision 9).
+            if (Status != InteractiveObjectStatus.Cooldown && Status != InteractiveObjectStatus.Blocked) return;
             CooldownRemaining = Mathf.Max(0, CooldownRemaining - seconds);
-            if (CooldownRemaining <= 0) Status = InteractiveObjectStatus.Ready;
+            if (Status == InteractiveObjectStatus.Cooldown && CooldownRemaining <= 0) Status = InteractiveObjectStatus.Ready;
         }
         /// <summary>A real obstacle was registered on top of it: unusable for the rest of the round, distinct from Depleted.</summary>
-        public void Block() { if (Status != InteractiveObjectStatus.Depleted) Status = InteractiveObjectStatus.Blocked; CooldownRemaining = 0; }
+        public void Block() { if (Status != InteractiveObjectStatus.Depleted) Status = InteractiveObjectStatus.Blocked; }
+        /// <summary>The obstacle on it was released: back to what the remaining uses and cooldown say, never a refill.</summary>
+        public void Unblock()
+        {
+            if (Status != InteractiveObjectStatus.Blocked) return;
+            Status = UsesLeft <= 0 ? InteractiveObjectStatus.Depleted : CooldownRemaining > 0 ? InteractiveObjectStatus.Cooldown : InteractiveObjectStatus.Ready;
+        }
     }
 
     /// <summary>

@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype
         public IReadOnlyList<InteractiveObjectState> ObjectStates => objectStates;
         public InteractiveObjectView ObjectView { get; private set; }
         public TouchInputRouter Touch { get; private set; }
-        bool objectsEnabled; int blockedObstacles; bool roundTicked;
+        bool objectsEnabled; int blockedRevision = -1; bool roundTicked;
         const int ObjectSeedSalt = 0x0B1EC7, TouchOnlyPref = 1;
         const string TouchOnlyKey = "MoleHunt.TouchOnly";
         public string LastObjectEvent { get; private set; } = "";
@@ -111,7 +111,7 @@ namespace MoleHunt.Prototype
         }
         void ResetObjectStates()
         {
-            objectStates.Clear(); blockedObstacles = 0;
+            objectStates.Clear(); blockedRevision = -1;
             if (Objects != null) for (int i = 0; i < Objects.Objects.Count; i++) objectStates.Add(new InteractiveObjectState(Objects.DefinitionOf(i)));
             ObjectView.ResetClocks(); PresentObjects(0);
         }
@@ -147,15 +147,37 @@ namespace MoleHunt.Prototype
             // Same clock as the round: tracking loss, the material trial, a frozen game, diagnostics and obstacle placement all stop it.
             float dt = roundTicked && !GameplayPaused ? Time.deltaTime : 0;
             foreach (var state in objectStates) state.Tick(dt);
-            // A real obstacle registered on top of an object blocks it for the round.
-            var obstacles = Simulation.Navigation.Obstacles;
-            if (obstacles.Count != blockedObstacles)
+            // A real obstacle registered on top of an object blocks it; releasing that obstacle gives it back with its
+            // remaining uses and cooldown (stage 1). Re-evaluated whenever the navigation's obstacle set changes.
+            if (Simulation.Navigation.Revision != blockedRevision)
             {
-                blockedObstacles = obstacles.Count;
+                blockedRevision = Simulation.Navigation.Revision;
+                var obstacles = Simulation.Navigation.Obstacles;
                 for (int i = 0; i < objectStates.Count; i++)
-                    foreach (var o in obstacles) if (Vector2.Distance(o, Objects.Objects[i].Position) < settings.objectObstacleMargin) { objectStates[i].Block(); break; }
+                {
+                    bool covered = false;
+                    foreach (var o in obstacles) if (Vector2.Distance(o, Objects.Objects[i].Position) < settings.objectObstacleMargin) { covered = true; break; }
+                    if (covered) objectStates[i].Block(); else objectStates[i].Unblock();
+                }
             }
             PresentObjects(dt);
+        }
+        /// <summary>Asks the round to unregister an obstacle (stage 1); handled in the simulation like any other input.</summary>
+        public bool ReleaseObstacle(int installationId)
+        {
+            if (Simulation == null || Round.Phase != RoundPhase.Playing || Simulation.Navigation.ObstacleById(installationId) == null) return false;
+            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            Inputs.Submit(PrototypeInput.Release(Desktop ? PrototypeInputSource.Desktop : PrototypeInputSource.PhoneButton, installationId, pose, Time.realtimeSinceStartupAsDouble));
+            return true;
+        }
+        /// <summary>PC: the obstacle nearest the player (X key).</summary>
+        public bool ReleaseNearestObstacle()
+        {
+            if (Simulation == null) return false;
+            var pose = Desktop ? desktopInput.Pose : arInput.Pose; int best = -1; float bestDistance = float.PositiveInfinity;
+            var nav = Simulation.Navigation;
+            for (int i = 0; i < nav.Obstacles.Count; i++) { float d = Vector2.Distance(nav.Obstacles[i], pose.Ground); if (d < bestDistance) { bestDistance = d; best = nav.ObstacleIds[i]; } }
+            return best >= 0 && ReleaseObstacle(best);
         }
         /// <summary>Objects that can still be used this round, by kind (the HUD note when one kind runs out).</summary>
         public int UsableObjects(InteractiveEffect effect)
@@ -386,6 +408,7 @@ namespace MoleHunt.Prototype
             {
                 desktopInput.Poll(Frame, Inputs, DiagnosticsOpen || hud.PointerOverPanel);
                 if (Round != null) Round.Player = desktopInput.Pose;
+                if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) ReleaseNearestObstacle();
                 if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame)
                 {
                     SetDiagnostics(!DiagnosticsOpen);
