@@ -59,11 +59,17 @@ namespace MoleHunt.Prototype.Core
         public BiomeVisitTracker Visits { get; private set; }
         BiomeLayout biomes;
         /// <summary>The biome layout the round's grid carries; set before Start (the tracker is made then).</summary>
-        public void SetBiomes(BiomeLayout layout) { biomes = layout; }
+        /// <summary>The biome layout; may change mid-round (biomes toggled): the tracker is swapped, synced to the mole's current cell so the switch itself is no entry. Earlier events stay in the log.</summary>
+        public void SetBiomes(BiomeLayout layout)
+        {
+            biomes = layout;
+            if (Simulation != null) Visits = layout != null ? new BiomeVisitTracker(grid, layout, Simulation.Motion.Position) : null;
+        }
         void ObserveTrackers()
         {
             Detection.Observe(Simulation.Segments, Events);
             Visits?.Observe(Simulation.Segments, Events);
+            Events.Commit();   // the tick's events (simulation + trackers) go out together, in time order
         }
         public int SensorInputs { get; private set; }
         public string LastSensorResult { get; private set; }
@@ -106,7 +112,7 @@ namespace MoleHunt.Prototype.Core
             if (Phase != RoundPhase.Ready || !CanStart) return false;
             inputs.Clear(); movementInputs.Clear();
             RoundId = Guid.NewGuid().ToString("N"); Events = new RoundEventLog(RoundId); Detection = new SensorField(rules.Sensors);
-            Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events);
+            Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events) { OwnerCommits = true };
             Visits = biomes != null ? new BiomeVisitTracker(grid, biomes, Simulation.Motion.Position) : null;
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
             Message = "금색 덫과 두더지의 시작 굴을 확인하십시오"; return true;

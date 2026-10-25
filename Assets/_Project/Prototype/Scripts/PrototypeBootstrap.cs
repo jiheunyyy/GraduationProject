@@ -604,17 +604,37 @@ namespace MoleHunt.Prototype
         void StepPreparer()
         {
             if (Desktop || Grid == null) return;
+            preparerClock.Restart();
+            try { StepPreparerCore(); }
+            finally { preparerClock.Stop(); PreparerFrameMs = preparerClock.Elapsed.TotalMilliseconds; if (PreparerFrameMs > PreparerFrameMaxMs) { PreparerFrameMaxMs = PreparerFrameMs; if (PreparerFrameMs > 8) Debug.Log($"[Field] preparation frame {PreparerFrameMs:F1} ms (search {Preparer.SearchingCount}, revalidations {Preparer.Revalidations})"); } }
+        }
+        void StepPreparerCore()
+        {
             var before = Prepared;
             // On a confirmed (frozen) field only a reshuffle may finish; the count never grows there.
             Preparer.Update(Grid, LayoutSeed, touchOnly, settings.holeSearchBudgetMs, allowGrow: !FloorScanner.Frozen);
             SetupMessage = Preparer.Status;
-            if (ReferenceEquals(before, Prepared) && Round != null && ReferenceEquals(Round.Grid, Grid)) return;
-            Round = new HuntRound(Prepared?.Grid ?? Grid, Prepared?.Holes, Rules(Prepared?.HoleCount ?? 0), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
-            Round.SetBiomes(biomesEnabled ? Prepared?.Biomes : null);
-            FloorScanner.EvaluatePlayArea(Grid, Prepared?.Holes);
+            // The round lives on the prepared field's grid: it is rebuilt only when that field changes (or none exists yet on this floor).
+            var roundGrid = Prepared?.Grid ?? Grid;
+            bool roundStale = RoundStale(Round?.Grid, roundGrid, before, Prepared);
+            if (roundStale)
+            {
+                Round = new HuntRound(roundGrid, Prepared?.Holes, Rules(Prepared?.HoleCount ?? 0), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
+                Round.SetBiomes(biomesEnabled ? Prepared?.Biomes : null);
+            }
+            // Coverage of the prepared routes on the latest floor: once per (latest floor, field).
+            if (!ReferenceEquals(coverageGrid, Grid) || !ReferenceEquals(coverageField, Prepared))
+            { coverageGrid = Grid; coverageField = Prepared; FloorScanner.EvaluatePlayArea(Grid, Prepared?.Holes); }
             // While scanning the burrows stay hidden (decision 4); a confirmed field shows every change at once.
             if (!ReferenceEquals(before, Prepared) && FloorScanner.Frozen) ShowPrepared();
         }
+        /// <summary>A scan-time round is rebuilt only when the field it stands on changed, never because the latest floor grew (review fix 4).</summary>
+        public static bool RoundStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now) => roundGrid == null || !ReferenceEquals(roundGrid, fieldGrid) || !ReferenceEquals(before, now);
+        FloorGrid coverageGrid; PreparedField coverageField;
+        readonly System.Diagnostics.Stopwatch preparerClock = new System.Diagnostics.Stopwatch();
+        /// <summary>Whole-frame cost of field preparation (search slice + revalidation + round + coverage), for the device check.</summary>
+        public double PreparerFrameMs { get; private set; }
+        public double PreparerFrameMaxMs { get; private set; }
         void ShowPrepared()
         {
             boardView.ClearRound();

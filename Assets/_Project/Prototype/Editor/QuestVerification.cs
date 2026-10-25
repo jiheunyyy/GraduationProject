@@ -118,6 +118,21 @@ namespace MoleHunt.Prototype.Editor
                 r2.Start(); r2.Tick(settings.confirmationSeconds + .01f);
                 for (int i = 0; i < 2400 && r2.Phase == RoundPhase.Playing; i++) r2.Tick(.05f);
                 Check(r2.Visits != null && r2.Events.CountOf(RoundEventKind.BiomeEntered) >= 1, $"the round's own tracker saw the entry into the patch around the burrow it arrived at (phase {r2.Phase})");
+                // Review fix 3: toggling biomes mid-round swaps the tracker. OFF: passing the patch records nothing; ON while outside: the next pass records; ON while inside: the switch itself is no entry.
+                var offRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1); offRound.SetBiomes(ring);
+                offRound.Start(); offRound.Tick(settings.confirmationSeconds + .01f); offRound.SetBiomes(null);
+                for (int i = 0; i < 2400 && offRound.Phase == RoundPhase.Playing; i++) offRound.Tick(.05f);
+                Check(offRound.Visits == null && offRound.Events.CountOf(RoundEventKind.BiomeEntered) == 0, "biomes switched off during play: no visit events");
+                var onRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1);
+                onRound.Start(); onRound.Tick(settings.confirmationSeconds + .01f); onRound.Tick(.5f); onRound.SetBiomes(ring);
+                Check(onRound.Visits != null && onRound.Events.CountOf(RoundEventKind.BiomeEntered) == 0, "biomes switched on while the mole is outside: a tracker, no event yet");
+                for (int i = 0; i < 2400 && onRound.Phase == RoundPhase.Playing; i++) onRound.Tick(.05f);
+                Check(onRound.Events.CountOf(RoundEventKind.BiomeEntered) >= 1, "…and the pass afterwards is recorded");
+                var everywhere = new List<int>(); for (int i = 0; i < floor.Count; i++) everywhere.Add(i);
+                var all = BiomeLayout.Manual(floor, everywhere, 0, new List<BiomeDefinition> { swamp });
+                var insideRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1);
+                insideRound.Start(); insideRound.Tick(settings.confirmationSeconds + .01f); insideRound.SetBiomes(all); insideRound.Tick(1);
+                Check(insideRound.Events.CountOf(RoundEventKind.BiomeEntered) == 0, "biomes switched on while the mole is already inside a patch: the switch is no entry");
                 int afterArrival = r2.Events.CountOf(RoundEventKind.BiomeEntered); r2.Tick(0); r2.Tick(0);
                 Check(r2.Events.CountOf(RoundEventKind.BiomeEntered) == afterArrival, "ticks that move nothing add no entries (segments are consumed once)");
             }

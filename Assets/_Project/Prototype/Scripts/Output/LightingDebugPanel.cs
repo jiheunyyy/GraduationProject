@@ -70,7 +70,7 @@ namespace MoleHunt.Prototype
             string slotName = app.Grid != null ? Core.MoleSoundResolver.Name(app.SoundSlot < 0 ? (int)Core.FloorMaterial.Earth : app.SoundSlot, biomes) : "-";
             DemoGui.Label(new Rect(x, 110, rightWidth, 80), biomes == null
                 ? $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 배치 없음 (필드 확정 뒤 생성)"
-                : $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 시드 {biomes.Seed} · 영역 {biomes.RegionCount}(후보 {biomes.CandidateRegionCount}) · 패치 {biomes.Patches.Count} (표시 {app.BiomeView.DrawnPatches})\n두더지 칸: {moleBiome} · 재생 슬롯: {slotName} · 속도 ×{(app.Simulation != null ? app.Simulation.ScaleAt(app.Simulation.Motion.Position) : 1):F2} = {(app.Simulation != null ? app.Simulation.Speed : 0):F2}m/s · 피치 {app.audioOutput.MovementPitch:F2}\n{biomes.Summary}", 14);
+                : $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 시드 {biomes.Seed} · 영역 {biomes.RegionCount}(후보 {biomes.CandidateRegionCount}) · 패치 {biomes.Patches.Count} (표시 {app.BiomeView.DrawnPatches})\n두더지 칸: {moleBiome} · 재생 슬롯: {slotName} · 속도 ×{(app.Simulation != null ? app.Simulation.ScaleAt(app.Simulation.Motion.Position) : 1):F2} = {(app.Simulation != null ? app.Simulation.Speed : 0):F2}m/s · 피치 {app.audioOutput.MovementPitch:F2} · 준비 프레임 {app.PreparerFrameMs:F1}ms (최대 {app.PreparerFrameMaxMs:F1})\n{biomes.Summary}", 14);
             if (GUI.Button(new Rect(x, 194, rightWidth * .5f - 4, 40), app.BiomesEnabled ? "바이옴 기능 ON → OFF" : "바이옴 기능 OFF → ON")) app.BiomesEnabled = !app.BiomesEnabled;
             GUI.enabled = app.Grid != null && app.Placement?.Holes != null;
             if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 194, rightWidth * .25f - 4, 40), "같은 시드")) app.RegenerateBiomes(true);

@@ -89,6 +89,21 @@ namespace MoleHunt.Prototype.Editor
                 Check(!failing.Add(r9) && failing.Records.Count == 1, "adding the same record again retries and still fails while the cause remains");
                 Directory.Delete(failing.Path);
                 Check(failing.Retry() && !failing.HasUnsaved && File.Exists(failing.Path) && Reload(blocked).Records.Count == 1, "once the cause is gone a retry writes the file");
+                // Review fix (2nd pass): an unreadable (locked) file is not an empty store; after access returns, the file is re-read and merged.
+                string locked = Path.Combine(dir, "locked"); Directory.CreateDirectory(locked);
+                var owner = new RecordStore(locked); owner.Load(); owner.Add(Make("old1", true, 500, 30, 5, "2026-10-28T00:00:00Z")); owner.Add(Make("old2", true, 600, 30, 5, "2026-10-28T01:00:00Z"));
+                using (var hold = new FileStream(owner.Path, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    var blind = new RecordStore(locked); bool loaded = blind.Load();
+                    Check(!loaded && blind.ReadFailed && blind.Records.Count == 0, "a locked file: the load fails and the store knows it did not read");
+                    var new3 = Make("new3", false, 0, 10, 5, "2026-10-28T02:00:00Z");
+                    Check(!blind.Add(new3) && blind.HasUnsaved && !blind.IsSaved("new3"), "while unread, nothing is written and the new record stays unsaved");
+                    Check(Reload(locked).Records.Count == 0 && new FileInfo(owner.Path).Length > 0, "…and the file on disk is untouched while locked (another reader also gets nothing)");
+                    hold.Dispose();
+                    Check(blind.Retry() && !blind.ReadFailed && blind.Records.Count == 3, "once readable again, a retry reads the file, merges and writes");
+                }
+                var merged = Reload(locked);
+                Check(merged.Records.Count == 3 && merged.Find("old1") != null && merged.Find("old2") != null && merged.Find("new3") != null, "the file holds the two old records and the new one");
                 // Review fix 4: a backup alone (save interrupted) is recovered; a corrupt main file never overwrites a good backup.
                 string only = Path.Combine(dir, "backup-only"); Directory.CreateDirectory(only);
                 var writer = new RecordStore(only); writer.Load(); writer.Add(Make("b1", true, 600, 20, 4, "2026-10-27T01:00:00Z")); writer.Add(Make("b2", false, 0, 10, 4, "2026-10-27T02:00:00Z"));

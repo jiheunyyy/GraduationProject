@@ -121,6 +121,19 @@ namespace MoleHunt.Prototype.Editor
             queue.Submit(new PrototypeInput(PrototypeInputKind.FlashRequested, PrototypeInputSource.Desktop, Vector2.zero, farAway, 0)); round.Tick(0);
             Check(round.LightsUsed == 1 && round.Events.CountOf(RoundEventKind.FlashUsed) == 1 && round.Events.Last(RoundEventKind.FlashUsed).Value.Detail == "miss", "a wasted light is logged as FlashUsed miss");
             Check(round.Finished && round.Events.CountOf(RoundEventKind.RoundLost) == 1 && round.Events.Last(RoundEventKind.RoundLost).Value.RoundId == firstId, "the last light missed: RoundLost closes the log");
+            // Review fix: a sensor entry earlier in the tick is published before the exhaustion/emergence recorded by the
+            // simulation during the same tick, so one 30 s tick and 300 × 0.1 s tell the same story (BreathSeconds 12, sensor 1 m ahead).
+            var fast = settings.CreateHuntRules(4); fast.BreathSeconds = 12;
+            HuntRound Build(out PrototypeInputQueue q) { q = new PrototypeInputQueue(); var r = new HuntRound(DesktopFloorProvider.Create(settings), square, fast, settings.CreateRoundRules(), q, 1); r.Start(); r.Tick(settings.confirmationSeconds + .01f); return r; }
+            var rOne = Build(out var rqOne); var rMany = Build(out var rqMany);
+            Vector2 spot = rOne.Simulation.Motion.Position + rOne.Simulation.Motion.Heading * 1f;
+            foreach (var (r, q) in new[] { (rOne, rqOne), (rMany, rqMany) }) { q.Submit(new PrototypeInput(PrototypeInputKind.SensorRequested, PrototypeInputSource.Desktop, spot, At(spot), 0)); r.Tick(0); }
+            rOne.Tick(30); for (int i = 0; i < 300; i++) rMany.Tick(.1f);
+            Check(rOne.Events.CountOf(RoundEventKind.SensorEntered) >= 1 && rOne.Events.CountOf(RoundEventKind.Exhausted) == 1, "setup: the sensor rang and the mole got tired within 30 s");
+            bool ordered = true; for (int i = 1; i < rOne.Events.Count; i++) if (rOne.Events.Events[i].Time + .0000001f < rOne.Events.Events[i - 1].Time) ordered = false;
+            Check(ordered, "in one 30 s tick the published events are in time order (sensor before exhaustion)");
+            Check(RoundEventLog.SameStory(rOne.Events, rMany.Events, .001f, out string storyDiff), "one 30 s tick and 300 × 0.1 s publish the same story with trackers involved: " + storyDiff);
+            Check(RoundEventLog.Priority(RoundEventKind.SensorEntered) < RoundEventLog.Priority(RoundEventKind.Exhausted) && RoundEventLog.Priority(RoundEventKind.Exhausted) < RoundEventLog.Priority(RoundEventKind.ScareAccepted), "same-instant priority: passed (sensor/biome) < became (tired/out/caught) < the rest");
             var again = new HuntRound(DesktopFloorProvider.Create(settings), square, settings.CreateHuntRules(4), rr, queue, 1); again.Start();
             Check(again.RoundId != firstId && again.Events.Count == 0, "a new round gets a new id and an empty log");
             return new { passed = checks.Count, checks = checks.ToArray() };

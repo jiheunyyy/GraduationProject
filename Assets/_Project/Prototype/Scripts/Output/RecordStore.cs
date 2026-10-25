@@ -12,8 +12,10 @@ namespace MoleHunt.Prototype
     /// temporary file, copies the current (valid) file to .bak and swaps the temporary in atomically, so there is
     /// never a moment without a main file; loading falls back to the backup when the main file is missing or
     /// unreadable (the unreadable one is kept aside as .corrupt-<stamp>, and is never copied over a good backup).
-    /// Older formats are converted on load; rounds are de-duplicated by id. A record that could not be written
-    /// stays "unsaved" and Add/Retry really writes it again; being in memory never counts as saved.
+    /// A read that fails outright (the file is locked, the disk is away) is not an empty store: the store refuses to
+    /// write until a later read succeeds, then merges what it holds with the file by round id. Older formats are
+    /// converted on load; rounds are de-duplicated by id. A record that could not be written stays "unsaved" and
+    /// Add/Retry really writes it again; being in memory never counts as saved.
     /// </summary>
     public sealed class RecordStore
     {
@@ -23,6 +25,8 @@ namespace MoleHunt.Prototype
         public string BackupPath => Path + ".bak";
         public string LastError { get; private set; }
         public bool Loaded { get; private set; }
+        /// <summary>The existing file could not be read at all (not parsed: not even read). Nothing is written until a read succeeds.</summary>
+        public bool ReadFailed { get; private set; }
         public int Migrations { get; private set; }
         /// <summary>The main file read fine (so it may become the next backup).</summary>
         bool mainValid;
@@ -36,31 +40,49 @@ namespace MoleHunt.Prototype
 
         public bool Load()
         {
-            records.Clear(); unsaved.Clear(); LastError = null; Loaded = false; mainValid = false;
-            try
+            records.Clear(); unsaved.Clear(); LastError = null; Loaded = false; mainValid = false; ReadFailed = false;
+            bool ok = ReadInto();
+            Loaded = true; return ok;
+        }
+        /// <summary>Reads the main file (or the backup) into the list, merging with what is already held. False when nothing usable could be read.</summary>
+        bool ReadInto()
+        {
+            string json = null; bool mainExists = File.Exists(Path);
+            if (mainExists)
             {
-                if (File.Exists(Path))
+                try { json = File.ReadAllText(Path, Encoding.UTF8); }
+                catch (Exception e)
                 {
-                    var file = Parse(File.ReadAllText(Path, Encoding.UTF8));
-                    if (file != null) { Adopt(file); mainValid = true; Loaded = true; return true; }
+                    // Could not even read it: keep hands off the file until it can be read again.
+                    ReadFailed = true; LastError = "기록 파일을 읽지 못했습니다: " + e.Message; return false;
+                }
+                var file = Parse(json);
+                if (file != null) { Adopt(file); mainValid = true; ReadFailed = false; return true; }
+                try
+                {
                     string aside = Path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
                     File.Copy(Path, aside, true);
                     LastError = "기록 파일을 읽을 수 없어 " + System.IO.Path.GetFileName(aside) + "로 보관했습니다";
                 }
-                // No main file (a save was interrupted between the swap steps, or the file is gone) or an unreadable one: the backup counts.
-                if (File.Exists(BackupPath) && Parse(File.ReadAllText(BackupPath, Encoding.UTF8)) is RecordFile backup)
-                {
-                    Adopt(backup);
-                    if (LastError != null) LastError += " · 백업에서 복구";
-                    else LastError = "기록 파일이 없어 백업에서 복구했습니다";
-                    // Make the recovered records the main file again right away (the backup stays as it is).
-                    if (!WriteMain()) LastError += " · 다시 쓰기 실패: " + LastError;
-                    else { mainValid = true; LastError = LastError.Replace(" · 다시 쓰기 실패", ""); }
-                    Loaded = true; return File.Exists(Path);
-                }
-                Loaded = true; return LastError == null;
+                catch (Exception e) { ReadFailed = true; LastError = "손상된 기록 파일을 보관하지 못했습니다: " + e.Message; return false; }
             }
-            catch (Exception e) { LastError = e.Message; Loaded = true; return false; }
+            // No main file (a save was interrupted between the swap steps, or the file is gone) or an unreadable one: the backup counts.
+            if (File.Exists(BackupPath))
+            {
+                string backupJson = null;
+                try { backupJson = File.ReadAllText(BackupPath, Encoding.UTF8); }
+                catch (Exception e) { ReadFailed = true; LastError = (LastError != null ? LastError + " · " : "") + "백업도 읽지 못했습니다: " + e.Message; return false; }
+                if (Parse(backupJson) is RecordFile backup)
+                {
+                    Adopt(backup); ReadFailed = false;
+                    LastError = (LastError != null ? LastError + " · 백업에서 복구" : "기록 파일이 없어 백업에서 복구했습니다");
+                    // Make the recovered records the main file again right away (the backup stays as it is).
+                    if (WriteMain()) mainValid = true; else LastError += " · 다시 쓰기 실패";
+                    return true;
+                }
+            }
+            ReadFailed = false;
+            return LastError == null;
         }
         void Adopt(RecordFile file)
         {
@@ -98,6 +120,8 @@ namespace MoleHunt.Prototype
         public bool Retry() => !HasUnsaved || Save();
         public bool Save()
         {
+            // After a failed read, the file on disk is the truth we have not seen: read it first and merge our unsaved records into it.
+            if (ReadFailed && !ReadInto()) return false;
             if (!WriteMain()) return false;
             unsaved.Clear(); mainValid = true; LastError = null; return true;
         }

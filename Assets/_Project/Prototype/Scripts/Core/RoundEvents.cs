@@ -47,8 +47,36 @@ namespace MoleHunt.Prototype.Core
         public int Count => events.Count;
         public RoundEventLog(string roundId = "") { RoundId = roundId ?? ""; }
 
+        // Inside a simulation tick, events are buffered and published together in time order (review fix: the
+        // simulation records exhaustion/emergence before the trackers see the segments that happened earlier).
+        readonly List<RoundEvent> pending = new List<RoundEvent>();
+        bool buffering;
+        public void BeginTick() { buffering = true; }
+        /// <summary>Publishes the buffered events sorted by time, then by kind priority, then by the order they were recorded. Sequence numbers are assigned here and never change afterwards.</summary>
+        public void Commit()
+        {
+            buffering = false;
+            if (pending.Count == 0) return;
+            var sorted = new List<(RoundEvent e, int index)>(); for (int i = 0; i < pending.Count; i++) sorted.Add((pending[i], i));
+            sorted.Sort((a, b) =>
+            {
+                if (Mathf.Abs(a.e.Time - b.e.Time) > .0000001f) return a.e.Time.CompareTo(b.e.Time);
+                int pa = Priority(a.e.Kind), pb = Priority(b.e.Kind); if (pa != pb) return pa.CompareTo(pb);
+                return a.index.CompareTo(b.index);
+            });
+            foreach (var (e, _) in sorted) events.Add(new RoundEvent(events.Count, e.RoundId, e.Time, e.Kind, e.Source, e.InstallationId, e.Position, e.Detail));
+            pending.Clear();
+        }
+        /// <summary>At the same instant: what the mole passed (sensors, biomes) comes before what it became (tired, out, caught), then everything else.</summary>
+        public static int Priority(RoundEventKind kind) => kind switch
+        {
+            RoundEventKind.SensorEntered => 0, RoundEventKind.BiomeEntered => 0,
+            RoundEventKind.LureExpired => 1, RoundEventKind.Exhausted => 1, RoundEventKind.Emerged => 1, RoundEventKind.Captured => 1,
+            _ => 2
+        };
         public RoundEvent Record(float time, RoundEventKind kind, RoundEventSource source = RoundEventSource.System, int installationId = -1, Vector2 position = default, string detail = null)
         {
+            if (buffering) { var p = new RoundEvent(-1, RoundId, time, kind, source, installationId, position, detail); pending.Add(p); return p; }
             var e = new RoundEvent(events.Count, RoundId, time, kind, source, installationId, position, detail);
             events.Add(e); return e;
         }

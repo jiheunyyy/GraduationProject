@@ -169,6 +169,11 @@ namespace MoleHunt.Prototype.Editor
                 // Review fix 5: a passed revalidation is cached per floor.
                 int before = voiceOnly.Revalidations; var same = Floor(2, 1.5f); voiceOnly.Update(same, 5, false, 0); voiceOnly.Update(same, 5, false, 0); voiceOnly.Update(same, 5, false, 0);
                 Check(voiceOnly.Revalidations == before + 1, $"three updates on the same new floor re-validate once ({voiceOnly.Revalidations - before})");
+                // Review fix 4 (2nd pass): the round is rebuilt only when the field changes, not when the latest floor grows.
+                var f1 = voiceOnly.Prepared; var grown = Floor(2.5f, 1.5f);
+                Check(!PrototypeBootstrap.RoundStale(f1.Grid, f1.Grid, f1, f1) && PrototypeBootstrap.RoundStale(null, f1.Grid, f1, f1), "a round on the field's grid is kept; no round means build");
+                Check(!PrototypeBootstrap.RoundStale(f1.Grid, f1.Grid, f1, f1) && !ReferenceEquals(grown, f1.Grid), "a newer floor alone does not make the round stale");
+                Check(PrototypeBootstrap.RoundStale(f1.Grid, f1.Grid, f1, null) && PrototypeBootstrap.RoundStale(grown, f1.Grid, f1, f1), "a changed field or a round on another grid is stale");
                 var frozen = new FieldPreparer(settings); frames = 0; while (!frozen.Update(threeFloor, 5, false, 1000) && frames++ < 50) { }
                 frozen.Update(sixFloor, 5, false, 1000, allowGrow: false);
                 Check(frozen.PreparedCount == 3 && !frozen.Searching, "a confirmed field never grows its count");

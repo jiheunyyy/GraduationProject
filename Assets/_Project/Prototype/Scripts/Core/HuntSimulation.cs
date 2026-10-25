@@ -85,6 +85,8 @@ namespace MoleHunt.Prototype.Core
 
         /// <summary>Round facts (expansion plan §2). Shared with the round that owns this simulation; never null.</summary>
         public RoundEventLog Events { get; }
+        /// <summary>Set by the round that owns this simulation: it commits the tick's events after its trackers. Standalone (tests) the simulation commits itself.</summary>
+        public bool OwnerCommits { get; set; }
         public HuntSimulation(HuntNavigation navigation, HuntRules rules, PrototypeInputQueue inputs,
             int startHole = 0, int seed = 1, RoundEventLog events = null)
         {
@@ -513,8 +515,14 @@ namespace MoleHunt.Prototype.Core
         }
         public void Tick(float seconds)
         {
+            TickCore(seconds);
+            if (!OwnerCommits) Events.Commit();
+        }
+        void TickCore(float seconds)
+        {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
             segments.Clear();
+            Events.BeginTick();
             // Scares (voice, object, obstacle) first, lures after: in one tick a scare always beats a lure.
             var lures = new List<PrototypeInput>();
             while (inputs.TryRead(out var input))
