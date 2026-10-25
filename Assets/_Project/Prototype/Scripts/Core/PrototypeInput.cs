@@ -9,7 +9,8 @@ namespace MoleHunt.Prototype.Core
     /// ScareAt / LureAt = a touched object's stimulus, measured from the object (stage 4).
     /// </summary>
     /// <summary>ObstacleReleaseRequested = the player unregistered an obstacle by id (stage 1); no scare, no forced re-choice.</summary>
-    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt, ObstacleReleaseRequested }
+    /// <summary>SensorRequested / SensorReleaseRequested = a detection sensor placed or removed (stage 4); never a stimulus.</summary>
+    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt, ObstacleReleaseRequested, SensorRequested, SensorReleaseRequested }
     public enum PrototypeInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection, Object }
 
     public readonly struct PlayerPose
@@ -46,6 +47,8 @@ namespace MoleHunt.Prototype.Core
         { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; }
         public static PrototypeInput Release(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
             => new PrototypeInput(PrototypeInputKind.ObstacleReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
+        public static PrototypeInput ReleaseSensor(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
+            => new PrototypeInput(PrototypeInputKind.SensorReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
     }
 
     public interface IPrototypeInputSink { void Submit(PrototypeInput input); }

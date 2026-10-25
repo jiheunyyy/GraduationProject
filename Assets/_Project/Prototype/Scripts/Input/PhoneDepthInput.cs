@@ -373,7 +373,8 @@ namespace MoleHunt.Prototype
         void Deliver(Vector2 point, PrototypeInputSource source)
         {
             if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요합니다."; return; }
-            app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
+            var kind = app.PendingInstallation == InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested;
+            app.Inputs.Submit(new PrototypeInput(kind, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
             pending.Add((point, source)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
         }
         public bool CorrectAtCentre()
@@ -382,7 +383,7 @@ namespace MoleHunt.Prototype
             if (RegistrationPending) return false;
             if (HasPlacementPreview)
             {
-                string issue = app.Simulation.ObstaclePlacementIssue(PlacementPoint);
+                string issue = app.PendingInstallation == InstallationKind.Sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
                 PlacementValid = issue == null;
                 if (issue != null) PlacementHint = issue;
             }

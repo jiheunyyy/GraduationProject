@@ -15,7 +15,7 @@ namespace MoleHunt.Prototype.Core
         ScareAccepted, ScareIgnored, LureAccepted, LureIgnored, LureExpired,
         ObstacleRegistered, RouteChanged, FlashUsed, Exhausted, Emerged, Captured, Resumed, RoundWon, RoundLost,
         // Later stages: ObstacleRemoved (1), SensorEntered (4), BiomeEntered (5).
-        ObstacleRemoved, SensorEntered, BiomeEntered
+        ObstacleRemoved, SensorEntered, BiomeEntered, SensorPlaced, SensorRemoved
     }
     /// <summary>Who caused it: the player's voice, a touched object, a registered obstacle, the light, or the game itself.</summary>
     public enum RoundEventSource { None, Voice, Object, Obstacle, Light, System }

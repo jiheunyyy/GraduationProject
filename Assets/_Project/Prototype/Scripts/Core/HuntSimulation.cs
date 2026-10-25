@@ -489,9 +489,18 @@ namespace MoleHunt.Prototype.Core
             Events.Record(Elapsed, RoundEventKind.Captured, RoundEventSource.System, -1, Navigation.Holes[TrapHole], "hole:" + TrapHole);
         }
 
+        /// <summary>The straight pieces the mole moved along in the last Tick (stage 4: sensors watch these, not just the end position).</summary>
+        public IReadOnlyList<(Vector2 from, Vector2 to)> Segments => segments;
+        readonly List<(Vector2 from, Vector2 to)> segments = new List<(Vector2, Vector2)>();
+        void Move(float step, float speed)
+        {
+            Vector2 from = Motion.Position; Motion.Tick(step, speed);
+            if ((Motion.Position - from).sqrMagnitude > 0) segments.Add((from, Motion.Position));
+        }
         public void Tick(float seconds)
         {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
+            segments.Clear();
             // Scares (voice, object, obstacle) first, lures after: in one tick a scare always beats a lure.
             var lures = new List<PrototypeInput>();
             while (inputs.TryRead(out var input))
@@ -566,7 +575,7 @@ namespace MoleHunt.Prototype.Core
                 if (towardTrap && remaining > rules.HoleRadius + .00001f) step = Mathf.Min(step, (remaining - rules.HoleRadius) / speed);
                 step = Mathf.Min(step, slice / speed);
                 if (lureActive) step = Mathf.Min(step, Mathf.Max(.000001f, lureUntil - Elapsed));
-                Motion.Tick(step, speed); Advance(step); seconds -= step;
+                Move(step, speed); Advance(step); seconds -= step;
                 if (State == MoleState.Normal)
                 {
                     Breath = Mathf.Max(0, Breath - step / rules.BreathSeconds);
@@ -579,7 +588,7 @@ namespace MoleHunt.Prototype.Core
                 { Capture(); continue; }
                 if (Motion.RemainingDistance < .00001f)
                 {
-                    Motion.Tick(.0001f, Speed);
+                    Move(.0001f, Speed);
                     int arrived = Destination;
                     PreviousHole = CurrentHole; CurrentHole = arrived; Stop();
                     // Reached the trap but still had too much breath to be caught: it runs on through.

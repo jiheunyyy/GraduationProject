@@ -55,6 +55,42 @@ namespace MoleHunt.Prototype
         public IReadOnlyList<InteractiveObjectState> ObjectStates => objectStates;
         public InteractiveObjectView ObjectView { get; private set; }
         public TouchInputRouter Touch { get; private set; }
+        // Stage 4: which installation the phone placement flow registers next, the sensor markers, and resync bookkeeping.
+        public InstallationKind PendingInstallation { get; private set; } = InstallationKind.Obstacle;
+        public DetectionSensorView SensorView { get; private set; }
+        bool wasTracking = true, wasPaused; int heardDetections;
+        public void BeginInstallation(InstallationKind kind) { PendingInstallation = kind; Depth.BeginPlacement(); }
+        /// <summary>Removes a sensor by id (phone card / PC V key); handled by the round like any other input.</summary>
+        public bool ReleaseSensor(int id)
+        {
+            if (Round?.Detection == null || Round.Phase != RoundPhase.Playing || Round.Detection.Find(id) == null) return false;
+            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            Inputs.Submit(PrototypeInput.ReleaseSensor(Desktop ? PrototypeInputSource.Desktop : PrototypeInputSource.PhoneButton, id, pose, Time.realtimeSinceStartupAsDouble));
+            return true;
+        }
+        public bool ReleaseNearestSensor()
+        {
+            if (Round?.Detection == null) return false;
+            var pose = Desktop ? desktopInput.Pose : arInput.Pose; int best = -1; float bestDistance = float.PositiveInfinity;
+            foreach (var s in Round.Detection.Sensors) { float d = Vector2.Distance(s.Position, pose.Ground); if (d < bestDistance) { bestDistance = d; best = s.Id; } }
+            return best >= 0 && ReleaseSensor(best);
+        }
+        /// <summary>Sensors: markers, the detection ping, and resync after a tracking gap or pause (decision 10).</summary>
+        void TickSensors()
+        {
+            var field = Round?.Detection;
+            bool tracking = Desktop || arInput.Tracking, paused = GameplayPaused;
+            if (field != null && Simulation != null && ((tracking && !wasTracking) || (!paused && wasPaused))) Round.ResyncSensors();
+            wasTracking = tracking; wasPaused = paused;
+            if (field == null) { SensorView.Present(null, Time.time, BiomeLift); heardDetections = 0; return; }
+            if (field.Detections > heardDetections)
+            {
+                var last = Round.Events.Last(RoundEventKind.SensorEntered);
+                if (last.HasValue) audioOutput.PlayAt(Frame, last.Value.Position, settings.sensorClip, 3, settings.sensorVolume);
+                heardDetections = field.Detections;
+            }
+            SensorView.Present(field, Time.time, BiomeLift);
+        }
         bool objectsEnabled; int blockedRevision = -1; bool roundTicked;
         const int ObjectSeedSalt = 0x0B1EC7, TouchOnlyPref = 1;
         const string TouchOnlyKey = "MoleHunt.TouchOnly";
@@ -273,6 +309,8 @@ namespace MoleHunt.Prototype
             touchOnly = objectsEnabled && PlayerPrefs.GetInt(TouchOnlyKey, 0) == TouchOnlyPref;
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
             Preparer = new FieldPreparer(settings);
+            SensorView = new GameObject("Detection sensors").AddComponent<DetectionSensorView>();
+            SensorView.transform.SetParent(boardRoot, false); SensorView.Initialize();
             audioOutput.Initialize(settings);
             audioOutput.SetBiomes(settings.biomeDefinitions);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
@@ -412,6 +450,8 @@ namespace MoleHunt.Prototype
                 desktopInput.Poll(Frame, Inputs, DiagnosticsOpen || hud.PointerOverPanel);
                 if (Round != null) Round.Player = desktopInput.Pose;
                 if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) ReleaseNearestObstacle();
+                if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen && Round != null && Round.Phase == RoundPhase.Playing) desktopInput.RequestSensorAtCentre(Frame, Inputs);
+                if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) ReleaseNearestSensor();
                 if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame)
                 {
                     SetDiagnostics(!DiagnosticsOpen);
@@ -453,7 +493,9 @@ namespace MoleHunt.Prototype
                 var input = Round.LastInput;
                 string name = input.Kind == PrototypeInputKind.Stomp ? "놀래키기" :
                     input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" :
-                    input.Kind == PrototypeInputKind.ScareAt ? "오브젝트 쫓기" : input.Kind == PrototypeInputKind.LureAt ? "오브젝트 끌기" : "빛 사용 요청";
+                    input.Kind == PrototypeInputKind.ScareAt ? "오브젝트 쫓기" : input.Kind == PrototypeInputKind.LureAt ? "오브젝트 끌기" :
+                    input.Kind == PrototypeInputKind.SensorRequested ? "감지 센서 설치" : input.Kind == PrototypeInputKind.SensorReleaseRequested ? "감지 센서 해제" :
+                    input.Kind == PrototypeInputKind.ObstacleReleaseRequested ? "장애물 해제" : "빛 사용 요청";
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
                 if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
@@ -463,7 +505,7 @@ namespace MoleHunt.Prototype
             audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch ? MoleSoundResolver.PitchFor(Simulation.ScaleAt(Simulation.Motion.Position), settings.biomePitchMinimum, settings.biomePitchMaximum) : 1;
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
-            TickObjects();
+            TickObjects(); TickSensors();
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);

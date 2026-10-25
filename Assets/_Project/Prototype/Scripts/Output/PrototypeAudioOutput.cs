@@ -147,7 +147,7 @@ namespace MoleHunt.Prototype
                     s.rolloffMode = AudioRolloffMode.Custom; s.maxDistance = settings.audioFarDistance;
                     objectSources.Add(s); objectStarts.Add(double.NegativeInfinity);
                 }
-                objectPlaceholders = new[] { Tone("Object touch", 520, .1f), Tone("Object effect", 260, .25f), Tone("Mole sniff", 950, .08f) };
+                objectPlaceholders = new[] { Tone("Object touch", 520, .1f), Tone("Object effect", 260, .25f), Tone("Mole sniff", 950, .08f), Tone("Sensor ping", 1400, .15f) };
             }
             var playing = new bool[objectSources.Count]; for (int i = 0; i < playing.Length; i++) playing[i] = objectSources[i].isPlaying;
             int index = ChooseObjectSource(playing, objectStarts);

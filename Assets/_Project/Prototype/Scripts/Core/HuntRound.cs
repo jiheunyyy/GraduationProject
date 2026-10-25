@@ -11,8 +11,11 @@ namespace MoleHunt.Prototype.Core
         public int LightUses = 2;
         public float LightRange = 2, RestoredBreath = .6f;
         public Vector2 CentralViewport = new Vector2(.4f, .4f);
+        /// <summary>Stage 4 detection sensors; Sensors.Limit 0 turns them off.</summary>
+        public SensorRules Sensors = SensorRules.Default;
         public void Validate(float exhaustionThreshold)
         {
+            if (Sensors.Limit < 0 || !(Sensors.EnterRadius > 0) || Sensors.ExitRadius < Sensors.EnterRadius) throw new ArgumentException("Invalid sensor rules.");
             foreach (float v in new[] { Confirmation, Emergence, Submerge, WaitForLight, NoLightEmergence, LightRange })
                 if (!(v > 0) || float.IsInfinity(v)) throw new ArgumentException("Round times and range must be finite and positive.");
             if (LightUses < 0 || !(RestoredBreath > exhaustionThreshold && RestoredBreath <= 1)
@@ -50,6 +53,13 @@ namespace MoleHunt.Prototype.Core
         /// <summary>Identity of the round that started last (empty before Start) and its facts (expansion plan §2).</summary>
         public string RoundId { get; private set; } = "";
         public RoundEventLog Events { get; private set; } = new RoundEventLog();
+        /// <summary>The round's detection sensors (stage 4). New per Start; nothing in the simulation knows about them.</summary>
+        public SensorField Detection { get; private set; }
+        public int SensorInputs { get; private set; }
+        public string LastSensorResult { get; private set; }
+        public string SensorPlacementIssue(Vector2 point) => Detection == null ? "게임 시작 전" : Phase != RoundPhase.Playing ? "게임 진행 중에만 설치할 수 있습니다" : Detection.PlacementIssue(point, grid);
+        /// <summary>After a tracking gap or pause: sensors adopt the mole's current side without an event.</summary>
+        public void ResyncSensors() { if (Detection != null && Simulation != null) Detection.Sync(Simulation.Motion.Position); }
         public int Stomps { get; private set; }
         public int InputCount { get; private set; }
         public PrototypeInput LastInput { get; private set; }
@@ -85,7 +95,7 @@ namespace MoleHunt.Prototype.Core
         {
             if (Phase != RoundPhase.Ready || !CanStart) return false;
             inputs.Clear(); movementInputs.Clear();
-            RoundId = Guid.NewGuid().ToString("N"); Events = new RoundEventLog(RoundId);
+            RoundId = Guid.NewGuid().ToString("N"); Events = new RoundEventLog(RoundId); Detection = new SensorField(rules.Sensors);
             Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events);
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
             Message = "금색 덫과 두더지의 시작 굴을 확인하십시오"; return true;
@@ -113,6 +123,27 @@ namespace MoleHunt.Prototype.Core
             return Mathf.Abs(viewport.x - .5f) <= rules.CentralViewport.x * .5f
                 && Mathf.Abs(viewport.y - .5f) <= rules.CentralViewport.y * .5f;
         }
+        void HandleSensor(PrototypeInput input)
+        {
+            SensorInputs++;
+            if (Phase != RoundPhase.Playing) { LastSensorResult = "센서: 게임 진행 중에만"; return; }
+            if (input.Kind == PrototypeInputKind.SensorRequested)
+            {
+                string issue = Detection.PlacementIssue(input.GroundPosition, grid);
+                if (issue != null) { LastSensorResult = issue; return; }
+                var sensor = Detection.Add(input.GroundPosition, Simulation.Motion.Position);
+                Events.Record(Simulation.Elapsed, RoundEventKind.SensorPlaced, RoundEventSource.System, sensor.Id, sensor.Position, sensor.Inside ? "inside" : "outside");
+                LastSensorResult = $"센서 #{sensor.Id} 설치{(sensor.Inside ? " · 두더지가 이미 안에 있어 나갔다 들어와야 감지" : "")}";
+            }
+            else
+            {
+                var sensor = Detection.Find(input.InstallationId);
+                if (sensor == null) { LastSensorResult = $"센서 해제 무시: #{input.InstallationId} 없음"; return; }
+                Detection.Remove(sensor.Id);
+                Events.Record(Simulation.Elapsed, RoundEventKind.SensorRemoved, RoundEventSource.System, sensor.Id, sensor.Position);
+                LastSensorResult = $"센서 #{sensor.Id} 해제";
+            }
+        }
         void Flash(PrototypeInput input)
         {
             if (!LightEnabled) return;
@@ -133,21 +164,23 @@ namespace MoleHunt.Prototype.Core
             if (placementOnly) seconds = 0;
             while (inputs.TryRead(out var input))
             {
-                if (placementOnly && (input.Kind != PrototypeInputKind.ObstacleRequested || input.Source != PrototypeInputSource.TouchCorrection)) continue;
+                if (placementOnly && (input.Kind != PrototypeInputKind.ObstacleRequested && input.Kind != PrototypeInputKind.SensorRequested || input.Source != PrototypeInputSource.TouchCorrection)) continue;
                 if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) continue;
                 LastInput = input; InputCount++;
                 if (input.Kind == PrototypeInputKind.FlashRequested) Flash(input);
+                else if (input.Kind == PrototypeInputKind.SensorRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested) HandleSensor(input);
                 else if (input.Kind == PrototypeInputKind.Stomp)
                 { Stomps++; if (Phase == RoundPhase.Playing) movementInputs.Submit(input); }
                 else if (Phase == RoundPhase.Playing) movementInputs.Submit(input);
             }
             if (Simulation != null) Simulation.Player = Player;
-            if (Phase == RoundPhase.Playing) Simulation.Tick(0);
+            if (Phase == RoundPhase.Playing) { Simulation.Tick(0); Detection.Observe(Simulation.Segments, Simulation.Elapsed, Events); }
             while (seconds > .000001f && Phase != RoundPhase.Ready && !Finished)
             {
                 if (Phase == RoundPhase.Playing)
                 {
                     float before = Simulation.Elapsed; Simulation.Tick(seconds);
+                    Detection.Observe(Simulation.Segments, Simulation.Elapsed, Events);
                     float used = Simulation.Elapsed - before; Elapsed += used; seconds = Mathf.Max(0, seconds - used);
                     if (!Simulation.Surfaced) break;
                     bool noLight = LightsRemaining == 0 && Simulation.CurrentHole != Simulation.TrapHole;

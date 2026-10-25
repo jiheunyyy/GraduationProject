@@ -244,6 +244,16 @@ namespace MoleHunt.Prototype
             Spacing = objectSpacing, ObstacleMargin = objectObstacleMargin, RouteNear = objectRouteNear, RouteFull = objectRouteFull, RouteBand = objectRouteBand
         };
 
+        [Header("감지 센서 (확장 4단계)")]
+        public bool sensorsEnabled = true;
+        [Range(0, 4)] public int sensorLimit = 2;
+        [Tooltip("진입 반경(m): 이 안으로 들어오면 알림")]
+        [Min(.1f)] public float sensorEnterRadius = .5f;
+        [Tooltip("이탈 여유(m): 진입 반경 + 이 값 밖으로 나가야 다시 알릴 수 있음")]
+        [Min(0)] public float sensorExitMargin = .2f;
+        [Min(0)] public float sensorSpacing = .3f;
+        [Range(0, 1)] public float sensorVolume = .7f;
+        public AudioClip sensorClip;
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;
@@ -389,7 +399,8 @@ namespace MoleHunt.Prototype
             var rules = new RoundRules { Confirmation = confirmationSeconds, Emergence = emergenceSeconds,
                 Submerge = submergeSeconds, WaitForLight = surfaceWaitSeconds, NoLightEmergence = noFlashEmergenceSeconds,
                 LightUses = flashUses, LightRange = flashRange, RestoredBreath = recoveredBreath,
-                CentralViewport = flashCentralViewportSize };
+                CentralViewport = flashCentralViewportSize,
+                Sensors = new SensorRules { Limit = sensorsEnabled ? sensorLimit : 0, EnterRadius = sensorEnterRadius, ExitRadius = sensorEnterRadius + sensorExitMargin, MinimumSpacing = sensorSpacing } };
             rules.Validate(exhaustedThreshold); return rules;
         }
 

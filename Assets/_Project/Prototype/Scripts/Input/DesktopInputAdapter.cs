@@ -64,12 +64,17 @@ namespace MoleHunt.Prototype
             UpdatePose(frame);
             return RequestObstacle(playerCamera.ViewportPointToRay(new Vector3(.5f, .5f)), frame, sink);
         }
-        bool RequestObstacle(Ray ray, BoardFrame frame, IPrototypeInputSink sink)
+        public bool RequestSensorAtCentre(BoardFrame frame, IPrototypeInputSink sink)
+        {
+            UpdatePose(frame);
+            return RequestObstacle(playerCamera.ViewportPointToRay(new Vector3(.5f, .5f)), frame, sink, PrototypeInputKind.SensorRequested);
+        }
+        bool RequestObstacle(Ray ray, BoardFrame frame, IPrototypeInputSink sink, PrototypeInputKind kind = PrototypeInputKind.ObstacleRequested)
         {
             if (!new Plane(Vector3.up, frame.Origin).Raycast(ray, out float distance) || distance > settings.desktopReach)
             { PlacementHint = "물건을 놓을 가까운 바닥을 바라보십시오"; return false; }
             PlacementHint = null;
-            Emit(PrototypeInputKind.ObstacleRequested, frame.GroundPoint(ray.GetPoint(distance)), sink);
+            Emit(kind, frame.GroundPoint(ray.GetPoint(distance)), sink);
             return true;
         }
 
