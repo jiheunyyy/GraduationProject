@@ -55,11 +55,21 @@ namespace MoleHunt.Prototype.Core
         public RoundEventLog Events { get; private set; } = new RoundEventLog();
         /// <summary>The round's detection sensors (stage 4). New per Start; nothing in the simulation knows about them.</summary>
         public SensorField Detection { get; private set; }
+        /// <summary>Biome visits (stage 5), consumed with the sensors right after each simulation tick, before any phase change.</summary>
+        public BiomeVisitTracker Visits { get; private set; }
+        BiomeLayout biomes;
+        /// <summary>The biome layout the round's grid carries; set before Start (the tracker is made then).</summary>
+        public void SetBiomes(BiomeLayout layout) { biomes = layout; }
+        void ObserveTrackers()
+        {
+            Detection.Observe(Simulation.Segments, Events);
+            Visits?.Observe(Simulation.Segments, Events);
+        }
         public int SensorInputs { get; private set; }
         public string LastSensorResult { get; private set; }
         public string SensorPlacementIssue(Vector2 point) => Detection == null ? "게임 시작 전" : Phase != RoundPhase.Playing ? "게임 진행 중에만 설치할 수 있습니다" : Detection.PlacementIssue(point, grid);
         /// <summary>After a tracking gap or pause: sensors adopt the mole's current side without an event.</summary>
-        public void ResyncSensors() { if (Detection != null && Simulation != null) Detection.Sync(Simulation.Motion.Position); }
+        public void ResyncTrackers() { if (Simulation == null) return; Detection?.Sync(Simulation.Motion.Position); Visits?.Sync(Simulation.Motion.Position); }
         public int Stomps { get; private set; }
         public int InputCount { get; private set; }
         public PrototypeInput LastInput { get; private set; }
@@ -97,6 +107,7 @@ namespace MoleHunt.Prototype.Core
             inputs.Clear(); movementInputs.Clear();
             RoundId = Guid.NewGuid().ToString("N"); Events = new RoundEventLog(RoundId); Detection = new SensorField(rules.Sensors);
             Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events);
+            Visits = biomes != null ? new BiomeVisitTracker(grid, biomes, Simulation.Motion.Position) : null;
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
             Message = "금색 덫과 두더지의 시작 굴을 확인하십시오"; return true;
         }
@@ -174,13 +185,13 @@ namespace MoleHunt.Prototype.Core
                 else if (Phase == RoundPhase.Playing) movementInputs.Submit(input);
             }
             if (Simulation != null) Simulation.Player = Player;
-            if (Phase == RoundPhase.Playing) { Simulation.Tick(0); Detection.Observe(Simulation.Segments, Simulation.Elapsed, Events); }
+            if (Phase == RoundPhase.Playing) { Simulation.Tick(0); ObserveTrackers(); }
             while (seconds > .000001f && Phase != RoundPhase.Ready && !Finished)
             {
                 if (Phase == RoundPhase.Playing)
                 {
                     float before = Simulation.Elapsed; Simulation.Tick(seconds);
-                    Detection.Observe(Simulation.Segments, Simulation.Elapsed, Events);
+                    ObserveTrackers();
                     float used = Simulation.Elapsed - before; Elapsed += used; seconds = Mathf.Max(0, seconds - used);
                     if (!Simulation.Surfaced) break;
                     bool noLight = LightsRemaining == 0 && Simulation.CurrentHole != Simulation.TrapHole;

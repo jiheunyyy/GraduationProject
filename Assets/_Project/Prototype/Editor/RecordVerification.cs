@@ -15,6 +15,7 @@ namespace MoleHunt.Prototype.Editor
         static RoundRecord Make(string id, bool won, int total, float seconds, int holes, string ended, int rule = QuestCatalog.ScoreRuleVersion)
             => new RoundRecord { roundId = id, won = won, total = total, playSeconds = seconds, holeCount = holes, endedUtc = ended, scoreRuleVersion = rule, formatVersion = RoundRecord.FormatVersion, quests = Array.Empty<QuestRecord>() };
 
+        static RecordStore Reload(string dir) { var s = new RecordStore(dir); s.Load(); return s; }
         [MenuItem("Mole Hunt/Prototype/Verify Records")]
         public static void FromMenu() => Debug.Log(Run());
 
@@ -70,8 +71,8 @@ namespace MoleHunt.Prototype.Editor
                 File.WriteAllText(reopened.Path, "{ this is not json");
                 var broken = new RecordStore(dir); bool ok = broken.Load();
                 string[] aside = Directory.GetFiles(dir, "records.json.corrupt-*");
-                Check(!ok && broken.LastError != null && aside.Length == 1 && File.ReadAllText(reopened.Path).StartsWith("{ this"), "an unreadable file is kept aside and never overwritten by the load");
-                Check(broken.Records.Count == 1 && broken.Find("r1") != null, "…and the records come back from the backup");
+                Check(broken.LastError != null && broken.LastError.Contains("백업") && aside.Length == 1 && File.ReadAllText(aside[0]).StartsWith("{ this"), $"an unreadable file is kept aside (the .corrupt copy holds it) and reported, the load recovers (ok={ok})");
+                Check(broken.Records.Count == 1 && broken.Find("r1") != null && Reload(dir).Records.Count == 1, "…the records come back from the backup and the main file is rewritten from it, never with an empty list");
                 Check(broken.Add(Make("r3", true, 500, 40, 5, "2026-10-26T00:00:00Z")) && new RecordStore(dir).Load() && aside.Length == 1, "saving after a recovery writes a fresh file; the kept-aside copy stays");
                 // Migration: a version-0 file (no version field, missing quests) converts on load and is saved as version 1.
                 string old = Path.Combine(dir, "old"); Directory.CreateDirectory(old);
@@ -79,6 +80,27 @@ namespace MoleHunt.Prototype.Editor
                 var migrated = new RecordStore(old);
                 Check(migrated.Load() && migrated.Migrations == 1 && migrated.Records.Count == 1 && migrated.Find("legacy").quests != null && migrated.Find("legacy").scoreRuleVersion == QuestCatalog.ScoreRuleVersion, "a version-0 file is converted on load");
                 Check(migrated.Save() && File.ReadAllText(migrated.Path).Contains("\"formatVersion\": " + RoundRecord.FormatVersion) && File.Exists(migrated.BackupPath), "the converted file is saved as the current version with the original kept as backup");
+                // Review fix 3: a failed save is retried for real; being in memory never counts as saved.
+                string blocked = Path.Combine(dir, "blocked"); Directory.CreateDirectory(blocked);
+                var failing = new RecordStore(blocked); failing.Load();
+                Directory.CreateDirectory(failing.Path);                         // a directory where the file should go: the write fails
+                var r9 = Make("r9", true, 500, 30, 5, "2026-10-27T00:00:00Z");
+                Check(!failing.Add(r9) && failing.HasUnsaved && !failing.IsSaved("r9"), "a save that fails reports false and keeps the record unsaved");
+                Check(!failing.Add(r9) && failing.Records.Count == 1, "adding the same record again retries and still fails while the cause remains");
+                Directory.Delete(failing.Path);
+                Check(failing.Retry() && !failing.HasUnsaved && File.Exists(failing.Path) && Reload(blocked).Records.Count == 1, "once the cause is gone a retry writes the file");
+                // Review fix 4: a backup alone (save interrupted) is recovered; a corrupt main file never overwrites a good backup.
+                string only = Path.Combine(dir, "backup-only"); Directory.CreateDirectory(only);
+                var writer = new RecordStore(only); writer.Load(); writer.Add(Make("b1", true, 600, 20, 4, "2026-10-27T01:00:00Z")); writer.Add(Make("b2", false, 0, 10, 4, "2026-10-27T02:00:00Z"));
+                File.Copy(writer.Path, writer.BackupPath, true); File.Delete(writer.Path);
+                var recovered = new RecordStore(only); bool loadedFromBackup = recovered.Load();
+                Check(loadedFromBackup && recovered.Records.Count == 2 && File.Exists(recovered.Path) && recovered.LastError.Contains("백업"), "with only the backup left, the records come back and the main file is rewritten");
+                File.WriteAllText(recovered.Path, "{ broken");
+                var corrupt = new RecordStore(only); corrupt.Load();
+                Check(corrupt.Records.Count == 2, "a corrupt main file with a good backup: the records come back from the backup");
+                corrupt.Add(Make("b3", true, 500, 30, 4, "2026-10-27T03:00:00Z"));
+                var backupNow = new RecordStore(only); string bakJson = File.ReadAllText(backupNow.BackupPath);
+                Check(bakJson.Contains("\"b1\"") && !bakJson.StartsWith("{ broken") && Reload(only).Records.Count == 3, "saving after the recovery keeps the good backup (the corrupt file never became the backup) and the main file has all three");
             }
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
             return new { passed = checks.Count, checks = checks.ToArray() };

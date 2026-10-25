@@ -102,9 +102,18 @@ namespace MoleHunt.Prototype.Editor
                 Check(why != null && why.Contains("바닥"), $"a burrow whose floor vanished fails revalidation ({why})");
                 var touch = s; touch.TouchOnly = true;
                 var noObjects = new PreparedField(square, field.Holes, field.Biomes, new InteractiveObjectLayout(new List<InteractiveObjectPlacement>(), objects, 1, "none"), 1, s.Spacing, s.EdgeMargin, 1, field.Score, field.Total, "");
-                Check(HoleCandidateSearch.Revalidate(noObjects, square, touch) != null && HoleCandidateSearch.Revalidate(noObjects, square, s) == null, "touch-only input needs usable objects; voice input does not");
+                Check(HoleCandidateSearch.Revalidate(noObjects, square, touch) == null && HoleCandidateSearch.Revalidate(noObjects, square, s) == null && !InputGate.Ready(true, true, noObjects.Objects.Usable, true) && InputGate.Ready(false, true, noObjects.Objects.Usable, true),
+                    "revalidation is spatial only; touch-only without usable objects is refused by the start gate, voice is not");
                 var touchSearch = Search(square, count, 11, touch, biomes, objects).RunNow();
-                Check(touchSearch != null && touchSearch.Objects.Usable, "a touch-only search only returns a layout whose objects are usable");
+                Check(touchSearch != null && SameHoles(touchSearch.Holes, field.Holes), "the input method does not change the search (review fix 8): touch-only finds the same layout");
+                var tinyObjects = new List<InteractiveObjectDefinition> { Definition("s", InteractiveEffect.Scare, .05f, owned), Definition("l", InteractiveEffect.Lure, .05f, owned) };
+                var unusableField = Search(square, count, 11, touch, biomes, tinyObjects).RunNow();
+                Check(unusableField != null && !unusableField.Objects.Usable && HoleCandidateSearch.Revalidate(unusableField, square, touch) == null, "a layout whose objects are not usable is still prepared and still valid; only the start is gated (InputGate)");
+                // Review fix 5: slices stay near the budget. PC numbers, not phone numbers; the point is that no single slice runs away.
+                var timed = Search(square, count, 11, s, biomes, objects); var slices = new List<double>(); double last = 0;
+                while (!timed.Step(2)) { slices.Add(timed.ElapsedMs - last); last = timed.ElapsedMs; }
+                slices.Sort(); double median = slices[slices.Count / 2], max = slices[slices.Count - 1];
+                Check(slices.Count > 20 && max < 40, $"Step(2): {slices.Count} slices, median {median:F2} ms, max {max:F2} ms, {timed.Units} units, total {timed.ElapsedMs:F0} ms (PC)");
 
                 // 6. Small floors: 3 ㎡ → 3 burrows with the minimum spacing.
                 var small = Floor(2, 1.5f);
@@ -153,6 +162,13 @@ namespace MoleHunt.Prototype.Editor
                 Check(grow.TargetCount == 4 && grow.PreparedCount == 3 && grow.Searching, "6 ㎡: the target is 4, the prepared 3 stays while the search runs");
                 frames = 0; while (grow.Searching && frames++ < 50) grow.Update(sixFloor, 5, false, 1000);
                 Check(grow.PreparedCount == 4, $"…and becomes 4 once the layout is prepared ({grow.Status})");
+                // Review fix 8: switching to touch-only on a floor whose objects are unusable keeps the prepared field.
+                var voiceOnly = new FieldPreparer(settings); frames = 0; while (!voiceOnly.Update(threeFloor, 5, false, 1000) && frames++ < 50) { }
+                var kept = voiceOnly.Prepared; voiceOnly.Update(Floor(2, 1.5f), 5, true, 1000);
+                Check(ReferenceEquals(voiceOnly.Prepared, kept), "a new snapshot plus touch-only input: the field is re-validated spatially and kept");
+                // Review fix 5: a passed revalidation is cached per floor.
+                int before = voiceOnly.Revalidations; var same = Floor(2, 1.5f); voiceOnly.Update(same, 5, false, 0); voiceOnly.Update(same, 5, false, 0); voiceOnly.Update(same, 5, false, 0);
+                Check(voiceOnly.Revalidations == before + 1, $"three updates on the same new floor re-validate once ({voiceOnly.Revalidations - before})");
                 var frozen = new FieldPreparer(settings); frames = 0; while (!frozen.Update(threeFloor, 5, false, 1000) && frames++ < 50) { }
                 frozen.Update(sixFloor, 5, false, 1000, allowGrow: false);
                 Check(frozen.PreparedCount == 3 && !frozen.Searching, "a confirmed field never grows its count");

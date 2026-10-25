@@ -23,11 +23,14 @@ namespace MoleHunt.Prototype
         public string LastFailure { get; private set; }
         public string Status { get; private set; } = "";
         public int Searches { get; private set; }
+        public int Revalidations { get; private set; }
         public double LastSearchMs { get; private set; }
         public IReadOnlyList<HoleCandidateReport> LastReports => lastReports;
         IReadOnlyList<HoleCandidateReport> lastReports = new HoleCandidateReport[0];
         HoleCandidateSearch job; FloorGrid jobGrid; bool jobIsReshuffle; int jobSeed;
         FloorGrid failedGrid; int failedCount; int attempt;
+        // A revalidation that passed on this floor need not run again until the floor changes.
+        FloorGrid validatedOn; PreparedField validatedField;
         public FieldPreparer(PrototypeSettings settings) { this.settings = settings; }
 
         public void Reset() { Prepared = null; job = null; jobGrid = null; failedGrid = null; LastFailure = null; Status = ""; TargetCount = 0; }
@@ -43,10 +46,12 @@ namespace MoleHunt.Prototype
             if (latest == null) { TargetCount = 0; return false; }
             TargetCount = settings.HoleRule.CountFor(latest.ObservedArea);
             // A prepared field made on an older snapshot must still hold on this one (observations only add floor, but the area lock can trim it).
-            if (Prepared != null && !ReferenceEquals(Prepared.Grid, latest))
+            if (Prepared != null && !ReferenceEquals(Prepared.Grid, latest) && !(ReferenceEquals(validatedOn, latest) && ReferenceEquals(validatedField, Prepared)))
             {
-                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.ObservedArea, touchOnly));
+                Revalidations++;
+                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.ObservedArea, false));
                 if (why != null) { Debug.Log($"[Field] prepared layout no longer valid on the latest floor: {why}"); Prepared = null; changed = true; }
+                else { validatedOn = latest; validatedField = Prepared; }
             }
             if (job != null)
             {
@@ -102,8 +107,9 @@ namespace MoleHunt.Prototype
             }
             if (!ReferenceEquals(jobGrid, latest))
             {
-                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.ObservedArea, touchOnly));
+                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.ObservedArea, false));
                 if (why != null) { Debug.Log($"[Field] result discarded on the latest floor: {why}"); failedGrid = null; return false; }
+                validatedOn = latest; validatedField = result;
             }
             if (!jobIsReshuffle && result.HoleCount < PreparedCount) return false;
             if (jobIsReshuffle && Prepared != null && result.SameHolesAs(Prepared)) { LastFailure = "같은 배치"; return false; }

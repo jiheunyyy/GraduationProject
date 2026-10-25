@@ -97,7 +97,8 @@ namespace MoleHunt.Prototype
                 if (shown > item++)
                 {
                     // The total ticks up to the running sum over the step after it appears.
-                    float t = revealSkipped ? 1 : Mathf.Clamp01((elapsed - (item - 2) * RevealStep) / RevealStep);
+                    // item was incremented past this entry: it appeared when elapsed reached (item - 1) × step.
+                    float t = revealSkipped ? 1 : Mathf.Clamp01((elapsed - (item - 1) * RevealStep) / RevealStep);
                     int lastGain = score.Quests.Length > 0 ? score.Quests[score.Quests.Length - 1].Points : score.Capture;
                     int counted = Mathf.RoundToInt(Mathf.Lerp(Mathf.Max(0, running - lastGain), running, t));
                     CozyGui.Text(new Rect(x, ly, cw - 120, 30), $"총점 · {(result.Won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(result.Seconds)}", 22, CozyGui.Ink, TextAnchor.MiddleLeft, true);

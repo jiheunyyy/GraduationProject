@@ -80,7 +80,7 @@ namespace MoleHunt.Prototype.Editor
             Check(fresh.SensorPlacementIssue(Vector2.zero) != null, "before Start no sensor can be placed");
             var r2 = Round(out var q2); var mole = r2.Simulation.Motion.Position;
             Place(r2, q2, mole + r2.Simulation.Motion.Heading * 2.5f);   // far ahead on the route
-            r2.ResyncSensors();
+            r2.ResyncTrackers();
             Check(r2.Events.CountOf(RoundEventKind.SensorEntered) == 0, "a resync while the mole is outside records nothing");
             // Same seed, same sensor: one 12 s tick and 240 small ticks ring the same number of times.
             var one = Round(out var qo, 7); var many = Round(out var qm, 7);
@@ -88,6 +88,15 @@ namespace MoleHunt.Prototype.Editor
             Place(one, qo, spot); Place(many, qm, spot);
             one.Tick(12); for (int i = 0; i < 240; i++) many.Tick(.05f);
             Check(one.Detection.Detections == many.Detection.Detections && one.Detection.Detections >= 1, $"one tick and many ticks ring the same number of times ({one.Detection.Detections})");
+            // Review fix 7: entry time is the crossing time, whatever the tick size; several sensors ring in passing order.
+            var oneTick = new DetectionSensor(200, Vector2.zero, .5f, .7f, new Vector2(-3, 0)); var manyTicks = new DetectionSensor(201, Vector2.zero, .5f, .7f, new Vector2(-3, 0));
+            oneTick.Observe(new MoveSegment(new Vector2(-1, 0), new Vector2(1, 0), 10, 12), out float tOne);
+            float tMany = -1; for (int i = 0; i < 20; i++) { float sa = -1 + i * .1f, sb = sa + .1f; if (manyTicks.Observe(new MoveSegment(new Vector2(sa, 0), new Vector2(sb, 0), 10 + i * .1f, 10 + (i + 1) * .1f), out float t)) tMany = t; }
+            Check(Mathf.Abs(tOne - 10.5f) < .001f && Mathf.Abs(tMany - 10.5f) < .001f, $"a 2 s pass through a 0.5 m sensor enters at 0.5 s in one tick ({tOne:F4}) and in twenty ({tMany:F4})");
+            var two = new SensorField(SensorRules.Default); var early = two.Add(new Vector2(.5f, 0), new Vector2(-3, 0)); var late = two.Add(new Vector2(1.5f, 0), new Vector2(-3, 0));
+            var orderLog = new RoundEventLog("o"); two.Observe(new[] { new MoveSegment(new Vector2(-1, 0), new Vector2(2, 0), 0, 3) }, orderLog);
+            Check(orderLog.Count == 2 && orderLog.Events[0].InstallationId == early.Id && orderLog.Events[1].InstallationId == late.Id && orderLog.Events[0].Time < orderLog.Events[1].Time
+                && Mathf.Abs(orderLog.Events[0].Time - 1) < .001f && Mathf.Abs(orderLog.Events[1].Time - 2) < .001f, "two sensors on one segment ring in passing order at their own times (1 s, 2 s)");
             // Sensors off: limit 0 refuses.
             var off = Settings.CreateRoundRules(); off.Sensors.Limit = 0;
             var offRound = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), off, new PrototypeInputQueue(), 1);

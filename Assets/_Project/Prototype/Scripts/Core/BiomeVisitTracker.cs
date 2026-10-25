@@ -21,26 +21,39 @@ namespace MoleHunt.Prototype.Core
         int At(Vector2 p) => biomes == null || grid == null ? -1 : biomes.BiomeAt(grid, p);
         string IdOf(int biome) => biome < 0 || biomes?.Definitions == null || biome >= biomes.Definitions.Count || biomes.Definitions[biome] == null ? null : biomes.Definitions[biome].Id;
         public void Sync(Vector2 molePosition) { current = At(molePosition); }
-        /// <summary>Walks each segment in half-cell steps; every change into a biome records an entry.</summary>
-        public int Observe(IReadOnlyList<(Vector2 from, Vector2 to)> segments, float time, RoundEventLog events)
+        /// <summary>Walks each segment in half-cell samples; a change into a biome records an entry at the crossing's exact time (bisected on the cell boundary).</summary>
+        public int Observe(IReadOnlyList<MoveSegment> segments, RoundEventLog events)
         {
             if (grid == null || biomes == null) return 0;
             int entered = 0; float step = grid.CellSize * .5f;
-            foreach (var (from, to) in segments)
+            foreach (var segment in segments)
             {
-                int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / step));
+                int n = Mathf.Max(1, Mathf.CeilToInt(segment.Length / step)); float previous = 0; int previousBiome = current;
                 for (int i = 1; i <= n; i++)
                 {
-                    int here = At(Vector2.Lerp(from, to, i / (float)n));
-                    if (here == current) continue;
-                    current = here;
-                    if (here < 0) continue;
-                    string id = IdOf(here); if (id == null) continue;
-                    entered++; Entries++; visited.Add(id);
-                    events?.Record(time, RoundEventKind.BiomeEntered, RoundEventSource.System, -1, Vector2.Lerp(from, to, i / (float)n), id);
+                    float t = i / (float)n; int here = At(segment.At(t));
+                    if (here != current)
+                    {
+                        if (here >= 0 && IdOf(here) is string id)
+                        {
+                            // The crossing lies between the previous sample (still previousBiome) and this one: bisect it.
+                            float lo = previous, hi = t;
+                            for (int k = 0; k < 24; k++) { float mid = (lo + hi) * .5f; if (At(segment.At(mid)) == here) hi = mid; else lo = mid; }
+                            entered++; Entries++; visited.Add(id);
+                            events?.Record(segment.TimeAt(hi), RoundEventKind.BiomeEntered, RoundEventSource.System, -1, segment.At(hi), id);
+                        }
+                        current = here; previousBiome = here;
+                    }
+                    previous = t;
                 }
             }
             return entered;
+        }
+        /// <summary>Convenience for tests: segments that take no time.</summary>
+        public int Observe(IReadOnlyList<(Vector2 from, Vector2 to)> segments, float time, RoundEventLog events)
+        {
+            var list = new List<MoveSegment>(); foreach (var (from, to) in segments) list.Add(new MoveSegment(from, to, time, time));
+            return Observe(list, events);
         }
     }
 }

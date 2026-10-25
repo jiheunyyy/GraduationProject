@@ -49,6 +49,8 @@ namespace MoleHunt.Prototype.Core
         readonly List<HoleCandidateReport> reports = new List<HoleCandidateReport>();
         readonly Stopwatch clock = new Stopwatch();
         int next, fitIndex; List<Candidate> ranked;
+        // Work in progress between slices: the candidate being generated (its route pairs come one per unit) and the one being fitted.
+        Candidate generating; int pairA, pairB; HoleCandidateReport generatingReport; Candidate fitting; int fitPhase;
         public bool Done { get; private set; }
         public PreparedField Result { get; private set; }
         public string FailureReason { get; private set; }
@@ -75,7 +77,10 @@ namespace MoleHunt.Prototype.Core
             else if (cellCandidates.Count < count) Finish(null, $"굴을 놓을 바닥 부족: 후보 칸 {cellCandidates.Count} / 필요 {count}");
         }
 
-        /// <summary>Works for about budgetMs (one candidate or one trial fit at a time, never less than one unit) and returns true when finished.</summary>
+        /// <summary>
+        /// Works for about budgetMs and returns true when finished. One unit is small (a sample, one route pair, a
+        /// score, one biome fit, one object fit) so the budget is respected to within a unit; never less than one unit per call.
+        /// </summary>
         public bool Step(double budgetMs)
         {
             if (Done) return true;
@@ -83,63 +88,79 @@ namespace MoleHunt.Prototype.Core
             double start = clock.Elapsed.TotalMilliseconds;
             do
             {
-                if (next < Settings.Candidates) Generate(next++);
+                if (next < Settings.Candidates || generating != null) GenerateUnit();
                 else if (ranked == null) Rank();
-                else if (fitIndex < ranked.Count && Fitted < Settings.TopCandidates) TrialFit(ranked[fitIndex++]);
+                else if (fitting != null || fitIndex < ranked.Count && Fitted < Settings.TopCandidates) TrialFitUnit();
                 else { Select(); break; }
-            } while (clock.Elapsed.TotalMilliseconds - start < budgetMs);
+            } while (!Done && clock.Elapsed.TotalMilliseconds - start < budgetMs);
             clock.Stop();
             return Done;
         }
+        public int Units { get; private set; }
+        void GenerateUnit()
+        {
+            Units++;
+            if (generating == null)
+            {
+                int index = next++; int seed = Seed ^ (index * 7919 + 17);
+                generatingReport = new HoleCandidateReport { Index = index, Seed = seed };
+                var random = new System.Random(seed);
+                var holes = Sample(cellCandidates, Count, Settings.Spacing, random, Settings.SampleAttempts);
+                if (holes == null) { generatingReport.Rejection = "간격 확보 실패"; reports.Add(generatingReport); return; }
+                generating = new Candidate { Index = index, Seed = seed, Holes = holes, Navigation = new HuntNavigation(Grid, holes, Settings.HoleRadius, Settings.ObstacleRadius), Routes = new List<HuntPath>() };
+                pairA = 0; pairB = 0; return;
+            }
+            var c = generating;
+            if (pairA < c.Holes.Length)
+            {
+                // One route per unit, in (a, b) order; a missing route ends the candidate.
+                if (pairB == pairA) pairB++;
+                if (pairB >= c.Holes.Length) { pairA++; pairB = 0; return; }
+                var path = c.Navigation.Find(c.Holes[pairA], pairB);
+                if (path == null) { generatingReport.Rejection = $"경로 끊김 {pairA + 1}→{pairB + 1}"; reports.Add(generatingReport); generating = null; return; }
+                c.Routes.Add(path); pairB++; return;
+            }
+            c.Coverage = RouteCoverage(Grid, c.Holes, c.Routes, Settings.FootprintRadius, out _);
+            if (c.Coverage + .0001f < Settings.RequiredCoverage) { generatingReport.Rejection = $"길 관측 {c.Coverage:P0} < {Settings.RequiredCoverage:P0}"; reports.Add(generatingReport); generating = null; return; }
+            c.Score = Evaluate(Grid, c.Holes, c.Navigation, c.Routes); c.Total = c.Score.Total(Settings.Weights);
+            candidates.Add(c); generatingReport.Score = c.Score; generatingReport.Total = c.Total; reports.Add(generatingReport); generating = null;
+        }
+        void TrialFitUnit()
+        {
+            Units++;
+            if (fitting == null) { fitting = ranked[fitIndex++]; fitPhase = 0; }
+            var c = fitting;
+            if (fitPhase == 0)
+            {
+                c.Biomes = biomesEnabled && biomeDefinitions != null ? biomeProvider.Create(Grid, c.Navigation, biomeDefinitions, biomeSettings, c.Seed ^ 0x5B10A3) : BiomeLayout.Manual(Grid, Array.Empty<int>(), 0, biomeDefinitions ?? Array.Empty<BiomeDefinition>());
+                fitPhase = 1; return;
+            }
+            c.Objects = objectsEnabled && objectDefinitions != null
+                ? InteractiveObjectSpawner.Create(Grid, c.Navigation, biomesEnabled ? c.Biomes : null, objectDefinitions, objectSettings, c.Seed ^ 0x0B1EC7)
+                : new InteractiveObjectLayout(new List<InteractiveObjectPlacement>(), objectDefinitions, c.Seed, "objects off");
+            FinishFit(c); fitting = null;
+        }
         public PreparedField RunNow() { while (!Step(double.PositiveInfinity)) { } return Result; }
 
-        void Generate(int index)
-        {
-            int seed = Seed ^ (index * 7919 + 17);
-            var report = new HoleCandidateReport { Index = index, Seed = seed };
-            var random = new System.Random(seed);
-            var holes = Sample(cellCandidates, Count, Settings.Spacing, random, Settings.SampleAttempts);
-            if (holes == null) { report.Rejection = "간격 확보 실패"; reports.Add(report); return; }
-            var nav = new HuntNavigation(Grid, holes, Settings.HoleRadius, Settings.ObstacleRadius);
-            var routes = new List<HuntPath>();
-            for (int a = 0; a < holes.Length; a++) for (int b = 0; b < holes.Length; b++)
-            {
-                if (a == b) continue;
-                var path = nav.Find(holes[a], b);
-                if (path == null) { report.Rejection = $"경로 끊김 {a + 1}→{b + 1}"; reports.Add(report); return; }
-                routes.Add(path);
-            }
-            float coverage = RouteCoverage(Grid, holes, routes, Settings.FootprintRadius, out _);
-            if (coverage + .0001f < Settings.RequiredCoverage) { report.Rejection = $"길 관측 {coverage:P0} < {Settings.RequiredCoverage:P0}"; reports.Add(report); return; }
-            var score = Evaluate(Grid, holes, nav, routes);
-            var candidate = new Candidate { Index = index, Seed = seed, Holes = holes, Navigation = nav, Routes = routes, Coverage = coverage, Score = score, Total = score.Total(Settings.Weights) };
-            candidates.Add(candidate);
-            report.Score = score; report.Total = candidate.Total; reports.Add(report);
-        }
         void Rank()
         {
             ranked = new List<Candidate>(candidates);
             ranked.Sort((a, b) => b.Total != a.Total ? b.Total.CompareTo(a.Total) : a.Index.CompareTo(b.Index));
             if (ranked.Count == 0) Finish(null, MostCommonRejection());
         }
-        void TrialFit(Candidate c)
+        /// <summary>Data only: no view is touched. The fit decides the Extras term; a fitted candidate is valid whatever the input method (review fix 8: input readiness is judged at the start, not here).</summary>
+        void FinishFit(Candidate c)
         {
-            // Data only: no view is touched. The fit decides the Extras term and, for touch-only input, validity.
-            c.Biomes = biomesEnabled && biomeDefinitions != null ? biomeProvider.Create(Grid, c.Navigation, biomeDefinitions, biomeSettings, c.Seed ^ 0x5B10A3) : BiomeLayout.Manual(Grid, Array.Empty<int>(), 0, biomeDefinitions ?? Array.Empty<BiomeDefinition>());
-            c.Objects = objectsEnabled && objectDefinitions != null
-                ? InteractiveObjectSpawner.Create(Grid, c.Navigation, biomesEnabled ? c.Biomes : null, objectDefinitions, objectSettings, c.Seed ^ 0x0B1EC7)
-                : new InteractiveObjectLayout(new List<InteractiveObjectPlacement>(), objectDefinitions, c.Seed, "objects off");
             float patches = biomesEnabled ? Mathf.Clamp01(c.Biomes.Patches.Count / Mathf.Max(1f, biomeSettings.MaximumPatches)) : 1;
             int scares = c.Objects.Count(InteractiveEffect.Scare), lures = c.Objects.Count(InteractiveEffect.Lure);
             float objects = !objectsEnabled ? 1 : c.Objects.Usable ? 1 : scares + lures > 0 ? .4f : 0;
             float balance = scares + lures == 0 ? 0 : 1 - Mathf.Abs(scares - lures) / (float)(scares + lures);
             c.Score.Extras = (patches + objects + balance) / 3;
             c.Total = c.Score.Total(Settings.Weights);
-            c.Valid = !Settings.TouchOnly || !objectsEnabled || c.Objects.Usable;
+            c.Valid = true;
             for (int i = 0; i < reports.Count; i++) if (reports[i].Index == c.Index)
             {
                 var r = reports[i]; r.Fitted = true; r.Score = c.Score; r.Total = c.Total;
-                if (!c.Valid) r.Rejection = "터치 전용: 사용 가능한 쫓기·끌기 오브젝트 없음";
                 reports[i] = r;
             }
             if (c.Valid) Fitted++;
@@ -284,8 +305,9 @@ namespace MoleHunt.Prototype.Core
         }
 
         /// <summary>
-        /// Every hard condition again on the latest floor (decision 6): burrows on observed floor with margin, spacing,
-        /// every pair connected, route coverage, and for touch-only input the fitted objects usable. Null when valid.
+        /// Every spatial condition again on the latest floor (decision 6): burrows on observed floor with margin, spacing,
+        /// every pair connected, route coverage. Null when valid. Input readiness (touch-only needs usable objects) is a
+        /// start condition, judged separately, so it can never discard a layout (review fix 8).
         /// </summary>
         public static string Revalidate(PreparedField field, FloorGrid latest, HoleSearchSettings s)
         {
@@ -304,7 +326,6 @@ namespace MoleHunt.Prototype.Core
             { if (a == b) continue; var path = nav.Find(holes[a], b); if (path == null) return $"경로 끊김 {a + 1}→{b + 1}"; routes.Add(path); }
             float coverage = RouteCoverage(latest, holes, routes, s.FootprintRadius, out _);
             if (coverage + .0001f < s.RequiredCoverage) return $"길 관측 {coverage:P0} < {s.RequiredCoverage:P0}";
-            if (s.TouchOnly && field.Objects != null && !field.Objects.Usable) return "터치 전용: 사용 가능한 쫓기·끌기 오브젝트 없음";
             return null;
         }
     }

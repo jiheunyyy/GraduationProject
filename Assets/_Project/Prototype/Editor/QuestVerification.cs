@@ -96,6 +96,30 @@ namespace MoleHunt.Prototype.Editor
                 one.Observe(new[] { (new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f)) }, 1, l1);
                 for (int i = 0; i < 20; i++) many.Observe(new[] { (Vector2.Lerp(new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f), i / 20f), Vector2.Lerp(new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f), (i + 1) / 20f)) }, 1, l2);
                 Check(l1.CountOf(RoundEventKind.BiomeEntered) == l2.CountOf(RoundEventKind.BiomeEntered), "one big tick and twenty small ones record the same entries");
+                // Review fix 7: the crossing time is exact. The patch starts at x = 1.0; a 2 m segment over 4 s from x = 0.5 enters at 1.0 s.
+                var tOne = new BiomeVisitTracker(grid, layout, new Vector2(.5f, 1.25f)); var tMany = new BiomeVisitTracker(grid, layout, new Vector2(.5f, 1.25f));
+                var lOne = new RoundEventLog("1"); var lMany = new RoundEventLog("2");
+                tOne.Observe(new[] { new MoveSegment(new Vector2(.5f, 1.25f), new Vector2(2.5f, 1.25f), 0, 4) }, lOne);
+                for (int i = 0; i < 20; i++) tMany.Observe(new[] { new MoveSegment(new Vector2(.5f + i * .1f, 1.25f), new Vector2(.5f + (i + 1) * .1f, 1.25f), i * .2f, (i + 1) * .2f) }, lMany);
+                Check(Mathf.Abs(lOne.Last(RoundEventKind.BiomeEntered).Value.Time - 1) < .001f && Mathf.Abs(lMany.Last(RoundEventKind.BiomeEntered).Value.Time - 1) < .001f,
+                    $"the entry time is the boundary crossing (1.0 s) in one tick ({lOne.Last(RoundEventKind.BiomeEntered).Value.Time:F4}) and in twenty ({lMany.Last(RoundEventKind.BiomeEntered).Value.Time:F4})");
+                // Review fix 2: the round consumes segments once, right after the simulation moves — the arrival tick included.
+                var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                var floor = DesktopFloorProvider.Create(settings);
+                var holes = new[] { new Vector2(-1.5f, -1.5f), new Vector2(1.5f, -1.5f), new Vector2(1.5f, 1.5f), new Vector2(-1.5f, 1.5f) };
+                var queue = new PrototypeInputQueue();
+                var round = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), queue, 1);
+                round.Start(); round.Tick(settings.confirmationSeconds + .01f); round.Tick(.5f);
+                // A patch of the destination burrow's surroundings, attached after the first move so the mole is outside it.
+                int dest = round.Simulation.Destination; var around = new List<int>();
+                for (int i = 0; i < floor.Count; i++) if (Vector2.Distance(floor.Centre(i), holes[dest]) < .35f) around.Add(i);
+                var ring = BiomeLayout.Manual(floor, around, 0, new List<BiomeDefinition> { swamp });
+                var r2 = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1); r2.SetBiomes(ring);
+                r2.Start(); r2.Tick(settings.confirmationSeconds + .01f);
+                for (int i = 0; i < 2400 && r2.Phase == RoundPhase.Playing; i++) r2.Tick(.05f);
+                Check(r2.Visits != null && r2.Events.CountOf(RoundEventKind.BiomeEntered) >= 1, $"the round's own tracker saw the entry into the patch around the burrow it arrived at (phase {r2.Phase})");
+                int afterArrival = r2.Events.CountOf(RoundEventKind.BiomeEntered); r2.Tick(0); r2.Tick(0);
+                Check(r2.Events.CountOf(RoundEventKind.BiomeEntered) == afterArrival, "ticks that move nothing add no entries (segments are consumed once)");
             }
             finally { UnityEngine.Object.DestroyImmediate(swamp); }
             return new { passed = checks.Count, checks = checks.ToArray() };

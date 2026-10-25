@@ -7,6 +7,16 @@ namespace MoleHunt.Prototype.Core
     public enum MoleState { Normal, Startled, Exhausted }
     public enum ExhaustionCause { None, Natural, Scare }
 
+    /// <summary>One constant-speed piece of the mole's movement with its time span (review fix 7).</summary>
+    public readonly struct MoveSegment
+    {
+        public readonly Vector2 From, To; public readonly float Start, End;
+        public MoveSegment(Vector2 from, Vector2 to, float start, float end) { From = from; To = to; Start = start; End = end; }
+        public Vector2 At(float t) => Vector2.Lerp(From, To, t);
+        public float TimeAt(float t) => Mathf.Lerp(Start, End, Mathf.Clamp01(t));
+        public float Length => Vector2.Distance(From, To);
+    }
+
     public sealed class HuntSimulation
     {
         readonly HuntRules rules;
@@ -489,13 +499,17 @@ namespace MoleHunt.Prototype.Core
             Events.Record(Elapsed, RoundEventKind.Captured, RoundEventSource.System, -1, Navigation.Holes[TrapHole], "hole:" + TrapHole);
         }
 
-        /// <summary>The straight pieces the mole moved along in the last Tick (stage 4: sensors watch these, not just the end position).</summary>
-        public IReadOnlyList<(Vector2 from, Vector2 to)> Segments => segments;
-        readonly List<(Vector2 from, Vector2 to)> segments = new List<(Vector2, Vector2)>();
+        /// <summary>
+        /// The straight pieces the mole moved along in the last Tick, each with the mole time it started and ended
+        /// (one piece is one constant-speed step, so a point along it has an exact time). Sensors and biome visits
+        /// read these, never just the end position.
+        /// </summary>
+        public IReadOnlyList<MoveSegment> Segments => segments;
+        readonly List<MoveSegment> segments = new List<MoveSegment>();
         void Move(float step, float speed)
         {
             Vector2 from = Motion.Position; Motion.Tick(step, speed);
-            if ((Motion.Position - from).sqrMagnitude > 0) segments.Add((from, Motion.Position));
+            if ((Motion.Position - from).sqrMagnitude > 0) segments.Add(new MoveSegment(from, Motion.Position, Elapsed, Elapsed + step));
         }
         public void Tick(float seconds)
         {
@@ -588,7 +602,7 @@ namespace MoleHunt.Prototype.Core
                 { Capture(); continue; }
                 if (Motion.RemainingDistance < .00001f)
                 {
-                    Move(.0001f, Speed);
+                    { Vector2 f = Motion.Position; Motion.Tick(.0001f, Speed); if ((Motion.Position - f).sqrMagnitude > 0) segments.Add(new MoveSegment(f, Motion.Position, Elapsed, Elapsed)); }
                     int arrived = Destination;
                     PreviousHole = CurrentHole; CurrentHole = arrived; Stop();
                     // Reached the trap but still had too much breath to be caught: it runs on through.

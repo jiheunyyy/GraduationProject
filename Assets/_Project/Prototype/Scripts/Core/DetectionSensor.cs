@@ -26,13 +26,27 @@ namespace MoleHunt.Prototype.Core
             Id = id; Position = position; EnterRadius = enterRadius; ExitRadius = Mathf.Max(enterRadius, exitRadius);
             Inside = Vector2.Distance(molePosition, position) <= EnterRadius;
         }
-        /// <summary>One movement segment. True when the mole entered from outside during it (even if it left again before the end).</summary>
-        public bool Observe(Vector2 from, Vector2 to, float time)
+        /// <summary>One movement segment. True when the mole entered from outside during it (even if it left again before the end); entryTime is exact.</summary>
+        public bool Observe(MoveSegment segment, out float entryTime)
         {
-            bool entered = false;
-            if (!Inside && HuntNavigation.DistanceToSegment(Position, from, to) <= EnterRadius) { Inside = true; entered = true; Detections++; LastDetectionTime = time; }
-            if (Inside && Vector2.Distance(to, Position) > ExitRadius) Inside = false;
+            bool entered = false; entryTime = segment.Start;
+            if (!Inside && EntryParameter(segment, out float t)) { Inside = true; entered = true; Detections++; entryTime = segment.TimeAt(t); LastDetectionTime = entryTime; }
+            if (Inside && Vector2.Distance(segment.To, Position) > ExitRadius) Inside = false;
             return entered;
+        }
+        /// <summary>Convenience for tests: a segment that takes no time.</summary>
+        public bool Observe(Vector2 from, Vector2 to, float time) => Observe(new MoveSegment(from, to, time, time), out _);
+        /// <summary>The first parameter t∈[0,1] along the segment at which the enter circle is touched; false when it never is.</summary>
+        bool EntryParameter(MoveSegment s, out float t)
+        {
+            t = 0; Vector2 d = s.To - s.From, f = s.From - Position; float r = EnterRadius;
+            if (f.sqrMagnitude <= r * r) return true;                       // already within the circle at the start
+            float a = Vector2.Dot(d, d); if (a < 1e-12f) return false;
+            float b = 2 * Vector2.Dot(f, d), c = Vector2.Dot(f, f) - r * r, disc = b * b - 4 * a * c;
+            if (disc < 0) return false;
+            float root = Mathf.Sqrt(disc); float t0 = (-b - root) / (2 * a);
+            if (t0 >= 0 && t0 <= 1) { t = t0; return true; }
+            return false;
         }
         /// <summary>After a pause or a tracking gap: adopt the mole's current side without an event.</summary>
         public void Sync(Vector2 molePosition) { Inside = Vector2.Distance(molePosition, Position) <= EnterRadius; }
@@ -65,13 +79,17 @@ namespace MoleHunt.Prototype.Core
         public DetectionSensor Find(int id) { foreach (var s in sensors) if (s.Id == id) return s; return null; }
         public bool Remove(int id) { var s = Find(id); if (s == null) return false; sensors.Remove(s); return true; }
         public void Clear() { sensors.Clear(); }
-        /// <summary>Feeds every segment to every sensor; entered sensors are recorded as SensorEntered events (never as stimuli).</summary>
-        public int Observe(IReadOnlyList<(Vector2 from, Vector2 to)> segments, float time, RoundEventLog events)
+        /// <summary>Feeds every segment, in order, to every sensor; entries are recorded in the order they happened, at their exact time (never as stimuli).</summary>
+        public int Observe(IReadOnlyList<MoveSegment> segments, RoundEventLog events)
         {
-            int entered = 0;
-            foreach (var sensor in sensors)
-                foreach (var (from, to) in segments)
-                    if (sensor.Observe(from, to, time)) { entered++; Detections++; events?.Record(time, RoundEventKind.SensorEntered, RoundEventSource.System, sensor.Id, sensor.Position); }
+            int entered = 0; var batch = new List<(float time, DetectionSensor sensor)>();
+            foreach (var segment in segments)
+            {
+                batch.Clear();
+                foreach (var sensor in sensors) if (sensor.Observe(segment, out float time)) batch.Add((time, sensor));
+                batch.Sort((x, y) => x.time != y.time ? x.time.CompareTo(y.time) : x.sensor.Id.CompareTo(y.sensor.Id));
+                foreach (var (time, sensor) in batch) { entered++; Detections++; events?.Record(time, RoundEventKind.SensorEntered, RoundEventSource.System, sensor.Id, sensor.Position); }
+            }
             return entered;
         }
         public void Sync(Vector2 molePosition) { foreach (var s in sensors) s.Sync(molePosition); }
