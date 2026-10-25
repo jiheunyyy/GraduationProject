@@ -45,6 +45,9 @@ namespace MoleHunt.Prototype.Core
         public float Elapsed { get; private set; }
         public int LightsRemaining { get; private set; }
         public int LightsUsed { get; private set; }
+        /// <summary>Identity of the round that started last (empty before Start) and its facts (expansion plan §2).</summary>
+        public string RoundId { get; private set; } = "";
+        public RoundEventLog Events { get; private set; } = new RoundEventLog();
         public int Stomps { get; private set; }
         public int InputCount { get; private set; }
         public PrototypeInput LastInput { get; private set; }
@@ -78,7 +81,8 @@ namespace MoleHunt.Prototype.Core
         {
             if (Phase != RoundPhase.Ready || !CanStart) return false;
             inputs.Clear(); movementInputs.Clear();
-            Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed);
+            RoundId = Guid.NewGuid().ToString("N"); Events = new RoundEventLog(RoundId);
+            Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events);
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
             Message = "금색 덫과 두더지의 시작 굴을 확인하십시오"; return true;
         }
@@ -86,6 +90,7 @@ namespace MoleHunt.Prototype.Core
         void Finish(bool won)
         {
             Phase = won ? RoundPhase.Won : RoundPhase.Lost; Remaining = 0;
+            Events.Record(Simulation.Elapsed, won ? RoundEventKind.RoundWon : RoundEventKind.RoundLost, RoundEventSource.System, -1, Simulation.Motion.Position, $"elapsed:{Elapsed:F2}");
             Result = new RoundResult(won, Elapsed, Simulation.EffectiveStomps, Simulation.Navigation.Obstacles.Count, LightsUsed);
             Message = won ? "덫 굴로 몰아넣었습니다!" : "두더지가 다른 굴로 빠져나갔습니다.";
             inputs.Clear(); movementInputs.Clear();
@@ -108,7 +113,9 @@ namespace MoleHunt.Prototype.Core
         {
             if (!LightEnabled) return;
             LightsUsed++; LightsRemaining--;
-            if (CanHitLight(input.Player))
+            bool hit = CanHitLight(input.Player);
+            Events.Record(Simulation != null ? Simulation.Elapsed : 0, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, input.GroundPosition, hit ? "hit" : "miss");
+            if (hit)
             { SetPhase(RoundPhase.Submerging, rules.Submerge); Message = "빛 만회 성공 · 다시 땅속으로"; }
             else
             {
