@@ -26,6 +26,10 @@ namespace MoleHunt.Prototype
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
         const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed";
         public bool SettingsOpen { get; private set; }
+        /// <summary>Stage 7: the records screen, from the opening and the result card.</summary>
+        public readonly RecordsPanel RecordsPanel = new RecordsPanel();
+        public bool RecordsOpen => RecordsPanel.Open;
+        public void OpenRecords() => RecordsPanel.Show(app.LastRecord?.holeCount ?? 0);
         bool freezeBeforeSettings;
         public bool SoundOn { get; private set; } = true;
         public bool HapticsOn { get; private set; } = true;
@@ -193,6 +197,7 @@ namespace MoleHunt.Prototype
                 MolePortrait.Instance.Moving = false;
                 MolePortrait.Instance.Startled = false;
             }
+            if (RecordsOpen) { RecordsPanel.Draw(app, w, h); CozyGui.End(); return; }
             if (app.Opening) { DrawOpening(w, h); CozyGui.End(); return; }
             if (SettingsOpen) { DrawSettings(w, h); CozyGui.End(); return; }
             if (app.DiagnosticsOpen)
@@ -223,6 +228,7 @@ namespace MoleHunt.Prototype
             if (CozyGui.Primary(new Rect(100, h - CozyGui.SafeBottom - 124, w - 200, 72), "게임 시작", true, CozyIcon.Play)
                 || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
                 StartGame();
+            if (CozyGui.Secondary(new Rect(100, h - CozyGui.SafeBottom - 44, w - 200, 40), "내 기록", true, CozyIcon.Clock)) OpenRecords();
             // Quiet power button in the top-left corner: leaves the app (Android); in the editor this does nothing.
             if (CozyGui.IconButton(new Rect(20, CozyGui.SafeTop + 16, 64, 64), CozyIcon.Power, CozyGui.Sky, CozyGui.SkyDark))
                 Application.Quit();
