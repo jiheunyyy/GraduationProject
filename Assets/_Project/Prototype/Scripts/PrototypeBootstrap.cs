@@ -606,7 +606,17 @@ namespace MoleHunt.Prototype
             if (Desktop || Grid == null) return;
             preparerClock.Restart();
             try { StepPreparerCore(); }
-            finally { preparerClock.Stop(); PreparerFrameMs = preparerClock.Elapsed.TotalMilliseconds; if (PreparerFrameMs > PreparerFrameMaxMs) { PreparerFrameMaxMs = PreparerFrameMs; if (PreparerFrameMs > 8) Debug.Log($"[Field] preparation frame {PreparerFrameMs:F1} ms (search {Preparer.SearchingCount}, revalidations {Preparer.Revalidations})"); } }
+            finally
+            {
+                preparerClock.Stop(); PreparerFrameMs = preparerClock.Elapsed.TotalMilliseconds; PreparerFrames++;
+                if (PreparerFrameMs > PreparerFrameMaxMs) PreparerFrameMaxMs = PreparerFrameMs;
+                // Every frame over the budget line counts, not just a new maximum: repeated stutter must be visible.
+                if (PreparerFrameMs > PreparerSlowFrameMs)
+                {
+                    PreparerSlowFrames++;
+                    if (Time.unscaledTime >= nextSlowFrameLog) { nextSlowFrameLog = Time.unscaledTime + 2; Debug.Log($"[Field] slow preparation frame {PreparerFrameMs:F1} ms · over {PreparerSlowFrameMs:F0} ms {PreparerSlowFrames}/{PreparerFrames} frames · max {PreparerFrameMaxMs:F1} ms (search {Preparer.SearchingCount}, revalidations {Preparer.Revalidations})"); }
+                }
+            }
         }
         void StepPreparerCore()
         {
@@ -635,6 +645,11 @@ namespace MoleHunt.Prototype
         /// <summary>Whole-frame cost of field preparation (search slice + revalidation + round + coverage), for the device check.</summary>
         public double PreparerFrameMs { get; private set; }
         public double PreparerFrameMaxMs { get; private set; }
+        public const double PreparerSlowFrameMs = 8;
+        /// <summary>Frames measured and frames over PreparerSlowFrameMs since the scene started (device check: repeated stutter vs one spike).</summary>
+        public int PreparerFrames { get; private set; }
+        public int PreparerSlowFrames { get; private set; }
+        float nextSlowFrameLog;
         void ShowPrepared()
         {
             boardView.ClearRound();
