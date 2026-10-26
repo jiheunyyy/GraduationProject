@@ -5,10 +5,16 @@ namespace MoleHunt.Prototype
 {
     /// <summary>
     /// Soft, rounded phone UI (cream cards, chunky buttons with a darker underside, pastel accents).
-    /// Portrait reference width is 720 units; heights follow the screen aspect. Textures are generated at runtime.
+    /// Portrait reference width is 480 units, so one unit is about 0.75 dp on a 360 dp phone; heights follow the
+    /// screen aspect. The size rules below keep every control and text readable on a real phone: Touch (64) is 48 dp,
+    /// BodySize (22) about 16 sp, HintSize (18) about 13 sp. Textures are generated at runtime.
     /// </summary>
     public static class CozyGui
     {
+        /// <summary>Minimum touch target (48 dp) and the smaller one for dense rows (42 dp); the big action row (54 dp).</summary>
+        public const float Touch = 64, TouchSmall = 56, Action = 72;
+        /// <summary>Text sizes: titles, body copy, hints and the smallest readable note (about 12 sp).</summary>
+        public const int TitleSize = 30, BodySize = 22, HintSize = 18, SmallSize = 16;
         public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
         public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(99, 113, 106, 255);
         public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
@@ -23,7 +29,7 @@ namespace MoleHunt.Prototype
         // Rounded styles for corner radii 4, 8, 16, 30: small bars keep their shape instead of stretching a big corner.
         static readonly int[] Radii = { 4, 8, 12, 16 };
         static GUIStyle[] roundedStyles;
-        public const float ReferenceWidth = 720;
+        public const float ReferenceWidth = 480;
         public static float Scale { get; private set; } = 1;
         public static float Width { get; private set; }
         public static float Height { get; private set; }
