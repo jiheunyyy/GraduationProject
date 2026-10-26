@@ -146,6 +146,11 @@ namespace MoleHunt.Prototype.Editor
                 Check(preparer.Reshuffle(square, 99, false), "setup: a reshuffle starts");
                 frames = 0; while (preparer.Searching && frames++ < 50) preparer.Update(square, 99, false, 1000);
                 Check(preparer.Prepared != null && preparer.PreparedCount == 7 && !ReferenceEquals(preparer.Prepared, keep), "a reshuffle replaces the field with another valid 7-burrow layout");
+                // Review fix: a round started mid-reshuffle cancels the search; the field it started on stays.
+                var started = preparer.Prepared;
+                Check(preparer.Reshuffle(square, 123, false) && preparer.Searching && preparer.CancelSearch() && !preparer.Searching && ReferenceEquals(preparer.Prepared, started), "cancelling a running reshuffle keeps the current field");
+                frames = 0; while (frames++ < 5) preparer.Update(square, 123, false, 1000, allowGrow: false);
+                Check(ReferenceEquals(preparer.Prepared, started) && !preparer.Searching && !preparer.CancelSearch(), "…and later frames do not resume it; nothing left to cancel");
                 // A smaller snapshot that invalidates the field (a burrow's floor gone) drops it; a floor too small for more never lowers the count.
                 var smallerPreparer = new FieldPreparer(settings);
                 frames = 0; while (!smallerPreparer.Update(square, 11, false, 1000) && frames++ < 50) { }

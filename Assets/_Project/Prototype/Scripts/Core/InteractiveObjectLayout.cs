@@ -94,6 +94,19 @@ namespace MoleHunt.Prototype.Core
             else if (definition != null && definition.cooldownSeconds > 0) { Status = InteractiveObjectStatus.Cooldown; CooldownRemaining = definition.cooldownSeconds; }
             return true;
         }
+        /// <summary>
+        /// The touch's stimulus never reached the round (the input queue was dropped before it was read): the use
+        /// comes back and the cooldown it started is cancelled. A blocked object stays blocked; a cooldown from an
+        /// earlier, delivered touch is not restored because Touch only succeeds on a Ready object.
+        /// </summary>
+        public void Refund()
+        {
+            if (Uses <= 0) return;
+            Uses--;
+            if (UsesLeft != int.MaxValue) UsesLeft++;
+            CooldownRemaining = 0; LastTouch = double.NegativeInfinity;
+            if (Status != InteractiveObjectStatus.Blocked) Status = InteractiveObjectStatus.Ready;
+        }
         public void Tick(float seconds)
         {
             // The cooldown keeps running while blocked, so unblocking never refunds time (plan decision 9).

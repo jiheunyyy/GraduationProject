@@ -464,10 +464,11 @@ namespace MoleHunt.Prototype
                 CozyGui.Text(new Rect(x, y, cw, 26), $"{QuestCatalog.Name(q.Kind)} (+100) · {QuestCatalog.Description(q.Kind, app.settings.carefulDriveStimulusLimit)}{extra}", 18, CozyGui.InkSoft, TextAnchor.MiddleLeft); y += 26;
             }
             // Buttons.
-            string blocked = !app.arInput.Tracking ? "위치를 다시 찾는 중" : app.InputBlockReason;
+            string blocked = !app.arInput.Tracking ? "위치를 다시 찾는 중" : preparer.Searching ? "배치를 확인하는 중입니다" : app.InputBlockReason;
             if (blocked != null) CozyGui.Text(new Rect(x, card.yMax - 20 - ActionHeight - 30, cw, 28), blocked, 18, CozyGui.PeachDark, TextAnchor.MiddleLeft);
             if (Secondary(ActionLeft(card), "다시 배치", CozyIcon.Dice, field != null && !preparer.Searching)) app.ShuffleLayout();
-            bool canStart = app.Round != null && app.Round.CanStart && app.arInput.Tracking && app.InputReady;
+            // Not while a reshuffle is still searching: a round started then would get the new layout on its retry, not this one.
+            bool canStart = app.Round != null && app.Round.CanStart && app.arInput.Tracking && app.InputReady && !preparer.Searching;
             if (Main(ActionRight(card), "게임 시작", CozyIcon.Play, canStart)) { VoiceTesting = false; StartFromScan(); }
         }
         static string First(string phrase) { int comma = phrase.IndexOf(','); return comma < 0 ? phrase : phrase.Substring(0, comma); }

@@ -46,12 +46,14 @@ namespace MoleHunt.Prototype
         public bool BiomesEnabled
         {
             get => biomesEnabled;
-            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth); soundSlot.Reset(); PresentObjects(0); Round?.SetBiomes(biomesEnabled ? Prepared?.Biomes : null); }
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth); soundSlot.Reset(); PresentObjects(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
         public InteractiveObjectLayout Objects { get; private set; }
         readonly List<InteractiveObjectState> objectStates = new List<InteractiveObjectState>();
+        // Touches whose stimulus is still in the input queue: confirmed when the round reads the queue, refunded when it is dropped.
+        readonly List<InteractiveObjectState> unconfirmedTouches = new List<InteractiveObjectState>();
         public IReadOnlyList<InteractiveObjectState> ObjectStates => objectStates;
         public InteractiveObjectView ObjectView { get; private set; }
         public TouchInputRouter Touch { get; private set; }
@@ -222,6 +224,8 @@ namespace MoleHunt.Prototype
             Debug.Log($"[Object] seed={Objects.Seed} usable={Objects.Usable} {Objects.Summary}");
             ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0);
             soundSlot.Reset();
+            // The round judges biome visits against the biomes it is told about: the rebuilt layout, not the prepared one.
+            Round?.SetBiomes(biomesEnabled ? Biomes : null);
         }
         /// <summary>Speed multiplier of the biome patch at a board position; 1 outside patches or with biomes off.</summary>
         public float BiomeSpeedScale(Vector2 position)
@@ -237,7 +241,7 @@ namespace MoleHunt.Prototype
         }
         void ResetObjectStates()
         {
-            objectStates.Clear(); blockedRevision = -1;
+            objectStates.Clear(); unconfirmedTouches.Clear(); blockedRevision = -1;
             if (Objects != null) for (int i = 0; i < Objects.Objects.Count; i++) objectStates.Add(new InteractiveObjectState(Objects.DefinitionOf(i)));
             ObjectView.ResetClocks(); PresentObjects(0);
         }
@@ -261,6 +265,7 @@ namespace MoleHunt.Prototype
             }
             var kind = definition.effect == InteractiveEffect.Lure ? PrototypeInputKind.LureAt : PrototypeInputKind.ScareAt;
             Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds));
+            unconfirmedTouches.Add(state);
             audioOutput.PlayAt(Frame, placement.Position, definition.touchClip, 0);
             audioOutput.PlayAt(Frame, placement.Position, definition.effectClip, 1);
             boardView.ShowRequest(placement.Position);
@@ -460,6 +465,8 @@ namespace MoleHunt.Prototype
             if (Haptics) Haptics.Stop("새 판 준비");
             DiscardInputs("새 판 준비"); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
+            // The sensor markers belong to the round that just ended; TickSensors does not run before the next one starts.
+            if (SensorView) SensorView.Clear(); heardField = null; heardDetections = 0;
             boardView.ClearRound(); audioOutput.Silence();
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
             {
@@ -499,6 +506,7 @@ namespace MoleHunt.Prototype
         {
             if (Opening || (!Desktop && (!arInput.Tracking || !InputReady || !FlowHud.ScanConfirmed || !FloorScanner.PlayAreaReady)) || Round == null || !Round.Start()) return false;
             roundNumber++;
+            if (Preparer.CancelSearch()) Debug.Log("[Field] search cancelled: the round started on the current layout");
             Debug.Log($"[BoardSetup] game started: area={Grid.ObservedArea:F2}, holes={Simulation.Navigation.Holes.Count}");
             if (!DiagnosticsOpen) Sensors.FreezeGame = false;
             if (!Desktop) { FloorScanner.Freeze(); FloorScanner.LogMaterialSummary(Grid, true); }
@@ -516,6 +524,15 @@ namespace MoleHunt.Prototype
         {
             Inputs.Clear();
             if (Depth) Depth.DiscardRequests(reason);
+            RefundTouches(reason);
+        }
+        /// <summary>Object touches whose stimulus left the queue unread get their use back (the player saw no effect).</summary>
+        void RefundTouches(string reason)
+        {
+            if (unconfirmedTouches.Count == 0) return;
+            foreach (var state in unconfirmedTouches) state.Refund();
+            Debug.Log($"[Object] {unconfirmedTouches.Count} touch(es) refunded · {reason}");
+            unconfirmedTouches.Clear(); PresentObjects(0);
         }
 
         void Update()
@@ -571,6 +588,8 @@ namespace MoleHunt.Prototype
                 // Stage 5: the biome under the mole scales its speed; the delegate reads the live layout, so regeneration needs nothing more.
                 if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
                 Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);
+                // The round drained the queue: the touches in it were delivered, unless the placement-only tick skipped them.
+                if (Depth.PlacementPaused) RefundTouches("설치 중"); else unconfirmedTouches.Clear();
             }
             else DiscardInputs(MaterialTrial.Running ? "재질 시험 중" : "게임 정지");
             Sensors.PresentVoiceResult();

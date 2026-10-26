@@ -34,6 +34,17 @@ namespace MoleHunt.Prototype
         public FieldPreparer(PrototypeSettings settings) { this.settings = settings; }
 
         public void Reset() { Prepared = null; job = null; jobGrid = null; failedGrid = null; LastFailure = null; Status = ""; TargetCount = 0; }
+        /// <summary>
+        /// Drops a running search (reshuffle or growth) without touching the prepared field. Called when a round starts:
+        /// a search left waiting would resume on the next preparation screen and swap the layout under a "same field" retry.
+        /// </summary>
+        public bool CancelSearch()
+        {
+            if (job == null) return false;
+            job = null; jobGrid = null;
+            if (Prepared != null) Status = $"굴 {PreparedCount}개 준비 완료";
+            return true;
+        }
 
         /// <summary>
         /// One frame of preparation on the latest floor: re-checks the prepared field, advances a running search by

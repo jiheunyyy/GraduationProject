@@ -121,6 +121,15 @@ namespace MoleHunt.Prototype.Editor
                 var other = new InteractiveObjectState(def); other.Block();
                 Check(other.Status == InteractiveObjectStatus.Blocked && other.Status != InteractiveObjectStatus.Depleted, "an obstacle blocks an object: Blocked, not Depleted");
                 other.Reset(); Check(other.Status == InteractiveObjectStatus.Ready && other.UsesLeft == 2, "Restart resets the state");
+                // Review fix: a touch whose stimulus never reached the round is refunded (use back, cooldown cancelled).
+                var dropped = new InteractiveObjectState(def); dropped.Touch(30, .25f); dropped.Refund();
+                Check(dropped.Status == InteractiveObjectStatus.Ready && dropped.UsesLeft == 2 && dropped.Uses == 0 && dropped.Touch(30.1, .25f), "a refunded touch: Ready, both uses back, no re-tap window, usable at once");
+                var lastUse = new InteractiveObjectState(def); lastUse.Touch(0, .25f); lastUse.Tick(9); lastUse.Touch(20, .25f); lastUse.Refund();
+                Check(lastUse.Status == InteractiveObjectStatus.Ready && lastUse.UsesLeft == 1, "refunding the depleting touch: one use left again, Ready");
+                var fresh = new InteractiveObjectState(def); fresh.Refund();
+                Check(fresh.Status == InteractiveObjectStatus.Ready && fresh.UsesLeft == 2, "a refund with nothing to refund changes nothing");
+                var blockedRefund = new InteractiveObjectState(def); blockedRefund.Touch(0, .25f); blockedRefund.Block(); blockedRefund.Refund();
+                Check(blockedRefund.Status == InteractiveObjectStatus.Blocked && blockedRefund.UsesLeft == 2, "a blocked object gets its use back but stays blocked");
 
                 // 4. Placement.
                 var scareDef = Definition("bell", InteractiveEffect.Scare, 1); var lureDef = Definition("basket", InteractiveEffect.Lure, 1.2f);
