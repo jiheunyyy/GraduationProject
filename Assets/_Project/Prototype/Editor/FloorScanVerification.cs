@@ -121,6 +121,26 @@ namespace MoleHunt.Prototype.Editor
                 Check(separated ? holes == null : holes != null && holes.Length == 3,
                     separated ? "disconnected patches remain rejected" : "fits three holes when five cannot fit");
             }
+            // Review fix: the board view must initialise on a PC floor with the debug view off (the floor materials are
+            // shared with the debug cells, which are built only when the debug view is turned on).
+            var sceneView = UnityEngine.Object.FindFirstObjectByType<MoleHunt.Prototype.PrototypeBoardView>(FindObjectsInactive.Include);
+            Check(sceneView != null, "setup: the prototype scene's board view is loaded");
+            var copy = UnityEngine.Object.Instantiate(sceneView.gameObject); copy.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var view = copy.GetComponent<MoleHunt.Prototype.PrototypeBoardView>();
+                var settings = AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                view.Initialize(DesktopFloorProvider.Create(settings), false);
+                Transform Child(string name) { foreach (Transform t in copy.transform) if (t.name == name) return t; return null; }   // Transform.Find would read the '/' in the name as a path
+                var floor = Child("PC observed floor"); var cells = Child("Debug floor cells - observed / movement only / excluded");
+                Check(floor != null && floor.childCount == 6 && !view.DebugVisible, "Initialize with the debug view off builds the six PC floor meshes and throws nothing");
+                Check(cells != null && cells.childCount == 0 && !cells.gameObject.activeSelf, "…and no debug cell meshes yet");
+                view.SetDebug(true);
+                Check(cells.childCount == 9 && cells.gameObject.activeSelf, "turning the debug view on builds the nine debug cell meshes");
+                view.SetDebug(false);
+                Check(cells.childCount == 9 && !cells.gameObject.activeSelf, "turning it off hides them without rebuilding");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(copy); }
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
         public static string BeginLive() { Status = "running"; _ = Live(); return Status; }

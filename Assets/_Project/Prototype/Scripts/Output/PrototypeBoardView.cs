@@ -182,6 +182,7 @@ namespace MoleHunt.Prototype
         {
             gridRoot = new GameObject("Debug floor cells - observed / movement only / excluded");
             gridRoot.transform.SetParent(transform, false);
+            EnsureMaterialColors();
             SetGrid(grid);
             if (grid != null)
             {
@@ -209,6 +210,16 @@ namespace MoleHunt.Prototype
         }
 
         FloorGrid debugGrid, builtDebugGrid;
+        /// <summary>One tinted material per floor material, shared by the PC floor and the debug cells (made on first use, not only with the debug view).</summary>
+        void EnsureMaterialColors()
+        {
+            if (materialColors.Count > 0) return;
+            for (int i = 0; i < 6; i++)
+            {
+                var mat = new Material(observedMaterial) { name = "Debug material " + (FloorMaterial)i };
+                mat.color = FloorMaterials.Tint((FloorMaterial)i); materialColors.Add(mat);
+            }
+        }
         /// <summary>Remembers the floor; the nine debug cell meshes are (re)built only while the debug view is on (phone scan: every snapshot).</summary>
         public void SetGrid(FloorGrid grid)
         {
@@ -232,12 +243,7 @@ namespace MoleHunt.Prototype
             CreateCellMesh("Observed cells", grid, 0, observedMaterial, gridRoot.transform, .012f, .006f);
             CreateCellMesh("Movement-only cells", grid, 1, walkableMaterial, gridRoot.transform, .012f, .006f);
             CreateCellMesh("Excluded cells", grid, 2, outsideMaterial, gridRoot.transform, .012f, .006f);
-            if (materialColors.Count == 0)
-                for (int i = 0; i < 6; i++)
-                {
-                    var mat = new Material(observedMaterial) { name = "Debug material " + (FloorMaterial)i };
-                    mat.color = FloorMaterials.Tint((FloorMaterial)i); materialColors.Add(mat);
-                }
+            EnsureMaterialColors();
             for (int i = 0; i < 6; i++)
                 CreateCellMesh("Material " + (FloorMaterial)i, grid, -1, materialColors[i], gridRoot.transform,
                     .016f, grid.CellSize * .22f, i);

@@ -62,12 +62,13 @@ namespace MoleHunt.Prototype
             UiThread(Destroy);
 #endif
         }
-        /// <summary>Queues a main-thread action tagged with the current generation; it is skipped if Stop() ran in between.</summary>
-        void Post(Action action)
-        {
-            int g = generation;
-            main.Enqueue(() => { if (g == generation) action(); });
-        }
+        /// <summary>
+        /// Queues a main-thread action tagged with the generation it belongs to: the recogniser's own generation for
+        /// its callbacks (fixed when the recogniser was created, so a late result from a destroyed recogniser is
+        /// dropped even if it arrives after Stop() moved on), the current one for everything else.
+        /// </summary>
+        void Post(int g, Action action) => main.Enqueue(() => { if (g == generation) action(); });
+        void Post(Action action) => Post(generation, action);
         /// <summary>Main thread: delivers recogniser callbacks and performs scheduled restarts.</summary>
         public void Update(double now)
         {
@@ -106,7 +107,7 @@ namespace MoleHunt.Prototype
 #endif
             }
             // The system (network) recogniser: every session is a request. Network, server, busy and disconnect
-            // errors back off 2, 4, 8, 16, 30 s and stop after NetworkFailureLimit in a row (traffic and battery).
+            // errors wait 2, 4, 8, 16 s and the fifth in a row (NetworkFailureLimit) stops it (traffic and battery).
             bool network = !OnDevice && (code == 1 || code == 2 || code == 4 || code == 10 || code == 11);
             if (network)
             {
@@ -142,10 +143,13 @@ namespace MoleHunt.Prototype
             if (activity == null)
                 using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                     activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            // Destroy (posted by Stop) must run whatever the generation; a Create/Listen scheduled before a Stop must not.
+            int g = generation; bool always = action == (Action)Destroy;
             activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
             {
+                if (!always && g != generation) return;
                 try { action(); }
-                catch (Exception e) { Post(() => { Log("recogniser call failed: " + e.Message); State = "음성 인식 오류 · 재시도"; Schedule(1); }); }
+                catch (Exception e) { Post(g, () => { Log("recogniser call failed: " + e.Message); State = "음성 인식 오류 · 재시도"; Schedule(1); }); }
             }));
         }
         // UI thread only.
@@ -160,7 +164,7 @@ namespace MoleHunt.Prototype
                 bool onDevice = !onDeviceRejected && version.GetStatic<int>("SDK_INT") >= 31
                     && speech.CallStatic<bool>("isOnDeviceRecognitionAvailable", activity);
                 recognizer = speech.CallStatic<AndroidJavaObject>(onDevice ? "createOnDeviceSpeechRecognizer" : "createSpeechRecognizer", activity);
-                listener = new Listener(this);
+                listener = new Listener(this, generation);
                 recognizer.Call("setRecognitionListener", listener);
                 OnDevice = onDevice; created = true;
             }
@@ -201,18 +205,19 @@ namespace MoleHunt.Prototype
         }
         sealed class Listener : AndroidJavaProxy
         {
-            readonly AndroidKeywordListener owner;
-            public Listener(AndroidKeywordListener owner) : base("android.speech.RecognitionListener") { this.owner = owner; }
+            readonly AndroidKeywordListener owner; readonly int generation;   // the generation this recogniser was created in
+            public Listener(AndroidKeywordListener owner, int generation) : base("android.speech.RecognitionListener") { this.owner = owner; this.generation = generation; }
+            void Post(Action action) => owner.Post(generation, action);
             public override AndroidJavaObject Invoke(string methodName, object[] args)
             {
                 switch (methodName)
                 {
-                    case "onReadyForSpeech": owner.Post(() => owner.State = "듣는 중"); return null;
-                    case "onBeginningOfSpeech": owner.Post(() => { owner.SpeechActive = true; owner.SpeechStartedAt = Time.realtimeSinceStartupAsDouble; owner.State = "말소리 감지"; }); return null;
-                    case "onEndOfSpeech": owner.Post(() => owner.State = "인식 중"); return null;
-                    case "onPartialResults": { string t = Texts(args[0] as AndroidJavaObject); owner.Post(() => owner.OnText(t, false)); return null; }
-                    case "onResults": { string t = Texts(args[0] as AndroidJavaObject); owner.Post(() => owner.OnText(t, true)); return null; }
-                    case "onError": { int code = Convert.ToInt32(args[0]); owner.Post(() => owner.OnError(code)); return null; }
+                    case "onReadyForSpeech": Post(() => owner.State = "듣는 중"); return null;
+                    case "onBeginningOfSpeech": Post(() => { owner.SpeechActive = true; owner.SpeechStartedAt = Time.realtimeSinceStartupAsDouble; owner.State = "말소리 감지"; }); return null;
+                    case "onEndOfSpeech": Post(() => owner.State = "인식 중"); return null;
+                    case "onPartialResults": { string t = Texts(args[0] as AndroidJavaObject); Post(() => owner.OnText(t, false)); return null; }
+                    case "onResults": { string t = Texts(args[0] as AndroidJavaObject); Post(() => owner.OnText(t, true)); return null; }
+                    case "onError": { int code = Convert.ToInt32(args[0]); Post(() => owner.OnError(code)); return null; }
                     case "onRmsChanged": case "onBufferReceived": case "onEvent":
                     case "onSegmentResults": case "onEndOfSegmentedSession": case "onLanguageDetection": return null;
                     default: return base.Invoke(methodName, args);
