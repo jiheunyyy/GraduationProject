@@ -21,7 +21,7 @@ namespace MoleHunt.Prototype
         }
         public void Begin()
         {
-            app.Sensors.FreezeGame = true; app.Inputs.Clear(); app.audioOutput.StopMovement(); app.Haptics.Stop("가상 구역 시험");
+            app.Sensors.FreezeGame = true; app.DiscardInputs("가상 구역 시험"); app.audioOutput.StopMovement(); app.Haptics.Stop("가상 구역 시험");
             Position = 0; Running = true;
         }
         public void Stop()

@@ -425,12 +425,12 @@ namespace MoleHunt.Prototype
             if (DiagnosticsOpen) SetDiagnostics(false);
             boardView.SetDebug(false);
             if (Desktop) Restart(); else { arInput.ReleaseBoard(); NewScan(); }
-            Opening = true; Inputs.Clear();
+            Opening = true; DiscardInputs("처음으로");
             UpdateHudVisibility();
         }
         public void BeginScanning()
         {
-            Opening = false; Inputs.Clear(); Sensors.FreezeGame = false;
+            Opening = false; DiscardInputs("스캔 시작"); Sensors.FreezeGame = false;
             UpdateHudVisibility();
         }
         public void SetDiagnostics(bool open)
@@ -439,7 +439,7 @@ namespace MoleHunt.Prototype
             if (open) { freezeBeforeDiagnostics = Sensors.FreezeGame; Sensors.FreezeGame = true; }
             else Sensors.FreezeGame = freezeBeforeDiagnostics;
             if (Desktop) desktopInput.ReleasePointer();
-            DiagnosticsOpen = open; Inputs.Clear(); MaterialTrial.Stop(); Haptics.Stop("시험 화면 전환");
+            DiagnosticsOpen = open; DiscardInputs("시험 화면 전환"); MaterialTrial.Stop(); Haptics.Stop("시험 화면 전환");
             Torch.Stop("시험 화면 전환"); audioOutput.PauseOutputs();
             var testHud = GetComponent<PhoneTestHud>();
             if (!testHud) { testHud = gameObject.AddComponent<PhoneTestHud>(); testHud.app = this; testHud.scanTab = true; }
@@ -458,7 +458,7 @@ namespace MoleHunt.Prototype
             if (Torch) Torch.Stop("새 판 준비");
             if (Depth) Depth.NewRound();
             if (Haptics) Haptics.Stop("새 판 준비");
-            Inputs.Clear(); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
+            DiscardInputs("새 판 준비"); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
             Round = null;
             boardView.ClearRound(); audioOutput.Silence();
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
@@ -508,6 +508,15 @@ namespace MoleHunt.Prototype
         }
 
         public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused);
+        /// <summary>
+        /// Drops the queued inputs and tells the depth adapter, so a hand registration it is waiting on is not
+        /// left pending forever (the round will never judge a request that left the queue unread).
+        /// </summary>
+        public void DiscardInputs(string reason)
+        {
+            Inputs.Clear();
+            if (Depth) Depth.DiscardRequests(reason);
+        }
 
         void Update()
         {
@@ -519,7 +528,7 @@ namespace MoleHunt.Prototype
                 (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2));
             if (Opening)
             {
-                Inputs.Clear();
+                DiscardInputs("첫 화면");
                 if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginScanning();
                 return;
             }
@@ -552,10 +561,10 @@ namespace MoleHunt.Prototype
             }
             Sensors.Poll();
             bool torchTracking = Desktop || UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
-            if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); Inputs.Clear(); return; }
+            if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); DiscardInputs("판 없음"); return; }
             // Do not deliver stale sensor events after a tracking pause.
             roundTicked = false;
-            if (!Desktop && !arInput.Tracking) Inputs.Clear();
+            if (!Desktop && !arInput.Tracking) DiscardInputs("AR 추적 끊김");
             else if (!MaterialTrial.Running && !Sensors.FreezeGame)
             {
                 roundTicked = true;
@@ -563,7 +572,7 @@ namespace MoleHunt.Prototype
                 if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
                 Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);
             }
-            else Inputs.Clear();
+            else DiscardInputs(MaterialTrial.Running ? "재질 시험 중" : "게임 정지");
             Sensors.PresentVoiceResult();
             Torch.Present(Round, torchTracking);
             if (Simulation == null) return;
@@ -719,7 +728,7 @@ namespace MoleHunt.Prototype
         }
         public void TestHaptics(FloorMaterial material)
         {
-            Sensors.FreezeGame = true; Inputs.Clear();
+            Sensors.FreezeGame = true; DiscardInputs("진동 시험");
             audioOutput.StopMovement();
             Haptics.Test(material);
         }

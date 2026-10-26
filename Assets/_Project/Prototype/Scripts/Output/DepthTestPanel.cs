@@ -77,7 +77,7 @@ namespace MoleHunt.Prototype
             else
             {
                 if (GUI.Button(new Rect(right, 485, rw * .5f - 6, 42), app.Sensors.FreezeGame ? "게임 진행 켜기" : "게임 진행 정지"))
-                { app.Sensors.FreezeGame = !app.Sensors.FreezeGame; app.Inputs.Clear(); }
+                { app.Sensors.FreezeGame = !app.Sensors.FreezeGame; app.DiscardInputs("게임 진행 전환"); }
                 if (GUI.Button(new Rect(right + rw * .5f + 6, 485, rw * .5f - 6, 42), app.Round?.Phase == RoundPhase.Ready ? "한 판 시작" : "새 판 준비"))
                 { if (app.Round?.Phase == RoundPhase.Ready) app.StartRound(); else app.Restart(); }
                 GUI.enabled = depth.CorrectionArmed && depth.CanDeliver;

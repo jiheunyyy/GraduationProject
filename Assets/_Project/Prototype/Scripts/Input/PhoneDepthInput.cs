@@ -100,6 +100,19 @@ namespace MoleHunt.Prototype
             app.Inputs.Clear();
             Feedback = null; CorrectionArmed = true; RefreshPlacement(true);
         }
+        /// <summary>
+        /// The app dropped the queued inputs (tracking lost, game frozen, screen change): the requests this adapter
+        /// is waiting on will never be judged, so they are forgotten here too. A hand registration that was pending
+        /// keeps its card armed, with a note, so the player can register again once the game runs.
+        /// </summary>
+        public void DiscardRequests(string reason)
+        {
+            if (pending.Count == 0) return;
+            bool manual = RegistrationPending; int dropped = pending.Count;
+            pending.Clear();
+            AddLog($"요청 {dropped}건 폐기 · {reason}");
+            if (manual) Manual("등록 요청이 취소되었습니다. 다시 등록해 주십시오.", "폐기: " + reason);
+        }
         public void CancelPlacement()
         {
             if (RegistrationPending) return;

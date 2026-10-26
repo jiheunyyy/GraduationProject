@@ -37,7 +37,7 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(30, 464, 422, 74), torch.Pulse.Message, 18, Color.yellow);
             DemoGui.Label(new Rect(30, 540, 422, 42), "마지막 소등: " + torch.Pulse.LastOffReason, 16);
             if (GUI.Button(new Rect(30, 588, 422, 42), app.Sensors.FreezeGame ? "게임 진행 켜기" : "게임 정지 · 출력만 시험"))
-            { app.Sensors.FreezeGame = !app.Sensors.FreezeGame; app.Inputs.Clear(); }
+            { app.Sensors.FreezeGame = !app.Sensors.FreezeGame; app.DiscardInputs("게임 진행 전환"); }
             DemoGui.Label(new Rect(30, 640, 422, 38), "API 상태와 실제 후면 LED를 함께 확인하십시오.", 16);
         }
         void OnGUI()
@@ -70,7 +70,7 @@ namespace MoleHunt.Prototype
                 $"키워드 “{input.Keyword.Keyword}” · {(input.SpeechOnDevice ? "기기 내 인식" : "시스템 인식")}\n들은 말: {input.Keyword.LastHeard}\n인정 {input.Keyword.Events}회 / 게임 전달 {input.Delivered}회", 19);
             DemoGui.Label(new Rect(30, 490, 425, 47), input.Delivery, 16);
             if (GUI.Button(new Rect(30, 548, 422, 43), input.FreezeGame ? "게임 진행 켜기 (현재 센서만 시험)" : "게임 정지 · 센서만 시험"))
-            { input.FreezeGame = !input.FreezeGame; app.Inputs.Clear(); }
+            { input.FreezeGame = !input.FreezeGame; app.DiscardInputs("게임 진행 전환"); }
             }
 
             float x = 485, w = width - x - 16;
