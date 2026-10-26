@@ -65,6 +65,10 @@ namespace MoleHunt.Prototype.Editor
             Vector2 ahead = sim.Motion.Position + sim.Motion.Heading * .8f;
             Place(round, queue, ahead);
             Check(round.Detection.Count == 1 && round.Events.CountOf(RoundEventKind.SensorPlaced) == 1 && round.LastSensorResult.Contains("설치"), "a sensor request during play places a sensor and logs it");
+            // Review fix: the phone's placement card waits on SensorInputs / LastSensorPoint / LastSensorAccepted (sensors never touch ObstacleDecisions).
+            Check(round.SensorInputs == 1 && round.LastSensorAccepted && (round.LastSensorPoint - ahead).sqrMagnitude < .000001f && sim.ObstacleDecisions == 0, "the round reports the handled sensor request (point, accepted) without an obstacle decision");
+            Place(round, queue, ahead);
+            Check(round.SensorInputs == 2 && !round.LastSensorAccepted && round.Detection.Count == 1 && (round.LastSensorPoint - ahead).sqrMagnitude < .000001f, "a refused request (same spot) is reported as handled but not accepted");
             int before = sim.Events.Count;
             round.Tick(12); twin.Tick(12);
             Check(round.Detection.Detections >= 1 && round.Events.CountOf(RoundEventKind.SensorEntered) == round.Detection.Detections, $"the mole walking into the sensor rings it ({round.Detection.Detections})");

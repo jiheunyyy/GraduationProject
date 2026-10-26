@@ -112,12 +112,17 @@ namespace MoleHunt.Prototype
                 LastRank = RecordRanking.Rank(Records.Records, LastRecord); LastPersonalBest = RecordRanking.IsPersonalBest(Records.Records, LastRecord);
                 Debug.Log($"[Record] {(recordSaved ? "saved" : "NOT saved: " + Records.LastError)} · {LastRecord.EndedText} · {RoundRecord.Clock(LastRecord.playSeconds)} · rank {LastRank}{(LastPersonalBest ? " (personal best)" : "")} · {Records.Path}");
             }
-            // The score is final either way; an unsaved record keeps retrying the disk every two seconds.
-            if (!recordSaved && LastRecord != null && Time.unscaledTime >= nextRecordRetry)
-            {
-                nextRecordRetry = Time.unscaledTime + 2; recordSaved = Records.Retry();
-                if (recordSaved) Debug.Log("[Record] saved on retry · " + Records.Path); else Debug.LogWarning("[Record] retry failed: " + Records.LastError);
-            }
+        }
+        /// <summary>
+        /// The score is final either way; an unsaved record keeps retrying the disk every two seconds. Runs every
+        /// frame regardless of the game state (opening screen, preparation, play), so a record that could not be
+        /// saved when the round ended still reaches the disk after the player has left the result screen.
+        /// </summary>
+        void RetryRecordSave()
+        {
+            if (recordSaved || LastRecord == null || Records == null || Time.unscaledTime < nextRecordRetry) return;
+            nextRecordRetry = Time.unscaledTime + 2; recordSaved = Records.Retry();
+            if (recordSaved) Debug.Log("[Record] saved on retry · " + Records.Path); else Debug.LogWarning("[Record] retry failed: " + Records.LastError);
         }
         public DetectionSensorView SensorView { get; private set; }
         bool wasTracking = true, wasPaused; int heardDetections; SensorField heardField;
@@ -144,7 +149,7 @@ namespace MoleHunt.Prototype
             bool tracking = Desktop || arInput.Tracking, paused = GameplayPaused;
             if (Simulation != null && ((tracking && !wasTracking) || (!paused && wasPaused))) Round.ResyncTrackers();
             wasTracking = tracking; wasPaused = paused;
-            if (field == null) { SensorView.Present(null, Time.time, BiomeLift); heardField = null; heardDetections = 0; return; }
+            if (field == null) { SensorView.Present(null, 0, BiomeLift); heardField = null; heardDetections = 0; return; }
             if (!ReferenceEquals(heardField, field)) { heardField = field; heardDetections = 0; }
             if (field.Detections > heardDetections)
             {
@@ -154,7 +159,8 @@ namespace MoleHunt.Prototype
                     audioOutput.PlayAt(Frame, entries[i].Position, settings.sensorClip, 3, settings.sensorVolume);
                 heardDetections = field.Detections;
             }
-            SensorView.Present(field, Time.time, BiomeLift);
+            // LastDetectionTime is on the simulation clock (segment times), so the blink compares against the same clock.
+            SensorView.Present(field, Round.Simulation != null ? Round.Simulation.Elapsed : 0, BiomeLift);
         }
         bool objectsEnabled; int blockedRevision = -1; bool roundTicked;
         const int ObjectSeedSalt = 0x0B1EC7, TouchOnlyPref = 1;
@@ -506,6 +512,7 @@ namespace MoleHunt.Prototype
         void Update()
         {
             UpdateHudVisibility();
+            RetryRecordSave();
             // Touch-only rounds never open the microphone; enrolment and diagnostics still can.
             if (!Desktop) Sensors.SetDemand(Sensors.Enrolling || DiagnosticsOpen || FlowHud.VoiceTesting && !touchOnly ||
                 !touchOnly && !Opening && !FlowHud.SettingsOpen && !GameplayPaused && Round != null &&

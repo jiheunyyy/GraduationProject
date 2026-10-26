@@ -202,7 +202,7 @@ namespace MoleHunt.Prototype
             {
                 var panel = new Rect(20, bottom - 202, w - 40, 202);
                 CozyGui.Card(panel);
-                CozyGui.Text(new Rect(panel.x + 20, panel.y + 14, panel.width - 40, 32), "장애물 위치 지정 · 일시정지", 25, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                CozyGui.Text(new Rect(panel.x + 20, panel.y + 14, panel.width - 40, 32), app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정 · 일시정지" : "장애물 위치 지정 · 일시정지", 25, CozyGui.Ink, TextAnchor.MiddleLeft, true);
                 string instruction = depth.RegistrationPending ? "등록 결과를 확인하고 있습니다."
                     : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있습니다."
                     : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춥니다.";
@@ -216,7 +216,8 @@ namespace MoleHunt.Prototype
                 // Release card (stage 1): registered obstacles nearest first; the player confirms the real thing was moved away.
                 var nav = sim.Navigation; var pose = app.arInput ? app.arInput.Pose : default; var field = round.Detection;
                 int sensorRows = field?.Count ?? 0; int rows = Mathf.Min(nav.Obstacles.Count, 3) + sensorRows;
-                var panel = new Rect(20, bottom - 150 - rows * 72, w - 40, 130 + rows * 72);
+                // Rows start at y + 86 (64 tall, 72 apart); the close button (64) sits 20 under the last row, 20 above the card's bottom.
+                var panel = new Rect(20, bottom - 202 - rows * 72, w - 40, 182 + rows * 72);
                 CozyGui.Card(panel);
                 CozyGui.Text(new Rect(panel.x + 20, panel.y + 14, panel.width - 40, 32), "물건 등록 해제", 25, CozyGui.Ink, TextAnchor.MiddleLeft, true);
                 CozyGui.Text(new Rect(panel.x + 20, panel.y + 48, panel.width - 40, 30), rows == 0 ? "설치한 물건이 없습니다." : "물건을 치운 뒤 해제하십시오. 두더지는 다음 결정부터 그 길을 씁니다.", 19, CozyGui.InkSoft, TextAnchor.MiddleLeft);

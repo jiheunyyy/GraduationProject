@@ -16,9 +16,9 @@ namespace MoleHunt.Prototype
         readonly List<Vector3> floor = new List<Vector3>(), heightPoints = new List<Vector3>();
         double nextSummary, nextMarks, nextNearLog;
         readonly HashSet<int> pixels = new HashSet<int>();
-        readonly List<(Vector2 point, PrototypeInputSource source)> pending = new List<(Vector2, PrototypeInputSource)>();
+        readonly List<(Vector2 point, PrototypeInputSource source, PrototypeInputKind kind)> pending = new List<(Vector2, PrototypeInputSource, PrototypeInputKind)>();
         readonly List<string> log = new List<string>();
-        int seenDecisions;
+        int seenDecisions, seenSensorInputs;
         double nextSample, lastFrameAt, lastDepthTimestamp = double.NegativeInfinity;
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
         // Recent raised depth points (board x, height, z) for outlining an object the player registers by hand.
@@ -153,24 +153,45 @@ namespace MoleHunt.Prototype
             lastDepthTimestamp = double.NegativeInfinity; lastFrameAt = 0;
             CorrectionArmed = false;
             OutsideFloorSkips = NearPlayerSkips = 0;
-            pending.Clear(); log.Clear(); seenDecisions = 0; outlines.Clear(); Feedback = null;
+            pending.Clear(); log.Clear(); seenDecisions = 0; seenSensorInputs = 0; outlines.Clear(); Feedback = null;
         }
         // Pairs each game admission result with the request this adapter sent, for the phone test record.
+        // Obstacles are judged by the simulation (ObstacleDecisions), sensors by the round (SensorInputs): each
+        // kind clears its own pending request, so the placement card never waits for a result that cannot come.
         void RecordDecisions()
         {
-            var sim = app.Simulation;
-            if (sim == null || sim.ObstacleDecisions == seenDecisions) return;
-            seenDecisions = sim.ObstacleDecisions;
-            int match = pending.FindIndex(p => (p.point - sim.LastObstaclePoint).sqrMagnitude < .000001f);
-            if (match < 0) return;
-            var request = pending[match]; pending.RemoveRange(0, match + 1);
-            if (request.source == PrototypeInputSource.TouchCorrection)
+            var sim = app.Simulation; var round = app.Round;
+            if (sim != null && sim.ObstacleDecisions != seenDecisions)
             {
-                bool accepted = sim.LastObstacleAccepted;
-                CorrectionArmed = !accepted;
-                Manual(accepted && OutlineAt(request.point) == null ? "등록했습니다. 물체 윤곽은 확인되지 않았습니다." : sim.ObstacleFeedback, "게임 판정: " + sim.ObstacleDecision);
+                seenDecisions = sim.ObstacleDecisions;
+                int match = pending.FindIndex(p => p.kind == PrototypeInputKind.ObstacleRequested && (p.point - sim.LastObstaclePoint).sqrMagnitude < .000001f);
+                if (match >= 0)
+                {
+                    var request = pending[match]; pending.RemoveRange(0, match + 1);
+                    if (request.source == PrototypeInputSource.TouchCorrection)
+                    {
+                        bool accepted = sim.LastObstacleAccepted;
+                        CorrectionArmed = !accepted;
+                        Manual(accepted && OutlineAt(request.point) == null ? "등록했습니다. 물체 윤곽은 확인되지 않았습니다." : sim.ObstacleFeedback, "게임 판정: " + sim.ObstacleDecision);
+                    }
+                    AddLog($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
+                }
             }
-            AddLog($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
+            if (round != null && round.SensorInputs != seenSensorInputs)
+            {
+                seenSensorInputs = round.SensorInputs;
+                int match = pending.FindIndex(p => p.kind == PrototypeInputKind.SensorRequested && (p.point - round.LastSensorPoint).sqrMagnitude < .000001f);
+                if (match >= 0)
+                {
+                    var request = pending[match]; pending.RemoveRange(0, match + 1);
+                    if (request.source == PrototypeInputSource.TouchCorrection)
+                    {
+                        CorrectionArmed = !round.LastSensorAccepted;
+                        Manual(round.LastSensorResult, "게임 판정: " + round.LastSensorResult);
+                    }
+                    AddLog($"센서 ({request.point.x:F2}, {request.point.y:F2}) → {round.LastSensorResult}");
+                }
+            }
         }
         void AddLog(string line)
         {
@@ -375,7 +396,7 @@ namespace MoleHunt.Prototype
             if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요합니다."; return; }
             var kind = app.PendingInstallation == InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested;
             app.Inputs.Submit(new PrototypeInput(kind, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
-            pending.Add((point, source)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
+            pending.Add((point, source, kind)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
         }
         public bool CorrectAtCentre()
         {
@@ -408,7 +429,8 @@ namespace MoleHunt.Prototype
             { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주십시오"; return; }
             PlacementPoint = app.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview = true;
             PlacementOutline = MeasureOutline(PlacementPoint);
-            string issue = app.Simulation.ObstaclePlacementIssue(PlacementPoint);
+            // The preview follows the installation kind, like the button press: sensors have their own limit and spacing rules.
+            string issue = app.PendingInstallation == InstallationKind.Sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
             PlacementValid = issue == null;
             PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
         }

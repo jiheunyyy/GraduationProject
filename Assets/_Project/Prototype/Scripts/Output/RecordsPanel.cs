@@ -14,6 +14,8 @@ namespace MoleHunt.Prototype
         public bool Open { get; private set; }
         int tab;              // 0 = recent, 1‥5 = 3‥7 burrows
         RoundRecord selected; float scroll;
+        bool dragging; float dragMoved;           // a finger drag scrolls the list; a tap (little movement) opens a row
+        const float TapSlop = 14;
         public void Show(int holeCountTab = 0) { Open = true; tab = holeCountTab >= HoleCountRule.FirstCount ? holeCountTab - HoleCountRule.FirstCount + 1 : 0; selected = null; scroll = 0; }
         public void Close() { Open = false; selected = null; }
 
@@ -43,10 +45,15 @@ namespace MoleHunt.Prototype
             else
             {
                 const float rowH = 92, gap = 10;
-                float viewH = h - y - CozyGui.SafeBottom - 70, contentH = rows.Count * (rowH + gap);
-                // Simple drag-free scroll: a wheel/swipe moves the list; clamp to content.
-                if (Event.current.type == EventType.ScrollWheel) scroll = Mathf.Clamp(scroll + Event.current.delta.y * 20, 0, Mathf.Max(0, contentH - viewH));
-                GUI.BeginGroup(new Rect(0, y, w, viewH));
+                float viewH = h - y - CozyGui.SafeBottom - 70, contentH = rows.Count * (rowH + gap), maxScroll = Mathf.Max(0, contentH - viewH);
+                var view = new Rect(0, y, w, viewH); var e = Event.current;
+                // Wheel on the PC; on the phone a finger drag over the list (read here, before the row buttons see the event).
+                if (e.type == EventType.ScrollWheel && view.Contains(e.mousePosition)) scroll = Mathf.Clamp(scroll + e.delta.y * 20, 0, maxScroll);
+                if (e.type == EventType.MouseDown && view.Contains(e.mousePosition)) { dragging = true; dragMoved = 0; }
+                else if (e.type == EventType.MouseDrag && dragging) { scroll = Mathf.Clamp(scroll - e.delta.y, 0, maxScroll); dragMoved += Mathf.Abs(e.delta.y); }
+                else if (e.type == EventType.MouseUp || e.type == EventType.Ignore) dragging = false;
+                scroll = Mathf.Clamp(scroll, 0, maxScroll);
+                GUI.BeginGroup(view);
                 for (int i = 0; i < rows.Count; i++)
                 {
                     var r = rows[i]; var row = new Rect(30, i * (rowH + gap) - scroll, w - 60, rowH);
@@ -57,7 +64,14 @@ namespace MoleHunt.Prototype
                     CozyGui.Text(new Rect(row.x + 18, row.y + 10, 90, 36), rank, 24, tab == 0 ? (r.won ? CozyGui.LeafDark : CozyGui.PeachDark) : CozyGui.Ink, TextAnchor.MiddleLeft, true);
                     CozyGui.Text(new Rect(row.x + 110, row.y + 10, row.width - 130, 36), $"{r.total}점 · {(r.won ? "포획 " : "플레이 ")}{RoundRecord.Clock(r.playSeconds)}{(tab == 0 ? $" · 굴 {r.holeCount}개" : "")}", 22, CozyGui.Ink, TextAnchor.MiddleLeft, true);
                     CozyGui.Text(new Rect(row.x + 18, row.y + 50, row.width - 36, 30), r.EndedText + (mine ? " · 방금" : ""), 18, CozyGui.InkSoft, TextAnchor.MiddleLeft);
-                    if (GUI.Button(row, GUIContent.none, GUIStyle.none)) selected = r;
+                    if (GUI.Button(row, GUIContent.none, GUIStyle.none) && dragMoved < TapSlop) selected = r;
+                }
+                if (maxScroll > 0)
+                {
+                    // Scroll indicator at the right edge: shows there is more below and where the view is.
+                    float thumb = Mathf.Max(40, viewH * viewH / contentH);
+                    CozyGui.Box(new Rect(w - 22, 0, 6, viewH), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .08f));
+                    CozyGui.Box(new Rect(w - 22, scroll / maxScroll * (viewH - thumb), 6, thumb), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .35f));
                 }
                 GUI.EndGroup();
             }

@@ -73,6 +73,9 @@ namespace MoleHunt.Prototype.Core
         }
         public int SensorInputs { get; private set; }
         public string LastSensorResult { get; private set; }
+        /// <summary>The last sensor placement request handled (its point and whether a sensor was added), for the phone's placement card.</summary>
+        public Vector2 LastSensorPoint { get; private set; }
+        public bool LastSensorAccepted { get; private set; }
         public string SensorPlacementIssue(Vector2 point) => Detection == null ? "게임 시작 전" : Phase != RoundPhase.Playing ? "게임 진행 중에만 설치할 수 있습니다" : Detection.PlacementIssue(point, grid);
         /// <summary>After a tracking gap or pause: sensors adopt the mole's current side without an event.</summary>
         public void ResyncTrackers() { if (Simulation == null) return; Detection?.Sync(Simulation.Motion.Position); Visits?.Sync(Simulation.Motion.Position); }
@@ -143,12 +146,14 @@ namespace MoleHunt.Prototype.Core
         void HandleSensor(PrototypeInput input)
         {
             SensorInputs++;
+            if (input.Kind == PrototypeInputKind.SensorRequested) { LastSensorPoint = input.GroundPosition; LastSensorAccepted = false; }
             if (Phase != RoundPhase.Playing) { LastSensorResult = "센서: 게임 진행 중에만"; return; }
             if (input.Kind == PrototypeInputKind.SensorRequested)
             {
                 string issue = Detection.PlacementIssue(input.GroundPosition, grid);
                 if (issue != null) { LastSensorResult = issue; return; }
                 var sensor = Detection.Add(input.GroundPosition, Simulation.Motion.Position);
+                LastSensorAccepted = true;
                 Events.Record(Simulation.Elapsed, RoundEventKind.SensorPlaced, RoundEventSource.System, sensor.Id, sensor.Position, sensor.Inside ? "inside" : "outside");
                 LastSensorResult = $"센서 #{sensor.Id} 설치{(sensor.Inside ? " · 두더지가 이미 안에 있어 나갔다 들어와야 감지" : "")}";
             }
