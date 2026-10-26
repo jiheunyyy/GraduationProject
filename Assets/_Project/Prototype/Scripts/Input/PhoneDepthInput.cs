@@ -396,7 +396,7 @@ namespace MoleHunt.Prototype
             if (selected == null) return;
             Heights.Consume(selected);
             Debug.Log($"[DepthObstacle] 스캔 대비 변화 → 등록 요청 ({selected.Ground.x:F2}, {selected.Ground.y:F2})m 상승 {selected.Rise:F2}m 칸 {selected.Cells.Count} 지속 {selected.Seconds:F1}s 관측 {selected.Observations}");
-            Deliver(selected.Ground, PrototypeInputSource.Depth);
+            Deliver(selected.Ground, PrototypeInputSource.Depth, PrototypeInputKind.ObstacleRequested);
         }
         void RefreshMarks()
         {
@@ -405,10 +405,11 @@ namespace MoleHunt.Prototype
                 existingMarks.Add(new Vector3(item.Ground.x, item.Rise, item.Ground.y));
         }
         public bool CanDeliver => app && (app.Desktop || app.arInput.Tracking) && !app.Sensors.FreezeGame && app.Round?.Phase == RoundPhase.Playing;
-        void Deliver(Vector2 point, PrototypeInputSource source)
+        // The kind is decided by the caller: automatic depth detection registers obstacles only; a hand registration
+        // follows the installation the player chose (PendingInstallation), so a cancelled sensor card cannot leak into it.
+        void Deliver(Vector2 point, PrototypeInputSource source, PrototypeInputKind kind)
         {
             if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요합니다."; return; }
-            var kind = app.PendingInstallation == InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested;
             app.Inputs.Submit(new PrototypeInput(kind, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
             pending.Add((point, source, kind)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
         }
@@ -425,7 +426,8 @@ namespace MoleHunt.Prototype
             if (!HasPlacementPreview || !PlacementValid) { Manual(PlacementHint, "거부: " + PlacementHint); return false; }
             // Keep the selected position; the measured outline is visual evidence, not a new registration centre.
             if (PlacementOutline != null && OutlineAt(PlacementPoint) == null) outlines.Add((PlacementPoint, PlacementOutline));
-            Deliver(PlacementPoint, PrototypeInputSource.TouchCorrection);
+            Deliver(PlacementPoint, PrototypeInputSource.TouchCorrection,
+                app.PendingInstallation == InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested);
             Manual("등록 확인 중…", $"요청 ({PlacementPoint.x:F2}, {PlacementPoint.y:F2})");
             return true;
         }

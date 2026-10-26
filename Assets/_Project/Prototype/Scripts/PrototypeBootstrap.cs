@@ -522,6 +522,20 @@ namespace MoleHunt.Prototype
 
         public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused);
         /// <summary>
+        /// Whether the microphone should be listening this frame. The diagnostics screen always may; the opening and
+        /// the settings screen never (the recogniser stops there and resumes when they close); otherwise enrolment,
+        /// the preparation screen's voice test (not in touch-only) and the audible part of a running round.
+        /// </summary>
+        public bool ShouldListen()
+        {
+            if (DiagnosticsOpen) return true;
+            if (Opening || FlowHud.SettingsOpen) return false;
+            if (Sensors.Enrolling) return true;
+            if (touchOnly) return false;
+            if (FlowHud.VoiceTesting) return true;
+            return !GameplayPaused && Round != null && (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2);
+        }
+        /// <summary>
         /// Drops the queued inputs and tells the depth adapter, so a hand registration it is waiting on is not
         /// left pending forever (the round will never judge a request that left the queue unread).
         /// </summary>
@@ -544,17 +558,19 @@ namespace MoleHunt.Prototype
         {
             UpdateHudVisibility();
             RetryRecordSave();
-            // Touch-only rounds never open the microphone; enrolment and diagnostics still can.
-            if (!Desktop) Sensors.SetDemand(Sensors.Enrolling || DiagnosticsOpen || FlowHud.VoiceTesting && !touchOnly ||
-                !touchOnly && !Opening && !FlowHud.SettingsOpen && !GameplayPaused && Round != null &&
-                (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2));
+            if (!Desktop) Sensors.SetDemand(ShouldListen());
             if (Opening)
             {
                 DiscardInputs("첫 화면");
                 if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginScanning();
                 return;
             }
-            if (!Desktop && Simulation == null && arInput.Tracking && !DiagnosticsOpen) StepPreparer();
+            // Field preparation runs here, once per frame: a snapshot the flow HUD asked for is applied first (it steps the preparer itself).
+            if (!Desktop && Simulation == null && arInput.Tracking && !DiagnosticsOpen)
+            {
+                if (snapshotRequested) { snapshotRequested = false; PrepareScannedBoard(); }
+                else StepPreparer();
+            }
             if (Desktop)
             {
                 desktopInput.Poll(Frame, Inputs, DiagnosticsOpen || hud.PointerOverPanel);
@@ -646,26 +662,31 @@ namespace MoleHunt.Prototype
         void StepPreparer()
         {
             if (Desktop || Grid == null) return;
+            // A second step in the same frame (a direct PrepareScannedBoard from 게임 시작 or the scan panel) applies the
+            // snapshot but spends no search budget, and its time joins the frame's total: one frame, one count.
+            bool sameFrame = Time.frameCount == preparerFrame;
             preparerClock.Restart();
-            try { StepPreparerCore(); }
+            try { StepPreparerCore(sameFrame ? 0 : settings.holeSearchBudgetMs); }
             finally
             {
                 // The snapshot's mesh work (board view, lighting) done just before this step belongs to the same frame.
-                preparerClock.Stop(); PreparerFrameMs = preparerClock.Elapsed.TotalMilliseconds + pendingViewMs; pendingViewMs = 0; PreparerFrames++;
+                preparerClock.Stop(); double ms = preparerClock.Elapsed.TotalMilliseconds + pendingViewMs; pendingViewMs = 0;
+                if (sameFrame) PreparerFrameMs += ms;
+                else { preparerFrame = Time.frameCount; preparerFrameSlow = false; PreparerFrameMs = ms; PreparerFrames++; }
                 if (PreparerFrameMs > PreparerFrameMaxMs) PreparerFrameMaxMs = PreparerFrameMs;
                 // Every frame over the budget line counts, not just a new maximum: repeated stutter must be visible.
-                if (PreparerFrameMs > PreparerSlowFrameMs)
+                if (PreparerFrameMs > PreparerSlowFrameMs && !preparerFrameSlow)
                 {
-                    PreparerSlowFrames++;
+                    preparerFrameSlow = true; PreparerSlowFrames++;
                     if (Time.unscaledTime >= nextSlowFrameLog) { nextSlowFrameLog = Time.unscaledTime + 2; Debug.Log($"[Field] slow preparation frame {PreparerFrameMs:F1} ms · over {PreparerSlowFrameMs:F0} ms {PreparerSlowFrames}/{PreparerFrames} frames · max {PreparerFrameMaxMs:F1} ms (search {Preparer.SearchingCount}, revalidations {Preparer.Revalidations})"); }
                 }
             }
         }
-        void StepPreparerCore()
+        void StepPreparerCore(double budgetMs)
         {
             var before = Prepared;
             // On a confirmed (frozen) field only a reshuffle may finish; the count never grows there.
-            Preparer.Update(Grid, LayoutSeed, touchOnly, settings.holeSearchBudgetMs, allowGrow: !FloorScanner.Frozen);
+            Preparer.Update(Grid, LayoutSeed, touchOnly, budgetMs, allowGrow: !FloorScanner.Frozen);
             SetupMessage = Preparer.Status;
             // The round lives on the prepared field's grid: it is rebuilt only when that field changes (or none exists yet on this floor).
             var roundGrid = Prepared?.Grid ?? Grid;
@@ -686,6 +707,9 @@ namespace MoleHunt.Prototype
         FloorGrid coverageGrid; PreparedField coverageField;
         readonly System.Diagnostics.Stopwatch preparerClock = new System.Diagnostics.Stopwatch();
         double pendingViewMs;
+        bool snapshotRequested; int preparerFrame = -1; bool preparerFrameSlow;
+        /// <summary>Flow HUD: the scan has new observations; the next Update applies a snapshot before stepping the preparer.</summary>
+        public void RequestSnapshot() => snapshotRequested = true;
         /// <summary>Whole-frame cost of field preparation (search slice + revalidation + round + coverage), for the device check.</summary>
         public double PreparerFrameMs { get; private set; }
         public double PreparerFrameMaxMs { get; private set; }

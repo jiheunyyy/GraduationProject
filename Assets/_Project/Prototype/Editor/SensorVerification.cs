@@ -46,6 +46,18 @@ namespace MoleHunt.Prototype.Editor
             Check(!onTop.Observe(new Vector2(.3f, 0), new Vector2(1, 0), 1) && onTop.Observe(new Vector2(1, 0), new Vector2(.2f, 0), 2), "…it rings only after leaving and coming back");
             var synced = new DetectionSensor(104, Vector2.zero, .5f, .7f, new Vector2(3, 0)); synced.Sync(new Vector2(.1f, 0));
             Check(synced.Inside && synced.Detections == 0, "Sync adopts the mole's side without an event");
+            // Review fix: between the enter and exit radii a Sync keeps the previous state (hysteresis survives a pause).
+            var edge = new DetectionSensor(105, Vector2.zero, .5f, .7f, new Vector2(3, 0));
+            Check(edge.Observe(new Vector2(3, 0), new Vector2(.4f, 0), 0) && edge.Detections == 1, "setup: detected once");
+            Check(!edge.Observe(new Vector2(.4f, 0), new Vector2(.6f, 0), 1) && edge.Inside, "setup: drifted to 0.6 m, still inside");
+            edge.Sync(new Vector2(.6f, 0));
+            Check(edge.Inside && edge.Detections == 0 + 1, "a pause at 0.6 m (between the radii) keeps Inside; no event");
+            Check(!edge.Observe(new Vector2(.6f, 0), new Vector2(.4f, 0), 2) && edge.Detections == 1, "…so drifting back in after the pause does not ring again");
+            edge.Sync(new Vector2(.8f, 0));
+            Check(!edge.Inside && edge.Detections == 1, "a pause past the exit radius sets outside, still no event");
+            Check(edge.Observe(new Vector2(.8f, 0), new Vector2(.3f, 0), 3) && edge.Detections == 2, "…and a real re-entry after that rings again");
+            var neverIn = new DetectionSensor(106, Vector2.zero, .5f, .7f, new Vector2(3, 0)); neverIn.Sync(new Vector2(.6f, 0));
+            Check(!neverIn.Inside, "a sensor that never saw the mole inside stays outside when synced between the radii");
 
             // 2. The field: limit, spacing, ids apart from obstacles, removal.
             var field = new SensorField(SensorRules.Default); var grid = DesktopFloorProvider.Create(Settings);

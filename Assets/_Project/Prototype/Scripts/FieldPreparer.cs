@@ -66,7 +66,7 @@ namespace MoleHunt.Prototype
             }
             if (job != null)
             {
-                if (!job.Done) job.Step(budgetMs);
+                if (!job.Done && budgetMs > 0) job.Step(budgetMs);   // budget 0: apply a finished search, start nothing (a second step in one frame)
                 if (job.Done) changed |= Complete(latest, touchOnly);
             }
             if (job == null)

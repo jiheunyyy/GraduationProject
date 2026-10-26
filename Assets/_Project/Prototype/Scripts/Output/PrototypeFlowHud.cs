@@ -125,7 +125,7 @@ namespace MoleHunt.Prototype
             if (app.FloorScanner.ObservedCount == 0) { checkedCells = -1; ScanConfirmed = false; return; }
             if (count == checkedCells || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 1;
-            checkedCells = count; app.PrepareScannedBoard();
+            checkedCells = count; app.RequestSnapshot();   // applied by the bootstrap's own preparation step, once per frame
         }
         /// <summary>Opening button: the player's current spot becomes the board centre.</summary>
         public void StartGame()
@@ -149,7 +149,11 @@ namespace MoleHunt.Prototype
         public bool VoiceTesting { get; private set; }
         int lastPreparedCount; float unlockAt = -100; int unlockedCount;
         public void ResetConfirmation()
-        { ScanConfirmed = false; checkedCells = -1; shownField = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false; }
+        {
+            ScanConfirmed = false; checkedCells = -1; shownField = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false;
+            // The voice test and an enrolment belong to the preparation card: a new scan or the opening screen ends them.
+            VoiceTesting = false; if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
+        }
         // Ready step "이전" shows the voice step again even though a word is already registered.
         bool voiceReview;
         /// <summary>"이전" button: ready → voice, voice → scan (the scan resumes with its observations and layout kept).</summary>

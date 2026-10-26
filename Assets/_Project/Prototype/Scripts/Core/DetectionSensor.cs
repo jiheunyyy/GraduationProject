@@ -48,8 +48,17 @@ namespace MoleHunt.Prototype.Core
             if (t0 >= 0 && t0 <= 1) { t = t0; return true; }
             return false;
         }
-        /// <summary>After a pause or a tracking gap: adopt the mole's current side without an event.</summary>
-        public void Sync(Vector2 molePosition) { Inside = Vector2.Distance(molePosition, Position) <= EnterRadius; }
+        /// <summary>
+        /// After a pause or a tracking gap: adopt the mole's current side without an event. Inside the enter radius it is
+        /// inside, outside the exit radius it is outside; between the two the previous state stands, so a mole that was
+        /// detected and is lingering on the edge does not ring again when it drifts back in.
+        /// </summary>
+        public void Sync(Vector2 molePosition)
+        {
+            float distance = Vector2.Distance(molePosition, Position);
+            if (distance <= EnterRadius) Inside = true;
+            else if (distance > ExitRadius) Inside = false;
+        }
     }
 
     /// <summary>The round's sensors (at most Limit), independent of the obstacle list and of the navigation.</summary>
