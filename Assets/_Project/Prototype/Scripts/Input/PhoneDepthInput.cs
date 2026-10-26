@@ -66,6 +66,7 @@ namespace MoleHunt.Prototype
         public string PlacementHint { get; private set; }
         public bool RegistrationPending => pending.Exists(p => p.source == PrototypeInputSource.TouchCorrection);
         double nextPlacementCheck;
+        double outlineDepthTimestamp = double.NegativeInfinity; Vector2 outlinePoint;
         public string RawDepthStatus { get; private set; } = "미수신";
         public string OcclusionDepthStatus { get; private set; } = "미수신";
         double lastOcclusionFrame = double.NegativeInfinity;
@@ -441,11 +442,16 @@ namespace MoleHunt.Prototype
             if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange)
             { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주십시오"; return; }
             PlacementPoint = app.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview = true;
-            PlacementOutline = MeasureOutline(PlacementPoint);
+            bool sensor = app.PendingInstallation == InstallationKind.Sensor;
+            // A sensor has no object to outline. An obstacle's outline is measured again only when new depth samples
+            // arrived or the aim moved (> 5 cm): the cluster search is quadratic in the collected points.
+            if (sensor) { PlacementOutline = null; outlineDepthTimestamp = double.NegativeInfinity; }
+            else if (lastDepthTimestamp != outlineDepthTimestamp || (PlacementPoint - outlinePoint).sqrMagnitude > .0025f)
+            { PlacementOutline = MeasureOutline(PlacementPoint); outlineDepthTimestamp = lastDepthTimestamp; outlinePoint = PlacementPoint; }
             // The preview follows the installation kind, like the button press: sensors have their own limit and spacing rules.
-            string issue = app.PendingInstallation == InstallationKind.Sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
+            string issue = sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
             PlacementValid = issue == null;
-            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
+            PlacementHint = issue ?? (sensor ? "센서 자리를 확인한 뒤 등록 버튼을 누릅니다." : PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
         }
         void Manual(string feedback, string detail)
         {

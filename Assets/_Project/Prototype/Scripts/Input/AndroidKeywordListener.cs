@@ -24,6 +24,12 @@ namespace MoleHunt.Prototype
         public double LastMissAt { get; private set; } = double.NegativeInfinity;
         double restartAt = double.PositiveInfinity;
         int failuresWithoutResult;
+        // Every Stop() opens a new generation: callbacks queued by the recogniser being destroyed carry the old one and are dropped.
+        int generation;
+        // Network (system) recogniser only: consecutive network/server/busy errors back off exponentially and give up.
+        int networkFailures;
+        public const int NetworkFailureLimit = 5;
+        public bool GaveUp { get; private set; }
         // Read only by the Android recogniser code, so the editor build reports it as unused.
 #pragma warning disable CS0414
         bool onDeviceRejected;
@@ -38,7 +44,7 @@ namespace MoleHunt.Prototype
         public void Start()
         {
             if (Running) return;
-            Running = true; failuresWithoutResult = 0;
+            Running = true; failuresWithoutResult = 0; networkFailures = 0; GaveUp = false;
 #if UNITY_ANDROID && !UNITY_EDITOR
             State = "음성 인식 준비 중";
             UiThread(() => { Create(); Listen(); });
@@ -50,9 +56,17 @@ namespace MoleHunt.Prototype
         {
             if (!Running && !created) return;
             Running = false; SpeechActive = false; restartAt = double.PositiveInfinity; State = "음성 인식 꺼짐";
+            generation++;
+            while (main.TryDequeue(out _)) { }
 #if UNITY_ANDROID && !UNITY_EDITOR
             UiThread(Destroy);
 #endif
+        }
+        /// <summary>Queues a main-thread action tagged with the current generation; it is skipped if Stop() ran in between.</summary>
+        void Post(Action action)
+        {
+            int g = generation;
+            main.Enqueue(() => { if (g == generation) action(); });
         }
         /// <summary>Main thread: delivers recogniser callbacks and performs scheduled restarts.</summary>
         public void Update(double now)
@@ -72,7 +86,7 @@ namespace MoleHunt.Prototype
         // Called on the main thread from recogniser callbacks.
         void OnText(string text, bool final)
         {
-            if (!string.IsNullOrEmpty(text)) { failuresWithoutResult = 0; Heard?.Invoke(text, final, Session); }
+            if (!string.IsNullOrEmpty(text)) { failuresWithoutResult = 0; networkFailures = 0; Heard?.Invoke(text, final, Session); }
             if (final) { SpeechActive = false; Schedule(.05); }
         }
         void OnError(int code)
@@ -90,6 +104,22 @@ namespace MoleHunt.Prototype
 #if UNITY_ANDROID && !UNITY_EDITOR
                 UiThread(Destroy);
 #endif
+            }
+            // The system (network) recogniser: every session is a request. Network, server, busy and disconnect
+            // errors back off 2, 4, 8, 16, 30 s and stop after NetworkFailureLimit in a row (traffic and battery).
+            bool network = !OnDevice && (code == 1 || code == 2 || code == 4 || code == 10 || code == 11);
+            if (network)
+            {
+                networkFailures++;
+                if (networkFailures >= NetworkFailureLimit)
+                {
+                    Running = false; GaveUp = true; State = "음성 인식 불가 · 네트워크 인식 반복 실패 · 터치 전용을 권장";
+                    Log($"network recogniser gave up after {networkFailures} errors ({name})");
+                    return;
+                }
+                State = $"음성 인식 재시작 대기 ({name} {networkFailures}/{NetworkFailureLimit})";
+                Schedule(Math.Min(30, 2 * Math.Pow(2, networkFailures - 1)));
+                return;
             }
             State = quiet ? "듣는 중" : $"음성 인식 재시작 중 ({name})";
             Schedule(code == 8 ? .4 : quiet ? .05 : Math.Min(3, .3 * failuresWithoutResult));
@@ -115,7 +145,7 @@ namespace MoleHunt.Prototype
             activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
             {
                 try { action(); }
-                catch (Exception e) { main.Enqueue(() => { Log("recogniser call failed: " + e.Message); State = "음성 인식 오류 · 재시도"; Schedule(1); }); }
+                catch (Exception e) { Post(() => { Log("recogniser call failed: " + e.Message); State = "음성 인식 오류 · 재시도"; Schedule(1); }); }
             }));
         }
         // UI thread only.
@@ -126,7 +156,7 @@ namespace MoleHunt.Prototype
             using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
             {
                 if (!speech.CallStatic<bool>("isRecognitionAvailable", activity))
-                { main.Enqueue(() => { State = "이 기기에 음성 인식 서비스가 없습니다"; Log("no recognition service"); }); return; }
+                { Post(() => { State = "이 기기에 음성 인식 서비스가 없습니다"; Log("no recognition service"); }); return; }
                 bool onDevice = !onDeviceRejected && version.GetStatic<int>("SDK_INT") >= 31
                     && speech.CallStatic<bool>("isOnDeviceRecognitionAvailable", activity);
                 recognizer = speech.CallStatic<AndroidJavaObject>(onDevice ? "createOnDeviceSpeechRecognizer" : "createSpeechRecognizer", activity);
@@ -141,13 +171,13 @@ namespace MoleHunt.Prototype
             intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.PREFER_OFFLINE", true);
             intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.MAX_RESULTS", 3);
             bool device = OnDevice;
-            main.Enqueue(() => Log($"recogniser created onDevice={device} language={Language}"));
+            Post(() => Log($"recogniser created onDevice={device} language={Language}"));
         }
         void Listen()
         {
             if (!Running || recognizer == null) return;
             recognizer.Call("startListening", intent);
-            main.Enqueue(() => { Session++; State = "듣는 중"; });
+            Post(() => { Session++; State = "듣는 중"; });
         }
         void Destroy()
         {
@@ -175,15 +205,14 @@ namespace MoleHunt.Prototype
             public Listener(AndroidKeywordListener owner) : base("android.speech.RecognitionListener") { this.owner = owner; }
             public override AndroidJavaObject Invoke(string methodName, object[] args)
             {
-                var q = owner.main;
                 switch (methodName)
                 {
-                    case "onReadyForSpeech": q.Enqueue(() => owner.State = "듣는 중"); return null;
-                    case "onBeginningOfSpeech": q.Enqueue(() => { owner.SpeechActive = true; owner.SpeechStartedAt = Time.realtimeSinceStartupAsDouble; owner.State = "말소리 감지"; }); return null;
-                    case "onEndOfSpeech": q.Enqueue(() => owner.State = "인식 중"); return null;
-                    case "onPartialResults": { string t = Texts(args[0] as AndroidJavaObject); q.Enqueue(() => owner.OnText(t, false)); return null; }
-                    case "onResults": { string t = Texts(args[0] as AndroidJavaObject); q.Enqueue(() => owner.OnText(t, true)); return null; }
-                    case "onError": { int code = Convert.ToInt32(args[0]); q.Enqueue(() => owner.OnError(code)); return null; }
+                    case "onReadyForSpeech": owner.Post(() => owner.State = "듣는 중"); return null;
+                    case "onBeginningOfSpeech": owner.Post(() => { owner.SpeechActive = true; owner.SpeechStartedAt = Time.realtimeSinceStartupAsDouble; owner.State = "말소리 감지"; }); return null;
+                    case "onEndOfSpeech": owner.Post(() => owner.State = "인식 중"); return null;
+                    case "onPartialResults": { string t = Texts(args[0] as AndroidJavaObject); owner.Post(() => owner.OnText(t, false)); return null; }
+                    case "onResults": { string t = Texts(args[0] as AndroidJavaObject); owner.Post(() => owner.OnText(t, true)); return null; }
+                    case "onError": { int code = Convert.ToInt32(args[0]); owner.Post(() => owner.OnError(code)); return null; }
                     case "onRmsChanged": case "onBufferReceived": case "onEvent":
                     case "onSegmentResults": case "onEndOfSegmentedSession": case "onLanguageDetection": return null;
                     default: return base.Invoke(methodName, args);

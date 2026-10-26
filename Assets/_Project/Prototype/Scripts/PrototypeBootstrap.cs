@@ -417,6 +417,8 @@ namespace MoleHunt.Prototype
                 var phoneHud = gameObject.AddComponent<PhoneTestHud>(); phoneHud.app = this; phoneHud.scanTab = true; phoneHud.enabled = false;
             }
             Opening = !settings.skipOpening;
+            // The opening is opaque and needs no tracking: the AR session (camera + tracking) waits for the scan.
+            if (!Desktop) arSession.SetActive(!Opening);
             FlowHud = gameObject.AddComponent<PrototypeFlowHud>(); FlowHud.app = this;
             Restart();
             UpdateHudVisibility();
@@ -431,11 +433,13 @@ namespace MoleHunt.Prototype
             boardView.SetDebug(false);
             if (Desktop) Restart(); else { arInput.ReleaseBoard(); NewScan(); }
             Opening = true; DiscardInputs("처음으로");
+            if (!Desktop) { arSession.SetActive(false); Debug.Log("[AR] session paused on the opening screen"); }
             UpdateHudVisibility();
         }
         public void BeginScanning()
         {
             Opening = false; DiscardInputs("스캔 시작"); Sensors.FreezeGame = false;
+            if (!Desktop && !arSession.activeSelf) { arSession.SetActive(true); Debug.Log("[AR] session resumed for the scan"); }
             UpdateHudVisibility();
         }
         public void SetDiagnostics(bool open)
@@ -493,11 +497,12 @@ namespace MoleHunt.Prototype
                 $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
             Round = new HuntRound(Grid, holes, Rules(count), settings.CreateRoundRules(), Inputs,
                 Seed + roundNumber, SetupMessage);
-            Round.SetBiomes(biomesEnabled ? Prepared?.Biomes : null);
             FloorScanner.EvaluatePlayArea(Grid, holes);
             // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
             if (Desktop) ApplyPrepared(Prepared);
             else if (confirmedHoles == null) { ApplyPrepared(null); }
+            // After the layers: the round judges biome visits against the biomes shown (a rebuilt layout included), not the prepared ones.
+            Round.SetBiomes(biomesEnabled ? Biomes : null);
             ResetObjectStates();
             soundSlot.Reset();
         }
@@ -628,7 +633,9 @@ namespace MoleHunt.Prototype
             if (Grid != null && settings.virtualMaterialZones) Grid = Grid.WithVirtualMaterials();
             else if (Grid != null && settings.materialSmoothingRadius > 0) Grid = Grid.WithSmoothedMaterials(settings.materialSmoothingRadius);
             FloorScanner.LogMaterialSummary(Grid);
+            var viewClock = System.Diagnostics.Stopwatch.StartNew();
             boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
+            viewClock.Stop(); pendingViewMs = viewClock.Elapsed.TotalMilliseconds;
             if (resetLayout) Preparer.Reset();
             StepPreparer();
         }
@@ -643,7 +650,8 @@ namespace MoleHunt.Prototype
             try { StepPreparerCore(); }
             finally
             {
-                preparerClock.Stop(); PreparerFrameMs = preparerClock.Elapsed.TotalMilliseconds; PreparerFrames++;
+                // The snapshot's mesh work (board view, lighting) done just before this step belongs to the same frame.
+                preparerClock.Stop(); PreparerFrameMs = preparerClock.Elapsed.TotalMilliseconds + pendingViewMs; pendingViewMs = 0; PreparerFrames++;
                 if (PreparerFrameMs > PreparerFrameMaxMs) PreparerFrameMaxMs = PreparerFrameMs;
                 // Every frame over the budget line counts, not just a new maximum: repeated stutter must be visible.
                 if (PreparerFrameMs > PreparerSlowFrameMs)
@@ -677,6 +685,7 @@ namespace MoleHunt.Prototype
         public static bool RoundStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now) => roundGrid == null || !ReferenceEquals(roundGrid, fieldGrid) || !ReferenceEquals(before, now);
         FloorGrid coverageGrid; PreparedField coverageField;
         readonly System.Diagnostics.Stopwatch preparerClock = new System.Diagnostics.Stopwatch();
+        double pendingViewMs;
         /// <summary>Whole-frame cost of field preparation (search slice + revalidation + round + coverage), for the device check.</summary>
         public double PreparerFrameMs { get; private set; }
         public double PreparerFrameMaxMs { get; private set; }

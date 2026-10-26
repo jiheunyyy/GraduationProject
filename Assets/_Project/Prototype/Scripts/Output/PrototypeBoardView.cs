@@ -208,11 +208,26 @@ namespace MoleHunt.Prototype
             SetDebug(debugVisible);
         }
 
+        FloorGrid debugGrid, builtDebugGrid;
+        /// <summary>Remembers the floor; the nine debug cell meshes are (re)built only while the debug view is on (phone scan: every snapshot).</summary>
         public void SetGrid(FloorGrid grid)
         {
+            debugGrid = grid;
+            if (DebugVisible) BuildDebugCells(); else ClearDebugCells();
+        }
+        void ClearDebugCells()
+        {
+            if (builtDebugGrid == null) return;
             foreach (var filter in gridRoot.GetComponentsInChildren<MeshFilter>(true))
             { meshes.Remove(filter.sharedMesh); Destroy(filter.sharedMesh); }
             foreach (Transform child in gridRoot.transform) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            builtDebugGrid = null;
+        }
+        void BuildDebugCells()
+        {
+            if (ReferenceEquals(builtDebugGrid, debugGrid)) return;
+            ClearDebugCells();
+            var grid = debugGrid; builtDebugGrid = grid;
             if (grid == null) return;
             CreateCellMesh("Observed cells", grid, 0, observedMaterial, gridRoot.transform, .012f, .006f);
             CreateCellMesh("Movement-only cells", grid, 1, walkableMaterial, gridRoot.transform, .012f, .006f);
@@ -294,6 +309,7 @@ namespace MoleHunt.Prototype
         public void SetDebug(bool enabled)
         {
             DebugVisible = enabled;
+            if (enabled && gridRoot) BuildDebugCells();
             if (gridRoot) gridRoot.SetActive(enabled);
             if (marker) marker.SetActive(enabled && undergroundVisible);
             if (route) route.enabled = enabled && undergroundVisible;
