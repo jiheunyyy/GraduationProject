@@ -18,6 +18,9 @@ MonoBehaviour:
   tileTexture: {fileID: 2800000, guid: 7976162f60c06ec4884dd7c878751d27, type: 3}
   tileColor: {r: 0.72, g: 0.5, b: 0.62, a: 1}
   edgeColor: {r: 0.35, g: 0.55, b: 0.3, a: 1}
-  decorations: []
+  decorations:
+  - {fileID: 3093436312002423043, guid: caf983e5f9c44264fbfce2ad3c2bc833, type: 3}
+  - {fileID: 8858680343020031763, guid: 0158eda1d9171ce4a87b4080390f45fe, type: 3}
+  - {fileID: 3540543530320351926, guid: 081764868704e524b875cb2039433b30, type: 3}
   weight: 1
   speedMultiplier: 1

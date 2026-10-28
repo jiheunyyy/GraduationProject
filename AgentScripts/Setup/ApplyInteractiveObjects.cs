@@ -34,6 +34,7 @@ public static class ApplyInteractiveObjects
     {
         { "leafsGreen", new Color(.36f, .68f, .33f) }, { "woodBark", new Color(.45f, .3f, .18f) },
         { "leafsDark", new Color(.18f, .45f, .28f) }, { "woodBarkDark", new Color(.36f, .24f, .14f) },
+        { "grass", new Color(.36f, .68f, .33f) }, { "_defaultMat", new Color(.95f, .92f, .85f) },
     };
     static readonly Obj[] Catalogue =
     {
@@ -47,6 +48,15 @@ public static class ApplyInteractiveObjects
         new Obj { asset = "Object Bait Bucket", id = "baitbucket", name = "미끼통", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("BaitBucket", "Bucket_Quaternius.obj", .16f), fruit = M("Fish", "fish.fbx", .1f), tags = new[] { "biome:swamp" }, radius = 1.2f },
         new Obj { asset = "Object Scarecrow", id = "scarecrow", name = "허수아비", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Scarecrow", "Scarecrow_PolyByGoogle.obj", Tall), tags = new[] { "biome:leaves" }, radius = 1 },
         new Obj { asset = "Object Oak", id = "oak", name = "참나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("OakTree", "tree_oak.fbx", Tall), fruit = M("Acorn", "Acorn_PolyByGoogle.obj", .05f), tags = new[] { "biome:leaves" }, radius = 1.2f },
+    };
+    // Edge decorations (Kenney Nature Kit, CC0), 3–7 cm tall: snow stones, meadow flowers, swamp mushrooms and lilies, autumn mushrooms and logs.
+    struct Decor { public string asset; public Model[] models; }
+    static readonly Decor[] DecorCatalogue =
+    {
+        new Decor { asset = "Biome Snow", models = new[] { M("Decor/stone_smallA", "stone_smallA.fbx", .05f), M("Decor/stone_smallB", "stone_smallB.fbx", .04f) } },
+        new Decor { asset = "Biome Flower", models = new[] { M("Decor/flower_purpleA", "flower_purpleA.fbx", .07f), M("Decor/flower_redA", "flower_redA.fbx", .07f), M("Decor/flower_yellowA", "flower_yellowA.fbx", .07f) } },
+        new Decor { asset = "Biome Swamp", models = new[] { M("Decor/mushroom_tan", "mushroom_tan.fbx", .05f), M("Decor/lily_small", "lily_small.fbx", .03f), M("Decor/grass_leafs", "grass_leafs.fbx", .06f) } },
+        new Decor { asset = "Biome Leaves", models = new[] { M("Decor/mushroom_red", "mushroom_red.fbx", .05f), M("Decor/log", "log.fbx", .04f) } },
     };
     struct Biome { public string asset, id, name; public Color tile, edge; public float speed; }
     // Plan table (2026-10-25): snow bright / meadow mid / swamp dark / leaves dark; speeds 0.8 / 1.0 / 0.6 / 1.2. Textures and loops come later.
@@ -111,6 +121,8 @@ public static class ApplyInteractiveObjects
             var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(path);
             if (!d) { d = ScriptableObject.CreateInstance<BiomeDefinition>(); AssetDatabase.CreateAsset(d, path); }
             d.id = b.id; d.displayName = b.name; d.tileColor = b.tile; d.edgeColor = b.edge; d.speedMultiplier = b.speed; d.weight = 1;
+            foreach (var decor in DecorCatalogue)
+                if (decor.asset == b.asset) { var list = new List<GameObject>(); foreach (var m in decor.models) list.Add(Prefab(m)); d.decorations = list.ToArray(); }
             EditorUtility.SetDirty(d); biomes.Add(d);
         }
         // The two placeholder biomes (Biome A / Biome B) are replaced by the four real ones.
@@ -129,10 +141,11 @@ public static class ApplyInteractiveObjects
     /// </summary>
     static GameObject BuildPrefab(Model m, List<object> report)
     {
-        string folder = $"{Models}/{m.folder}", modelPath = $"{folder}/{m.file}", prefabPath = $"{folder}/{m.folder}.prefab";
+        string name = Path.GetFileName(m.folder);
+        string folder = $"{Models}/{m.folder}", modelPath = $"{folder}/{m.file}", prefabPath = $"{folder}/{name}.prefab";
         var source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
         if (!source) throw new InvalidOperationException("model not imported: " + modelPath);
-        var root = new GameObject(m.folder);
+        var root = new GameObject(name);
         try
         {
             var child = (GameObject)PrefabUtility.InstantiatePrefab(source); child.transform.SetParent(root.transform, false);

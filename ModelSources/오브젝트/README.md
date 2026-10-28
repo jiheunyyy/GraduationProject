@@ -33,6 +33,10 @@ GLB는 `AgentScripts/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메�
 | 참나무 | `Kenney_NatureKit/tree_oak.fbx` | Kenney Nature Kit | CC0 |
 | 참나무의 도토리 | `PolyPizza/Acorn_PolyByGoogle.glb` | Poly by Google, https://poly.pizza/m/cQ-FnrdHHVw | CC BY 3.0 |
 
+바이옴 가장자리 장식(3~7 cm, 세 칸마다 하나, Kenney Nature Kit CC0): 눈밭 `stone_smallA/B`, 꽃밭 `flower_purpleA/redA/yellowA`, 늪 `mushroom_tan`·`lily_small`·`grass_leafs`, 낙엽 `mushroom_red`·`log`. `Kenney_NatureKit/`에 원본, `Models/Objects/Decor/`에 프리팹.
+
+앱 아이콘: `AgentScripts/Verification/RenderObjectPreviews.cs`의 `RenderIcon`이 두더지 프리팹을 크림색 배경에 렌더해 `Textures/Icon/app_icon.png`로 저장하고 기본 아이콘으로 등록한다.
+
 팩 전체: Kenney Nature Kit https://kenney.nl/assets/nature-kit (OpenGameArt 미러 `Nature Kit (2.1).zip`),
 Kenney Food Kit https://kenney.nl/assets/food-kit (OpenGameArt 미러 `kenney_food-kit.zip`). 여기에는 쓰는 파일만 복사했다.
 Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 설정 스크립트에서 초록·갈색으로 바꾼다.
@@ -52,12 +56,17 @@ Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 
 
 `AgentScripts/Setup/PrepareSounds.cs`의 `ApplyObjects`가 다듬어(모노, 무음 제거, 음량 맞춤, 반복음은 짧은 녹음 여러 개를 이어 붙여 크로스페이드) `Assets/_Project/Prototype/Audio/Objects/`에 wav로 저장하고 정의·바이옴·설정에 연결한다. 터치음과 효과음은 터치 순간에 함께 난다.
 
+FLAC 원본은 `python AgentScripts/Export/ConvertFlacToWav.py <flac 폴더> <출력 폴더>`로 변환했다(soundfile·numpy 필요).
+
 | 쓰임 | 파일 | 출처 | 라이선스 |
 | --- | --- | --- | --- |
-| 종 터치, 바구니·벌통 터치(나무), 눈사람 터치(쿵), 나무 흔들림 3종(종이 바스락), 열매·먹이 낙하(plop), 개구리·미끼통 물소리 | `rubberduck_100cc0/*.ogg` | rubberduck, "100 CC0 SFX", https://opengameart.org/content/100-cc0-sfx | CC0 |
+| 종 터치, 바구니·벌통 터치(나무), 눈사람 터치(쿵), 열매·먹이 낙하(plop), 개구리·미끼통 물소리 | `rubberduck_100cc0/*.ogg` | rubberduck, "100 CC0 SFX", https://opengameart.org/content/100-cc0-sfx | CC0 |
 | 늪 반복음(진흙 발소리 6개) | `rubberduck_mud/mud_01~06.ogg` | rubberduck, "25 CC0 mud sfx", https://opengameart.org/content/25-cc0-mud-sfx | CC0 |
 | 낙엽 반복음 | `TinyWorlds_steps/leaves01~02.ogg` | TinyWorlds, https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud | CC0 |
-| 눈밭 반복음, 허수아비 효과(까마귀) | `IgnasD/SnowWalk*.ogg`, `IgnasD/Crows.ogg` | IgnasD, https://opengameart.org/content/walking-on-snow-sound , https://opengameart.org/content/crows-singing | CC0 |
+| 허수아비 효과(까마귀) | `IgnasD/Crows.ogg` | IgnasD, https://opengameart.org/content/crows-singing | CC0 |
+| 나무 흔들림 3종(잎 바스락) | `qubodup_rustle/rustle02·05·16.wav` (FLAC에서 변환, 20개 보관) | qubodup, https://opengameart.org/content/20-rustles-dry-leaves | CC0 |
+| 눈밭 반복음(젖은 눈 발소리 7개) | `qubodup_wet_snow/snow_step_wet-*.wav` (FLAC에서 변환) | qubodup, https://opengameart.org/content/9-wet-snow-steps | CC0 |
+| (예비) 눈 발소리 | `IgnasD/SnowWalk*.ogg` | IgnasD, https://opengameart.org/content/walking-on-snow-sound | CC0 |
 | 개구리 터치 | `EZduzziteh_frog/croak_01.mp3` | EZduzziteh, https://opengameart.org/content/frog-croaks | CC0 |
 | 벌통 효과·꽃밭 반복음(벌) | `IMadeIt_bee/bee.wav` | IMadeIt, https://opengameart.org/content/single-bee-sound | CC BY 3.0 (첫 화면 표기) |
 | 미끼통 터치(양동이), 허수아비 터치(삐걱) | `Kenney_RPG/metalPot1.ogg`, `creak1.ogg` | Kenney, "50 RPG sound effects", https://opengameart.org/content/50-rpg-sound-effects | CC0 |

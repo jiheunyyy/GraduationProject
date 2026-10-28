@@ -10,7 +10,8 @@ namespace MoleHunt.Prototype
     /// Draws the biome patches: one flat merged mesh per biome (Lit, tile texture or placeholder colour) plus a thin
     /// outline (strips of edgeWidth along every cell side that faces out of the patch), lifted like the burrows so AR
     /// depth noise does not flicker through them.
-    /// Flat by decision (the player walks over them); no side faces, no decorations yet.
+    /// Flat by decision (the player walks over them); no side faces. Small decoration prefabs (stones, flowers,
+    /// mushrooms) stand on every third edge cell, chosen and turned by the layout seed, so a biome reads at a glance.
     /// </summary>
     public sealed class BiomeView : MonoBehaviour
     {
@@ -44,6 +45,29 @@ namespace MoleHunt.Prototype
                 materials.Add(tile); materials.Add(border);
                 if (fill) fill.GetComponent<MeshRenderer>().sharedMaterial = tile;
                 if (edge) edge.GetComponent<MeshRenderer>().sharedMaterial = border;
+                Decorate(grid, definition, b, layout.Seed, Outside, lift);
+            }
+        }
+
+        /// <summary>One decoration on every third edge cell of the biome's patches, inset a little from the cell centre.</summary>
+        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift)
+        {
+            if (definition.decorations == null || definition.decorations.Length == 0) return;
+            var random = new System.Random(seed * 31 + biome); int edgeIndex = 0;
+            for (int i = 0; i < grid.Count; i++)
+            {
+                int x = i % grid.Width, z = i / grid.Width;
+                if (outside(x, z)) continue;
+                if (!(outside(x - 1, z) || outside(x + 1, z) || outside(x, z - 1) || outside(x, z + 1))) continue;
+                if (edgeIndex++ % 3 != 0) continue;
+                var prefab = definition.decorations[random.Next(definition.decorations.Length)];
+                float yaw = (float)random.NextDouble() * 360, dx = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f, dz = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f;
+                if (!prefab) continue;
+                Vector2 p = grid.Centre(i);
+                var deco = Instantiate(prefab, transform, false);
+                deco.name = "Decoration " + definition.Id;
+                deco.transform.localPosition = new Vector3(p.x + dx, lift, p.y + dz); deco.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                objects.Add(deco);
             }
         }
 

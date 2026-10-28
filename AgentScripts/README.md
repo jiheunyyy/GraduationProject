@@ -10,10 +10,11 @@ AgentScripts/
 │  └─ ApplyBiomeTextures.cs          바이옴 타일 텍스처 원본 → 256 px 반복 타일, 바이옴 정의에 연결
 ├─ Export/
 │  ├─ ExportDirtHole.py              흙 굴 원본을 FBX로 내보내기 (Blender)
-│  └─ ConvertGlbToObj.py             poly.pizza GLB를 OBJ/MTL로 변환 (외부 라이브러리 없음, 정적 메시)
+│  ├─ ConvertGlbToObj.py             poly.pizza GLB를 OBJ/MTL로 변환 (외부 라이브러리 없음, 정적 메시)
+│  └─ ConvertFlacToWav.py            FLAC 효과음을 44.1 kHz 모노 WAV로 변환 (pip: soundfile, numpy)
 ├─ Verification/
 │  ├─ VerifyPrototypeModels.cs       통합 프로토타입의 모델 연결 (Play)
-│  └─ RenderObjectPreviews.cs        오브젝트 프리팹을 PNG로 렌더 (Temp/ObjectPreviews, Play 불필요)
+│  └─ RenderObjectPreviews.cs        오브젝트 프리팹을 PNG로 렌더 (Temp/ObjectPreviews, Play 불필요); RenderIcon = 앱 아이콘
 └─ README.md
 ```
 
@@ -25,6 +26,7 @@ unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry Prep
 unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
 unity command run_script --file AgentScripts/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
 unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
+unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.RenderIcon
 python -I AgentScripts/Export/ConvertGlbToObj.py <glb 폴더> <출력 폴더>
 # 통합 프로토타입 Play 중:
 unity command run_script --file AgentScripts/Verification/VerifyPrototypeModels.cs --entry VerifyPrototypeModels.Live

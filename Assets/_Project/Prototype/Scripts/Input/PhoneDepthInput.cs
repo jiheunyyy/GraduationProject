@@ -445,15 +445,15 @@ namespace MoleHunt.Prototype
             { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주십시오"; return; }
             PlacementPoint = app.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview = true;
             bool sensor = app.PendingInstallation == InstallationKind.Sensor;
-            // A sensor has no object to outline. An obstacle's outline is measured again only when new depth samples
-            // arrived or the aim moved (> 5 cm): the cluster search is quadratic in the collected points.
-            if (sensor) { PlacementOutline = null; outlineDepthTimestamp = double.NegativeInfinity; }
-            else if (lastDepthTimestamp != outlineDepthTimestamp || (PlacementPoint - outlinePoint).sqrMagnitude > .0025f)
+            // Both kinds are real objects the player put on the floor (choose the kind, show the object, register):
+            // the outline is measured for sensors too. It is measured again only when new depth samples arrived or
+            // the aim moved (> 5 cm): the cluster search is quadratic in the collected points.
+            if (lastDepthTimestamp != outlineDepthTimestamp || (PlacementPoint - outlinePoint).sqrMagnitude > .0025f)
             { PlacementOutline = MeasureOutline(PlacementPoint); outlineDepthTimestamp = lastDepthTimestamp; outlinePoint = PlacementPoint; }
             // The preview follows the installation kind, like the button press: sensors have their own limit and spacing rules.
             string issue = sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
             PlacementValid = issue == null;
-            PlacementHint = issue ?? (sensor ? "센서 자리를 확인한 뒤 등록 버튼을 누릅니다." : PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
+            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
         }
         void Manual(string feedback, string detail)
         {

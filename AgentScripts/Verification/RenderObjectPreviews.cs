@@ -12,6 +12,64 @@ public static class RenderObjectPreviews
 {
     const string Models = "Assets/_Project/Prototype/Models/Objects";
     public static object Render() => RenderTo("Temp/ObjectPreviews");
+    /// <summary>App icon: the mole prefab in a pose from one of its clips, on the cream card colour, 512 px, saved under Prototype/Textures/Icon and set as the default icon.</summary>
+    const string IconDir = "Assets/_Project/Prototype/Textures/Icon", IconPath = IconDir + "/app_icon.png";
+    public static string IconClip = "Armature|tudo"; public static float IconTime = 8f; public static Vector3 IconView = new Vector3(.3f, .35f, 1f);   // waving, seen from the front
+    public static object RenderIcon()
+    {
+        Directory.CreateDirectory(IconDir);
+        RenderMole(IconPath, IconClip, IconTime, IconView, 512);
+        AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(IconPath);
+        importer.textureCompression = TextureImporterCompression.Uncompressed; importer.npotScale = TextureImporterNPOTScale.None; importer.mipmapEnabled = false;
+        importer.SaveAndReimport();
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+        var target = UnityEditor.Build.NamedBuildTarget.Unknown;
+        var sizes = PlayerSettings.GetIconSizes(target, IconKind.Any); var icons = new Texture2D[sizes.Length];
+        for (int i = 0; i < icons.Length; i++) icons[i] = icon;
+        PlayerSettings.SetIcons(target, icons, IconKind.Any);
+        AssetDatabase.SaveAssets();
+        return new { icon = IconPath, clip = IconClip, time = IconTime, slots = sizes.Length };
+    }
+    /// <summary>Pose and angle candidates for the icon, 256 px each, in Temp/IconCandidates.</summary>
+    public static object RenderIconCandidates()
+    {
+        const string dir = "Temp/IconCandidates"; Directory.CreateDirectory(dir);
+        var views = new[] { ("front", new Vector3(.3f, .35f, 1f)), ("side", new Vector3(1f, .3f, .6f)), ("high", new Vector3(.2f, .9f, .8f)) };
+        var poses = new[] { ("idle 2", .5f), ("idle 2", 1.2f), ("gif3", 1f), ("gif3", 2.5f), ("gif3", 4f), ("abrindo bracos", .3f), ("Armature|tudo", 2f), ("Armature|tudo", 5f), ("Armature|tudo", 8f) };
+        var files = new List<string>();
+        foreach (var (clip, time) in poses) foreach (var (view, dir3) in views)
+        { string f = Path.Combine(dir, $"{clip.Replace('|', '-')}_{time:F1}_{view}.png"); RenderMole(f, clip, time, dir3, 256); files.Add(f); }
+        return new { count = files.Count, files };
+    }
+    static void RenderMole(string path, string clipName, float time, Vector3 viewDirection, int size)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prototype/Prefabs/AnimatedMole.prefab");
+        if (!prefab) throw new System.InvalidOperationException("mole prefab missing");
+        AnimationClip clip = null;
+        foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/_Project/Prototype/Models/Mole/Mole.fbx")) if (a is AnimationClip c && c.name == clipName) clip = c;
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+        try
+        {
+            var light = new GameObject("light").AddComponent<Light>(); light.type = LightType.Directional; light.intensity = 1.5f; light.transform.rotation = Quaternion.Euler(40, -35, 0);
+            UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(light.gameObject, scene);
+            var camera = new GameObject("camera").AddComponent<Camera>(); camera.scene = scene; camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(1f, .96f, .88f); camera.fieldOfView = 24; camera.nearClipPlane = .01f; camera.farClipPlane = 20;
+            UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(camera.gameObject, scene);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            // The clips address the armature under the Animator, so sample on that object (the prefab root is a wrapper).
+            var animator = go.GetComponentInChildren<Animator>(true);
+            if (clip) clip.SampleAnimation(animator ? animator.gameObject : go, time);
+            var renderers = go.GetComponentsInChildren<Renderer>(); var b = renderers[0].bounds; foreach (var r in renderers) b.Encapsulate(r.bounds);
+            float radius = b.extents.magnitude, distance = radius / Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad) * 1.05f;
+            camera.transform.position = b.center + viewDirection.normalized * distance; camera.transform.LookAt(b.center);
+            var rt = new RenderTexture(size, size, 24); camera.targetTexture = rt; camera.Render();
+            var tex = new Texture2D(size, size, TextureFormat.RGB24, false); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, size, size), 0, 0); tex.Apply(); RenderTexture.active = null;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex); Object.DestroyImmediate(rt); Object.DestroyImmediate(go);
+        }
+        finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+    }
     /// <summary>Candidates: every model file (first .obj/.fbx/.prefab) in each subfolder of Assets/_Candidates, fitted to 0.3 m.</summary>
     public static object RenderCandidates() => RenderTo("Temp/CandidatePreviews", "Assets/_Candidates", true);
     public static object RenderTo(string dir) => RenderTo(dir, Models, false);
