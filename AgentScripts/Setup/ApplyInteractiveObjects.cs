@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MoleHunt.Prototype;
+using MoleHunt.Prototype.Core;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Links the downloaded object models (Assets/_Project/Prototype/Models/Objects, originals in ModelSources/오브젝트)
+/// to the game: one prefab per model, scaled to its gameplay height with the pivot on the ground and URP Lit
+/// materials; the ten InteractiveObjectDefinition assets and the four biome definitions; both lists in
+/// PrototypeSettings. Re-runnable: existing prefabs, materials and definitions are overwritten in place.
+/// Run: unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
+/// </summary>
+public static class ApplyInteractiveObjects
+{
+    const string Models = "Assets/_Project/Prototype/Models/Objects";
+    const string Objects = "Assets/_Project/Prototype/Settings/Objects", Biomes = "Assets/_Project/Prototype/Settings/Biomes";
+    const string SettingsPath = "Assets/_Project/Prototype/Settings/PrototypeSettings.asset";
+    // Size rule (2026-10-28): nothing taller than a calf (0.35 m) so the floor and the mole stay visible; small things about half that.
+    const float Tall = .35f, Small = .18f;
+
+    struct Model { public string folder, file; public float height; public float yaw; }
+    struct Obj
+    {
+        public string asset, id, name; public InteractiveEffect effect; public InteractiveAnimation animation;
+        public Model model; public Model? fruit; public string[] tags; public float radius;
+    }
+    static Model M(string folder, string file, float height, float yaw = 0) => new Model { folder = folder, file = file, height = height, yaw = yaw };
+    // Kenney's FBX colours come in as a mint/teal and a salmon trunk (the importer reads them as linear); the trees get natural greens and browns.
+    static readonly Dictionary<string, Color> ColourOverrides = new Dictionary<string, Color>
+    {
+        { "leafsGreen", new Color(.36f, .68f, .33f) }, { "woodBark", new Color(.45f, .3f, .18f) },
+        { "leafsDark", new Color(.18f, .45f, .28f) }, { "woodBarkDark", new Color(.36f, .24f, .14f) },
+    };
+    static readonly Obj[] Catalogue =
+    {
+        new Obj { asset = "Object Bell", id = "bell", name = "종", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Bell", "Bell.fbx", .28f), tags = new string[0], radius = 1 },
+        new Obj { asset = "Object Basket", id = "basket", name = "채소 바구니", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("VegetableCrate", "FruitCrate_BlenderVoyage.obj", .16f), fruit = M("Carrot", "carrot.fbx", .09f), tags = new string[0], radius = 1.2f },
+        new Obj { asset = "Object Snowman", id = "snowman", name = "눈사람", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Snowman", "Snowman_SeanMorris.obj", Tall), tags = new[] { "biome:snow" }, radius = 1 },
+        new Obj { asset = "Object Pine", id = "pine", name = "소나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("PineTree", "tree_pineDefaultA.fbx", Tall), fruit = M("PineCone", "PineCone_PolyByGoogle.obj", .07f), tags = new[] { "biome:snow" }, radius = 1.2f },
+        new Obj { asset = "Object Beehive", id = "beehive", name = "벌통", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Jump, model = M("Beehive", "Beehive_DaisukeTakeoka.obj", Small), tags = new[] { "biome:flower" }, radius = 1 },
+        new Obj { asset = "Object Apple Tree", id = "appletree", name = "사과나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("AppleTree", "tree_default.fbx", Tall), fruit = M("Apple", "apple.fbx", .06f), tags = new[] { "biome:flower" }, radius = 1.2f },
+        new Obj { asset = "Object Frog", id = "frog", name = "개구리", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Jump, model = M("Frog", "Frog_madtroll.obj", .14f), tags = new[] { "biome:swamp" }, radius = 1 },
+        new Obj { asset = "Object Bait Bucket", id = "baitbucket", name = "미끼통", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("BaitBucket", "Bucket_Quaternius.obj", .16f), fruit = M("Fish", "fish.fbx", .1f), tags = new[] { "biome:swamp" }, radius = 1.2f },
+        new Obj { asset = "Object Scarecrow", id = "scarecrow", name = "허수아비", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Scarecrow", "Scarecrow_PolyByGoogle.obj", Tall), tags = new[] { "biome:leaves" }, radius = 1 },
+        new Obj { asset = "Object Oak", id = "oak", name = "참나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("OakTree", "tree_oak.fbx", Tall), fruit = M("Acorn", "Acorn_PolyByGoogle.obj", .05f), tags = new[] { "biome:leaves" }, radius = 1.2f },
+    };
+    struct Biome { public string asset, id, name; public Color tile, edge; public float speed; }
+    // Plan table (2026-10-25): snow bright / meadow mid / swamp dark / leaves dark; speeds 0.8 / 1.0 / 0.6 / 1.2. Textures and loops come later.
+    static readonly Biome[] BiomeCatalogue =
+    {
+        new Biome { asset = "Biome Snow", id = "snow", name = "눈밭", tile = new Color(.93f, .95f, .98f), edge = new Color(.7f, .78f, .88f), speed = .8f },
+        new Biome { asset = "Biome Flower", id = "flower", name = "꽃밭", tile = new Color(.72f, .5f, .62f), edge = new Color(.35f, .55f, .3f), speed = 1f },
+        new Biome { asset = "Biome Swamp", id = "swamp", name = "늪", tile = new Color(.14f, .2f, .13f), edge = new Color(.3f, .33f, .2f), speed = .6f },
+        new Biome { asset = "Biome Leaves", id = "leaves", name = "낙엽", tile = new Color(.42f, .22f, .08f), edge = new Color(.6f, .35f, .1f), speed = 1.2f },
+    };
+
+    // The Sketchfab bell's base colour is a muted, grainy photo texture; the other models are flat pastel colours.
+    // Only the colour map is used (no normal/roughness/metallic), and it is re-saved with more saturation and light.
+    const string BellSource = "ModelSources/오브젝트/Sketchfab/Bell_SunnyBuns/textures/Bell_DefaultMaterial_BaseColor.png";
+    const string BellColor = Models + "/Bell/Bell_BaseColor.png";
+    const float BellSaturation = 1.7f, BellValue = 1.25f;
+    public static object AdjustBellTexture()
+    {
+        var tex = new Texture2D(2, 2); tex.LoadImage(File.ReadAllBytes(BellSource));
+        var px = tex.GetPixels();
+        for (int i = 0; i < px.Length; i++)
+        {
+            Color.RGBToHSV(px[i], out float h, out float sat, out float v);
+            px[i] = Color.HSVToRGB(h, Mathf.Clamp01(sat * BellSaturation), Mathf.Clamp01(v * BellValue));
+        }
+        tex.SetPixels(px); tex.Apply();
+        File.WriteAllBytes(BellColor, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(BellColor, ImportAssetOptions.ForceSynchronousImport);
+        return new { written = BellColor, saturation = BellSaturation, value = BellValue };
+    }
+
+    public static object Apply()
+    {
+        if (File.Exists(BellSource) && !File.Exists(BellColor)) AdjustBellTexture();
+        var report = new List<object>();
+        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SettingsPath);
+        if (!settings) throw new InvalidOperationException("PrototypeSettings missing: " + SettingsPath);
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        var prefabs = new Dictionary<string, GameObject>();
+        GameObject Prefab(Model m)
+        {
+            string key = m.folder + "/" + m.file;
+            if (!prefabs.TryGetValue(key, out var p)) { p = BuildPrefab(m, report); prefabs[key] = p; }
+            return p;
+        }
+        var definitions = new List<InteractiveObjectDefinition>();
+        foreach (var o in Catalogue)
+        {
+            string path = $"{Objects}/{o.asset}.asset";
+            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(path);
+            if (!d) { d = ScriptableObject.CreateInstance<InteractiveObjectDefinition>(); AssetDatabase.CreateAsset(d, path); }
+            d.id = o.id; d.displayName = o.name; d.effect = o.effect; d.animation = o.animation; d.floorTags = o.tags; d.radius = o.radius;
+            d.height = o.model.height; d.prefab = Prefab(o.model); d.fruitPrefab = o.fruit.HasValue ? Prefab(o.fruit.Value) : null;
+            if (d.usesPerRound <= 0) d.usesPerRound = 3;
+            if (d.cooldownSeconds <= 0) d.cooldownSeconds = 8;
+            EditorUtility.SetDirty(d); definitions.Add(d);
+        }
+        var biomes = new List<BiomeDefinition>();
+        foreach (var b in BiomeCatalogue)
+        {
+            string path = $"{Biomes}/{b.asset}.asset";
+            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(path);
+            if (!d) { d = ScriptableObject.CreateInstance<BiomeDefinition>(); AssetDatabase.CreateAsset(d, path); }
+            d.id = b.id; d.displayName = b.name; d.tileColor = b.tile; d.edgeColor = b.edge; d.speedMultiplier = b.speed; d.weight = 1;
+            EditorUtility.SetDirty(d); biomes.Add(d);
+        }
+        // The two placeholder biomes (Biome A / Biome B) are replaced by the four real ones.
+        foreach (var old in new[] { "Biome A", "Biome B" })
+            if (AssetDatabase.LoadAssetAtPath<BiomeDefinition>($"{Biomes}/{old}.asset")) AssetDatabase.DeleteAsset($"{Biomes}/{old}.asset");
+        settings.objectDefinitions = definitions.ToArray(); settings.biomeDefinitions = biomes.ToArray();
+        EditorUtility.SetDirty(settings);
+        AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
+        return new { objects = definitions.Count, biomes = biomes.Count, prefabs = report };
+    }
+
+    /// <summary>
+    /// Wrapper prefab "<folder>.prefab" next to the model: root at the ground pivot, the imported model as a child scaled so
+    /// its bounds height equals the gameplay height, centred in x/z, bottom on y = 0. Materials are re-made as URP Lit
+    /// (colour and base map from the importer's materials) so the model is lit like the mole and the trap.
+    /// </summary>
+    static GameObject BuildPrefab(Model m, List<object> report)
+    {
+        string folder = $"{Models}/{m.folder}", modelPath = $"{folder}/{m.file}", prefabPath = $"{folder}/{m.folder}.prefab";
+        var source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (!source) throw new InvalidOperationException("model not imported: " + modelPath);
+        var root = new GameObject(m.folder);
+        try
+        {
+            var child = (GameObject)PrefabUtility.InstantiatePrefab(source); child.transform.SetParent(root.transform, false);
+            child.transform.localPosition = Vector3.zero; child.transform.localRotation = Quaternion.Euler(0, m.yaw, 0); child.transform.localScale = Vector3.one;
+            foreach (var c in child.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
+            foreach (var a in child.GetComponentsInChildren<Animator>(true)) UnityEngine.Object.DestroyImmediate(a);
+            var renderers = child.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) throw new InvalidOperationException("no renderers in " + modelPath);
+            // Materials: one URP Lit per distinct source material, saved beside the model.
+            var lit = Shader.Find("Universal Render Pipeline/Lit"); var made = new Dictionary<Material, Material>(); var shaders = new HashSet<string>();
+            // Fallback base map when the importer did not link one: the folder's single PNG (Kenney colormap, Sketchfab base colour).
+            Texture colormap = null;
+            foreach (var png in Directory.GetFiles(folder, "*.png")) { colormap = AssetDatabase.LoadAssetAtPath<Texture2D>(png.Replace(Path.DirectorySeparatorChar, '/')); if (colormap) break; }
+            foreach (var r in renderers)
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var src = mats[i]; if (!src) continue;
+                    if (!made.TryGetValue(src, out var mat))
+                    {
+                        string matPath = $"{folder}/{Sanitize(src.name)}.mat";
+                        mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                        if (!mat) { mat = new Material(lit); AssetDatabase.CreateAsset(mat, matPath); }
+                        mat.shader = lit;
+                        Color colour = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : src.HasProperty("_Color") ? src.color : Color.white;
+                        Texture tex = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.HasProperty("_MainTex") ? src.mainTexture : null;
+                        if (!tex && colormap) tex = colormap;
+                        if (ColourOverrides.TryGetValue(src.name, out var fixedColour)) colour = fixedColour;
+                        mat.SetColor("_BaseColor", tex ? Color.white : colour); mat.SetTexture("_BaseMap", tex);
+                        mat.SetFloat("_Smoothness", .2f); mat.SetFloat("_Metallic", 0);
+                        EditorUtility.SetDirty(mat); made[src] = mat; shaders.Add(src.shader ? src.shader.name : "none");
+                    }
+                    mats[i] = mat;
+                }
+                r.sharedMaterials = mats;
+            }
+            // Fit: bounds in root space with the child at identity.
+            var bounds = renderers[0].bounds; foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            float scale = m.height / Mathf.Max(bounds.size.y, 1e-5f);
+            child.transform.localScale = Vector3.one * scale;
+            child.transform.localPosition = -new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * scale;
+            var fitted = renderers[0].bounds; foreach (var r in renderers) fitted.Encapsulate(r.bounds);
+            int tris = 0; foreach (var f in child.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh) tris += f.sharedMesh.triangles.Length / 3;
+            foreach (var s in child.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (s.sharedMesh) tris += s.sharedMesh.triangles.Length / 3;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            report.Add(new { prefab = prefabPath, triangles = tris, size = $"{fitted.size.x:F3}×{fitted.size.y:F3}×{fitted.size.z:F3} m", bottom = fitted.min.y.ToString("F4"), materials = made.Count, sourceShaders = string.Join(",", shaders) });
+            return prefab;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+    static string Sanitize(string name) { foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_'); return name.Replace(" (Instance)", ""); }
+}

@@ -1,0 +1,17 @@
+# converted from Snowman_SeanMorris.glb
+newmtl mat23
+Kd 0.0100 0.0100 0.0100
+Ks 0 0 0
+d 1.000
+newmtl mat21
+Kd 1.0000 1.0000 1.0000
+Ks 0 0 0
+d 1.000
+newmtl mat19
+Kd 0.7400 0.3300 0.0600
+Ks 0 0 0
+d 1.000
+newmtl mat14
+Kd 1.0000 0.0900 0.0100
+Ks 0 0 0
+d 1.000

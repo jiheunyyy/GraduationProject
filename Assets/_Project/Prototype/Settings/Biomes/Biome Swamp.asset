@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 43202b0afa6f6f64197b0cc7b2784268, type: 3}
-  m_Name: Biome A
+  m_Name: Biome Swamp
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.BiomeDefinition
-  id: biomeA
-  displayName: Biome A
+  id: swamp
+  displayName: "\uB2AA"
   movementLoop: {fileID: 0}
   tileTexture: {fileID: 0}
-  tileColor: {r: 0, g: 0.03, b: 0.12, a: 1}
-  edgeColor: {r: 0.3, g: 0.35, b: 0.5, a: 1}
+  tileColor: {r: 0.14, g: 0.2, b: 0.13, a: 1}
+  edgeColor: {r: 0.3, g: 0.33, b: 0.2, a: 1}
   decorations: []
   weight: 1
   speedMultiplier: 0.6

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
+  m_Name: Object Beehive
+  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  id: beehive
+  displayName: "\uBC8C\uD1B5"
+  prefab: {fileID: 8136326227096988202, guid: 9210ac4b156784f4bba1b3d38fa11d0f, type: 3}
+  fruitPrefab: {fileID: 0}
+  effect: 0
+  animation: 1
+  radius: 1
+  cooldownSeconds: 8
+  usesPerRound: 3
+  lureDurationSeconds: 6
+  touchClip: {fileID: 0}
+  effectClip: {fileID: 0}
+  floorTags:
+  - biome:flower
+  weight: 1
+  height: 0.18

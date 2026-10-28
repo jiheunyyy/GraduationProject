@@ -1,0 +1,6 @@
+# converted from PineCone_PolyByGoogle.glb
+newmtl lambert2SG
+Kd 1.0000 1.0000 1.0000
+Ks 0 0 0
+d 1.000
+map_Kd PineCone_PolyByGoogle_tex0.png

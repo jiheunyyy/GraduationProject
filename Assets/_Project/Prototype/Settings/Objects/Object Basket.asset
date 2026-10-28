@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
   id: basket
   displayName: "\uCC44\uC18C \uBC14\uAD6C\uB2C8"
-  prefab: {fileID: 0}
+  prefab: {fileID: 164771395292049850, guid: 56850106f36e37741b1c03da6441e502, type: 3}
+  fruitPrefab: {fileID: 2907720350980091353, guid: 9a6a77e2b5e0ba240bca85300cc449f4, type: 3}
   effect: 1
   animation: 3
   radius: 1.2
@@ -25,4 +26,4 @@ MonoBehaviour:
   effectClip: {fileID: 0}
   floorTags: []
   weight: 1
-  height: 0.2
+  height: 0.16

@@ -9,3 +9,4 @@ Unity 밖에 보관하는 다운로드·Blender 원본입니다. 씬에서는 `A
 | `두더지굴/small-mesa-rock-mound/` | 흙더미 후보 | 사용하지 않음 |
 | `서바이벌 도구/source/plain.fbx` | 서바이벌 도구 묶음 | `Traps.003`만 `Models/WoodenTrap/` (`AgentScripts/Setup/ApplyWoodenTrap.cs`) |
 | `rabbit.blend` | 예전 토끼 모델 | 사용하지 않음 (보관용) |
+| `오브젝트/` | 터치 오브젝트 10종과 열매 5종의 원본 (Kenney CC0 FBX, poly.pizza GLB). 출처·라이선스 표는 `오브젝트/README.md` | `Models/Objects/` (`AgentScripts/Setup/ApplyInteractiveObjects.cs`, GLB→OBJ는 `AgentScripts/Export/ConvertGlbToObj.py`) |

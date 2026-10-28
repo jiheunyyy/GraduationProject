@@ -1,0 +1,13 @@
+# converted from Bucket_Quaternius.glb
+newmtl Wood
+Kd 0.1615 0.0832 0.0634
+Ks 0 0 0
+d 1.000
+newmtl DarkMetal
+Kd 0.0332 0.0296 0.0486
+Ks 0 0 0
+d 1.000
+newmtl Metal
+Kd 0.0616 0.0547 0.0919
+Ks 0 0 0
+d 1.000

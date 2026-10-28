@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
   id: bell
   displayName: "\uC885"
-  prefab: {fileID: 0}
+  prefab: {fileID: 2918753527954707894, guid: 56db16c427e89da46ac8e5ebe2aab8ab, type: 3}
+  fruitPrefab: {fileID: 0}
   effect: 0
   animation: 0
   radius: 1
@@ -25,4 +26,4 @@ MonoBehaviour:
   effectClip: {fileID: 0}
   floorTags: []
   weight: 1
-  height: 0.25
+  height: 0.28

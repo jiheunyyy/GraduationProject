@@ -245,6 +245,7 @@ namespace MoleHunt.Prototype
         }
 
         float quitArmedUntil = -10;
+        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)";
         void DrawOpening(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
@@ -260,7 +261,9 @@ namespace MoleHunt.Prototype
                 y += Mathf.Max(48, lines + 8) + 18;
             }
             CozyGui.Text(new Rect(30, y + 6, w - 60, 34), "이어폰을 끼면 더 잘 들립니다 · 발밑을 조심하십시오", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
-            float textEnd = y + 44;
+            // Model credits: the CC BY 3.0 models (Poly by Google: scarecrow, pine cone, acorn; Daisuke Takeoka: beehive; Sean Morris: snowman; madtrollstudio: frog; SunnyBuns: bell, CC BY 4.0) need this line; the rest are CC0.
+            CozyGui.Text(new Rect(30, y + 40, w - 60, 40), ModelCredits, CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.UpperCenter);
+            float textEnd = y + 84;
             // Buttons from the bottom up; the mole takes whatever room is left between the text and the buttons.
             var records = new Rect(100, h - CozyGui.SafeBottom - CozyGui.TouchSmall, w - 200, CozyGui.TouchSmall);
             var start = new Rect(100, records.y - 12 - CozyGui.Action, w - 200, CozyGui.Action);

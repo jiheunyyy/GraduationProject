@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
+  m_Name: Object Bait Bucket
+  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  id: baitbucket
+  displayName: "\uBBF8\uB07C\uD1B5"
+  prefab: {fileID: 4111856831026693896, guid: d527ffbd692802a4c822945ba08c31d9, type: 3}
+  fruitPrefab: {fileID: 7985997083507449253, guid: 210f3ecbcda4268409f4faa5f7840a2b, type: 3}
+  effect: 1
+  animation: 3
+  radius: 1.2
+  cooldownSeconds: 8
+  usesPerRound: 3
+  lureDurationSeconds: 6
+  touchClip: {fileID: 0}
+  effectClip: {fileID: 0}
+  floorTags:
+  - biome:swamp
+  weight: 1
+  height: 0.16

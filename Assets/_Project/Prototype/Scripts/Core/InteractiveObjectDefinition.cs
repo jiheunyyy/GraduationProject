@@ -18,6 +18,8 @@ namespace MoleHunt.Prototype.Core
         public string displayName;
         [Tooltip("모델 프리팹. 비어 있으면 임시 도형(쫓기: 빨간 원기둥, 끌기: 초록 구)")]
         public GameObject prefab;
+        [Tooltip("열매·먹이 프리팹(DropFruit·SpillFood). 나무와 분리된 모델이라 세 나무가 같은 연출을 쓴다. 비어 있으면 임시 구")]
+        public GameObject fruitPrefab;
         public InteractiveEffect effect = InteractiveEffect.Scare;
         public InteractiveAnimation animation = InteractiveAnimation.Topple;
         [Tooltip("효과 반경(m): 이 안의 두더지만 반응")]

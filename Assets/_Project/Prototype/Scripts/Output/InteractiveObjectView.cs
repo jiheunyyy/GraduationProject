@@ -56,10 +56,18 @@ namespace MoleHunt.Prototype
                 // Generous collider: 1.5× the model so a thumb hits it on a phone.
                 var collider = root.AddComponent<SphereCollider>();
                 collider.center = new Vector3(0, definition.height * .5f, 0); collider.radius = definition.height * .75f;
-                var fruit = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Destroy(fruit.GetComponent<Collider>());
-                fruit.transform.SetParent(root.transform, false); fruit.transform.localScale = Vector3.one * definition.height * .25f;
-                fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial; fruit.SetActive(false);
+                // The fruit/food is its own model (the prefab is already at its real size, pivot on the ground) or a placeholder sphere.
+                GameObject fruit;
+                if (definition.fruitPrefab) { fruit = Instantiate(definition.fruitPrefab, root.transform, false); }
+                else
+                {
+                    fruit = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    Destroy(fruit.GetComponent<Collider>());
+                    fruit.transform.SetParent(root.transform, false); fruit.transform.localScale = Vector3.one * definition.height * .25f;
+                    fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial;
+                }
+                foreach (var t in fruit.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = TouchInputRouter.ObjectLayer;
+                fruit.SetActive(false);
                 items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, BaseScale = model.transform.localScale });
             }
         }
@@ -88,8 +96,10 @@ namespace MoleHunt.Prototype
                         float tilt = resting ? 0 : Mathf.SmoothStep(0, 80, Mathf.Clamp01(age / .3f));
                         model.localRotation = Quaternion.Euler(0, 0, tilt); break;
                     case InteractiveAnimation.Jump:
+                        // A real model's pivot is on the ground (0); the placeholder primitives are centred at mid-height.
                         float hop = age < .5f ? Mathf.Sin(Mathf.Clamp01(age / .5f) * Mathf.PI) * item.Definition.height * .8f : 0;
-                        model.localPosition = new Vector3(0, (item.Definition.effect == InteractiveEffect.Scare ? item.Definition.height * .5f : item.Definition.height * .4f) + hop, 0); break;
+                        float rest = item.Definition.prefab ? 0 : item.Definition.effect == InteractiveEffect.Scare ? item.Definition.height * .5f : item.Definition.height * .4f;
+                        model.localPosition = new Vector3(0, rest + hop, 0); break;
                     case InteractiveAnimation.DropFruit:
                     case InteractiveAnimation.SpillFood:
                         // Shakes briefly; the fruit/food falls and lies on the ground until the object is ready again.
@@ -100,7 +110,8 @@ namespace MoleHunt.Prototype
                         if (shown)
                         {
                             float fall = Mathf.Clamp01(age / .35f);
-                            item.Fruit.transform.localPosition = new Vector3(item.Definition.height * .4f, Mathf.Lerp(item.Definition.height * .9f, item.Definition.height * .12f, fall * fall), item.Definition.height * .2f);
+                            float ground = item.Definition.fruitPrefab ? 0 : item.Definition.height * .12f;   // a fruit model stands on its own pivot
+                            item.Fruit.transform.localPosition = new Vector3(item.Definition.height * .4f, Mathf.Lerp(item.Definition.height * .9f, ground, fall * fall), item.Definition.height * .2f);
                         }
                         break;
                 }

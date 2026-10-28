@@ -26,11 +26,20 @@ MonoBehaviour:
   maximumAreaMargin: 0.3
   requiredRouteCoverage: 0.8
   materialSmoothingRadius: 0.25
-  fourHoleArea: 6
-  fiveHoleArea: 9
-  smallBoardHoleCount: 3
-  mediumBoardHoleCount: 4
-  largeBoardHoleCount: 5
+  holeAreaSteps:
+  - 3
+  - 6
+  - 9
+  - 12
+  - 15
+  holeSpacingFactor: 0.85
+  holeSpacingMinimum: 1
+  holeEdgeMarginMinimum: 0.1
+  holeCandidates: 24
+  holeTopCandidates: 3
+  holeSearchBudgetMs: 2
+  holeScoreTolerance: 0.05
+  holeSampleAttempts: 40
   smallBoardObstacleLimit: 2
   largeBoardObstacleLimit: 3
   holeEdgeMargin: 0.3
@@ -115,8 +124,10 @@ MonoBehaviour:
   shadowStrength: 0.6
   biomesEnabled: 1
   biomeDefinitions:
-  - {fileID: 11400000, guid: 12a6f4d03115cc34a8755b7d08f6c10e, type: 2}
-  - {fileID: 11400000, guid: e30511dadfd380a4ea52d4f97b2eda25, type: 2}
+  - {fileID: 11400000, guid: 35187d63c6df9d542965fc1fdd5918ac, type: 2}
+  - {fileID: 11400000, guid: e9e8ef709e4c8b248a79ed1ea7ffd041, type: 2}
+  - {fileID: 11400000, guid: 46e2a51ffe8e48a46b4870e0ac7626d3, type: 2}
+  - {fileID: 11400000, guid: 921e3a55b0f735848b9081dccbf25afe, type: 2}
   biomeRegionMinimumArea: 2
   biomeRegionMinimumShare: 0.4
   biomeHoleMargin: 0.3
@@ -131,10 +142,22 @@ MonoBehaviour:
   biomeRouteNear: 0.2
   biomeRouteBand: 1
   soundSwitchHoldSeconds: 0.4
+  biomeEdgeWidth: 0.02
+  biomeSpeedAffectsPitch: 1
+  biomePitchMinimum: 0.85
+  biomePitchMaximum: 1.2
   objectsEnabled: 1
   objectDefinitions:
   - {fileID: 11400000, guid: abe7e03ddbd9a5441908e002a35131ee, type: 2}
   - {fileID: 11400000, guid: 7ccde67194763704d81fd9617c2e40c0, type: 2}
+  - {fileID: 11400000, guid: 74eca85bbeca81648977e3c69855d659, type: 2}
+  - {fileID: 11400000, guid: a41538653bbd3f24cb0dea92cabeed46, type: 2}
+  - {fileID: 11400000, guid: 7a4c45e21ee5c9546a61855d24f5946a, type: 2}
+  - {fileID: 11400000, guid: a1bbd67f16a79af48ab1c5d22b0985ba, type: 2}
+  - {fileID: 11400000, guid: 0a1ee8e0ce0373243818d03c9db28691, type: 2}
+  - {fileID: 11400000, guid: e3760e388905ec74eadfdacb2162312e, type: 2}
+  - {fileID: 11400000, guid: 03fdf5e6a65559a4aba67955719e0428, type: 2}
+  - {fileID: 11400000, guid: cbd136f7fa4d0684eb1f023b677c8697, type: 2}
   objectAreaPerObject: 2
   objectMaximum: 8
   objectDoublePatchArea: 0.8
@@ -147,6 +170,15 @@ MonoBehaviour:
   objectTouchRange: 0
   objectRetapSeconds: 0.25
   lureCueClip: {fileID: 0}
+  questsEnabled: 1
+  carefulDriveStimulusLimit: 3
+  sensorsEnabled: 1
+  sensorLimit: 2
+  sensorEnterRadius: 0.5
+  sensorExitMargin: 0.2
+  sensorSpacing: 0.3
+  sensorVolume: 0.7
+  sensorClip: {fileID: 0}
   scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
   successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
   failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}

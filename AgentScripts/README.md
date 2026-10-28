@@ -6,10 +6,13 @@
 AgentScripts/
 ├─ Setup/
 │  ├─ PrepareSounds.cs               효과음 mp3를 게임용 wav로 변환 (음량 맞춤, 반복음 크로스페이드)
+│  └─ ApplyInteractiveObjects.cs     터치 오브젝트 모델 → 프리팹(크기 규칙·URP 머티리얼)·정의 에셋 10종·바이옴 4종·설정 연결
 ├─ Export/
-│  └─ ExportDirtHole.py              흙 굴 원본을 FBX로 내보내기 (Blender)
+│  ├─ ExportDirtHole.py              흙 굴 원본을 FBX로 내보내기 (Blender)
+│  └─ ConvertGlbToObj.py             poly.pizza GLB를 OBJ/MTL로 변환 (외부 라이브러리 없음, 정적 메시)
 ├─ Verification/
-│  └─ VerifyPrototypeModels.cs       통합 프로토타입의 모델 연결 (Play)
+│  ├─ VerifyPrototypeModels.cs       통합 프로토타입의 모델 연결 (Play)
+│  └─ RenderObjectPreviews.cs        오브젝트 프리팹을 PNG로 렌더 (Temp/ObjectPreviews, Play 불필요)
 └─ README.md
 ```
 
@@ -17,6 +20,9 @@ AgentScripts/
 
 ```powershell
 unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
+unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
+unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
+python -I AgentScripts/Export/ConvertGlbToObj.py <glb 폴더> <출력 폴더>
 # 통합 프로토타입 Play 중:
 unity command run_script --file AgentScripts/Verification/VerifyPrototypeModels.cs --entry VerifyPrototypeModels.Live
 blender --background --disable-autoexec --python AgentScripts/Export/ExportDirtHole.py

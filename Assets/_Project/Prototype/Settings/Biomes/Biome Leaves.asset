@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 43202b0afa6f6f64197b0cc7b2784268, type: 3}
-  m_Name: Biome B
+  m_Name: Biome Leaves
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.BiomeDefinition
-  id: biomeB
-  displayName: Biome B
+  id: leaves
+  displayName: "\uB099\uC5FD"
   movementLoop: {fileID: 0}
   tileTexture: {fileID: 0}
-  tileColor: {r: 0.98, g: 0.78, b: 0.88, a: 1}
-  edgeColor: {r: 0.45, g: 0.2, b: 0.3, a: 1}
+  tileColor: {r: 0.42, g: 0.22, b: 0.08, a: 1}
+  edgeColor: {r: 0.6, g: 0.35, b: 0.1, a: 1}
   decorations: []
   weight: 1
   speedMultiplier: 1.2
