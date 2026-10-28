@@ -396,7 +396,8 @@ namespace MoleHunt.Prototype
         /// <summary>Measured object footprint, or null to show only a small registration marker.</summary>
         public Func<Vector2, Vector2[]> ObstacleOutline;
         GameObject placementRing;
-        Material placementMaterial;
+        Material placementMaterial, previewValidMaterial, previewInvalidMaterial, obstacleLineMaterial;
+        readonly List<Material> lineMaterials = new List<Material>();
         Material PlacementMaterial
         {
             get
@@ -405,6 +406,17 @@ namespace MoleHunt.Prototype
                 return placementMaterial;
             }
         }
+        /// <summary>
+        /// A line material in one colour. The signal shader (URP Unlit) ignores LineRenderer vertex colours, so every
+        /// coloured outline (obstacle green, sensor blue, detection yellow, preview yellow/red) needs its own material.
+        /// </summary>
+        public Material LineMaterial(Color colour)
+        {
+            var material = new Material(signalMaterial) { color = colour }; lineMaterials.Add(material); return material;
+        }
+        Material PreviewValidMaterial => previewValidMaterial ? previewValidMaterial : previewValidMaterial = LineMaterial(new Color(1, .8f, .15f));
+        Material PreviewInvalidMaterial => previewInvalidMaterial ? previewInvalidMaterial : previewInvalidMaterial = LineMaterial(new Color(1, .2f, .15f));
+        Material ObstacleLineMaterial => obstacleLineMaterial ? obstacleLineMaterial : obstacleLineMaterial = LineMaterial(new Color(.35f, 1, .4f));
         public void ShowPlacementPreview(Vector2 point, float radius, bool visible, bool valid, Vector2[] outline = null)
         {
             if (!visible) { if (placementRing) placementRing.SetActive(false); return; }
@@ -415,9 +427,10 @@ namespace MoleHunt.Prototype
             placementRing.SetActive(true);
             var line = placementRing.GetComponent<LineRenderer>();
             SetObjectOutline(line, point, outline);
-            line.startColor = line.endColor = valid ? new Color(1, .8f, .15f, .8f) : new Color(1, .2f, .15f, .8f);
+            line.sharedMaterial = valid ? PreviewValidMaterial : PreviewInvalidMaterial;
         }
-        static void SetObjectOutline(LineRenderer line, Vector2 point, Vector2[] outline)
+        /// <summary>The measured footprint as a closed line, or a small cross at the point when there is no outline.</summary>
+        public static void SetObjectOutline(LineRenderer line, Vector2 point, Vector2[] outline)
         {
             bool measured = outline != null && outline.Length >= 3;
             line.loop = measured;
@@ -432,7 +445,7 @@ namespace MoleHunt.Prototype
                 line.SetPosition(4, p + Vector3.forward * .035f); line.SetPosition(5, p);
             }
         }
-        GameObject Polygon(string name, Vector2[] points, Material material, Transform parent)
+        public static GameObject Polygon(string name, Vector2[] points, Material material, Transform parent)
         {
             var go = new GameObject(name); go.transform.SetParent(parent, false);
             var line = go.AddComponent<LineRenderer>(); line.sharedMaterial = material;
@@ -516,10 +529,8 @@ namespace MoleHunt.Prototype
                 {
                     if (obstacleOutlines.ContainsKey(ids[i])) continue;
                     var point = simulation.Navigation.Obstacles[i];
-                    var accepted = Polygon("Accepted obstacle #" + ids[i], Array.Empty<Vector2>(), PlacementMaterial, obstacleRoot.transform);
-                    var acceptedLine = accepted.GetComponent<LineRenderer>();
-                    acceptedLine.startColor = acceptedLine.endColor = new Color(.35f, 1, .4f);
-                    obstacleOutlines[ids[i]] = acceptedLine;
+                    var accepted = Polygon("Accepted obstacle #" + ids[i], Array.Empty<Vector2>(), ObstacleLineMaterial, obstacleRoot.transform);
+                    obstacleOutlines[ids[i]] = accepted.GetComponent<LineRenderer>();
                     if (!cameraBackground)
                     {
                         var prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -560,6 +571,7 @@ namespace MoleHunt.Prototype
             if (scanMaterial) Destroy(scanMaterial);
             if (scanOutsideMaterial) Destroy(scanOutsideMaterial);
             if (placementMaterial) Destroy(placementMaterial);
+            foreach (var material in lineMaterials) if (material) Destroy(material);
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materialColors) if (material) Destroy(material);
         }

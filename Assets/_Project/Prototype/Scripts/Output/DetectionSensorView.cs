@@ -1,22 +1,27 @@
+using System;
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    /// <summary>Sensor markers (stage 4): a small blue puck with its detection ring, blinking briefly on a detection. Keyed by sensor id.</summary>
+    /// <summary>
+    /// Sensor markers (stage 4): the registered object's outline drawn exactly like an obstacle's, in blue; it turns
+    /// yellow for 0.6 s (blinking) when the mole enters the sensor. Keyed by sensor id. The detection radius is not drawn.
+    /// </summary>
     public sealed class DetectionSensorView : MonoBehaviour
     {
-        sealed class Marker { public GameObject Root; public Renderer Puck; public LineRenderer Ring; }
+        sealed class Marker { public GameObject Root; public LineRenderer Line; }
         readonly Dictionary<int, Marker> markers = new Dictionary<int, Marker>();
-        Material puckMaterial, blinkMaterial, ringMaterial;
+        Material sensorMaterial, blinkMaterial;
+        Func<Vector2, Vector2[]> outlineAt;
         public int Count => markers.Count;
-        public void Initialize()
+        /// <summary>Materials come from the board view (same shader as the obstacle lines); outlineAt is the depth input's measured footprint lookup.</summary>
+        public void Initialize(PrototypeBoardView board, Func<Vector2, Vector2[]> outlineAt)
         {
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            puckMaterial = new Material(lit) { name = "Sensor puck" }; puckMaterial.SetColor("_BaseColor", new Color(.25f, .55f, .95f));
-            blinkMaterial = new Material(lit) { name = "Sensor blink" }; blinkMaterial.SetColor("_BaseColor", new Color(1f, .95f, .4f));
-            ringMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "Sensor ring" }; ringMaterial.SetColor("_BaseColor", new Color(.25f, .55f, .95f, .8f));
+            sensorMaterial = board.LineMaterial(new Color(.25f, .55f, .95f));
+            blinkMaterial = board.LineMaterial(new Color(1f, .9f, .25f));
+            this.outlineAt = outlineAt;
         }
         public void Present(SensorField field, float now, float lift)
         {
@@ -26,24 +31,17 @@ namespace MoleHunt.Prototype
                 keep.Add(sensor.Id);
                 if (!markers.TryGetValue(sensor.Id, out var m))
                 {
-                    m = new Marker { Root = new GameObject("Sensor #" + sensor.Id) };
-                    m.Root.transform.SetParent(transform, false);
-                    m.Root.transform.localPosition = new Vector3(sensor.Position.x, lift, sensor.Position.y);
-                    var puck = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(puck.GetComponent<Collider>());
-                    puck.transform.SetParent(m.Root.transform, false); puck.transform.localScale = new Vector3(.12f, .02f, .12f); puck.transform.localPosition = new Vector3(0, .02f, 0);
-                    m.Puck = puck.GetComponent<Renderer>(); m.Puck.sharedMaterial = puckMaterial;
-                    var ring = new GameObject("Ring").AddComponent<LineRenderer>(); ring.transform.SetParent(m.Root.transform, false);
-                    ring.useWorldSpace = false; ring.loop = true; ring.widthMultiplier = .012f; ring.sharedMaterial = ringMaterial; ring.positionCount = 40;
-                    for (int i = 0; i < 40; i++) { float a = i / 40f * Mathf.PI * 2; ring.SetPosition(i, new Vector3(Mathf.Cos(a) * sensor.EnterRadius, .005f, Mathf.Sin(a) * sensor.EnterRadius)); }
-                    m.Ring = ring; markers[sensor.Id] = m;
+                    var root = PrototypeBoardView.Polygon("Sensor #" + sensor.Id, Array.Empty<Vector2>(), sensorMaterial, transform);
+                    m = new Marker { Root = root, Line = root.GetComponent<LineRenderer>() }; markers[sensor.Id] = m;
                 }
+                // The outline may be measured after registration (or never, on the PC): refresh it like the obstacles do.
+                PrototypeBoardView.SetObjectOutline(m.Line, sensor.Position, outlineAt?.Invoke(sensor.Position));
                 bool blink = now - sensor.LastDetectionTime < .6f && ((int)((now - sensor.LastDetectionTime) * 10) % 2 == 0);
-                m.Puck.sharedMaterial = blink ? blinkMaterial : puckMaterial;
-                m.Ring.widthMultiplier = blink ? .03f : .012f;
+                m.Line.sharedMaterial = blink ? blinkMaterial : sensorMaterial;
             }
             foreach (var id in new List<int>(markers.Keys)) if (!keep.Contains(id)) { if (markers[id].Root) Destroy(markers[id].Root); markers.Remove(id); }
         }
         public void Clear() { foreach (var m in markers.Values) if (m.Root) Destroy(m.Root); markers.Clear(); }
-        void OnDestroy() { Clear(); foreach (var mat in new[] { puckMaterial, blinkMaterial, ringMaterial }) if (mat) Destroy(mat); }
+        void OnDestroy() => Clear();   // the materials belong to the board view
     }
 }

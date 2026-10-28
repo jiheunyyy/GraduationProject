@@ -391,7 +391,7 @@ namespace MoleHunt.Prototype
             Records = new RecordStore(); Records.Load();
             if (Records.LastError != null) Debug.LogWarning("[Record] " + Records.LastError);
             SensorView = new GameObject("Detection sensors").AddComponent<DetectionSensorView>();
-            SensorView.transform.SetParent(boardRoot, false); SensorView.Initialize();
+            SensorView.transform.SetParent(boardRoot, false); SensorView.Initialize(boardView, p => Depth ? Depth.OutlineAt(p) : null);
             audioOutput.Initialize(settings);
             audioOutput.SetBiomes(settings.biomeDefinitions);
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
