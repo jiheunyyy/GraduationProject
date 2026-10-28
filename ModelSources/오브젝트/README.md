@@ -37,9 +37,20 @@ GLB는 `AgentScripts/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메�
 Kenney Food Kit https://kenney.nl/assets/food-kit (OpenGameArt 미러 `kenney_food-kit.zip`). 여기에는 쓰는 파일만 복사했다.
 Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 설정 스크립트에서 초록·갈색으로 바꾼다.
 
+## 바이옴 타일 텍스처 (`Textures/`, 전부 CC0)
+
+`AgentScripts/Setup/ApplyBiomeTextures.cs`가 256 px로 줄이고 채도·명도를 맞춰 `Assets/_Project/Prototype/Textures/Biomes/biome_<id>.png`로 저장한 뒤 바이옴 정의에 연결한다. 한 칸(0.1 m)에 한 번 반복된다.
+
+| 바이옴 | 원본 | 출처 | 라이선스 |
+| --- | --- | --- | --- |
+| 눈밭 | `Danimal/Suelo_nieve.jpg` | Danimal, "4 cartoony terrains textures", https://opengameart.org/content/4-cartoony-terrains-textures | CC0 |
+| 꽃밭 | `Cethiel/Grass_03.png` | Cethiel, "Tileable Grass Textures - Set 2", https://opengameart.org/content/tileable-grass-textures-set-2 | CC0 |
+| 늪 | `Cethiel/Dirt_01.png` | Cethiel, "Tileable Dirt Textures", https://opengameart.org/content/tileable-dirt-textures | CC0 |
+| 낙엽 | `Cethiel/Dirt_04.png` | 위와 같음 | CC0 |
+
 ## 안 쓴 후보
 
-- 종: poly.pizza의 종은 낱개·손잡이 종·종탑뿐이라 Sketchfab에서 사용자가 직접 받은 모델을 썼다(5.5k 삼각형, 노멀·거칠기·금속 맵은 쓰지 않고 BaseColor만).
+- 종: poly.pizza의 종은 낱개·손잡이 종·종탑뿐이라 Sketchfab에서 사용자가 직접 받은 모델을 썼다(5.5k 삼각형, 노멀·거칠기·금속·변위 맵은 쓰지 않아 보관하지 않고 BaseColor만 남겼다).
 
 - 벌통: poly.pizza의 CC0 "Honey Comb"(hat_my_guy)은 바닥에 눕는 평판이라 제외. 양봉 상자형 CC0 모델은 없어 CC BY 모델을 썼다.
 - 눈사람: 유일한 CC0 후보(Polygonal Mind)는 팔다리가 긴 캐릭터형이라 제외하고 고전형 CC BY 모델을 썼다.

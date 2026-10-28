@@ -15,7 +15,7 @@ MonoBehaviour:
   id: snow
   displayName: "\uB208\uBC2D"
   movementLoop: {fileID: 0}
-  tileTexture: {fileID: 0}
+  tileTexture: {fileID: 2800000, guid: 3e9d4e59a39f6f14fba2b9d4563b18c4, type: 3}
   tileColor: {r: 0.93, g: 0.95, b: 0.98, a: 1}
   edgeColor: {r: 0.7, g: 0.78, b: 0.88, a: 1}
   decorations: []
