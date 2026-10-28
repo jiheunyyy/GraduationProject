@@ -262,8 +262,9 @@ namespace MoleHunt.Prototype
             }
             CozyGui.Text(new Rect(30, y + 6, w - 60, 34), "이어폰을 끼면 더 잘 들립니다 · 발밑을 조심하십시오", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             // Model credits: the CC BY 3.0 models (Poly by Google: scarecrow, pine cone, acorn; Daisuke Takeoka: beehive; Sean Morris: snowman; madtrollstudio: frog; SunnyBuns: bell, CC BY 4.0) need this line; the rest are CC0.
-            CozyGui.Text(new Rect(30, y + 40, w - 60, 60), ModelCredits, CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.UpperCenter);
-            float textEnd = y + 104;
+            float creditsHeight = CozyGui.Style(CozyGui.SmallSize).CalcHeight(new GUIContent(ModelCredits), w - 60);
+            CozyGui.Text(new Rect(30, y + 40, w - 60, creditsHeight), ModelCredits, CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.UpperCenter);
+            float textEnd = y + 44 + creditsHeight;
             // Buttons from the bottom up; the mole takes whatever room is left between the text and the buttons.
             var records = new Rect(100, h - CozyGui.SafeBottom - CozyGui.TouchSmall, w - 200, CozyGui.TouchSmall);
             var start = new Rect(100, records.y - 12 - CozyGui.Action, w - 200, CozyGui.Action);

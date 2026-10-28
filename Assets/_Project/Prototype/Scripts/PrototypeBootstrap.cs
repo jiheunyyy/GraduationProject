@@ -46,7 +46,7 @@ namespace MoleHunt.Prototype
         public bool BiomesEnabled
         {
             get => biomesEnabled;
-            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth); soundSlot.Reset(); PresentObjects(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked); soundSlot.Reset(); PresentObjects(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
@@ -132,7 +132,9 @@ namespace MoleHunt.Prototype
         /// <summary>Removes a sensor by id (phone card / PC V key); handled by the round like any other input.</summary>
         public bool ReleaseSensor(int id)
         {
-            if (Round?.Detection == null || Round.Phase != RoundPhase.Playing || Round.Detection.Find(id) == null) return false;
+            var sensor = Round?.Detection?.Find(id);
+            if (sensor == null || Round.Phase != RoundPhase.Playing) return false;
+            if (Depth) Depth.ForgetOutline(sensor.Position);
             var pose = Desktop ? desktopInput.Pose : arInput.Pose;
             Inputs.Submit(PrototypeInput.ReleaseSensor(Desktop ? PrototypeInputSource.Desktop : PrototypeInputSource.PhoneButton, id, pose, Time.realtimeSinceStartupAsDouble));
             return true;
@@ -188,6 +190,18 @@ namespace MoleHunt.Prototype
         public string InputBlockReason => !touchOnly ? null : !objectsEnabled ? "오브젝트 기능이 꺼져 있습니다"
             : Objects == null ? "필드를 확정하면 터치할 물건을 놓습니다" : !ObjectsUsable ? "터치할 물건을 놓을 자리가 부족합니다 · 굴 배치를 바꾸거나 말로 놀래키기를 쓰십시오" : null;
         float BiomeLift => boardView.HoleLift + .002f;
+        /// <summary>Biome decorations may not stand inside an object's touch target (the 1.5× collider) plus a 5 cm clearance.</summary>
+        bool DecorationBlocked(Vector2 point)
+        {
+            if (Objects == null) return false;
+            for (int i = 0; i < Objects.Objects.Count; i++)
+            {
+                var definition = Objects.DefinitionOf(i); if (definition == null) continue;
+                float clearance = definition.height * .75f + .05f;
+                if ((Objects.Objects[i].Position - point).sqrMagnitude < clearance * clearance) return true;
+            }
+            return false;
+        }
         const int BiomeSeedSalt = 0x5B10A3;
         /// <summary>
         /// Builds the virtual layers for a fixed field + burrow layout. Called wherever that pair is settled: phone
@@ -201,8 +215,8 @@ namespace MoleHunt.Prototype
             appliedField = field; biomesPlacementFor = field.Placement;
             Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, 2) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
-            Biomes = field.Biomes; BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth);
-            Objects = field.Objects; ResetObjectStates();
+            Biomes = field.Biomes; Objects = field.Objects; ResetObjectStates();
+            BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked);
             ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0);
             soundSlot.Reset();
         }
@@ -217,10 +231,11 @@ namespace MoleHunt.Prototype
             Biomes = biomeProvider.Create(grid, navigation, settings.biomeDefinitions, settings.BiomeRules, seed ^ BiomeSeedSalt);
             biomesPlacementFor = placement;
             Debug.Log($"[Biome] seed={Biomes.Seed} {Biomes.Summary}");
-            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth);
-            // Objects after the biomes: patches get their own objects, the rest goes on plain floor.
+            // Objects after the biomes: patches get their own objects, the rest goes on plain floor. The biome view
+            // is drawn once the objects exist so its decorations keep out of their touch targets.
             Objects = InteractiveObjectSpawner.Create(grid, navigation, biomesEnabled ? Biomes : null, settings.objectDefinitions, settings.ObjectRules, seed ^ ObjectSeedSalt);
             ResetObjectStates();
+            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked);
             Debug.Log($"[Object] seed={Objects.Seed} usable={Objects.Usable} {Objects.Summary}");
             ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0);
             soundSlot.Reset();
@@ -296,7 +311,9 @@ namespace MoleHunt.Prototype
         /// <summary>Asks the round to unregister an obstacle (stage 1); handled in the simulation like any other input.</summary>
         public bool ReleaseObstacle(int installationId)
         {
-            if (Simulation == null || Round.Phase != RoundPhase.Playing || Simulation.Navigation.ObstacleById(installationId) == null) return false;
+            var obstacle = Simulation?.Navigation.ObstacleById(installationId);
+            if (obstacle == null || Round.Phase != RoundPhase.Playing) return false;
+            if (Depth) Depth.ForgetOutline(obstacle.Value.Position);
             var pose = Desktop ? desktopInput.Pose : arInput.Pose;
             Inputs.Submit(PrototypeInput.Release(Desktop ? PrototypeInputSource.Desktop : PrototypeInputSource.PhoneButton, installationId, pose, Time.realtimeSinceStartupAsDouble));
             return true;

@@ -77,6 +77,9 @@ namespace MoleHunt.Prototype
             foreach (var o in outlines) if ((o.centre - point).sqrMagnitude < .000001f) return o.outline;
             return null;
         }
+        /// <summary>A released obstacle or sensor takes its outline with it, so a later registration at the same spot shows its own object.</summary>
+        public void ForgetOutline(Vector2 point) => outlines.RemoveAll(o => (o.centre - point).sqrMagnitude < .000001f);
+        void RememberOutline(Vector2 point, Vector2[] outline) { ForgetOutline(point); outlines.Add((point, outline)); }
         Vector2[] MeasureOutline(Vector2 point)
         {
             double now = Time.realtimeSinceStartupAsDouble;
@@ -344,7 +347,7 @@ namespace MoleHunt.Prototype
                     if (OutlineAt(point) == null)
                     {
                         var outline = MeasureOutline(point);
-                        if (outline != null) outlines.Add((point, outline));
+                        if (outline != null) RememberOutline(point, outline);
                     }
             Detector.Observe(elevated, app.settings.obstacleMinimumHeight, depth.timestamp, now);
             Frames++; lastFrameAt = now;
@@ -425,7 +428,7 @@ namespace MoleHunt.Prototype
             }
             if (!HasPlacementPreview || !PlacementValid) { Manual(PlacementHint, "거부: " + PlacementHint); return false; }
             // Keep the selected position; the measured outline is visual evidence, not a new registration centre.
-            if (PlacementOutline != null && OutlineAt(PlacementPoint) == null) outlines.Add((PlacementPoint, PlacementOutline));
+            if (PlacementOutline != null) RememberOutline(PlacementPoint, PlacementOutline);
             Deliver(PlacementPoint, PrototypeInputSource.TouchCorrection,
                 app.PendingInstallation == InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested);
             Manual("등록 확인 중…", $"요청 ({PlacementPoint.x:F2}, {PlacementPoint.y:F2})");

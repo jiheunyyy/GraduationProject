@@ -24,7 +24,8 @@ namespace MoleHunt.Prototype
 
         public void Initialize() { lit = Shader.Find("Universal Render Pipeline/Lit"); }
 
-        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float edgeWidth = .02f)
+        /// <param name="blocked">Points where no decoration may stand (the touch objects' targets); null allows every edge cell.</param>
+        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float edgeWidth = .02f, Func<Vector2, bool> blocked = null)
         {
             Clear(); Visible = visible;
             if (grid == null || layout == null || layout.Definitions == null || !visible) return;
@@ -45,12 +46,12 @@ namespace MoleHunt.Prototype
                 materials.Add(tile); materials.Add(border);
                 if (fill) fill.GetComponent<MeshRenderer>().sharedMaterial = tile;
                 if (edge) edge.GetComponent<MeshRenderer>().sharedMaterial = border;
-                Decorate(grid, definition, b, layout.Seed, Outside, lift);
+                Decorate(grid, definition, b, layout.Seed, Outside, lift, blocked);
             }
         }
 
         /// <summary>One decoration on every third edge cell of the biome's patches, inset a little from the cell centre.</summary>
-        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift)
+        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, bool> blocked)
         {
             if (definition.decorations == null || definition.decorations.Length == 0) return;
             var random = new System.Random(seed * 31 + biome); int edgeIndex = 0;
@@ -64,6 +65,8 @@ namespace MoleHunt.Prototype
                 float yaw = (float)random.NextDouble() * 360, dx = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f, dz = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f;
                 if (!prefab) continue;
                 Vector2 p = grid.Centre(i);
+                // The random draws above happen before this test so the layout stays the same whether or not a cell is blocked.
+                if (blocked != null && blocked(p)) continue;
                 var deco = Instantiate(prefab, transform, false);
                 deco.name = "Decoration " + definition.Id;
                 deco.transform.localPosition = new Vector3(p.x + dx, lift, p.y + dz); deco.transform.localRotation = Quaternion.Euler(0, yaw, 0);
