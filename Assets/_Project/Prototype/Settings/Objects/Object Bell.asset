@@ -22,7 +22,7 @@ MonoBehaviour:
   cooldownSeconds: 8
   usesPerRound: 3
   lureDurationSeconds: 6
-  touchClip: {fileID: 0}
+  touchClip: {fileID: 8300000, guid: 6bbc79e8f56660a489991ac55608e0c8, type: 3}
   effectClip: {fileID: 0}
   floorTags: []
   weight: 1

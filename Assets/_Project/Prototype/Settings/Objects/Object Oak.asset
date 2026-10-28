@@ -22,8 +22,8 @@ MonoBehaviour:
   cooldownSeconds: 8
   usesPerRound: 3
   lureDurationSeconds: 6
-  touchClip: {fileID: 0}
-  effectClip: {fileID: 0}
+  touchClip: {fileID: 8300000, guid: b04431291af980745a6735dac2fc5704, type: 3}
+  effectClip: {fileID: 8300000, guid: caaab34d0a70afe4f8162a51d7736fd3, type: 3}
   floorTags:
   - biome:leaves
   weight: 1

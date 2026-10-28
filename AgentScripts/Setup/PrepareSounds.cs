@@ -33,6 +33,125 @@ public static class PrepareSounds
         new Job { source = "굴", output = "burrow_emerge", maxSeconds = 2 },
     };
 
+    // ---- Object, biome and cue sounds (2026-10-28): originals in ModelSources/오브젝트/Sounds (CC0 packs and one CC BY bee).
+    // A loop made of several short recordings (mud, leaves steps) concatenates them before the loop treatment.
+    const string ObjectSource = "ModelSources/오브젝트/Sounds", ObjectOutput = Output + "/Objects";
+    struct ObjectJob { public string output; public string[] sources; public bool loop; public float maxSeconds; }
+    static ObjectJob O(string output, float maxSeconds, params string[] sources) => new ObjectJob { output = output, sources = sources, maxSeconds = maxSeconds };
+    static ObjectJob L(string output, params string[] sources) => new ObjectJob { output = output, sources = sources, loop = true };
+    static readonly ObjectJob[] ObjectJobs =
+    {
+        O("obj_bell_touch", 2.5f, "rubberduck_100cc0/bell_01.ogg"),
+        O("obj_crate_touch", 1, "rubberduck_100cc0/wooden_01.ogg"), O("obj_food_spill", 1, "rubberduck_100cc0/plop_01.ogg"),
+        O("obj_snowman_touch", 1.2f, "rubberduck_100cc0/slam_01.ogg"),
+        O("obj_rustle_a", 1.2f, "rubberduck_100cc0/paper_01.ogg"), O("obj_fruit_drop", 1, "rubberduck_100cc0/plop_02.ogg"),
+        O("obj_beehive_touch", 1, "rubberduck_100cc0/wooden_02.ogg"), O("obj_bees", 3, "IMadeIt_bee/bee.wav"),
+        O("obj_rustle_b", 1.2f, "rubberduck_100cc0/paper_02.ogg"),
+        O("obj_frog_touch", 1.5f, "EZduzziteh_frog/croak_01.mp3"), O("obj_splash", 1.5f, "rubberduck_100cc0/splash_01.ogg"),
+        O("obj_bucket_touch", 1, "Kenney_RPG/metalPot1.ogg"), O("obj_bucket_splash", 1.5f, "rubberduck_100cc0/splash_02.ogg"),
+        O("obj_scarecrow_touch", 1.5f, "Kenney_RPG/creak1.ogg"), O("obj_crows", 3, "IgnasD/Crows.ogg"),
+        O("obj_rustle_c", 1.2f, "rubberduck_100cc0/paper_03.ogg"),
+        L("biome_snow", "IgnasD/SnowWalk.ogg", "IgnasD/SnowWalk2.ogg"),
+        L("biome_flower", "IMadeIt_bee/bee.wav"),
+        L("biome_swamp", "rubberduck_mud/mud_01.ogg", "rubberduck_mud/mud_02.ogg", "rubberduck_mud/mud_03.ogg", "rubberduck_mud/mud_04.ogg", "rubberduck_mud/mud_05.ogg", "rubberduck_mud/mud_06.ogg"),
+        L("biome_leaves", "TinyWorlds_steps/leaves01.ogg", "TinyWorlds_steps/leaves02.ogg", "TinyWorlds_steps/leaves01.ogg", "TinyWorlds_steps/leaves02.ogg"),
+        O("cue_lure", 1.5f, "Kenney_Interface/pluck_001.ogg"), O("cue_sensor", 1.5f, "Kenney_Interface/bong_001.ogg"),
+    };
+    // Which prepared clip each definition plays: touch (the object itself) and effect (what it causes), both at the touch.
+    static readonly (string asset, string touch, string effect)[] ObjectClips =
+    {
+        ("Object Bell", "obj_bell_touch", null), ("Object Basket", "obj_crate_touch", "obj_food_spill"),
+        ("Object Snowman", "obj_snowman_touch", null), ("Object Pine", "obj_rustle_a", "obj_fruit_drop"),
+        ("Object Beehive", "obj_beehive_touch", "obj_bees"), ("Object Apple Tree", "obj_rustle_b", "obj_fruit_drop"),
+        ("Object Frog", "obj_frog_touch", "obj_splash"), ("Object Bait Bucket", "obj_bucket_touch", "obj_bucket_splash"),
+        ("Object Scarecrow", "obj_scarecrow_touch", "obj_crows"), ("Object Oak", "obj_rustle_c", "obj_fruit_drop"),
+    };
+    static readonly (string asset, string loop)[] BiomeClips = { ("Biome Snow", "biome_snow"), ("Biome Flower", "biome_flower"), ("Biome Swamp", "biome_swamp"), ("Biome Leaves", "biome_leaves") };
+
+    /// <summary>Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects</summary>
+    public static object ApplyObjects()
+    {
+        var report = new System.Text.StringBuilder();
+        Directory.CreateDirectory(Temp); Directory.CreateDirectory(ObjectOutput);
+        try
+        {
+            var files = new System.Collections.Generic.HashSet<string>();
+            foreach (var job in ObjectJobs) foreach (var src in job.sources) files.Add(src);
+            foreach (var src in files) File.Copy(Path.Combine(ObjectSource, src), $"{Temp}/{src.Replace('/', '_')}", true);
+            AssetDatabase.Refresh();
+            foreach (var job in ObjectJobs)
+            {
+                float[] mono = null; int rate = 0;
+                foreach (var src in job.sources)
+                {
+                    string path = $"{Temp}/{src.Replace('/', '_')}";
+                    var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                    var sample = importer.defaultSampleSettings; sample.loadType = AudioClipLoadType.DecompressOnLoad;
+                    importer.defaultSampleSettings = sample; importer.SaveAndReimport();
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                    var raw = new float[clip.samples * clip.channels]; clip.GetData(raw, 0);
+                    var part = Trim(Mono(raw, clip.channels), clip.frequency, job.loop ? .05f : .005f);
+                    if (mono == null) { mono = part; rate = clip.frequency; }
+                    else
+                    {
+                        if (clip.frequency != rate) throw new InvalidOperationException($"{job.output}: sample rates differ ({rate} vs {clip.frequency})");
+                        // A short pause between steps so the loop keeps a walking rhythm.
+                        int gap = rate / 8; var joined = new float[mono.Length + gap + part.Length];
+                        Array.Copy(mono, joined, mono.Length); Array.Copy(part, 0, joined, mono.Length + gap, part.Length); mono = joined;
+                    }
+                }
+                if (job.loop)
+                {
+                    if (mono.Length > rate * (LoopMaxSeconds + 1)) mono = SteadiestWindow(mono, rate, LoopMaxSeconds);
+                    mono = LoopCrossfade(mono, (int)(rate * Mathf.Min(LoopCrossfadeSeconds, mono.Length / (float)rate / 4)));
+                }
+                else
+                {
+                    if (job.maxSeconds > 0 && mono.Length > rate * job.maxSeconds) Array.Resize(ref mono, (int)(rate * job.maxSeconds));
+                    Fade(mono, (int)(rate * .005f), (int)(rate * .05f));
+                }
+                float gain = Level(mono, job.loop ? LoopRmsDb : CueRmsDb, job.loop, out float rmsDb, out float peak);
+                WriteWav($"{ObjectOutput}/{job.output}.wav", mono, rate);
+                report.Append($"{job.output}.wav {mono.Length / (float)rate:F2}s {rate}Hz gain {20 * Mathf.Log10(gain):+0.0;-0.0}dB → {rmsDb:F1}dB peak {peak:F2}\n");
+            }
+        }
+        finally { AssetDatabase.DeleteAsset(Temp); AssetDatabase.Refresh(); }
+        LinkObjects(report);
+        return report.ToString();
+    }
+
+    static void LinkObjects(System.Text.StringBuilder report)
+    {
+        AssetDatabase.Refresh();
+        AudioClip Clip(string name)
+        {
+            if (name == null) return null;
+            string path = $"{ObjectOutput}/{name}.wav";
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+            importer.forceToMono = true;
+            var sample = importer.defaultSampleSettings; sample.loadType = AudioClipLoadType.DecompressOnLoad;
+            sample.compressionFormat = AudioCompressionFormat.Vorbis; sample.quality = .7f;
+            importer.defaultSampleSettings = sample; importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+        foreach (var (asset, touch, effect) in ObjectClips)
+        {
+            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>($"Assets/_Project/Prototype/Settings/Objects/{asset}.asset");
+            if (!d) throw new InvalidOperationException("definition missing: " + asset);
+            d.touchClip = Clip(touch); d.effectClip = Clip(effect); EditorUtility.SetDirty(d);
+        }
+        foreach (var (asset, loop) in BiomeClips)
+        {
+            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>($"Assets/_Project/Prototype/Settings/Biomes/{asset}.asset");
+            if (!d) throw new InvalidOperationException("biome missing: " + asset);
+            d.movementLoop = Clip(loop); EditorUtility.SetDirty(d);
+        }
+        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        settings.lureCueClip = Clip("cue_lure"); settings.sensorClip = Clip("cue_sensor");
+        EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
+        report.Append("linked: 10 object definitions, 4 biome loops, lure and sensor cues");
+    }
+
     public static object Apply()
     {
         var report = new System.Text.StringBuilder();

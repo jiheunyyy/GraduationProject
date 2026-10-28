@@ -22,8 +22,8 @@ MonoBehaviour:
   cooldownSeconds: 8
   usesPerRound: 3
   lureDurationSeconds: 6
-  touchClip: {fileID: 0}
-  effectClip: {fileID: 0}
+  touchClip: {fileID: 8300000, guid: 7f1ebf1b10ac5c9478b14582c090b377, type: 3}
+  effectClip: {fileID: 8300000, guid: caaab34d0a70afe4f8162a51d7736fd3, type: 3}
   floorTags:
   - biome:snow
   weight: 1

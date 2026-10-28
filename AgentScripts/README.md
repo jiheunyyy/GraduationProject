@@ -5,7 +5,7 @@
 ```text
 AgentScripts/
 ├─ Setup/
-│  ├─ PrepareSounds.cs               효과음 mp3를 게임용 wav로 변환 (음량 맞춤, 반복음 크로스페이드)
+│  ├─ PrepareSounds.cs               효과음 mp3를 게임용 wav로 변환 (음량 맞춤, 반복음 크로스페이드); ApplyObjects = 오브젝트·바이옴·신호음
 │  ├─ ApplyInteractiveObjects.cs     터치 오브젝트 모델 → 프리팹(크기 규칙·URP 머티리얼)·정의 에셋 10종·바이옴 4종·설정 연결
 │  └─ ApplyBiomeTextures.cs          바이옴 타일 텍스처 원본 → 256 px 반복 타일, 바이옴 정의에 연결
 ├─ Export/
@@ -21,6 +21,7 @@ AgentScripts/
 
 ```powershell
 unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
+unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects   # ModelSources/오브젝트/Sounds → Audio/Objects
 unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
 unity command run_script --file AgentScripts/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
 unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render

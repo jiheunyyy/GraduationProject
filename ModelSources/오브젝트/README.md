@@ -48,6 +48,21 @@ Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 
 | 늪 | `Cethiel/Dirt_01.png` | Cethiel, "Tileable Dirt Textures", https://opengameart.org/content/tileable-dirt-textures | CC0 |
 | 낙엽 | `Cethiel/Dirt_04.png` | 위와 같음 | CC0 |
 
+## 효과음 (`Sounds/`)
+
+`AgentScripts/Setup/PrepareSounds.cs`의 `ApplyObjects`가 다듬어(모노, 무음 제거, 음량 맞춤, 반복음은 짧은 녹음 여러 개를 이어 붙여 크로스페이드) `Assets/_Project/Prototype/Audio/Objects/`에 wav로 저장하고 정의·바이옴·설정에 연결한다. 터치음과 효과음은 터치 순간에 함께 난다.
+
+| 쓰임 | 파일 | 출처 | 라이선스 |
+| --- | --- | --- | --- |
+| 종 터치, 바구니·벌통 터치(나무), 눈사람 터치(쿵), 나무 흔들림 3종(종이 바스락), 열매·먹이 낙하(plop), 개구리·미끼통 물소리 | `rubberduck_100cc0/*.ogg` | rubberduck, "100 CC0 SFX", https://opengameart.org/content/100-cc0-sfx | CC0 |
+| 늪 반복음(진흙 발소리 6개) | `rubberduck_mud/mud_01~06.ogg` | rubberduck, "25 CC0 mud sfx", https://opengameart.org/content/25-cc0-mud-sfx | CC0 |
+| 낙엽 반복음 | `TinyWorlds_steps/leaves01~02.ogg` | TinyWorlds, https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud | CC0 |
+| 눈밭 반복음, 허수아비 효과(까마귀) | `IgnasD/SnowWalk*.ogg`, `IgnasD/Crows.ogg` | IgnasD, https://opengameart.org/content/walking-on-snow-sound , https://opengameart.org/content/crows-singing | CC0 |
+| 개구리 터치 | `EZduzziteh_frog/croak_01.mp3` | EZduzziteh, https://opengameart.org/content/frog-croaks | CC0 |
+| 벌통 효과·꽃밭 반복음(벌) | `IMadeIt_bee/bee.wav` | IMadeIt, https://opengameart.org/content/single-bee-sound | CC BY 3.0 (첫 화면 표기) |
+| 미끼통 터치(양동이), 허수아비 터치(삐걱) | `Kenney_RPG/metalPot1.ogg`, `creak1.ogg` | Kenney, "50 RPG sound effects", https://opengameart.org/content/50-rpg-sound-effects | CC0 |
+| 미끼 신호음, 센서 신호음 | `Kenney_Interface/pluck_001.ogg`, `bong_001.ogg` | Kenney, "Interface Sounds", https://opengameart.org/content/interface-sounds | CC0 |
+
 ## 안 쓴 후보
 
 - 종: poly.pizza의 종은 낱개·손잡이 종·종탑뿐이라 Sketchfab에서 사용자가 직접 받은 모델을 썼다(5.5k 삼각형, 노멀·거칠기·금속·변위 맵은 쓰지 않아 보관하지 않고 BaseColor만 남겼다).
