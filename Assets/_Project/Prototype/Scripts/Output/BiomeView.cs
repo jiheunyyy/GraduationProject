@@ -11,7 +11,8 @@ namespace MoleHunt.Prototype
     /// outline (strips of edgeWidth along every cell side that faces out of the patch), lifted like the burrows so AR
     /// depth noise does not flicker through them.
     /// Flat by decision (the player walks over them); no side faces. Small decoration prefabs (stones, flowers,
-    /// mushrooms) stand on every third edge cell, chosen and turned by the layout seed, so a biome reads at a glance.
+    /// mushrooms) stand on every Nth edge cell (BiomeDefinition.decorationSpacing, 6 by default), chosen and turned by
+    /// the layout seed, so a biome reads at a glance without cluttering the floor.
     /// </summary>
     public sealed class BiomeView : MonoBehaviour
     {
@@ -50,17 +51,17 @@ namespace MoleHunt.Prototype
             }
         }
 
-        /// <summary>One decoration on every third edge cell of the biome's patches, inset a little from the cell centre.</summary>
+        /// <summary>One decoration on every decorationSpacing-th edge cell of the biome's patches, inset a little from the cell centre.</summary>
         void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, bool> blocked)
         {
             if (definition.decorations == null || definition.decorations.Length == 0) return;
-            var random = new System.Random(seed * 31 + biome); int edgeIndex = 0;
+            var random = new System.Random(seed * 31 + biome); int edgeIndex = 0, spacing = Mathf.Max(1, definition.decorationSpacing);
             for (int i = 0; i < grid.Count; i++)
             {
                 int x = i % grid.Width, z = i / grid.Width;
                 if (outside(x, z)) continue;
                 if (!(outside(x - 1, z) || outside(x + 1, z) || outside(x, z - 1) || outside(x, z + 1))) continue;
-                if (edgeIndex++ % 3 != 0) continue;
+                if (edgeIndex++ % spacing != 0) continue;
                 var prefab = definition.decorations[random.Next(definition.decorations.Length)];
                 float yaw = (float)random.NextDouble() * 360, dx = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f, dz = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f;
                 if (!prefab) continue;

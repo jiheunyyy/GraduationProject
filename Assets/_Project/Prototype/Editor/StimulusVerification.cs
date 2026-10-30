@@ -75,12 +75,13 @@ namespace MoleHunt.Prototype.Editor
                 Send(s1, q1, PrototypeInputKind.ScareAt, s1.Motion.Position); Send(s2, q2, PrototypeInputKind.ScareAt, s2.Motion.Position);
                 Check(s1.Destination == s2.Destination, "a scare at the exact mole position picks a deterministic escape");
 
-                // 2. Lure: heads for the hole nearest the lure, for the given time; expiry ends the pull mid-route.
+                // 2. Lure: walks to the lure spot itself within the given time; expiry on the way ends the pull mid-route.
                 var square = new[] { new Vector2(-1.5f, -1.5f), new Vector2(1.5f, -1.5f), new Vector2(1.5f, 1.5f), new Vector2(-1.5f, 1.5f) };
                 var square2 = new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f), new Vector2(3.5f, 3.5f), new Vector2(.5f, 3.5f) };
                 var l = Sim(grid, square, out var ql); l.Tick(1);
                 Send(l, ql, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6);
-                Check(l.LureActive && l.Destination == 2 && l.LureCount == 1 && Mathf.Abs(l.LureRemaining - 6) < .0001f, "a lure in range sends the mole to the hole nearest the lure");
+                Check(l.LureActive && l.LureTravelling && l.Destination < 0 && l.Motion.Moving && (l.Motion.Route[l.Motion.Route.Count - 1] - new Vector2(1.6f, 1.4f)).magnitude < .0001f
+                    && l.LureCount == 1 && Mathf.Abs(l.LureRemaining - 6) < .0001f, "a lure in range sends the mole to the lure spot itself (no hole as destination)");
                 Check(l.LureRemaining == 6, "the lure timer only runs inside Tick (paused game = paused lure)");
                 l.Tick(.5f); Check(Mathf.Abs(l.LureRemaining - 5.5f) < .0001f, "the lure timer runs with mole time");
                 var e = Sim(grid, square, out var qe); e.Tick(1);
@@ -278,15 +279,17 @@ namespace MoleHunt.Prototype.Editor
                 for (int i = 0; i < 400; i++) bentMany.Tick(.1f);
                 Check((bentOne.Motion.Position - bentMany.Motion.Position).magnitude < .0001f && Mathf.Abs(bentOne.Breath - bentMany.Breath) < .0001f && bentOne.Destination == bentMany.Destination && bentOne.CurrentHole == bentMany.CurrentHole,
                     $"the bent route with two speed bands: one 40 s tick equals 400 ticks ({bentOne.Motion.Travelled:F2} m)");
-                // Lure expiry exactly when the breath runs out: both happen, in that tick, with no time lost.
-                var co = Sim(grid, square, out var qco, 7); co.Tick(1);
+                // Lure give-up (still on the way) exactly when the breath runs out: both happen, in that tick, with no time lost.
+                // Line layout, 25 s in: the mole is on the x axis at breath 0.375 (5 s left); the spot 1.5 m to the side takes 10 s.
+                var co = Sim(grid, line, out var qco, 7); co.Tick(25);
                 float untilTired = (co.Breath - Rules().Threshold) * Rules().BreathSeconds;
-                Send(co, qco, PrototypeInputKind.LureAt, co.Motion.Position, 5, untilTired);
-                Check(co.LureActive && Mathf.Abs(co.LureRemaining - untilTired) < .0001f, "setup: lure lasts exactly until the breath threshold");
+                Vector2 coSpot = co.Motion.Position + new Vector2(0, 1.5f);
+                Send(co, qco, PrototypeInputKind.LureAt, coSpot, 5, untilTired);
+                Check(co.LureTravelling && Mathf.Abs(co.LureRemaining - untilTired) < .0001f && untilTired > 1, "setup: lure lasts exactly until the breath threshold");
                 float t0 = co.Elapsed; co.Tick(untilTired + 1);
                 Check(co.State == MoleState.Exhausted && !co.LureActive && Mathf.Abs(co.Elapsed - t0 - (untilTired + 1)) < .001f, "lure expiry and exhaustion in the same instant: tired, lure gone, time intact");
-                var coMany = Sim(grid, square, out var qcm, 7); coMany.Tick(1);
-                Send(coMany, qcm, PrototypeInputKind.LureAt, coMany.Motion.Position, 5, untilTired);
+                var coMany = Sim(grid, line, out var qcm, 7); coMany.Tick(25);
+                Send(coMany, qcm, PrototypeInputKind.LureAt, coSpot, 5, untilTired);
                 for (int i = 0; i < 100; i++) coMany.Tick((untilTired + 1) / 100);
                 Check(coMany.State == co.State && (coMany.Motion.Position - co.Motion.Position).magnitude < .001f && coMany.Destination == co.Destination, "the same coincidence split into 100 ticks ends in the same place and state");
                 // Lure expiry landing on a grid line (straight route from the origin: lines every 0.1 m, 2 s at 0.15 m/s puts it on x = 0.3).

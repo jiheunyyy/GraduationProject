@@ -38,13 +38,17 @@ namespace MoleHunt.Prototype.Core
         public readonly float Duration;
         /// <summary>The installation an ObstacleReleaseRequested names; -1 for the other kinds.</summary>
         public readonly int InstallationId;
+        /// <summary>How long a lured mole stays at the lure spot once it gets there (s); the default when a sender does not say.</summary>
+        public const float DefaultLureDwellSeconds = 2.5f;
+        /// <summary>How long a lured mole stays at the object before roaming again (s); DefaultLureDwellSeconds unless given.</summary>
+        public readonly float LureDwell;
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
             PlayerPose player, double timestamp) : this(kind, source, groundPosition, player, timestamp, 0, 0, -1) { }
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
             PlayerPose player, double timestamp, float radius, float duration) : this(kind, source, groundPosition, player, timestamp, radius, duration, -1) { }
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
-            PlayerPose player, double timestamp, float radius, float duration, int installationId)
-        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; }
+            PlayerPose player, double timestamp, float radius, float duration, int installationId, float lureDwell = DefaultLureDwellSeconds)
+        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; LureDwell = lureDwell; }
         public static PrototypeInput Release(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
             => new PrototypeInput(PrototypeInputKind.ObstacleReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
         public static PrototypeInput ReleaseSensor(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)

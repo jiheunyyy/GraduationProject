@@ -8,13 +8,17 @@ namespace MoleHunt.Prototype.Core
 
     public sealed class HuntPath
     {
+        /// <summary>Destination hole index, or -1 for a route to a free floor point (a lure spot); see Target.</summary>
         public readonly int Hole;
+        /// <summary>The route's end point: the hole's centre, or the free point the route was found for.</summary>
+        public readonly Vector2 Target;
         public readonly IReadOnlyList<Vector2> Points;
         public readonly float Length;
         public readonly PathSafety Safety;
+        public bool ToHole => Hole >= 0;
         public HuntPath(int hole, List<Vector2> points, PathSafety safety)
         {
-            Hole = hole; Points = points.AsReadOnly(); Safety = safety;
+            Hole = hole; Points = points.AsReadOnly(); Safety = safety; Target = points[points.Count - 1];
             for (int i = 1; i < points.Count; i++) Length += Vector2.Distance(points[i - 1], points[i]);
         }
         public Vector2 FirstDirection(float length)
@@ -70,15 +74,56 @@ namespace MoleHunt.Prototype.Core
 
         public HuntPath Find(Vector2 from, int target, PathSafety safety = PathSafety.Normal)
         {
-            if (target < 0 || target >= Holes.Count || !Finite(from)) return null;
-            Vector2 to = Holes[target];
+            if (target < 0 || target >= Holes.Count) return null;
+            return FindRoute(from, Holes[target], target, target, safety);
+        }
+
+        /// <summary>
+        /// A route to a free floor point (stage 4 lure: the mole walks to the object). The result has Hole = -1 and
+        /// Target = the point actually routed to: an unwalkable goal cell is replaced by the nearest walkable cell
+        /// centre within two cells, else null. A point inside a hole's circle is reachable (that circle is not a wall
+        /// for this route), so a lure right beside a hole still works.
+        /// </summary>
+        public HuntPath Find(Vector2 from, Vector2 point, PathSafety safety = PathSafety.Normal)
+        {
+            if (!Finite(point) || !SnapToWalkable(point, out Vector2 to)) return null;
+            int masked = -1;
+            for (int i = 0; i < Holes.Count; i++)
+                if (Vector2.Distance(to, Holes[i]) < holeRadius) { masked = i; break; }
+            return FindRoute(from, to, -1, masked, safety);
+        }
+        /// <summary>The point itself when its cell is walkable, else the nearest walkable cell centre within two cells.</summary>
+        bool SnapToWalkable(Vector2 point, out Vector2 snapped)
+        {
+            snapped = point;
+            if (Grid.IsWalkable(point)) return true;
+            int cx = Mathf.FloorToInt(point.x / Grid.CellSize) - Grid.Minimum.x, cz = Mathf.FloorToInt(point.y / Grid.CellSize) - Grid.Minimum.y;
+            float best = float.PositiveInfinity;
+            for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
+            {
+                int x = cx + dx, z = cz + dz;
+                if (x < 0 || z < 0 || x >= Grid.Width || z >= Grid.Depth) continue;
+                int index = z * Grid.Width + x;
+                if (!Grid[index].Walkable) continue;
+                float d = Vector2.Distance(point, Grid.Centre(index));
+                if (d < best - .00001f) { best = d; snapped = Grid.Centre(index); }
+            }
+            return best < float.PositiveInfinity;
+        }
+
+        // hole: the HuntPath's destination index (-1 = free point). masked: the hole whose circle is not a wall for
+        // this route (the destination hole, or the hole a free point lies inside), -1 for none.
+        HuntPath FindRoute(Vector2 from, Vector2 to, int hole, int masked, PathSafety safety)
+        {
+            if (!Finite(from)) return null;
+            int target = masked;
             int start = Grid.Index(from), goal = Grid.Index(to);
             if (start < 0 || goal < 0 || !Grid[start].Walkable || !Grid[goal].Walkable) return null;
             int departure = -1;
             for (int i = 0; i < Holes.Count; i++)
                 if (i != target && Vector2.Distance(from, Holes[i]) < holeRadius) { departure = i; break; }
             if (SegmentClear(from, to, target, departure, safety))
-                return new HuntPath(target, new List<Vector2> { from, to }, safety);
+                return new HuntPath(hole, new List<Vector2> { from, to }, safety);
             var costs = new float[Grid.Count]; var parent = new int[Grid.Count];
             var closed = new bool[Grid.Count];
             for (int i = 0; i < costs.Length; i++) { costs[i] = float.PositiveInfinity; parent[i] = -1; }
@@ -104,7 +149,7 @@ namespace MoleHunt.Prototype.Core
                         if (Vector2.Distance(smooth[smooth.Count - 1], raw[next]) > .000001f) smooth.Add(raw[next]);
                         index = next;
                     }
-                    return new HuntPath(target, smooth, safety);
+                    return new HuntPath(hole, smooth, safety);
                 }
                 int cx = current % Grid.Width, cz = current / Grid.Width;
                 for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)

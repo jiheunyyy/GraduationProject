@@ -22,5 +22,6 @@ MonoBehaviour:
   - {fileID: 8353485466991928637, guid: a9b7c8d5baafd984ab46d8326c569724, type: 3}
   - {fileID: 3699258559164801494, guid: c4d6f4f4b37f090498f2e0080243d8fb, type: 3}
   - {fileID: 3976437417406028982, guid: 767d7d4e7a9d2bf44a8c27112f850b75, type: 3}
+  decorationSpacing: 6
   weight: 1
   speedMultiplier: 0.6

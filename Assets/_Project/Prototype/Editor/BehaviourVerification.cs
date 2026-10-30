@@ -35,6 +35,12 @@ namespace MoleHunt.Prototype.Editor
                 new PlayerPose(new Vector3(p.x, 1.6f, p.y), Quaternion.identity, true), sim.Elapsed));
             sim.Tick(0);
         }
+        static void Lure(HuntSimulation sim, PrototypeInputQueue queue, Vector2 at, float duration, float dwell, float radius = 5)
+        {
+            queue.Submit(new PrototypeInput(PrototypeInputKind.LureAt, PrototypeInputSource.Object, at,
+                new PlayerPose(new Vector3(at.x, 1.6f, at.y), Quaternion.identity, true), sim.Elapsed, radius, duration, -1, dwell));
+            sim.Tick(0);
+        }
         // Editor-only fault injection exercises recovery that legal obstacle admission prevents.
         static void InjectObstacle(HuntNavigation nav, Vector2 position) => nav.AddObstacle(position);   // public since stage 1 (ids)
 
@@ -321,6 +327,63 @@ namespace MoleHunt.Prototype.Editor
             Stomp(keep, keepQueue, new Vector2(-2, 0)); keep.Tick(2.5f + 20);
             Check(keep.Surfaced && keep.CurrentHole == keep.TrapHole && keep.Cause == ExhaustionCause.Natural,
                 "Natural exhaustion on a scare-driven run to the trap keeps the trap", checks);
+
+            // Lure (user decision 2026-10-31): the mole walks to the object itself, stays there for the dwell time, then roams.
+            var lured = Sim(grid, out var luredQueue); lured.Tick(1);
+            Vector2 spot = Vector2.zero; float toSpot = Vector2.Distance(lured.Motion.Position, spot), arrival = toSpot / .15f;
+            Lure(lured, luredQueue, spot, 12, 2);
+            Check(lured.LureActive && lured.LureTravelling && !lured.LureDwelling && lured.Destination < 0 && lured.Moving && lured.LureCount == 1
+                && (lured.Motion.Route[lured.Motion.Route.Count - 1] - spot).magnitude < .0001f && lured.LastLureResult.StartsWith("끌기 인정")
+                && lured.Events.CountOf(RoundEventKind.LureAccepted) == 1,
+                "An accepted lure routes the mole to the object itself, not to a hole", checks);
+            lured.Tick(arrival + .25f);
+            Check(lured.LureDwelling && !lured.Moving && Vector2.Distance(lured.Motion.Position, spot) < .001f
+                && Mathf.Abs(lured.LureDwellRemaining - 1.75f) < .001f && lured.LureRemaining == 0,
+                "The mole reaches the lure spot and stands there; the dwell clock starts at arrival", checks);
+            float dwellBreath = lured.Breath; lured.Tick(1.5f);
+            Check(lured.LureDwelling && Vector2.Distance(lured.Motion.Position, spot) < .001f && lured.Breath == dwellBreath
+                && Mathf.Abs(lured.LureDwellRemaining - .25f) < .001f, "Standing at the lure spot keeps position and breath", checks);
+            lured.Tick(.5f);
+            Check(!lured.LureActive && lured.Moving && lured.Destination >= 0 && lured.Destination != lured.TrapHole
+                && lured.Events.CountOf(RoundEventKind.LureExpired) == 1 && lured.LastDecision.Contains("머무름 뒤")
+                && Mathf.Abs(lured.Motion.Travelled - (.15f + toSpot + .0375f)) < .001f,
+                "After the dwell the mole picks a normal hole and leaves exactly when the stay ends", checks);
+            var luredMany = Sim(grid, out var luredManyQueue); luredMany.Tick(1); Lure(luredMany, luredManyQueue, spot, 12, 2);
+            int pieces = Mathf.CeilToInt((arrival + 2.25f) / .05f); for (int i = 0; i < pieces; i++) luredMany.Tick((arrival + 2.25f) / pieces);
+            Check(Vector2.Distance(lured.Motion.Position, luredMany.Motion.Position) < .001f && lured.Destination == luredMany.Destination
+                && lured.LureActive == luredMany.LureActive, "Walk, stay and departure are identical in one tick and in many", checks);
+            // The scare still cancels a lure, on the way and during the stay: the mole flees and never returns to the object.
+            var cancelled = Sim(grid, out var cancelQueue); cancelled.Tick(1); Lure(cancelled, cancelQueue, spot, 12, 2); cancelled.Tick(1);
+            int escapeFromLure = cancelled.PreviewScare(cancelled.Motion.Position - Vector2.right)?.Hole ?? -1;
+            Stomp(cancelled, cancelQueue, cancelled.Motion.Position - Vector2.right);
+            Check(cancelled.State == MoleState.Startled && !cancelled.LureActive && cancelled.Destination == escapeFromLure && escapeFromLure >= 0
+                && cancelled.Events.CountOf(RoundEventKind.LureExpired) == 0, "A scare on the way cancels the lure and picks the escape hole", checks);
+            cancelled.Tick(2.6f);
+            Check(cancelled.State == MoleState.Normal && cancelled.Moving && cancelled.Destination == escapeFromLure && !cancelled.LureActive,
+                "After the pause the mole runs to its escape hole, not back to the object", checks);
+            var dwellScare = Sim(grid, out var dwellScareQueue); dwellScare.Tick(1); Lure(dwellScare, dwellScareQueue, spot, 12, 2); dwellScare.Tick(arrival + .5f);
+            Check(dwellScare.LureDwelling, "Setup: the mole is standing at the lure spot", checks);
+            Stomp(dwellScare, dwellScareQueue, spot + Vector2.left);
+            Check(dwellScare.State == MoleState.Startled && !dwellScare.LureActive && !dwellScare.LureDwelling && dwellScare.Destination >= 0,
+                "A scare during the stay ends it: the mole is startled and flees", checks);
+            // Not there within the lure's duration: the mole gives up on the way and roams again.
+            var late = Sim(grid, out var lateQueue); late.Tick(1); Lure(late, lateQueue, spot, 3, 2); late.Tick(3.01f);
+            Check(!late.LureActive && late.Moving && late.Destination >= 0 && late.LastDecision.Contains("제한 시간")
+                && late.Events.CountOf(RoundEventKind.LureExpired) == 1 && Vector2.Distance(late.Motion.Position, spot) > .5f,
+                "A lure not reached within its duration is given up on the way", checks);
+            // A spot with no route is ignored; one just off the floor is routed to the nearest walkable cell; the mole's own spot starts the stay at once.
+            var nowhere = Sim(grid, out var nowhereQueue); nowhere.Tick(1); int kept = nowhere.Destination;
+            Lure(nowhere, nowhereQueue, new Vector2(100, 100), 12, 2, 1000);
+            Check(!nowhere.LureActive && nowhere.LureCount == 0 && nowhere.Destination == kept && nowhere.LastLureResult.StartsWith("끌기 무시")
+                && nowhere.Events.CountOf(RoundEventKind.LureIgnored) == 1, "A lure spot with no route is ignored and the mole keeps its plan", checks);
+            // The walkable floor ends at x = 2.5 (1 m walkable reach around the observed cells): the cell at 2.65 is off it.
+            var edge = Sim(grid, out var edgeQueue); edge.Tick(1); Lure(edge, edgeQueue, new Vector2(2.65f, .05f), 12, 2);
+            Check(edge.LureTravelling && Vector2.Distance(edge.LurePosition, new Vector2(2.45f, .05f)) < .0001f,
+                "A lure spot just off the floor is routed to the nearest walkable cell", checks);
+            var here = Sim(grid, out var hereQueue); here.Tick(1); Lure(here, hereQueue, here.Motion.Position, 12, 1);
+            Check(here.LureDwelling && !here.Moving && Mathf.Abs(here.LureDwellRemaining - 1) < .0001f, "A lure on the mole's own spot starts the stay at once", checks);
+            here.Tick(1.2f);
+            Check(!here.LureActive && here.Moving && here.Destination >= 0, "After that stay the mole roams again", checks);
 
             var layout = HoleLayout.TryCreate(grid, 5, .3f, 1, .4f, .3f, 17, 120);
             Check(layout != null && layout.Length == 5 && layout.All(p => grid[grid.Index(p)].Observed),

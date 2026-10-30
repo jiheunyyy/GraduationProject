@@ -279,7 +279,7 @@ namespace MoleHunt.Prototype
                 return LastObjectEvent = $"{definition.Id}: {state.Status}{(state.Status == InteractiveObjectStatus.Cooldown ? $" {state.CooldownRemaining:F0}s" : "")}";
             }
             var kind = definition.effect == InteractiveEffect.Lure ? PrototypeInputKind.LureAt : PrototypeInputKind.ScareAt;
-            Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds));
+            Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds));
             unconfirmedTouches.Add(state);
             audioOutput.PlayAt(Frame, placement.Position, definition.touchClip, 0);
             audioOutput.PlayAt(Frame, placement.Position, definition.effectClip, 1);

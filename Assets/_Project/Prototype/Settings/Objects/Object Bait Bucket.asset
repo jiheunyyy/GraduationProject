@@ -27,4 +27,4 @@ MonoBehaviour:
   floorTags:
   - biome:swamp
   weight: 1
-  height: 0.16
+  height: 0.2

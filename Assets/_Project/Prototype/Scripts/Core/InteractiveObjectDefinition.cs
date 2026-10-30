@@ -28,8 +28,10 @@ namespace MoleHunt.Prototype.Core
         [Min(0)] public float cooldownSeconds = 8f;
         [Tooltip("라운드당 사용 횟수. 0이면 무제한")]
         [Min(0)] public int usesPerRound = 3;
-        [Tooltip("끌기 지속 시간(초)")]
+        [Tooltip("끌기 제한 시간(초): 이 시간 안에 오브젝트까지 못 오면 포기하고 평소로 돌아간다")]
         [Min(.1f)] public float lureDurationSeconds = 6f;
+        [Tooltip("끌기 도착 뒤 오브젝트 앞에 머무는 시간(초). 머문 뒤 다시 평소처럼 굴을 고른다")]
+        [Min(0)] public float lureDwellSeconds = 2.5f;
         public AudioClip touchClip, effectClip;
         [Tooltip("배치 가능한 바닥 태그. 비어 있으면 바이옴 밖 어디든.")]
         public string[] floorTags;

@@ -27,4 +27,4 @@ MonoBehaviour:
   floorTags:
   - biome:snow
   weight: 1
-  height: 0.35
+  height: 0.45

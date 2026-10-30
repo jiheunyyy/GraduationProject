@@ -119,6 +119,8 @@ MonoBehaviour:
   fieldLightingEnabled: 1
   defaultLightIntensity: 1
   lightIntensityScale: 1
+  lightIntensityMax: 1.2
+  ambientIntensityScale: 0.7
   lightLerpSpeed: 4
   lightEstimationTimeoutSeconds: 2
   shadowStrength: 0.6
@@ -193,6 +195,7 @@ MonoBehaviour:
   floorDepthConfidence: 192
   floorFrameTolerance: 0.05
   floorStableFrames: 2
+  floorFollowDelaySeconds: 8
   floorScanExtent: 20
   floorColorSpread: 0.15
   virtualMaterialZones: 0

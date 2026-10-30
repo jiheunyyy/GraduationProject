@@ -26,4 +26,4 @@ MonoBehaviour:
   effectClip: {fileID: 0}
   floorTags: []
   weight: 1
-  height: 0.28
+  height: 0.35

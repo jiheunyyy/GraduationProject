@@ -9,10 +9,13 @@ namespace MoleHunt.Prototype
     /// <summary>
     /// Draws the touchable objects: the definition's prefab or a placeholder (scare: red cylinder, lure: green sphere),
     /// a generous sphere collider on the object layer, and the four shared touch animations driven by the object's
-    /// state (cooldown = toppled / fruit on the ground, depleted = a small stump, blocked = hidden).
+    /// state (cooldown = toppled / fruit on the ground for a few seconds, depleted = a small stump, blocked = hidden).
+    /// The dropped fruit/food is not on the object layer: tapping it does nothing, so it never reads as a second object.
     /// </summary>
     public sealed class InteractiveObjectView : MonoBehaviour
     {
+        /// <summary>How long the fallen fruit/food stays on the ground after a use (shorter than the cooldown, so it does not look like a stuck prop).</summary>
+        public const float FoodVisibleSeconds = 3f;
         sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public Vector3 BaseScale; }
         readonly List<Item> items = new List<Item>();
         Material scareMaterial, lureMaterial, stumpMaterial, fruitMaterial;
@@ -56,7 +59,8 @@ namespace MoleHunt.Prototype
                 // Generous collider: 1.5× the model so a thumb hits it on a phone.
                 var collider = root.AddComponent<SphereCollider>();
                 collider.center = new Vector3(0, definition.height * .5f, 0); collider.radius = definition.height * .75f;
-                // The fruit/food is its own model (the prefab is already at its real size, pivot on the ground) or a placeholder sphere.
+                // The fruit/food is its own model (the prefab is already at its real size, pivot on the ground, lying if the
+                // catalogue says so) or a placeholder sphere. It stays on the default layer so the touch raycast ignores it.
                 GameObject fruit;
                 if (definition.fruitPrefab) { fruit = Instantiate(definition.fruitPrefab, root.transform, false); }
                 else
@@ -66,7 +70,6 @@ namespace MoleHunt.Prototype
                     fruit.transform.SetParent(root.transform, false); fruit.transform.localScale = Vector3.one * definition.height * .25f;
                     fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial;
                 }
-                foreach (var t in fruit.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = TouchInputRouter.ObjectLayer;
                 fruit.SetActive(false);
                 items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, BaseScale = model.transform.localScale });
             }
@@ -102,10 +105,10 @@ namespace MoleHunt.Prototype
                         model.localPosition = new Vector3(0, rest + hop, 0); break;
                     case InteractiveAnimation.DropFruit:
                     case InteractiveAnimation.SpillFood:
-                        // Shakes briefly; the fruit/food falls and lies on the ground until the object is ready again.
+                        // Shakes briefly; the fruit/food falls, lies on the ground for FoodVisibleSeconds and then disappears.
                         float shake = age < .4f ? Mathf.Sin(age * 40) * 6 * (1 - age / .4f) : 0;
                         model.localRotation = Quaternion.Euler(0, 0, shake);
-                        bool shown = !resting && age >= 0;
+                        bool shown = !resting && age >= 0 && age < FoodVisibleSeconds;
                         item.Fruit.SetActive(shown);
                         if (shown)
                         {

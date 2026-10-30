@@ -25,6 +25,8 @@ namespace MoleHunt.Prototype.Core
         public Color edgeColor = new Color(.12f, .1f, .08f);
         [Tooltip("가장자리에 랜덤 배치할 장식 프리팹 (비어도 됨, 3단계 뒤)")]
         public GameObject[] decorations;
+        [Tooltip("가장자리 칸 몇 개마다 장식 하나를 놓는지 (6 = 여섯 칸마다 하나)")]
+        [Min(1)] public int decorationSpacing = 6;
         [Header("생성")]
         [Min(0)] public float weight = 1;
         [Header("5단계")]

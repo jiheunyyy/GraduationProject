@@ -154,7 +154,11 @@ namespace MoleHunt.Prototype
         [Tooltip("추정값이 없을 때(ON·추정 없음) 방향광 세기")]
         [Min(0)] public float defaultLightIntensity = 1f;
         [Tooltip("ARCore averageMainLightBrightness(0~1 근처)에 곱해 Light.intensity로 쓰는 배율. 실기기에서 맞춥니다.")]
-        [Min(0)] public float lightIntensityScale = 1f;
+        [Min(0)] public float lightIntensityScale = .8f;
+        [Tooltip("추정 방향광 세기의 상한. 폰 카메라는 자동 노출로 실제 영상을 어둡게 담으므로 가상 물체가 더 밝아 보이지 않게 막습니다.")]
+        [Min(0)] public float lightIntensityMax = 1.2f;
+        [Tooltip("ARCore 환경광(구면조화)에 곱하는 배율. 1이면 추정 그대로, 작을수록 물체가 주변 영상에 가라앉습니다. 실기기 테스트 2026-10-31: 물체만 빛나 보여 0.7로.")]
+        [Range(0, 2)] public float ambientIntensityScale = .7f;
         [Tooltip("추정값으로 다가가는 속도(1/초). 클수록 빨리 따라갑니다.")]
         [Min(.1f)] public float lightLerpSpeed = 4f;
         [Tooltip("이 시간 동안 추정값이 안 오면 기본 조명으로 돌아갑니다.")]

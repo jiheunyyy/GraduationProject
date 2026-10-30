@@ -95,8 +95,10 @@ namespace MoleHunt.Prototype
             { targetDirection = e.mainLightDirection.Value.normalized; EstimatedDirection = targetDirection; any = true; }
             if (e.mainLightColor.HasValue) { targetColor = e.mainLightColor.Value; EstimatedColor = targetColor; any = true; }
             if (e.averageMainLightBrightness.HasValue)
-            { EstimatedBrightness = e.averageMainLightBrightness.Value; targetIntensity = EstimatedBrightness.Value * settings.lightIntensityScale; any = true; }
-            if (e.ambientSphericalHarmonics.HasValue) { targetProbe = e.ambientSphericalHarmonics.Value; hasProbe = true; EstimatedProbe = true; any = true; }
+            { EstimatedBrightness = e.averageMainLightBrightness.Value; targetIntensity = Mathf.Min(settings.lightIntensityMax, EstimatedBrightness.Value * settings.lightIntensityScale); any = true; }
+            // The ambient probe is scaled down: the phone's auto exposure shows the real room darker than the estimate
+            // lights the virtual objects, so with the raw probe the objects look lit from nowhere (device test 2026-10-31).
+            if (e.ambientSphericalHarmonics.HasValue) { targetProbe = e.ambientSphericalHarmonics.Value * settings.ambientIntensityScale; hasProbe = true; EstimatedProbe = true; any = true; }
             if (any) State.Estimate(Time.realtimeSinceStartupAsDouble);
         }
 
