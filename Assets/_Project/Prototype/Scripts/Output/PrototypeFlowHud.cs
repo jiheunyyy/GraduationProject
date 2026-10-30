@@ -186,7 +186,7 @@ namespace MoleHunt.Prototype
         int lastPreparedCount; float unlockAt = -100; int unlockedCount;
         public void ResetConfirmation()
         {
-            ScanConfirmed = false; checkedCells = -1; shownField = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false;
+            ScanConfirmed = false; checkedCells = -1; shownField = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false; fieldShown = false;
             // The voice test and an enrolment belong to the preparation card: a new scan or the opening screen ends them.
             VoiceTesting = false; if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
         }
@@ -194,9 +194,12 @@ namespace MoleHunt.Prototype
         bool voiceReview;
         /// <summary>"이전" button: ready → voice, voice → scan (the scan resumes with its observations and layout kept).</summary>
         /// <summary>"스캔 더 하기": back to the scan with observations and the prepared field kept; it is revalidated on the next snapshot.</summary>
+        // Whether the start card has put the prepared field on the floor (it goes away again on "이전").
+        bool fieldShown;
+        public bool FieldShown => fieldShown;
         void StepBack(int step)
         {
-            if (step == 2) { voiceReview = true; return; }
+            if (step == 2) { voiceReview = true; if (fieldShown) { app.HideBoardForScan(); fieldShown = false; } return; }
             if (step != 1) return;
             if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
             VoiceTesting = false;
@@ -492,6 +495,8 @@ namespace MoleHunt.Prototype
         void DrawReadyStep(float w, float h)
         {
             var sensors = app.Sensors; var field = app.Prepared; var preparer = app.Preparer;
+            // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
+            if (!fieldShown && !Previewing) { app.ShowPrepared(); fieldShown = true; }
             var card = PrepCard(w, h, 300);
             float x = card.x + CardPad, cw = card.width - CardPad * 2, content = card.y + 72;
             PrepTitle(card, "몰이 시작");

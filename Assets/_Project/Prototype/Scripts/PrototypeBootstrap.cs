@@ -724,7 +724,7 @@ namespace MoleHunt.Prototype
             if (!ReferenceEquals(coverageGrid, Grid) || !ReferenceEquals(coverageField, Prepared))
             { coverageGrid = Grid; coverageField = Prepared; FloorScanner.EvaluatePlayArea(Grid, Prepared?.Holes); }
             // While scanning the burrows stay hidden (decision 4); a confirmed field shows every change at once.
-            if (!ReferenceEquals(before, Prepared) && FloorScanner.Frozen) ShowPrepared();
+            if (!ReferenceEquals(before, Prepared) && FloorScanner.Frozen && FlowHud.FieldShown) ShowPrepared();
         }
         /// <summary>A scan-time round is rebuilt only when the field it stands on changed, never because the latest floor grew (review fix 4).</summary>
         public static bool RoundStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now) => roundGrid == null || !ReferenceEquals(roundGrid, fieldGrid) || !ReferenceEquals(before, now);
@@ -742,7 +742,8 @@ namespace MoleHunt.Prototype
         public int PreparerFrames { get; private set; }
         public int PreparerSlowFrames { get; private set; }
         float nextSlowFrameLog;
-        void ShowPrepared()
+        /// <summary>The prepared field (burrows, biomes, objects) on the floor: shown by the start card, not before (device test 2026-10-31).</summary>
+        public void ShowPrepared()
         {
             boardView.ClearRound();
             if (Prepared != null) boardView.SetHoles(Prepared.Holes, -1, settings.holeVisualDiameter * .5f);
@@ -766,8 +767,20 @@ namespace MoleHunt.Prototype
             FloorScanner.FreezeSnapshot(Grid);
             Round = new HuntRound(Grid, shown.Holes, Rules(shown.HoleCount), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
             Round.SetBiomes(biomesEnabled ? shown.Biomes : null);
-            ShowPrepared();
+            // The field itself stays off the floor through the word step; the start card shows it (ShowPrepared).
+            boardView.ClearRound(); ApplyPrepared(null);
             return true;
+        }
+        /// <summary>
+        /// The board moved vertically (floor correction): the observations' x/z stay valid, so they are kept; only the
+        /// per-frame evidence, the floor estimator and the depth height map start over (device test 2026-10-31: two
+        /// height corrections after a tracking loss each threw 6 m² of scan away).
+        /// </summary>
+        public void RebaseScanHeight()
+        {
+            if (Desktop) return;
+            FloorScanner.RebaseAfterShift(); Depth.ClearBaseline();
+            Debug.Log("[FloorScan] board height changed; observations kept, evidence and height map restarted");
         }
         public void NewScan()
         {

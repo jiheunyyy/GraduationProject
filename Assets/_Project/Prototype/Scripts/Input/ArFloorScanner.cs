@@ -170,6 +170,13 @@ namespace MoleHunt.Prototype
         double nextRejectLog;
         bool FollowAllowed => !double.IsNaN(firstFrameAt) && Time.realtimeSinceStartupAsDouble - firstFrameAt >= app.settings.floorFollowDelaySeconds;
         public double ProcessingMs { get; private set; }
+        /// <summary>After a vertical board move: keep the cells, restart the frame evidence, the estimator and the follow delay.</summary>
+        public void RebaseAfterShift()
+        {
+            evidence.Clear(); frameCells.Clear(); floorEstimator.Reset();
+            DepthFloor = null; depthFloorFrames = 0; firstFrameAt = double.NaN;
+            observationRevision++;
+        }
         /// <summary>Per frame, after the depth points were added: the wide depth floor and how long it has disagreed with the board.</summary>
         void MeasureDepthFloor()
         {
@@ -237,7 +244,7 @@ namespace MoleHunt.Prototype
                 if (!await app.arInput.ShiftBoardAsync(dy, () => this && scanGeneration == generation && !Frozen, plane))
                 { floorEstimator.Reset(); depthFloorFrames = 0; return; }
                 if (!this || !app) return;
-                app.NewScan();
+                app.RebaseScanHeight();
                 boardShifts = shifts;
                 Debug.Log($"[FloorScan] board {why}; shifts={shifts}");
             }

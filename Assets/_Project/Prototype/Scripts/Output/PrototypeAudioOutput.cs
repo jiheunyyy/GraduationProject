@@ -104,7 +104,14 @@ namespace MoleHunt.Prototype
             StopMovement(); if (uiSource) uiSource.Stop(); FlashPulse = 0;
             // Keep consumed cue counters so returning from diagnostics does not replay old events.
         }
-        void Cue(AudioClip configured, int fallback) => uiSource.PlayOneShot(configured ? configured : uiPlaceholders[fallback], settings.uiVolume);
+        // Device log: every sound start is logged with its reason (test 2026-10-31: an unidentified repeated chime).
+        static void LogPlay(string what, AudioClip clip, string why) => Debug.Log($"[Audio] {what}: {(clip ? clip.name : "none")} · {why}");
+        void Cue(AudioClip configured, int fallback)
+        {
+            var clip = configured ? configured : uiPlaceholders[fallback];
+            LogPlay("cue", clip, "ui " + fallback);
+            uiSource.PlayOneShot(clip, settings.uiVolume);
+        }
         /// <summary>Times the burrow sound has started (verification).</summary>
         public int EmergeCount { get; private set; }
         void Emerge(BoardFrame frame, Vector2 position)
@@ -114,6 +121,7 @@ namespace MoleHunt.Prototype
             float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
             emergeSource.volume = settings.emergeVolume * Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
             emergeSource.clip = settings.emergeClip; emergeSource.Play(); ConfigureSpatializer(emergeSource);
+            LogPlay("emerge", settings.emergeClip, $"at ({position.x:F2}, {position.y:F2})");
             EmergeCount++;
         }
         // Positioned one-shots: a sound's position is play information, so each playing position keeps its own source
@@ -157,7 +165,9 @@ namespace MoleHunt.Prototype
             source.transform.position = frame.ToWorld(position, .05f);
             float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), position) : settings.audioFarDistance;
             float gain = Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
-            source.PlayOneShot(clip ? clip : objectPlaceholders[Mathf.Clamp(fallback, 0, objectPlaceholders.Length - 1)], volume * gain);
+            var played = clip ? clip : objectPlaceholders[Mathf.Clamp(fallback, 0, objectPlaceholders.Length - 1)];
+            LogPlay("one-shot", played, $"fallback {fallback} at ({position.x:F2}, {position.y:F2}) volume {volume * gain:F2}");
+            source.PlayOneShot(played, volume * gain);
             ConfigureSpatializer(source); LastObjectSource = source;
         }
 
@@ -206,7 +216,7 @@ namespace MoleHunt.Prototype
             {
                 loops[i].volume = settings.movementVolume * DistanceGain * weights[i] / Mathf.Max(1, sum);
                 loops[i].pitch = MovementPitch;
-                if (weights[i] > 0 && !loops[i].isPlaying) { loops[i].Play(); ConfigureSpatializer(loops[i]); }
+                if (weights[i] > 0 && !loops[i].isPlaying) { loops[i].Play(); ConfigureSpatializer(loops[i]); LogPlay("loop start", loops[i].clip, $"slot {i} pitch {MovementPitch:F2}"); }
                 else if (weights[i] <= 0 && loops[i].isPlaying) loops[i].Stop();
             }
         }
