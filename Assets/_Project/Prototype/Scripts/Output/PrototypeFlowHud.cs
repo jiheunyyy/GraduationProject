@@ -465,7 +465,7 @@ namespace MoleHunt.Prototype
             {
                 PrepTitle(card, "음성을 입력받고 있습니다");
                 if (TopRight(card, CozyIcon.Close)) sensors.CancelEnrollment();
-                string say = sensors.RecentlyMissed ? "음성을 인식하지 못했습니다. 다시 말하십시오." : "등록할 단어를 명확하게 말하십시오.";
+                string say = $"놀래킬 외침을 {sensors.EnrollmentTarget}번 외치세요 ({sensors.EnrolledCount}/{sensors.EnrollmentTarget}) · 짧고 크게";
                 CozyGui.Text(new Rect(x, content, cw, 32), say, CozyGui.BodySize, sensors.RecentlyMissed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
                 // Mic bubble: green while speech is heard.
                 float pulse = 84;
@@ -478,7 +478,7 @@ namespace MoleHunt.Prototype
             PrepTitle(card, "음성 등록");
             if (TopRight(card, CozyIcon.Back)) StepBack(1);
             CozyGui.Mole(new Rect(x, content + 4, 96, 96), card);
-            CozyGui.Text(new Rect(x + 116, content, cw - 116, 32), "몰이에 사용할 단어를 등록합니다.", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            CozyGui.Text(new Rect(x + 116, content, cw - 116, 32), "몰이에 사용할 외침을 등록합니다.", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
             // The word heard last (or saved earlier), confirmed with 결정.
             string candidate = sensors.Candidate;
             WordPill(new Rect(x + 116, content + 44, Mathf.Min(cw - 116, 300), 44), candidate);

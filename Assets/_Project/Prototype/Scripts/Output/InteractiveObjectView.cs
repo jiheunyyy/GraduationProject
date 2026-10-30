@@ -20,11 +20,14 @@ namespace MoleHunt.Prototype
         // Depleted look for things that are not trees: same size, greyed out (device test 2026-10-31: the shrunken frog read as a bug).
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color FadedColor = new Color(.5f, .5f, .5f, 1);
-        readonly MaterialPropertyBlock fadeBlock = new MaterialPropertyBlock();
+        // Created lazily: a Unity object in a field initialiser runs on the loading thread and throws, which left
+        // every later field (items!) null (play-mode NullReferenceException 2026-10-31).
+        MaterialPropertyBlock fadeBlock;
         void SetFaded(Item item, bool faded)
         {
             if (item.Faded == faded || item.Renderers == null) return;
             item.Faded = faded;
+            fadeBlock = fadeBlock ?? new MaterialPropertyBlock();
             foreach (var r in item.Renderers)
             {
                 if (!r) continue;

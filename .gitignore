@@ -74,6 +74,3 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
-# Vosk Korean model (83 MB zip, Apache 2.0): download from https://alphacephei.com/vosk/models and put it in Assets/StreamingAssets (see AgentScripts/README.md)
-/[Aa]ssets/StreamingAssets/vosk-model-small-ko-0.22.zip
-/[Aa]ssets/StreamingAssets/vosk-model-small-ko-0.22.zip.meta

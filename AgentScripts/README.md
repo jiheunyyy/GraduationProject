@@ -74,12 +74,3 @@ Play 중 검사(통합 씬): `VoiceVerification.Live()`, `HapticVerification.Liv
 Start-Process -FilePath 'C:/Program Files/Unity/Hub/Editor/6000.6.4f1/Editor/Unity.exe' -ArgumentList @('-projectPath', 'C:/GraduationProject') -WindowStyle Normal
 ```
 
-## 음성 인식 모델 (Vosk)
-
-음성 인식은 Vosk(Apache 2.0) 오프라인 엔진을 쓰며, 한국어 모델 zip은 용량(83 MB) 때문에 git에 넣지 않습니다. 새로 받은 체크아웃에서는 아래 파일을 내려받아 그대로 두면 됩니다(앱이 첫 실행 때 풀어서 씁니다).
-
-```text
-https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip  →  Assets/StreamingAssets/vosk-model-small-ko-0.22.zip
-```
-
-Android 의존성(`com.alphacephei:vosk-android`, JNA)은 `Assets/Plugins/Android/mainTemplate.gradle`에 있습니다.
