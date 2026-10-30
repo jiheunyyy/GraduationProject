@@ -133,6 +133,23 @@ namespace MoleHunt.Prototype
             }
             return plane != null;
         }
+        /// <summary>The widest tracked upward plane within <paramref name="tolerance"/> of a world height, or null.</summary>
+        public ARPlane PlaneNearHeight(float worldY, float tolerance)
+        {
+            if (!planes) planes = FindAnyObjectByType<ARPlaneManager>();
+            if (!planes) return null;
+            ARPlane best = null; float widest = -1;
+            foreach (var candidate in planes.trackables)
+            {
+                if (candidate.alignment != PlaneAlignment.HorizontalUp || candidate.trackingState != TrackingState.Tracking
+                    || Mathf.Abs(candidate.transform.position.y - worldY) > tolerance) continue;
+                float area = candidate.size.x * candidate.size.y;
+                if (area > widest) { widest = area; best = candidate; }
+            }
+            return best;
+        }
+        /// <summary>World height of the board anchor (without the scanner's soft FloorOffset); NaN when none.</summary>
+        public float AnchorY => anchor ? anchor.transform.position.y : float.NaN;
         static bool LargeFloorCandidate(ARPlane candidate, float below) =>
             candidate.alignment == PlaneAlignment.HorizontalUp && candidate.trackingState == TrackingState.Tracking
             && candidate.size.x * candidate.size.y >= FloorPlaneArea && candidate.transform.position.y <= below;

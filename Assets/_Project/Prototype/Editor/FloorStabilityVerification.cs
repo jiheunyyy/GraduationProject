@@ -92,6 +92,20 @@ namespace MoleHunt.Prototype.Editor
             Check(!Sample(.14f), "A jump beyond the jitter is not a correction by itself");
             for (int i = 0; i < 2; i++) Check(!Sample(.14f), "The jump re-anchors the reference and keeps the five supported frames");
             Check(Sample(.14f), "Support continues from the re-anchored height (8 frames in all)");
+            // Device log 2026-10-31: a phantom plane put the board 0.74 m under the floor; the narrow estimator saw
+            // nothing (points above +0.6 m are outside its window) while the wide measure must still find the floor.
+            estimator.Reset(); estimator.BeginFrame();
+            for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) estimator.Add(new Vector3(x * .11f, 1.25f, z * .11f));
+            Check(!estimator.TryCorrection(0, out _), "Narrow estimator ignores a floor 1.25 m above the board");
+            Check(estimator.TryWideFloor(out float wide) && Mathf.Abs(wide - 1.25f) < .03f, $"Wide measure finds the floor 1.25 m above the board ({wide:F2})");
+            estimator.BeginFrame();
+            for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) estimator.Add(new Vector3(x * .11f, -.9f, z * .11f));
+            Check(estimator.TryWideFloor(out wide) && Mathf.Abs(wide + .9f) < .03f, $"Wide measure finds a floor 0.9 m below the board ({wide:F2})");
+            estimator.BeginFrame();
+            for (int x = 0; x < 30; x++) for (int z = 0; z < 2; z++) estimator.Add(new Vector3(x * .11f, 1.25f, z * .11f));
+            Check(!estimator.TryWideFloor(out _), "A narrow strip is not a floor for the wide measure either");
+            estimator.BeginFrame();
+            Check(!estimator.TryWideFloor(out _), "Wide measure needs this frame's points");
             Debug.Log("Floor stability checks passed: " + checks);
         }
     }

@@ -113,7 +113,7 @@ namespace MoleHunt.Prototype
             scanGeneration++;
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance, s.VoteRule);
-            boardShifts = 0; floorEstimator.Reset(); firstFrameAt = double.NaN;
+            boardShifts = 0; floorEstimator.Reset(); firstFrameAt = double.NaN; DepthFloor = null; depthFloorFrames = 0;
             // The soft floor correction belongs to the discarded observations: a new scan measures the floor again.
             if (!app.Desktop && app.arInput) app.arInput.FloorOffset = 0;
             if (scanGeneration == 1) { grayWorldEnabled = s.grayWorldEnabled; brightnessAdaptation = true; }
@@ -162,8 +162,26 @@ namespace MoleHunt.Prototype
         double nextFloorCorrection;
         // Time of the first processed depth frame of this scan; the soft correction waits floorFollowDelaySeconds after it.
         double firstFrameAt = double.NaN;
+        // Depth floor relative to the board, measured every frame over a wide range (FloorHeightEstimator.TryWideFloor):
+        // it both vets the "lower plane" shift and, when it stays far off the board, moves the board onto it.
+        public float? DepthFloor { get; private set; }
+        int depthFloorFrames; float depthFloorReference;
+        const int DepthRelocateFrames = 10; const float DepthRelocateJitter = .05f, DepthPlaneTolerance = .2f;
+        double nextRejectLog;
         bool FollowAllowed => !double.IsNaN(firstFrameAt) && Time.realtimeSinceStartupAsDouble - firstFrameAt >= app.settings.floorFollowDelaySeconds;
         public double ProcessingMs { get; private set; }
+        /// <summary>Per frame, after the depth points were added: the wide depth floor and how long it has disagreed with the board.</summary>
+        void MeasureDepthFloor()
+        {
+            if (floorEstimator.TryWideFloor(out float height))
+            {
+                DepthFloor = height;
+                if (depthFloorFrames > 0 && Mathf.Abs(height - depthFloorReference) <= DepthRelocateJitter) depthFloorFrames++;
+                else { depthFloorFrames = 1; depthFloorReference = height; }
+                depthFloorReference = Mathf.Lerp(depthFloorReference, height, .5f);
+            }
+            else { DepthFloor = null; depthFloorFrames = 0; }
+        }
         async void CorrectFloor()
         {
             if (Frozen || correctingFloor || app.arInput.Placing || !app.arInput.BoardPlaced) return;
@@ -178,10 +196,38 @@ namespace MoleHunt.Prototype
                 Debug.Log($"[FloorScan] floor followed {step * 100:+0.0;-0.0}cm, offset {offset * 100:+0.0;-0.0}cm; planes:{app.arInput.PlaneSummary()}");
                 return;
             }
-            // A large settled AR plane well below the board means it was placed on furniture: move down onto that
-            // plane. This clears the scan, so it is allowed only early on.
-            if (boardShifts >= 3 || CollectedArea >= 1f || Time.realtimeSinceStartupAsDouble < nextFloorCorrection) return;
-            if (!app.arInput.LowerFloorBelowBoard(out float dy, out var plane)) return;
+            if (boardShifts >= 3 || Time.realtimeSinceStartupAsDouble < nextFloorCorrection) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            // 1. The depth points put the floor well off the board for a while: re-anchor the board there (onto the AR
+            //    plane at that height when one exists). Device log 2026-10-31: a phantom plane had pulled the board
+            //    0.74 m under the real floor; only the depth could say so. Allowed at any scanned area, since nothing
+            //    is collected while the board is wrong anyway; it waits like the soft follow for the depth to converge.
+            if (FollowAllowed && DepthFloor.HasValue && depthFloorFrames >= DepthRelocateFrames && Mathf.Abs(DepthFloor.Value) > FloorFollowLimit)
+            {
+                float move = DepthFloor.Value + offset;   // anchor-relative: the board is anchor + FloorOffset
+                var target = app.arInput.PlaneNearHeight(app.arInput.AnchorY + move, DepthPlaneTolerance);
+                if (target) move = target.transform.position.y - app.arInput.AnchorY;
+                await Shift(move, target, $"re-anchored onto the depth floor {DepthFloor.Value * 100:+0;-0}cm ({(target ? "plane y=" + target.transform.position.y.ToString("F2") : "free anchor")})");
+                return;
+            }
+            // 2. A large settled AR plane well below the board means it was placed on furniture: move down onto that
+            //    plane. This clears the scan, so it is allowed only early on, and only when the depth floor agrees
+            //    with that plane (within the soft-follow limit): ARCore also reports phantom planes far below the floor.
+            if (CollectedArea >= 1f || !app.arInput.LowerFloorBelowBoard(out float dy, out var plane)) return;
+            if (!DepthFloor.HasValue || Mathf.Abs(dy - offset - DepthFloor.Value) > FloorFollowLimit)
+            {
+                if (now >= nextRejectLog)
+                {
+                    nextRejectLog = now + 3;
+                    Debug.Log($"[FloorScan] lower plane {dy:F2}m below the anchor rejected: depth floor {(DepthFloor.HasValue ? (DepthFloor.Value + offset).ToString("+0.00;-0.00") + "m" : "unknown")}; planes:{app.arInput.PlaneSummary()}");
+                }
+                return;
+            }
+            await Shift(dy, plane, $"moved {dy:F3}m onto the lower floor plane (depth floor agrees)");
+        }
+        /// <summary>Moves the board anchor by <paramref name="dy"/> (onto <paramref name="plane"/> when given) and starts the scan over.</summary>
+        async System.Threading.Tasks.Task Shift(float dy, ARPlane plane, string why)
+        {
             correctingFloor = true;
             nextFloorCorrection = Time.realtimeSinceStartupAsDouble + 3;
             int shifts = boardShifts + 1;
@@ -189,11 +235,11 @@ namespace MoleHunt.Prototype
             {
                 int generation = scanGeneration;
                 if (!await app.arInput.ShiftBoardAsync(dy, () => this && scanGeneration == generation && !Frozen, plane))
-                { floorEstimator.Reset(); return; }
+                { floorEstimator.Reset(); depthFloorFrames = 0; return; }
                 if (!this || !app) return;
                 app.NewScan();
                 boardShifts = shifts;
-                Debug.Log($"[FloorScan] board moved {dy:F3}m onto the lower floor plane; shifts={shifts}");
+                Debug.Log($"[FloorScan] board {why}; shifts={shifts}");
             }
             finally { if (this) correctingFloor = false; }
         }
@@ -339,10 +385,11 @@ namespace MoleHunt.Prototype
                     { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
-                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames}({(FollowAllowed ? floorEstimator.LastReason : "delayed")}) shifts={boardShifts}";
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames}({(FollowAllowed ? floorEstimator.LastReason : "delayed")}) depthFloor={(DepthFloor.HasValue ? DepthFloor.Value.ToString("+0.00;-0.00") + "m×" + depthFloorFrames : "none")} shifts={boardShifts}";
                 if (Frames == 0) firstFrameAt = now;
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
+                MeasureDepthFloor();
                 CorrectFloor();
                 if (HasProbe)
                 {
