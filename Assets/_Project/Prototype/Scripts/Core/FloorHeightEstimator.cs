@@ -11,6 +11,16 @@ namespace MoleHunt.Prototype.Core
         int stable;
         float reference;
         public int StableFrames => stable;
+        /// <summary>Consecutive supported frames needed before a correction is reported.</summary>
+        public int RequiredFrames = 8;
+        /// <summary>
+        /// Frame-to-frame change of the measured floor height that still counts as the same floor. Depth from motion
+        /// (phones without a ToF sensor) wobbles by a few centimetres while it converges; a wobble inside the scan's
+        /// own ±5 cm height tolerance must not restart the support count, otherwise a wrong board height is never fixed.
+        /// </summary>
+        public float Jitter = .03f;
+        /// <summary>Why the last TryCorrection refused (diagnostics); empty when it allowed a correction.</summary>
+        public string LastReason { get; private set; } = "";
         public void BeginFrame() { samples.Clear(); System.Array.Clear(bins, 0, bins.Length); }
         public void Reset() { BeginFrame(); stable = 0; reference = 0; }
         public void Add(Vector3 point)
@@ -39,10 +49,10 @@ namespace MoleHunt.Prototype.Core
             offset = 0;
             int peak = 0, chosen = -1;
             for (int i = 1; i < 99; i++) peak = Mathf.Max(peak, bins[i - 1] + bins[i] + bins[i + 1]);
-            if (peak < 30) { stable = 0; return false; }
+            if (peak < 30) { stable = 0; LastReason = $"few points ({peak})"; return false; }
             for (int i = 1; i < 99; i++)
                 if (bins[i - 1] + bins[i] + bins[i + 1] >= Mathf.Max(30, peak * .35f)) { chosen = i; break; }
-            if (chosen < 0) { stable = 0; return false; }
+            if (chosen < 0) { stable = 0; LastReason = "no band"; return false; }
             var cells = new HashSet<Vector2Int>();
             Vector2 min = Vector2.one * float.PositiveInfinity, max = Vector2.one * float.NegativeInfinity;
             float sum = 0; int count = 0;
@@ -56,13 +66,19 @@ namespace MoleHunt.Prototype.Core
                 sum += sample.Value.y; count++;
             }
             if (count < 30 || max.x - min.x < .6f || max.y - min.y < .6f)
-            { stable = 0; return false; }
+            { stable = 0; LastReason = $"narrow ({count} cells, {max.x - min.x:F1}x{max.y - min.y:F1}m)"; return false; }
             offset = sum / count;
-            if (Mathf.Abs(offset) <= .03f || Mathf.Abs(offset) > .2f || Mathf.Abs(cumulative + offset) > .2f)
-            { stable = 0; return false; }
-            if (stable == 0 || Mathf.Abs(offset - reference) > .015f) { reference = offset; stable = 1; }
-            else stable++;
-            return stable >= 8;
+            if (Mathf.Abs(offset) <= .03f) { stable = 0; LastReason = "on floor"; return false; }
+            if (Mathf.Abs(offset) > .2f || Mathf.Abs(cumulative + offset) > .2f)
+            { stable = 0; LastReason = $"too far ({offset * 100:+0;-0}cm)"; return false; }
+            // A new reference only when support starts; a wobble within Jitter counts, a larger jump re-anchors the
+            // reference without throwing the support away (the floor is still off the board, just measured differently).
+            if (stable == 0) { reference = offset; stable = 1; }
+            else if (Mathf.Abs(offset - reference) > Jitter) { LastReason = $"jump {(offset - reference) * 100:+0;-0}cm"; reference = offset; return false; }
+            else { reference = Mathf.Lerp(reference, offset, .5f); stable++; }
+            if (stable >= Mathf.Max(1, RequiredFrames)) { LastReason = ""; return true; }
+            LastReason = $"support {stable}/{RequiredFrames}";
+            return false;
         }
     }
 }

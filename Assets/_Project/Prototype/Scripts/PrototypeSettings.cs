@@ -273,6 +273,8 @@ namespace MoleHunt.Prototype
         [Range(0, 255)] public int floorDepthConfidence = 192;
         [Min(.001f)] public float floorFrameTolerance = .05f;
         [Min(1)] public int floorStableFrames = 2;
+        [Tooltip("스캔 첫 프레임 뒤 이 시간 동안은 바닥 높이 soft 보정을 미룹니다. ToF 없는 폰의 움직임 기반 깊이는 처음 몇 초 치우쳐 있어, 그 값으로 보드를 옮기면 수렴 뒤 바닥이 허용 높이를 벗어납니다")]
+        [Min(0)] public float floorFollowDelaySeconds = 8;
         [Min(1)] public float floorScanExtent = 20;
         [Range(.01f, 1)] public float floorColorSpread = .15f;
         public bool virtualMaterialZones;

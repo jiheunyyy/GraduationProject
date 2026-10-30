@@ -82,6 +82,16 @@ namespace MoleHunt.Prototype.Editor
                 estimator.TryFollow(ref offset, .15f, out _);
             }
             Check(Mathf.Abs(offset - .15f) < .0001f, "Soft following never exceeds its 15 cm limit");
+            // Device log 2026-10-31: depth from motion wobbled a few centimetres between frames while the floor sat
+            // 7 cm above the board; the old 1.5 cm restart rule never let the support reach eight frames.
+            estimator.Reset();
+            for (int i = 0; i < 7; i++) Check(!Sample(i % 2 == 0 ? .07f : .09f), "Wobble within the jitter still needs eight frames");
+            Check(Sample(.08f), "A 2 cm wobble between frames does not restart the support");
+            estimator.Reset();
+            for (int i = 0; i < 5; i++) Sample(.08f);
+            Check(!Sample(.14f), "A jump beyond the jitter is not a correction by itself");
+            for (int i = 0; i < 2; i++) Check(!Sample(.14f), "The jump re-anchors the reference and keeps the five supported frames");
+            Check(Sample(.14f), "Support continues from the re-anchored height (8 frames in all)");
             Debug.Log("Floor stability checks passed: " + checks);
         }
     }

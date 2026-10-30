@@ -113,7 +113,9 @@ namespace MoleHunt.Prototype
             scanGeneration++;
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance, s.VoteRule);
-            boardShifts = 0; floorEstimator.Reset();
+            boardShifts = 0; floorEstimator.Reset(); firstFrameAt = double.NaN;
+            // The soft floor correction belongs to the discarded observations: a new scan measures the floor again.
+            if (!app.Desktop && app.arInput) app.arInput.FloorOffset = 0;
             if (scanGeneration == 1) { grayWorldEnabled = s.grayWorldEnabled; brightnessAdaptation = true; }
             Brightness.DarkEnter = s.brightnessDarkEnter; Brightness.DarkExit = s.brightnessDarkExit;
             Brightness.BrightEnter = s.brightnessBrightEnter; Brightness.BrightExit = s.brightnessBrightExit; Brightness.Reset();
@@ -158,14 +160,19 @@ namespace MoleHunt.Prototype
         int boardShifts;
         bool correctingFloor;
         double nextFloorCorrection;
+        // Time of the first processed depth frame of this scan; the soft correction waits floorFollowDelaySeconds after it.
+        double firstFrameAt = double.NaN;
+        bool FollowAllowed => !double.IsNaN(firstFrameAt) && Time.realtimeSinceStartupAsDouble - firstFrameAt >= app.settings.floorFollowDelaySeconds;
         public double ProcessingMs { get; private set; }
         async void CorrectFloor()
         {
             if (Frozen || correctingFloor || app.arInput.Placing || !app.arInput.BoardPlaced) return;
             // ARCore's floor height settles over the first minutes; follow small drift at any time without
             // clearing the scan, otherwise the floor leaves the height tolerance and the scan stalls.
+            // Depth from motion is biased for the first seconds (device log 2026-10-31: a -14 cm follow at 5 s left the
+            // converged floor 7 cm above the board for the rest of the scan), so the first follow waits.
             float offset = app.arInput.FloorOffset;
-            if (floorEstimator.TryFollow(ref offset, FloorFollowLimit, out float step))
+            if (FollowAllowed && floorEstimator.TryFollow(ref offset, FloorFollowLimit, out float step))
             {
                 app.arInput.FloorOffset = offset;
                 Debug.Log($"[FloorScan] floor followed {step * 100:+0.0;-0.0}cm, offset {offset * 100:+0.0;-0.0}cm; planes:{app.arInput.PlaneSummary()}");
@@ -332,7 +339,8 @@ namespace MoleHunt.Prototype
                     { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
-                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames} shifts={boardShifts}";
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames}({(FollowAllowed ? floorEstimator.LastReason : "delayed")}) shifts={boardShifts}";
+                if (Frames == 0) firstFrameAt = now;
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
                 CorrectFloor();
