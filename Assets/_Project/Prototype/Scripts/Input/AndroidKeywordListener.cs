@@ -40,6 +40,31 @@ namespace MoleHunt.Prototype
         Listener listener;
 #endif
         public string Language = "ko-KR";
+        /// <summary>
+        /// Android's recogniser plays its own start/stop chime on every session, and this listener restarts a session
+        /// after each result or silence, so the chime repeats through the whole round (device test 2026-10-31: the
+        /// "띵동" the player could not place). There is no API flag for it; the usual workaround is to mute the
+        /// system/notification/music streams for the moment the session starts. Settings card: "음성 인식 알림음".
+        /// </summary>
+        public static bool MuteStartChime = true;
+        const int StreamSystem = 1, StreamMusic = 3, StreamNotification = 5, AdjustMute = -100, AdjustUnmute = 100;
+        static readonly int[] ChimeStreams = { StreamSystem, StreamNotification, StreamMusic };
+        const double ChimeMuteSeconds = .7;
+        double unmuteAt = double.PositiveInfinity; bool streamsMuted;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // UI thread only (the activity handle lives there).
+        void SetStreamsMuted(bool muted)
+        {
+            if (streamsMuted == muted || activity == null) return;
+            streamsMuted = muted;
+            try
+            {
+                using (var manager = activity.Call<AndroidJavaObject>("getSystemService", "audio"))
+                    foreach (int stream in ChimeStreams) manager.Call("adjustStreamVolume", stream, muted ? AdjustMute : AdjustUnmute, 0);
+            }
+            catch (Exception e) { Post(() => Log("stream mute failed: " + e.Message)); }
+        }
+#endif
 
         public void Start()
         {
@@ -56,6 +81,7 @@ namespace MoleHunt.Prototype
         {
             if (!Running && !created) return;
             Running = false; SpeechActive = false; restartAt = double.PositiveInfinity; State = "음성 인식 꺼짐";
+            unmuteAt = double.PositiveInfinity;
             generation++;
             while (main.TryDequeue(out _)) { }
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -74,6 +100,9 @@ namespace MoleHunt.Prototype
         {
             while (main.TryDequeue(out var action)) action();
             if (Running && now >= restartAt) { restartAt = double.PositiveInfinity; Restart(); }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (now >= unmuteAt) { unmuteAt = double.PositiveInfinity; UiThread(() => SetStreamsMuted(false)); }
+#endif
         }
         void Restart()
         {
@@ -174,12 +203,18 @@ namespace MoleHunt.Prototype
             intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.PARTIAL_RESULTS", true);
             intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.PREFER_OFFLINE", true);
             intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.MAX_RESULTS", 3);
+            // Longer silence windows: fewer session restarts (each one chimes and costs a recogniser warm-up); the
+            // keyword is matched on partial results, so a late final result changes nothing.
+            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extras.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
+            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extras.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
+            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extras.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 10000L);
             bool device = OnDevice;
             Post(() => Log($"recogniser created onDevice={device} language={Language}"));
         }
         void Listen()
         {
             if (!Running || recognizer == null) return;
+            if (MuteStartChime) { SetStreamsMuted(true); unmuteAt = Time.realtimeSinceStartupAsDouble + ChimeMuteSeconds; }
             recognizer.Call("startListening", intent);
             Post(() => { Session++; State = "듣는 중"; });
         }
@@ -187,6 +222,7 @@ namespace MoleHunt.Prototype
         {
             if (recognizer != null) { try { recognizer.Call("cancel"); recognizer.Call("destroy"); } catch (Exception) { } recognizer.Dispose(); }
             recognizer = null; created = false;
+            SetStreamsMuted(false);
         }
         static string Texts(AndroidJavaObject bundle)
         {

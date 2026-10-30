@@ -36,6 +36,8 @@ public static class ApplyInteractiveObjects
         { "leafsGreen", new Color(.36f, .68f, .33f) }, { "woodBark", new Color(.45f, .3f, .18f) },
         { "leafsDark", new Color(.18f, .45f, .28f) }, { "woodBarkDark", new Color(.36f, .24f, .14f) },
         { "grass", new Color(.36f, .68f, .33f) }, { "_defaultMat", new Color(.95f, .92f, .85f) },
+        // Kenney's stones come in near-white; plain grey reads as rock on a real floor (device test 2026-10-31).
+        { "stone", new Color(.5f, .52f, .55f) },
     };
     static readonly Obj[] Catalogue =
     {
@@ -62,7 +64,8 @@ public static class ApplyInteractiveObjects
         // Wide, flat models (stones, lily, log) are a little lower so their footprint stays under ~2 cells (stone .1 → 19 cm wide, log .07 → 29 cm long).
         new Decor { asset = "Biome Snow", models = new[] { M("Decor/stone_smallA", "stone_smallA.fbx", .1f), M("Decor/stone_smallB", "stone_smallB.fbx", .09f) } },
         new Decor { asset = "Biome Flower", models = new[] { M("Decor/flower_purpleA", "flower_purpleA.fbx", .12f), M("Decor/flower_redA", "flower_redA.fbx", .12f), M("Decor/flower_yellowA", "flower_yellowA.fbx", .12f) } },
-        new Decor { asset = "Biome Swamp", models = new[] { M("Decor/mushroom_tan", "mushroom_tan.fbx", .12f), M("Decor/lily_small", "lily_small.fbx", .045f), M("Decor/grass_leafs", "grass_leafs.fbx", .12f) } },
+        // Swamp: lilies and grey stones only; the tan mushroom read as a yellow stone and the grass tuft as a prop stuck in the floor (device test 2026-10-31).
+        new Decor { asset = "Biome Swamp", models = new[] { M("Decor/lily_small", "lily_small.fbx", .045f), M("Decor/stone_smallA", "stone_smallA.fbx", .1f), M("Decor/stone_smallB", "stone_smallB.fbx", .09f) } },
         new Decor { asset = "Biome Leaves", models = new[] { M("Decor/mushroom_red", "mushroom_red.fbx", .12f), M("Decor/log", "log.fbx", .07f) } },
     };
     struct Biome { public string asset, id, name; public Color tile, edge; public float speed; }

@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
-        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed";
+        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed", VoiceChimeKey = "MoleHunt.VoiceChimeMuted";
         public bool SettingsOpen { get; private set; }
         /// <summary>Stage 7: the records screen, from the opening and the result card.</summary>
         public readonly RecordsPanel RecordsPanel = new RecordsPanel();
@@ -37,17 +37,21 @@ namespace MoleHunt.Prototype
         public bool HapticsOn { get; private set; } = true;
         /// <summary>Replays the same layouts and mole choices (behaviourSeed). Takes effect from the next layout or round.</summary>
         public bool FixedSeed { get; private set; }
+        /// <summary>Android's own speech-recognition chime is muted at each session start (settings "음성 인식 알림음 끄기").</summary>
+        public bool VoiceChimeMuted { get; private set; } = true;
 
         void Start()
         {
             SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1; HapticsOn = PlayerPrefs.GetInt(HapticsKey, 1) == 1;
             FixedSeed = PlayerPrefs.GetInt(SeedKey, app && app.settings.fixedSeed ? 1 : 0) == 1;
+            VoiceChimeMuted = PlayerPrefs.GetInt(VoiceChimeKey, 1) == 1;
             ApplyOutputSettings();
         }
         void ApplyOutputSettings()
         {
             AudioListener.volume = SoundOn ? 1 : 0;
             if (app && app.Haptics) app.Haptics.Muted = !HapticsOn;
+            AndroidKeywordListener.MuteStartChime = VoiceChimeMuted;
         }
         public void OpenSettings()
         {
@@ -63,7 +67,7 @@ namespace MoleHunt.Prototype
         void DrawSettings(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
-            var card = new Rect(40, h * .5f - 380, w - 80, 760);
+            var card = new Rect(40, h * .5f - 430, w - 80, 860);
             CozyGui.Card(card);
             float x = card.x + 30, cw = card.width - 60;
             CozyGui.Text(new Rect(x, card.y + 20, cw - 80, 64), "설정", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
@@ -78,12 +82,12 @@ namespace MoleHunt.Prototype
                 y += 92;
                 return clicked ? !on : on;
             }
-            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), seed = Toggle("고정 시드", FixedSeed);
-            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed)
+            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), chime = Toggle("음성 인식 알림음 끄기", VoiceChimeMuted), seed = Toggle("고정 시드", FixedSeed);
+            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed || chime != VoiceChimeMuted)
             {
-                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed;
+                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed; VoiceChimeMuted = chime;
                 PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
-                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.Save();
+                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.SetInt(VoiceChimeKey, VoiceChimeMuted ? 1 : 0); PlayerPrefs.Save();
                 ApplyOutputSettings();
             }
             // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.

@@ -19,9 +19,9 @@ MonoBehaviour:
   tileColor: {r: 0.14, g: 0.2, b: 0.13, a: 1}
   edgeColor: {r: 0.3, g: 0.33, b: 0.2, a: 1}
   decorations:
-  - {fileID: 8353485466991928637, guid: a9b7c8d5baafd984ab46d8326c569724, type: 3}
   - {fileID: 3699258559164801494, guid: c4d6f4f4b37f090498f2e0080243d8fb, type: 3}
-  - {fileID: 3976437417406028982, guid: 767d7d4e7a9d2bf44a8c27112f850b75, type: 3}
+  - {fileID: 9219250104162254835, guid: 6495c4d3a35c9e44ab228c4a1a54a05e, type: 3}
+  - {fileID: 5574091911759762819, guid: d1be82e4fdb500d49a20bc31b5e88571, type: 3}
   decorationSpacing: 6
   weight: 1
   speedMultiplier: 0.6
