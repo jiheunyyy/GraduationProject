@@ -350,6 +350,9 @@ namespace MoleHunt.Prototype
         public VirtualMaterialTrial MaterialTrial { get; private set; }
         public ArFloorScanner FloorScanner { get; private set; }
         public bool Opening { get; private set; }
+        UnityEngine.XR.ARFoundation.ARSession arSessionComponent;
+        /// <summary>The ARSession component on the AR Session object; its enabled flag pauses and resumes the ARCore session.</summary>
+        UnityEngine.XR.ARFoundation.ARSession ArSession => arSessionComponent ? arSessionComponent : arSessionComponent = arSession.GetComponent<UnityEngine.XR.ARFoundation.ARSession>();
         public bool DiagnosticsOpen { get; private set; }
         bool freezeBeforeDiagnostics;
         public PrototypeFlowHud FlowHud { get; private set; }
@@ -384,7 +387,10 @@ namespace MoleHunt.Prototype
             if (!Desktop) Application.targetFrameRate = settings.mobileFrameRate;
             desktopRig.SetActive(Desktop);
             arRig.SetActive(!Desktop);
-            arSession.SetActive(!Desktop);
+            // The AR Session object is activated once, below, after the opening decides whether the ARSession
+            // component starts. Deactivating the object while ARSession is checking ARCore availability kills its
+            // Initialize coroutine; the static ARSession.state then stays CheckingAvailability and the next enable
+            // makes ARSession disable itself (pausing the ARCore session right after the camera opened).
             Inputs = new PrototypeInputQueue();
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
             if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
@@ -435,7 +441,8 @@ namespace MoleHunt.Prototype
             }
             Opening = !settings.skipOpening;
             // The opening is opaque and needs no tracking: the AR session (camera + tracking) waits for the scan.
-            if (!Desktop) arSession.SetActive(!Opening);
+            // Only the ARSession component is toggled (never the object): disabling a component keeps its coroutines.
+            if (!Desktop) { ArSession.enabled = !Opening; arSession.SetActive(true); }
             FlowHud = gameObject.AddComponent<PrototypeFlowHud>(); FlowHud.app = this;
             Restart();
             UpdateHudVisibility();
@@ -450,13 +457,13 @@ namespace MoleHunt.Prototype
             boardView.SetDebug(false);
             if (Desktop) Restart(); else { arInput.ReleaseBoard(); NewScan(); }
             Opening = true; DiscardInputs("처음으로");
-            if (!Desktop) { arSession.SetActive(false); Debug.Log("[AR] session paused on the opening screen"); }
+            if (!Desktop) { ArSession.enabled = false; Debug.Log("[AR] session paused on the opening screen"); }
             UpdateHudVisibility();
         }
         public void BeginScanning()
         {
             Opening = false; DiscardInputs("스캔 시작"); Sensors.FreezeGame = false;
-            if (!Desktop && !arSession.activeSelf) { arSession.SetActive(true); Debug.Log("[AR] session resumed for the scan"); }
+            if (!Desktop && !ArSession.enabled) { ArSession.enabled = true; Debug.Log("[AR] session resumed for the scan"); }
             UpdateHudVisibility();
         }
         public void SetDiagnostics(bool open)
