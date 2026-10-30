@@ -16,7 +16,22 @@ namespace MoleHunt.Prototype
     {
         /// <summary>How long the fallen fruit/food stays on the ground after a use (shorter than the cooldown, so it does not look like a stuck prop).</summary>
         public const float FoodVisibleSeconds = 3f;
-        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public Vector3 BaseScale; }
+        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public Vector3 BaseScale; public Renderer[] Renderers; public bool Faded; }
+        // Depleted look for things that are not trees: same size, greyed out (device test 2026-10-31: the shrunken frog read as a bug).
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly Color FadedColor = new Color(.5f, .5f, .5f, 1);
+        readonly MaterialPropertyBlock fadeBlock = new MaterialPropertyBlock();
+        void SetFaded(Item item, bool faded)
+        {
+            if (item.Faded == faded || item.Renderers == null) return;
+            item.Faded = faded;
+            foreach (var r in item.Renderers)
+            {
+                if (!r) continue;
+                if (!faded) { r.SetPropertyBlock(null); continue; }
+                r.GetPropertyBlock(fadeBlock); fadeBlock.SetColor(BaseColorId, FadedColor); r.SetPropertyBlock(fadeBlock);
+            }
+        }
         readonly List<Item> items = new List<Item>();
         Material scareMaterial, lureMaterial, stumpMaterial, fruitMaterial;
         public int Count => items.Count;
@@ -71,7 +86,7 @@ namespace MoleHunt.Prototype
                     fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial;
                 }
                 fruit.SetActive(false);
-                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, BaseScale = model.transform.localScale });
+                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, BaseScale = model.transform.localScale, Renderers = model.GetComponentsInChildren<Renderer>(true) });
             }
         }
 
@@ -90,8 +105,10 @@ namespace MoleHunt.Prototype
                 item.Root.SetActive(visible);
                 if (!visible) continue;
                 float age = item.Clock.Update(state.Uses, deltaSeconds); bool resting = state.Status == InteractiveObjectStatus.Ready;
-                // Depleted: a small stump remains so the player keeps the spot in mind.
-                model.localScale = depleted ? item.BaseScale * .35f : item.BaseScale;
+                // Depleted: a tree leaves a small stump; anything else keeps its size and goes grey (a shrunken frog looked broken).
+                bool stump = depleted && item.Definition.animation == InteractiveAnimation.DropFruit;
+                model.localScale = stump ? item.BaseScale * .35f : item.BaseScale;
+                SetFaded(item, depleted && !stump);
                 switch (item.Definition.animation)
                 {
                     case InteractiveAnimation.Topple:
