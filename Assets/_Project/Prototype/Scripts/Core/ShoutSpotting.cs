@@ -132,11 +132,12 @@ namespace MoleHunt.Prototype.Core
         readonly List<float> buffer = new List<float>();
         readonly float[] frame = new float[ShoutFeatures.Hop];
         int filled, loud, quiet;
+        bool waitingForSilence;
         readonly Queue<float[]> preRoll = new Queue<float[]>();
         /// <summary>A finished utterance (16 kHz mono samples).</summary>
         public event Action<float[]> Utterance;
 
-        public void Reset() { buffer.Clear(); filled = loud = quiet = 0; InUtterance = false; preRoll.Clear(); }
+        public void Reset() { buffer.Clear(); filled = loud = quiet = 0; InUtterance = waitingForSilence = false; preRoll.Clear(); }
 
         public void Feed(float[] samples, int count)
         {
@@ -153,6 +154,13 @@ namespace MoleHunt.Prototype.Core
             float sum = 0; for (int i = 0; i < frame.Length; i++) sum += frame[i] * frame[i];
             float rms = Mathf.Sqrt(sum / frame.Length); LastLevel = rms;
             float start = Mathf.Max(AbsoluteStart, NoiseFloor * StartRatio), end = Mathf.Max(AbsoluteEnd, NoiseFloor * EndRatio);
+            // A capped utterance is still the same sound until a real pause. Do not learn it as background noise.
+            if (waitingForSilence)
+            {
+                quiet = rms < end ? quiet + 1 : 0;
+                if (quiet >= EndFrames) { waitingForSilence = false; quiet = loud = 0; }
+                return;
+            }
             if (!InUtterance)
             {
                 // The noise floor follows quiet frames only (fast down, slow up), so a long shout never becomes "noise".
@@ -171,6 +179,7 @@ namespace MoleHunt.Prototype.Core
             bool tooLong = buffer.Count >= MaximumSeconds * ShoutFeatures.SampleRate;
             if (quiet < EndFrames && !tooLong) return;
             InUtterance = false;
+            waitingForSilence = tooLong && quiet < EndFrames;
             int length = tooLong ? buffer.Count : buffer.Count - quiet * frame.Length + EndFrames * frame.Length / 2;
             if (length >= MinimumSeconds * ShoutFeatures.SampleRate) Utterance?.Invoke(buffer.GetRange(0, Mathf.Min(length, buffer.Count)).ToArray());
             buffer.Clear();

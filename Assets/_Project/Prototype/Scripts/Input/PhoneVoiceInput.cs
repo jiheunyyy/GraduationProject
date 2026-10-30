@@ -219,9 +219,9 @@ namespace MoleHunt.Prototype
         void OnApplicationPause(bool value)
         {
             paused = value;
-            if (value) microphone.Stop();
+            if (value) { microphone.Stop(); spotter.Detector.Reset(); pendingVoice = 0; }
             else if (app && running) { pendingVoice = 0; StartSensors(); }
         }
-        void OnDisable() => microphone.Stop();
+        void OnDisable() { microphone.Stop(); spotter.Detector.Reset(); pendingVoice = 0; }
     }
 }

@@ -116,10 +116,9 @@ namespace MoleHunt.Prototype.Core
             if (Mathf.Abs(offset) <= .03f) { stable = 0; LastReason = "on floor"; return false; }
             if (Mathf.Abs(offset) > .2f || Mathf.Abs(cumulative + offset) > .2f)
             { stable = 0; LastReason = $"too far ({offset * 100:+0;-0}cm)"; return false; }
-            // A new reference only when support starts; a wobble within Jitter counts, a larger jump re-anchors the
-            // reference without throwing the support away (the floor is still off the board, just measured differently).
+            // Small jitter retains support; a different height needs its own consecutive supporting frames.
             if (stable == 0) { reference = offset; stable = 1; }
-            else if (Mathf.Abs(offset - reference) > Jitter) { LastReason = $"jump {(offset - reference) * 100:+0;-0}cm"; reference = offset; return false; }
+            else if (Mathf.Abs(offset - reference) > Jitter) { LastReason = $"jump {(offset - reference) * 100:+0;-0}cm"; reference = offset; stable = 1; return false; }
             else { reference = Mathf.Lerp(reference, offset, .5f); stable++; }
             if (stable >= Mathf.Max(1, RequiredFrames)) { LastReason = ""; return true; }
             LastReason = $"support {stable}/{RequiredFrames}";

@@ -85,6 +85,20 @@ namespace MoleHunt.Prototype.Editor
             var quiet = new UtteranceDetector(); int none = 0; quiet.Utterance += _ => none++;
             var hiss = Silence(2, .004f); quiet.Feed(hiss, hiss.Length);
             Check(none == 0, "steady noise is not an utterance");
+            var continuous = new UtteranceDetector(); int continuousCount = 0;
+            continuous.Utterance += _ => continuousCount++;
+            var tone = new float[5 * ShoutFeatures.SampleRate];
+            for (int i = 0; i < tone.Length; i++) tone[i] = .1f * Mathf.Sin(2 * Mathf.PI * 200 * i / ShoutFeatures.SampleRate);
+            continuous.Feed(tone, tone.Length);
+            Check(continuousCount == 1, "One continuous five-second sound is not three enrollment samples");
+            var pause = Silence(.3f); continuous.Feed(pause, pause.Length);
+            continuous.Feed(tone, tone.Length);
+            Check(continuousCount == 2, "A real pause rearms the detector after a capped utterance");
+            var interrupted = new UtteranceDetector(); int interruptedCount = 0;
+            interrupted.Utterance += _ => interruptedCount++;
+            interrupted.Feed(rising, rising.Length); interrupted.Reset();
+            interrupted.Feed(pause, pause.Length);
+            Check(interruptedCount == 0, "Reset discards an unfinished utterance across recording sessions");
             Check(new ShoutSpotter().Registered == false && !new ShoutSpotter().ConfirmEnrollment(), "nothing to register without a sample");
             return new { passed = checks.Count, checks = checks.ToArray() };
         }

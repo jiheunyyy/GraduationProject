@@ -220,7 +220,8 @@ namespace MoleHunt.Prototype
             // 2. A large settled AR plane well below the board means it was placed on furniture: move down onto that
             //    plane. This clears the scan, so it is allowed only early on, and only when the depth floor agrees
             //    with that plane (within the soft-follow limit): ARCore also reports phantom planes far below the floor.
-            if (CollectedArea >= 1f || !app.arInput.LowerFloorBelowBoard(out float dy, out var plane)) return;
+            if (!FollowAllowed || depthFloorFrames < DepthRelocateFrames || CollectedArea >= 1f
+                || !app.arInput.LowerFloorBelowBoard(out float dy, out var plane)) return;
             if (!DepthFloor.HasValue || Mathf.Abs(dy - offset - DepthFloor.Value) > FloorFollowLimit)
             {
                 if (now >= nextRejectLog)
@@ -393,7 +394,7 @@ namespace MoleHunt.Prototype
                     points.Add(point); colors.Add(color);
                 }
                 filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames}({(FollowAllowed ? floorEstimator.LastReason : "delayed")}) depthFloor={(DepthFloor.HasValue ? DepthFloor.Value.ToString("+0.00;-0.00") + "m×" + depthFloorFrames : "none")} shifts={boardShifts}";
-                if (Frames == 0) firstFrameAt = now;
+                if (double.IsNaN(firstFrameAt)) firstFrameAt = now;
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);
                 MeasureDepthFloor();
