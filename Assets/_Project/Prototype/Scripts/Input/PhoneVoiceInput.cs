@@ -7,8 +7,8 @@ using UnityEngine.Android;
 namespace MoleHunt.Prototype
 {
     /// <summary>
-    /// Voice scare input: the player registers a phrase, and every time the Android speech recogniser hears it
-    /// during the hunt a scare (Stomp) input is sent from the player's position.
+    /// Voice scare input: the player registers a phrase, and every time the offline recogniser (Vosk, see
+    /// AndroidKeywordListener) hears it during the hunt a scare (Stomp) input is sent from the player's position.
     /// </summary>
     public sealed class PhoneVoiceInput : MonoBehaviour
     {
@@ -68,6 +68,8 @@ namespace MoleHunt.Prototype
             text = (text ?? "").Trim();
             if (KeywordSpotter.Letters(text).Length == 0) return;
             Keyword.SetKeyword(text); Keyword.Similarity = app.settings.voiceSimilarity;
+            // Game mode: the recogniser is restricted to the phrase and its alternatives (plus [unk]) for accuracy.
+            speech.SetGrammar(text.Split(',', '，', '/', '|'));
             VoiceRegistered = true; Enrolling = false;
             PlayerPrefs.SetString(KeywordPref, text); PlayerPrefs.Save();
             Debug.Log($"[Voice] phrase registered \"{text}\" similarity≥{Keyword.Similarity:F2}");
@@ -76,6 +78,7 @@ namespace MoleHunt.Prototype
         public void BeginEnrollment()
         {
             Enrolling = true; VoiceRegistered = false; pendingVoice = 0;
+            speech.ClearGrammar(); // free recognition: whatever the player says becomes the candidate
             StartSensors();
             Debug.Log("[Voice] enrollment started");
         }
@@ -146,7 +149,7 @@ namespace MoleHunt.Prototype
             running = true;
             Debug.Log("[Voice] recogniser start");
 #if UNITY_ANDROID && !UNITY_EDITOR
-            // The system speech recogniser records through the app, so the app needs the microphone permission.
+            // Vosk records through the app's own AudioRecord, so the app needs the microphone permission.
             if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
             {
                 if (requested) return;

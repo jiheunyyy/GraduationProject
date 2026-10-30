@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
-        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed", VoiceChimeKey = "MoleHunt.VoiceChimeMuted";
+        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed";
         public bool SettingsOpen { get; private set; }
         /// <summary>Stage 7: the records screen, from the opening and the result card.</summary>
         public readonly RecordsPanel RecordsPanel = new RecordsPanel();
@@ -37,21 +37,17 @@ namespace MoleHunt.Prototype
         public bool HapticsOn { get; private set; } = true;
         /// <summary>Replays the same layouts and mole choices (behaviourSeed). Takes effect from the next layout or round.</summary>
         public bool FixedSeed { get; private set; }
-        /// <summary>Android's own speech-recognition chime is muted at each session start (settings "음성 인식 알림음 끄기").</summary>
-        public bool VoiceChimeMuted { get; private set; } = true;
 
         void Start()
         {
             SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1; HapticsOn = PlayerPrefs.GetInt(HapticsKey, 1) == 1;
             FixedSeed = PlayerPrefs.GetInt(SeedKey, app && app.settings.fixedSeed ? 1 : 0) == 1;
-            VoiceChimeMuted = PlayerPrefs.GetInt(VoiceChimeKey, 1) == 1;
             ApplyOutputSettings();
         }
         void ApplyOutputSettings()
         {
             AudioListener.volume = SoundOn ? 1 : 0;
             if (app && app.Haptics) app.Haptics.Muted = !HapticsOn;
-            AndroidKeywordListener.MuteStartChime = VoiceChimeMuted;
         }
         public void OpenSettings()
         {
@@ -67,7 +63,7 @@ namespace MoleHunt.Prototype
         void DrawSettings(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
-            var card = new Rect(40, h * .5f - 430, w - 80, 860);
+            var card = new Rect(40, h * .5f - 400, w - 80, 800);
             CozyGui.Card(card);
             float x = card.x + 30, cw = card.width - 60;
             CozyGui.Text(new Rect(x, card.y + 20, cw - 80, 64), "설정", 30, CozyGui.Ink, TextAnchor.MiddleLeft, true);
@@ -82,12 +78,12 @@ namespace MoleHunt.Prototype
                 y += 92;
                 return clicked ? !on : on;
             }
-            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), chime = Toggle("음성 인식 알림음 끄기", VoiceChimeMuted), seed = Toggle("고정 시드", FixedSeed);
-            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed || chime != VoiceChimeMuted)
+            bool sound = Toggle("소리", SoundOn), haptics = Toggle("진동", HapticsOn), seed = Toggle("고정 시드", FixedSeed);
+            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed)
             {
-                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed; VoiceChimeMuted = chime;
+                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed;
                 PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
-                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.SetInt(VoiceChimeKey, VoiceChimeMuted ? 1 : 0); PlayerPrefs.Save();
+                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.Save();
                 ApplyOutputSettings();
             }
             // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.
@@ -259,7 +255,7 @@ namespace MoleHunt.Prototype
         }
 
         float quitArmedUntil = -10;
-        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)\n소리: rubberduck · TinyWorlds · IgnasD · qubodup · EZduzziteh · Kenney (CC0) · IMadeIt (CC BY 3.0)";
+        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)\n소리: rubberduck · TinyWorlds · IgnasD · qubodup · EZduzziteh · Kenney (CC0) · IMadeIt (CC BY 3.0)\n음성 인식: Vosk (Alpha Cephei, Apache 2.0) · 한국어 모델 vosk-model-small-ko-0.22 (Apache 2.0) · 음성은 기기 안에서만 처리되고 저장되지 않습니다";
         void DrawOpening(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);

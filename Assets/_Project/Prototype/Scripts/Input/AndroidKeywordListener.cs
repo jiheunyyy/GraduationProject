@@ -1,13 +1,23 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace MoleHunt.Prototype
 {
     /// <summary>
-    /// Continuous Android SpeechRecognizer session (on-device when available). Every partial and final
-    /// text is handed to the main thread; the recogniser is restarted whenever a session ends.
-    /// Audio is handled by the system recogniser and never stored by the game.
+    /// Continuous offline speech recognition through Vosk (Apache 2.0). The Korean small model shipped in
+    /// StreamingAssets/vosk-model-ko is unpacked once into the app's files directory; after that one
+    /// SpeechService keeps the microphone open for the whole round. No system recogniser means no start/stop
+    /// chime and no per-session restarts (device test 2026-10-31: the repeating "띵동"). Every partial and final
+    /// text is handed to the main thread (Update); one utterance (partial… → final) is one session for
+    /// <see cref="Heard"/>. During enrollment the recogniser runs free (any words); once the phrase is registered
+    /// <see cref="SetGrammar"/> restricts it to the phrase plus [unk], which raises keyword accuracy. Audio never
+    /// leaves the device and is never stored by the game.
     /// </summary>
     public sealed class AndroidKeywordListener : IDisposable
     {
@@ -15,83 +25,101 @@ namespace MoleHunt.Prototype
         public event Action<string, bool, int> Heard; // text, final, session
         public event Action<string> Logged;
         public bool Running { get; private set; }
+        /// <summary>Vosk always decodes on the device; true once the model is loaded (kept for the HUD).</summary>
         public bool OnDevice { get; private set; }
         public bool SpeechActive { get; private set; }
         public int Session { get; private set; }
         public string State { get; private set; } = "음성 인식 꺼짐";
         public double SpeechStartedAt { get; private set; }
-        /// <summary>Last time sound was heard but not understood (no match).</summary>
+        /// <summary>Last time sound was heard but not understood (empty or [unk]-only result).</summary>
         public double LastMissAt { get; private set; } = double.NegativeInfinity;
-        double restartAt = double.PositiveInfinity;
-        int failuresWithoutResult;
-        // Every Stop() opens a new generation: callbacks queued by the recogniser being destroyed carry the old one and are dropped.
-        int generation;
-        // Network (system) recogniser only: consecutive network/server/busy errors back off exponentially and give up.
-        int networkFailures;
-        public const int NetworkFailureLimit = 5;
+        /// <summary>The model could not be opened or the microphone failed repeatedly: voice is off for this session.</summary>
         public bool GaveUp { get; private set; }
-        // Read only by the Android recogniser code, so the editor build reports it as unused.
-#pragma warning disable CS0414
-        bool onDeviceRejected;
-#pragma warning restore CS0414
-        bool created;
-#if UNITY_ANDROID && !UNITY_EDITOR
-        AndroidJavaObject activity, recognizer, intent;
-        Listener listener;
-#endif
-        public string Language = "ko-KR";
         /// <summary>
-        /// Android's recogniser plays its own start/stop chime on every session, and this listener restarts a session
-        /// after each result or silence, so the chime repeats through the whole round (device test 2026-10-31: the
-        /// "띵동" the player could not place). There is no API flag for it; the usual workaround is to mute the
-        /// system/notification/music streams for the moment the session starts. Settings card: "음성 인식 알림음".
+        /// The model ships as one zip in StreamingAssets (83 MB; the unpacked folder is 252 MB and Unity stores
+        /// StreamingAssets uncompressed in the APK). First run: the zip is copied out of the APK and extracted into
+        /// persistentDataPath/ModelFolder/ModelName; later runs find the marker file and only load the model.
         /// </summary>
-        public static bool MuteStartChime = true;
-        const int StreamSystem = 1, StreamMusic = 3, StreamNotification = 5, AdjustMute = -100, AdjustUnmute = 100;
-        static readonly int[] ChimeStreams = { StreamSystem, StreamNotification, StreamMusic };
-        const double ChimeMuteSeconds = .7;
-        double unmuteAt = double.PositiveInfinity; bool streamsMuted;
+        public const string ModelName = "vosk-model-small-ko-0.22", ModelZip = ModelName + ".zip", ModelFolder = "vosk-model", ModelMarker = "extracted.ok";
+        public const float SampleRate = 16000f;
+        /// <summary>Consecutive microphone/service failures before voice gives up for the session.</summary>
+        public const int FailureLimit = 3;
+        const string Unknown = "[unk]";
+        double restartAt = double.PositiveInfinity;
+        int failures;
+        // Bumped by Stop() and by every service (re)start: callbacks tagged with an older generation are dropped.
+        int generation;
+        // Phrases the recogniser is restricted to (plus [unk]); null = free recognition (enrollment).
+        string[] grammar;
+        string lastPartial = "";
 #if UNITY_ANDROID && !UNITY_EDITOR
-        // UI thread only (the activity handle lives there).
-        void SetStreamsMuted(bool muted)
-        {
-            if (streamsMuted == muted || activity == null) return;
-            streamsMuted = muted;
-            try
-            {
-                using (var manager = activity.Call<AndroidJavaObject>("getSystemService", "audio"))
-                    foreach (int stream in ChimeStreams) manager.Call("adjustStreamVolume", stream, muted ? AdjustMute : AdjustUnmute, 0);
-            }
-            catch (Exception e) { Post(() => Log("stream mute failed: " + e.Message)); }
-        }
+        AndroidJavaObject activity, model, recognizer, service;
+        Listener listener;
+        bool unpacking;
+        UnityWebRequest copy;   // the zip on its way out of the APK (StreamingAssets is not a plain file on Android)
+        Task<string> extract;   // extraction + model load off the main thread; result = error message or null
+        string[] serviceGrammar;   // grammar the running service was built with
 #endif
 
         public void Start()
         {
             if (Running) return;
-            Running = true; failuresWithoutResult = 0; networkFailures = 0; GaveUp = false;
+            Running = true; failures = 0; GaveUp = false;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            State = "음성 인식 준비 중";
-            UiThread(() => { Create(); Listen(); });
+            if (model != null) StartService();
+            else { State = unpacking ? "음성 모델 준비 중" : "음성 인식 준비 중"; Unpack(); }
 #else
             State = "PC에서는 음성 인식이 없습니다 · 시험 화면에서 키워드 입력을 재현하십시오";
 #endif
         }
         public void Stop()
         {
-            if (!Running && !created) return;
+            if (!Running) return;
             Running = false; SpeechActive = false; restartAt = double.PositiveInfinity; State = "음성 인식 꺼짐";
-            unmuteAt = double.PositiveInfinity;
             generation++;
-            while (main.TryDequeue(out _)) { }
 #if UNITY_ANDROID && !UNITY_EDITOR
-            UiThread(Destroy);
+            StopService();
 #endif
         }
         /// <summary>
-        /// Queues a main-thread action tagged with the generation it belongs to: the recogniser's own generation for
-        /// its callbacks (fixed when the recogniser was created, so a late result from a destroyed recogniser is
-        /// dropped even if it arrives after Stop() moved on), the current one for everything else.
+        /// Restricts recognition to these phrases (plus [unk]) — the registered scare phrase and its alternatives.
+        /// Applied immediately when the service is running (restart without a chime), otherwise at the next start.
+        /// </summary>
+        public void SetGrammar(IEnumerable<string> phrases)
+        {
+            var list = new List<string>();
+            if (phrases != null)
+                foreach (var phrase in phrases)
+                {
+                    var t = (phrase ?? "").Trim();
+                    if (t.Length > 0 && !list.Contains(t)) list.Add(t);
+                }
+            grammar = list.Count > 0 ? list.ToArray() : null;
+            ApplyGrammar();
+        }
+        /// <summary>Free recognition again (enrollment: any words the player says become the candidate).</summary>
+        public void ClearGrammar() { grammar = null; ApplyGrammar(); }
+        /// <summary>Phrases recognition is currently restricted to; null while free (enrollment, PC).</summary>
+        public string[] Grammar => grammar;
+        void ApplyGrammar()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (service == null || SameGrammar(serviceGrammar, grammar)) return;
+            Log("grammar changed → restarting service");
+            StartService();
+#endif
+        }
+        static bool SameGrammar(string[] a, string[] b)
+        {
+            if (a == null || b == null) return a == b;
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+        /// <summary>
+        /// Queues a main-thread action tagged with the generation it belongs to: the service's own generation for
+        /// its callbacks (fixed when the service was started, so a late result from a stopped service is dropped),
+        /// the current one for everything else.
         /// </summary>
         void Post(int g, Action action) => main.Enqueue(() => { if (g == generation) action(); });
         void Post(Action action) => Post(generation, action);
@@ -101,166 +129,316 @@ namespace MoleHunt.Prototype
             while (main.TryDequeue(out var action)) action();
             if (Running && now >= restartAt) { restartAt = double.PositiveInfinity; Restart(); }
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (now >= unmuteAt) { unmuteAt = double.PositiveInfinity; UiThread(() => SetStreamsMuted(false)); }
+            PollUnpack();
 #endif
         }
         void Restart()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            UiThread(() => { if (!created) Create(); Listen(); });
+            if (model != null) StartService();
 #endif
         }
         void Log(string line) => Logged?.Invoke(line);
         void Schedule(double delay) => restartAt = Time.realtimeSinceStartupAsDouble + delay;
 
-        // Called on the main thread from recogniser callbacks.
-        void OnText(string text, bool final)
+        // Called on the main thread from recogniser callbacks. Vosk posts a partial every audio chunk (~0.2 s) even
+        // when nothing changed, so only changed text is passed on.
+        void OnPartial(string raw)
         {
-            if (!string.IsNullOrEmpty(text)) { failuresWithoutResult = 0; networkFailures = 0; Heard?.Invoke(text, final, Session); }
-            if (final) { SpeechActive = false; Schedule(.05); }
+            string text = Clean(raw);
+            if (raw.Length > 0 && text.Length == 0) LastMissAt = Time.realtimeSinceStartupAsDouble; // sound, but only [unk]
+            if (text == lastPartial) return;
+            lastPartial = text;
+            if (text.Length == 0) return;
+            failures = 0;
+            if (!SpeechActive) { SpeechActive = true; SpeechStartedAt = Time.realtimeSinceStartupAsDouble; State = "말소리 감지"; }
+            Heard?.Invoke(text, false, Session);
         }
-        void OnError(int code)
+        void OnResult(string raw)
         {
-            SpeechActive = false;
-            string name = ErrorName(code);
-            bool quiet = code == 6 || code == 7; // no speech / no match: normal while listening continuously
-            if (code == 7) LastMissAt = Time.realtimeSinceStartupAsDouble;
-            if (!quiet) { failuresWithoutResult++; Log($"recogniser error {code} {name} (onDevice={OnDevice})"); }
-            if (code == 9) { Running = false; State = "마이크 권한이 필요합니다"; return; }
-            // On-device Korean may be missing (language pack): fall back to the system recogniser.
-            if (OnDevice && (code == 12 || code == 13 || code == 5 && failuresWithoutResult >= 3))
-            {
-                onDeviceRejected = true; Log("on-device recogniser unavailable for " + Language + " → system recogniser");
+            string text = Clean(raw);
+            if (text.Length > 0) { failures = 0; Heard?.Invoke(text, true, Session); }
+            else if (raw.Length > 0 || SpeechActive) LastMissAt = Time.realtimeSinceStartupAsDouble;
+            SpeechActive = false; lastPartial = ""; Session++;
+            if (Running) State = "듣는 중";
+        }
+        void OnError(string message)
+        {
+            SpeechActive = false; failures++;
+            Log($"recogniser error: {message} ({failures}/{FailureLimit})");
 #if UNITY_ANDROID && !UNITY_EDITOR
-                UiThread(Destroy);
+            StopService();
 #endif
-            }
-            // The system (network) recogniser: every session is a request. Network, server, busy and disconnect
-            // errors wait 2, 4, 8, 16 s and the fifth in a row (NetworkFailureLimit) stops it (traffic and battery).
-            bool network = !OnDevice && (code == 1 || code == 2 || code == 4 || code == 10 || code == 11);
-            if (network)
+            if (failures >= FailureLimit)
             {
-                networkFailures++;
-                if (networkFailures >= NetworkFailureLimit)
-                {
-                    Running = false; GaveUp = true; State = "음성 인식 불가 · 네트워크 인식 반복 실패 · 터치 전용을 권장";
-                    Log($"network recogniser gave up after {networkFailures} errors ({name})");
-                    return;
-                }
-                State = $"음성 인식 재시작 대기 ({name} {networkFailures}/{NetworkFailureLimit})";
-                Schedule(Math.Min(30, 2 * Math.Pow(2, networkFailures - 1)));
+                Running = false; GaveUp = true; State = "음성 인식 불가 · 마이크 오류 반복 · 터치 전용을 권장";
+                Log("gave up after repeated recogniser errors");
                 return;
             }
-            State = quiet ? "듣는 중" : $"음성 인식 재시작 중 ({name})";
-            Schedule(code == 8 ? .4 : quiet ? .05 : Math.Min(3, .3 * failuresWithoutResult));
+            State = "음성 인식 오류 · 재시도";
+            Schedule(1);
         }
-        static string ErrorName(int code)
+        /// <summary>Drops [unk] tokens (grammar mode marks speech outside the phrase with them) and collapses spaces.</summary>
+        static string Clean(string text)
         {
-            switch (code)
+            if (string.IsNullOrEmpty(text)) return "";
+            if (text.IndexOf(Unknown, StringComparison.Ordinal) >= 0) text = text.Replace(Unknown, " ");
+            var result = new StringBuilder(text.Length); bool space = true;
+            foreach (char c in text)
             {
-                case 1: return "네트워크 시간 초과"; case 2: return "네트워크"; case 3: return "오디오";
-                case 4: return "서버"; case 5: return "클라이언트"; case 6: return "말소리 없음";
-                case 7: return "일치 없음"; case 8: return "인식기 사용 중"; case 9: return "권한 없음";
-                case 10: return "요청 과다"; case 11: return "서버 끊김"; case 12: return "언어 미지원";
-                case 13: return "언어 팩 없음"; default: return "오류";
+                if (char.IsWhiteSpace(c)) { if (!space) { result.Append(' '); space = true; } }
+                else { result.Append(c); space = false; }
             }
+            return result.ToString().TrimEnd();
+        }
+        /// <summary>Value of a top-level string key in Vosk's result JSON ({"partial" : "…"} / {"text" : "…"}).</summary>
+        public static string JsonString(string json, string key)
+        {
+            if (string.IsNullOrEmpty(json)) return "";
+            int k = json.IndexOf("\"" + key + "\"", StringComparison.Ordinal);
+            if (k < 0) return "";
+            int q = json.IndexOf('"', k + key.Length + 2);
+            if (q < 0) return "";
+            var result = new StringBuilder();
+            for (int i = q + 1; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (c == '"') break;
+                if (c == '\\' && i + 1 < json.Length)
+                {
+                    char n = json[++i];
+                    switch (n)
+                    {
+                        case 'n': result.Append('\n'); break;
+                        case 't': result.Append('\t'); break;
+                        case 'u':
+                            if (i + 4 < json.Length) { result.Append((char)Convert.ToInt32(json.Substring(i + 1, 4), 16)); i += 4; }
+                            break;
+                        default: result.Append(n); break;
+                    }
+                }
+                else result.Append(c);
+            }
+            return result.ToString();
+        }
+        /// <summary>Vosk grammar: a JSON array of the phrases plus [unk] for everything else.</summary>
+        public static string GrammarJson(string[] phrases)
+        {
+            var json = new StringBuilder("[");
+            foreach (var phrase in phrases)
+                json.Append('"').Append(phrase.Replace("\\", "\\\\").Replace("\"", "\\\"")).Append("\",");
+            return json.Append('"').Append(Unknown).Append("\"]").ToString();
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-        void UiThread(Action action)
+        AndroidJavaObject Activity
         {
-            if (activity == null)
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                    activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-            // Destroy (posted by Stop) must run whatever the generation; a Create/Listen scheduled before a Stop must not.
-            int g = generation; bool always = action == (Action)Destroy;
-            activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
+            get
             {
-                if (!always && g != generation) return;
-                try { action(); }
-                catch (Exception e) { Post(g, () => { Log("recogniser call failed: " + e.Message); State = "음성 인식 오류 · 재시도"; Schedule(1); }); }
-            }));
-        }
-        // UI thread only.
-        void Create()
-        {
-            if (!Running) return;
-            using (var speech = new AndroidJavaClass("android.speech.SpeechRecognizer"))
-            using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
-            {
-                if (!speech.CallStatic<bool>("isRecognitionAvailable", activity))
-                { Post(() => { State = "이 기기에 음성 인식 서비스가 없습니다"; Log("no recognition service"); }); return; }
-                bool onDevice = !onDeviceRejected && version.GetStatic<int>("SDK_INT") >= 31
-                    && speech.CallStatic<bool>("isOnDeviceRecognitionAvailable", activity);
-                recognizer = speech.CallStatic<AndroidJavaObject>(onDevice ? "createOnDeviceSpeechRecognizer" : "createSpeechRecognizer", activity);
-                listener = new Listener(this, generation);
-                recognizer.Call("setRecognitionListener", listener);
-                OnDevice = onDevice; created = true;
-            }
-            intent = new AndroidJavaObject("android.content.Intent", "android.speech.action.RECOGNIZE_SPEECH");
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.LANGUAGE_MODEL", "free_form");
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.LANGUAGE", Language);
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.PARTIAL_RESULTS", true);
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.PREFER_OFFLINE", true);
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extra.MAX_RESULTS", 3);
-            // Longer silence windows: fewer session restarts (each one chimes and costs a recogniser warm-up); the
-            // keyword is matched on partial results, so a late final result changes nothing.
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extras.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extras.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
-            intent.Call<AndroidJavaObject>("putExtra", "android.speech.extras.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 10000L);
-            bool device = OnDevice;
-            Post(() => Log($"recogniser created onDevice={device} language={Language}"));
-        }
-        void Listen()
-        {
-            if (!Running || recognizer == null) return;
-            if (MuteStartChime) { SetStreamsMuted(true); unmuteAt = Time.realtimeSinceStartupAsDouble + ChimeMuteSeconds; }
-            recognizer.Call("startListening", intent);
-            Post(() => { Session++; State = "듣는 중"; });
-        }
-        void Destroy()
-        {
-            if (recognizer != null) { try { recognizer.Call("cancel"); recognizer.Call("destroy"); } catch (Exception) { } recognizer.Dispose(); }
-            recognizer = null; created = false;
-            SetStreamsMuted(false);
-        }
-        static string Texts(AndroidJavaObject bundle)
-        {
-            if (bundle == null) return "";
-            using (var list = bundle.Call<AndroidJavaObject>("getStringArrayList", "results_recognition"))
-            {
-                if (list == null) return "";
-                var text = new System.Text.StringBuilder();
-                int count = list.Call<int>("size");
-                // Alternatives are joined so a keyword in the second hypothesis still counts.
-                for (int i = 0; i < count; i++)
-                    using (var item = list.Call<AndroidJavaObject>("get", i))
-                        if (item != null) { if (text.Length > 0) text.Append(" | "); text.Append(item.Call<string>("toString")); }
-                return text.ToString();
+                if (activity == null)
+                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                        activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                return activity;
             }
         }
+        string ModelRoot => Path.Combine(Application.persistentDataPath, ModelFolder);
+        string ModelPath => Path.Combine(ModelRoot, ModelName);
+        string ZipPath => Path.Combine(ModelRoot, ModelZip);
+        /// <summary>
+        /// First run: copies the zip out of the APK (UnityWebRequest, since assets are not files), extracts it and loads
+        /// the model, the last two on a worker thread. Later runs find the marker and only load.
+        /// </summary>
+        void Unpack()
+        {
+            if (unpacking) return;
+            unpacking = true;
+            try
+            {
+                using (var lib = new AndroidJavaClass("org.vosk.LibVosk")) lib.CallStatic("vosk_set_log_level", -1); // warnings only
+            }
+            catch (Exception e) { Log("vosk log level: " + e.Message); }
+            try
+            {
+                Directory.CreateDirectory(ModelRoot);
+                if (File.Exists(Path.Combine(ModelPath, ModelMarker))) { Log("model already extracted · loading"); BeginLoad(); return; }
+                string source = Path.Combine(Application.streamingAssetsPath, ModelZip);
+                Log($"copying {ModelZip} out of the APK (first run; about 83 MB)");
+                State = "음성 모델 준비 중 (처음 한 번, 잠시 걸립니다)";
+                copy = new UnityWebRequest(source) { downloadHandler = new DownloadHandlerFile(ZipPath) };
+                copy.SendWebRequest();
+            }
+            catch (Exception e) { unpacking = false; OnModelError(e.Message); }
+        }
+        void PollUnpack()
+        {
+            if (copy != null && copy.isDone)
+            {
+                var request = copy; copy = null;
+                if (request.result != UnityWebRequest.Result.Success) { request.Dispose(); unpacking = false; OnModelError("zip copy failed: " + request.error); return; }
+                request.Dispose();
+                Log("zip copied · extracting");
+                BeginLoad();
+            }
+            if (extract != null && extract.IsCompleted)
+            {
+                var task = extract; extract = null;
+                string error = task.IsFaulted ? task.Exception?.GetBaseException().Message : task.Result;
+                if (error != null) { unpacking = false; OnModelError(error); return; }
+                var loaded = pendingModel; pendingModel = null;
+                if (loaded == null) { unpacking = false; OnModelError("model object missing"); return; }
+                OnModelReady(loaded);
+            }
+        }
+        AndroidJavaObject pendingModel;
+        /// <summary>Worker thread: extract if needed, then construct org.vosk.Model (seconds; the graph is 180 MB).</summary>
+        void BeginLoad()
+        {
+            string root = ModelRoot, path = ModelPath, zip = ZipPath, marker = Path.Combine(ModelPath, ModelMarker);
+            extract = Task.Run(() =>
+            {
+                try
+                {
+                    if (!File.Exists(marker))
+                    {
+                        if (Directory.Exists(path)) Directory.Delete(path, true);
+                        System.IO.Compression.ZipFile.ExtractToDirectory(zip, root);
+                        if (!Directory.Exists(path)) return $"zip did not contain {ModelName}/";
+                        File.WriteAllText(marker, ModelZip);
+                        try { File.Delete(zip); } catch (Exception) { }
+                    }
+                    AndroidJNI.AttachCurrentThread();
+                    try { pendingModel = new AndroidJavaObject("org.vosk.Model", path); }
+                    finally { AndroidJNI.DetachCurrentThread(); }
+                    return null;
+                }
+                catch (Exception e) { return e.Message; }
+            });
+        }
+        // Main thread. The model outlives Stop()/Start() (pause/resume): loading it again would cost seconds.
+        void OnModelReady(AndroidJavaObject loaded)
+        {
+            unpacking = false;
+            if (model != null) { try { loaded.Call("close"); } catch (Exception) { } loaded.Dispose(); return; }
+            model = loaded; OnDevice = true;
+            Log("model ready");
+            if (Running) StartService(); else State = "음성 인식 꺼짐";
+        }
+        void OnModelError(string message)
+        {
+            unpacking = false; Running = false; GaveUp = true;
+            State = "음성 모델을 열 수 없습니다 · 터치 전용을 권장";
+            Log("model unpack/load failed: " + message);
+        }
+        /// <summary>Main thread: (re)creates the recogniser with the current grammar and opens the microphone.</summary>
+        void StartService()
+        {
+            StopService();
+            if (!Running || model == null) return;
+            int g = ++generation;
+            string json = null;
+            try
+            {
+                string[] usable = grammar == null ? null : InVocabulary(grammar);
+                json = usable == null ? null : GrammarJson(usable);
+                recognizer = json == null
+                    ? new AndroidJavaObject("org.vosk.Recognizer", model, SampleRate)
+                    : new AndroidJavaObject("org.vosk.Recognizer", model, SampleRate, json);
+                service = new AndroidJavaObject("org.vosk.android.SpeechService", recognizer, SampleRate);
+                listener = new Listener(this, g);
+                if (!service.Call<bool>("startListening", listener)) throw new Exception("startListening returned false (already listening?)");
+                serviceGrammar = grammar; failures = 0; Session++; lastPartial = ""; SpeechActive = false;
+                State = "듣는 중";
+                Log(json == null ? "service started · free recognition" : "service started · grammar " + json);
+            }
+            catch (Exception e)
+            {
+                StopService();
+                failures++;
+                if (failures >= FailureLimit)
+                {
+                    Running = false; GaveUp = true; State = "음성 인식 불가 · 마이크를 열 수 없음 · 터치 전용을 권장";
+                    Log($"service start failed {failures} times: {e.Message}");
+                    return;
+                }
+                State = "음성 인식 오류 · 재시도";
+                Log($"service start failed: {e.Message} ({failures}/{FailureLimit})");
+                Schedule(1);
+            }
+        }
+        /// <summary>
+        /// Phrases whose every word the model knows. Vosk silently drops grammar words outside its vocabulary, so a
+        /// phrase of unknown words would leave only [unk] and the player could never be heard; then (or when the
+        /// lookup itself fails) recognition stays free and the loose matcher does the work.
+        /// </summary>
+        string[] InVocabulary(string[] phrases)
+        {
+            var usable = new List<string>();
+            try
+            {
+                using (var lib = new AndroidJavaClass("org.vosk.LibVosk"))
+                using (var pointer = model.Call<AndroidJavaObject>("getPointer"))
+                    foreach (var phrase in phrases)
+                    {
+                        bool known = true;
+                        foreach (var word in phrase.Split(' '))
+                            if (lib.CallStatic<int>("vosk_model_find_word", pointer, word) < 0) { known = false; break; }
+                        if (known) usable.Add(phrase); else Log($"phrase \"{phrase}\" has words outside the model vocabulary → not in grammar");
+                    }
+            }
+            catch (Exception e) { Log("vocabulary lookup failed, free recognition: " + e.Message); return null; }
+            if (usable.Count == 0) { Log("no registered phrase is in the model vocabulary → free recognition"); return null; }
+            return usable.ToArray();
+        }
+        void StopService()
+        {
+            if (service != null)
+            {
+                try { service.Call("stop"); service.Call("shutdown"); } catch (Exception) { }
+                service.Dispose(); service = null;
+            }
+            if (recognizer != null)
+            {
+                try { recognizer.Call("close"); } catch (Exception) { }
+                recognizer.Dispose(); recognizer = null;
+            }
+            listener = null; serviceGrammar = null;
+        }
+        static string Text(object arg) => arg as string ?? (arg as AndroidJavaObject)?.Call<string>("toString") ?? "";
+        static string Describe(object arg)
+        {
+            if (arg is AndroidJavaObject o)
+            {
+                try { return o.Call<string>("getMessage") ?? o.Call<string>("toString"); }
+                catch (Exception) { }
+            }
+            return Text(arg);
+        }
+        /// <summary>org.vosk.android.RecognitionListener: called on the Android UI thread.</summary>
         sealed class Listener : AndroidJavaProxy
         {
-            readonly AndroidKeywordListener owner; readonly int generation;   // the generation this recogniser was created in
-            public Listener(AndroidKeywordListener owner, int generation) : base("android.speech.RecognitionListener") { this.owner = owner; this.generation = generation; }
+            readonly AndroidKeywordListener owner; readonly int generation;   // the generation this service was started in
+            public Listener(AndroidKeywordListener owner, int generation) : base("org.vosk.android.RecognitionListener") { this.owner = owner; this.generation = generation; }
             void Post(Action action) => owner.Post(generation, action);
             public override AndroidJavaObject Invoke(string methodName, object[] args)
             {
                 switch (methodName)
                 {
-                    case "onReadyForSpeech": Post(() => owner.State = "듣는 중"); return null;
-                    case "onBeginningOfSpeech": Post(() => { owner.SpeechActive = true; owner.SpeechStartedAt = Time.realtimeSinceStartupAsDouble; owner.State = "말소리 감지"; }); return null;
-                    case "onEndOfSpeech": Post(() => owner.State = "인식 중"); return null;
-                    case "onPartialResults": { string t = Texts(args[0] as AndroidJavaObject); Post(() => owner.OnText(t, false)); return null; }
-                    case "onResults": { string t = Texts(args[0] as AndroidJavaObject); Post(() => owner.OnText(t, true)); return null; }
-                    case "onError": { int code = Convert.ToInt32(args[0]); Post(() => owner.OnError(code)); return null; }
-                    case "onRmsChanged": case "onBufferReceived": case "onEvent":
-                    case "onSegmentResults": case "onEndOfSegmentedSession": case "onLanguageDetection": return null;
+                    case "onPartialResult": { string t = JsonString(Text(args[0]), "partial"); Post(() => owner.OnPartial(t)); return null; }
+                    case "onResult": case "onFinalResult": { string t = JsonString(Text(args[0]), "text"); Post(() => owner.OnResult(t)); return null; }
+                    case "onError": { string m = Describe(args[0]); Post(() => owner.OnError(m)); return null; }
+                    case "onTimeout": return null;
                     default: return base.Invoke(methodName, args);
                 }
             }
         }
 #endif
-        public void Dispose() => Stop();
+        public void Dispose()
+        {
+            Stop();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (model != null) { try { model.Call("close"); } catch (Exception) { } model.Dispose(); model = null; }
+            OnDevice = false;
+#endif
+        }
     }
 }
