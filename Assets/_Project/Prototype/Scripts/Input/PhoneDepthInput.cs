@@ -96,7 +96,7 @@ namespace MoleHunt.Prototype
         public readonly DepthHeightMap Heights = new DepthHeightMap();
         public IReadOnlyList<Vector3> Elevated => elevated;
         public IReadOnlyList<Vector3> Floor => floor;
-        public bool Running = true, AutoRegister, CorrectionArmed;
+        public bool Running = true, CorrectionArmed;
         public bool PlacementPaused => CorrectionArmed && app && app.Round?.Phase == RoundPhase.Playing;
         public void BeginPlacement()
         {
@@ -134,7 +134,7 @@ namespace MoleHunt.Prototype
         public IReadOnlyList<string> Log => log;
         public double ProcessingMs { get; private set; }
         public string Status { get; private set; } = "바닥에 기준점을 배치하십시오.";
-        public string Delivery { get; private set; } = "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
+        public string Delivery { get; private set; } = "물건은 상자 버튼으로 직접 등록합니다.";
         public string Format { get; private set; } = "아직 깊이 영상 없음";
 
         public void Initialize(PrototypeBootstrap owner)
@@ -220,17 +220,12 @@ namespace MoleHunt.Prototype
         readonly List<Vector3> existingMarks = new List<Vector3>();
         /// <summary>Board positions (x, height, z) of raised furniture in the scanned environment, for the scan screen.</summary>
         public IReadOnlyList<Vector3> ExistingMarks => existingMarks;
-        public void SetAutoRegister(bool value)
-        {
-            AutoRegister = value;
-            Delivery = value ? "자동 등록 켜짐 · 스캔 때보다 1초 이상 높아진 곳만 요청합니다." : "자동 등록 시험 꺼짐 · 인식 표시만 합니다.";
-        }
         public void NewRound()
         {
             // Objects placed during the previous round are still on the floor: they become the next round's environment.
             int committed = Heights.CommitEnvironment(Time.realtimeSinceStartupAsDouble);
             if (committed > 0) Debug.Log($"[DepthObstacle] {committed} changed cell(s) from the previous round added to the environment");
-            Running = true; ResetTrial(); SetAutoRegister(app.settings.automaticObstacleRegistration); CorrectionArmed = false;
+            Running = true; ResetTrial(); CorrectionArmed = false;
         }
         void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); recentRaised.Clear(); recentColored.Clear(); Reliable = Sampled = 0; }
         void Update()
@@ -261,7 +256,7 @@ namespace MoleHunt.Prototype
             if (!scanning && !activeHunt && !app.DiagnosticsOpen) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextSample) return;
-            bool intensive = CorrectionArmed || AutoRegister || app.DiagnosticsOpen;
+            bool intensive = CorrectionArmed || app.DiagnosticsOpen;
             nextSample = now + (intensive ? app.settings.obstacleSampleInterval
                 : app.settings.idleDepthInterval);
             // Observe the rendering depth independently of raw-depth availability and confidence filtering.
@@ -358,48 +353,6 @@ namespace MoleHunt.Prototype
                 nextSummary = now + 5;
                 Debug.Log($"[DepthObstacle] summary phase={app.Round?.Phase.ToString() ?? "none"} learning={preparing} frames={Frames} reliable={Reliable}/{Sampled} knownCells={Heights.KnownCells} environmentObjects={existingMarks.Count} requests={Requests} nearPlayerSkips={NearPlayerSkips} outsideFloorSkips={OutsideFloorSkips}");
             }
-            if (AutoRegister && CanDeliver && !PlacementPaused) DeliverChange(camera, frame, now);
-        }
-        // Registers at most one change per depth frame: the one nearest the screen centre.
-        void DeliverChange(Camera camera, BoardFrame frame, double now)
-        {
-            var player = app.arInput.Pose.Ground;
-            HeightChange selected = null; float best = float.PositiveInfinity;
-            foreach (var change in Heights.FindChanges(now))
-            {
-                // A room-wide depth shift is not a newly placed object. Every occupied cell must be
-                // inside the observed board and outside the player's exclusion zone, not just its centre.
-                Vector2 min = new Vector2(float.PositiveInfinity, float.PositiveInfinity), max = -min;
-                bool supported = true;
-                foreach (var key in change.Cells)
-                {
-                    var centre = Heights.Centre(key);
-                    min = Vector2.Min(min, centre); max = Vector2.Max(max, centre);
-                    int index = app.Grid.Index(centre);
-                    if (index < 0 || !app.Grid[index].Observed || Vector2.Distance(centre, player) < app.settings.obstacleChangePlayerRadius)
-                        supported = false;
-                }
-                if (!supported || Mathf.Max(max.x - min.x, max.y - min.y) + Heights.Cell > app.settings.obstacleMaximumWidth) continue;
-                string where = $"({change.Ground.x:F2}, {change.Ground.y:F2})m 상승 {change.Rise:F2}m 칸 {change.Cells.Count} 지속 {change.Seconds:F1}s 관측 {change.Observations}";
-                int cell = app.Grid.Index(change.Ground);
-                if (cell < 0 || !app.Grid[cell].Observed)
-                { Heights.Consume(change); OutsideFloorSkips++; AddLog("제외 · 게임판 밖 변화 " + where); continue; }
-                // The phone holder's own legs: not consumed, the player may step away.
-                if (Vector2.Distance(change.Ground, player) < app.settings.obstacleChangePlayerRadius)
-                { NearPlayerSkips++; if (now >= nextNearLog) { nextNearLog = now + 2; AddLog("보류 · 플레이어 발밑 변화 " + where); } continue; }
-                bool registered = false;
-                foreach (var point in app.Simulation.Navigation.Obstacles)
-                    if (Vector2.Distance(point, change.Ground) < app.settings.obstacleRadius) { registered = true; break; }
-                if (registered) { Heights.Consume(change); continue; }
-                var v = camera.WorldToViewportPoint(frame.ToWorld(change.Ground));
-                if (v.z <= 0 || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1) continue;
-                float score = (new Vector2(v.x, v.y) - new Vector2(.5f, .5f)).sqrMagnitude;
-                if (score < best) { best = score; selected = change; }
-            }
-            if (selected == null) return;
-            Heights.Consume(selected);
-            Debug.Log($"[DepthObstacle] 스캔 대비 변화 → 등록 요청 ({selected.Ground.x:F2}, {selected.Ground.y:F2})m 상승 {selected.Rise:F2}m 칸 {selected.Cells.Count} 지속 {selected.Seconds:F1}s 관측 {selected.Observations}");
-            Deliver(selected.Ground, PrototypeInputSource.Depth, PrototypeInputKind.ObstacleRequested);
         }
         void RefreshMarks()
         {

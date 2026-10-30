@@ -53,7 +53,7 @@ namespace MoleHunt.Prototype
             SaveRenderSettings();
             fieldLight = new GameObject("Field Light").AddComponent<Light>();
             fieldLight.transform.SetParent(transform, false);
-            fieldLight.type = LightType.Directional; fieldLight.shadows = LightShadows.Soft;
+            fieldLight.type = LightType.Directional; fieldLight.shadows = LightShadows.Hard;   // hard: one shadow pass less work on the phone (heat review 2026-10-31)
             fieldLight.cullingMask = FieldLightingState.CullingMask(MolePortrait.Layer);
             fieldLight.transform.rotation = DefaultRotation; fieldLight.color = Color.white;
             fieldLight.intensity = settings.defaultLightIntensity;

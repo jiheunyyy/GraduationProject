@@ -31,6 +31,7 @@ namespace MoleHunt.Prototype
         Transform root, model;
         BurrowCharacterMotion motion;
         int lastUsedFrame = -1000;
+        const int PortraitFrameStep = 3;
 
         public void Initialize(GameObject prefab)
         {
@@ -49,7 +50,9 @@ namespace MoleHunt.Prototype
             var bounds = Bounds();
             frameCentre = bounds.center; BodyHalf = Mathf.Max(bounds.extents.x, bounds.extents.y);
 
-            Texture = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32) { name = "UI mole portrait", antiAliasing = 4 };
+            // No MSAA and a reduced refresh (below): the portrait is a small HUD element, and this second camera ran
+            // every frame at 4× MSAA for the whole round (heat review 2026-10-31).
+            Texture = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32) { name = "UI mole portrait", antiAliasing = 1 };
             portraitCamera = new GameObject("UI mole camera").AddComponent<Camera>();
             portraitCamera.transform.SetParent(root, false);
             // Straight in front (the model faces +Z); orthographic so the fit is exact.
@@ -107,7 +110,9 @@ namespace MoleHunt.Prototype
         {
             if (!portraitCamera) return;
             bool used = Time.frameCount - lastUsedFrame < 30;
-            if (portraitCamera.enabled != used) portraitCamera.enabled = used;
+            // Renders every third frame (10 Hz at 30 fps): enough for a face that only flaps its arms.
+            bool render = used && Time.frameCount % PortraitFrameStep == 0;
+            if (portraitCamera.enabled != render) portraitCamera.enabled = render;
             if (!used) return;
             var current = Time.frameCount - moodFrame < 3 ? mood : PortraitMood.None;
             moodActive = current != PortraitMood.None;

@@ -55,7 +55,6 @@ namespace MoleHunt.Prototype
                 if (GUI.Button(new Rect(28, 357, 190, 38), "신뢰도 − 32")) { depth.Confidence = Mathf.Max(32, depth.Confidence - 32); depth.ResetTrial(); }
                 if (GUI.Button(new Rect(230, 357, 196, 38), "신뢰도 + 32")) { depth.Confidence = Mathf.Min(224, depth.Confidence + 32); depth.ResetTrial(); }
                 if (GUI.Button(new Rect(28, 404, 398, 38), showPoints ? "측정점 숨기기" : "측정점 표시하기")) showPoints = !showPoints;
-                if (GUI.Button(new Rect(28, 451, 398, 38), depth.AutoRegister ? "자동 등록 시험 ON → OFF" : "자동 등록 시험 OFF → ON")) depth.SetAutoRegister(!depth.AutoRegister);
                 if (GUI.Button(new Rect(28, 498, 398, 38), depth.CorrectionArmed ? "인식 실패 보정 ON → OFF" : "인식 실패 시 터치 보정 켜기")) depth.CorrectionArmed = !depth.CorrectionArmed;
                 DemoGui.Label(new Rect(28, 547, 398, 57), $"반지름은 항상 {app.settings.obstacleRadius:F1}m입니다.", 16);
             }
@@ -64,8 +63,8 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(right + 12, 20, rw - 24, 86), $"추적 {(app.arInput.Tracking ? "정상" : "대기")} · 바닥 기준 {(app.arInput.BoardPlaced ? "배치됨" : "미배치")}\n하늘색: 바닥 ±5cm / 노랑: 높은 점 / 초록: 3회 안정 후보\n바닥 스캔 화면에서 실제 영역 준비 후 검사", 16);
             DemoGui.Panel(new Rect(right, 120, rw, 200));
             DemoGui.Label(new Rect(right + 12, 126, rw - 24, 190),
-                $"등록 기록 · 자동 {(depth.AutoRegister ? "켜짐" : "꺼짐")} · 인식 {(depth.Running ? "실행" : "중지")}\n" +
-                $"제외: 관측 바닥 밖 {depth.OutsideFloorSkips}개 · 플레이어 {app.settings.obstaclePlayerExclusionRadius:F1}m 안 {depth.NearPlayerSkips}개\n" +
+                $"등록 기록 · 인식 {(depth.Running ? "실행" : "중지")}\n" +
+                $"제외: 관측 바닥 밖 {depth.OutsideFloorSkips}개 · 플레이어 발밑 {depth.NearPlayerSkips}개\n" +
                 (depth.Log.Count == 0 ? "아직 게임에 보낸 등록 요청이 없습니다." : string.Join("\n", depth.Log)), 15);
             DemoGui.Label(new Rect(width * .5f - 10, 330, 30, 35), "+", 24);
             if (!app.arInput.BoardPlaced)

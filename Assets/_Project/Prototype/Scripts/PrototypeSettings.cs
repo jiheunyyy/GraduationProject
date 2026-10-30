@@ -98,8 +98,7 @@ namespace MoleHunt.Prototype
         [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
         public float obstacleMinimumHeight = 0.1f;
-        [Header("현실 물건 인식 · 자동 등록은 시험용(기본 꺼짐, 물건은 상자 버튼으로 직접 등록)")]
-        public bool automaticObstacleRegistration = false;
+        [Header("현실 물건 인식 · 물건은 상자 버튼으로 직접 등록 (자동 등록은 2026-10-31 삭제)")]
         [Tooltip("상자 버튼으로 등록할 때 + 주변 이 반경(m) 안의 솟은 깊이 점으로 물건 외곽선을 그립니다. 못 찾으면 원으로 표시합니다.")]
         [Min(.05f)] public float obstacleOutlineSearchRadius = .4f;
         [Tooltip("외곽선에 쓰는 깊이 점의 최소 바닥 위 높이(m). 작은 물건도 잡히도록 자동 인식 기준보다 낮습니다.")]
@@ -116,7 +115,7 @@ namespace MoleHunt.Prototype
         [Min(.01f)] public float obstacleMinimumDepth = .25f, obstacleScanRange = 3;
         [Min(.01f)] public float obstacleMaximumHeight = 1.2f;
         [Min(.01f)] public float obstacleConfidenceTimeTolerance = .03f, obstacleCameraTimeTolerance = .1f;
-        [Tooltip("자동 등록에서 제외할 플레이어 바닥 위치 주변 반경. 폰을 든 사람의 다리 오인식 방지")]
+        [Tooltip("높이 지도에서 제외할 플레이어 바닥 위치 주변 반경(m). 폰을 든 사람의 다리를 물건으로 오인하지 않게")]
         [Min(0)] public float obstaclePlayerExclusionRadius = .5f;
         [Min(1)] public int obstacleScanColumns = 80, obstacleScanRows = 60;
         [Min(.01f)] public float obstacleClusterCell = .1f, obstacleMaximumWidth = .8f;
