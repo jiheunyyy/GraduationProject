@@ -32,6 +32,14 @@ namespace MoleHunt.Editor
                 manifest.AddFirst(new XElement("uses-permission", new XAttribute(android + "name", permission)));
                 changed = true;
             }
+            // Android 11+ package visibility for the platform speech-recognition service.
+            var queries = manifest.Element("queries");
+            if (queries == null) { queries = new XElement("queries"); manifest.Add(queries); changed = true; }
+            if (!queries.Elements("intent").Elements("action").Any(a => (string)a.Attribute(android + "name") == "android.speech.RecognitionService"))
+            {
+                queries.Add(new XElement("intent", new XElement("action", new XAttribute(android + "name", "android.speech.RecognitionService"))));
+                changed = true;
+            }
             if (changed) document.Save(path);
         }
     }

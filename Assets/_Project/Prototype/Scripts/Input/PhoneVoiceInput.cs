@@ -1,17 +1,14 @@
-using System.IO;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if UNITY_ANDROID
 using UnityEngine.Android;
 #endif
 
 namespace MoleHunt.Prototype
 {
     /// <summary>
-    /// Voice scare input (2026-10-31: shout templates instead of speech recognition). The player registers a shout
-    /// by making it a few times; during the hunt every utterance from the microphone is compared to those templates
-    /// (ShoutSpotter) and a match sends a scare (Stomp) input from the player's position. No recogniser service, no
-    /// chime, no vocabulary, nothing leaves the device.
+    /// Voice scare input: the player registers a phrase, and every time the Android speech recogniser hears it
+    /// during the hunt a scare (Stomp) input is sent from the player's position.
     /// </summary>
     public sealed class PhoneVoiceInput : MonoBehaviour
     {
@@ -21,13 +18,10 @@ namespace MoleHunt.Prototype
 #if UNITY_ANDROID && !UNITY_EDITOR
         bool requested;
 #endif
-        /// <summary>Kept for the HUD texts and the diagnostics: its "keyword" is only a label now.</summary>
+        /// <summary>Scare phrase registered by speaking it; matched loosely in Android speech-recogniser text.</summary>
         public KeywordSpotter Keyword { get; } = new KeywordSpotter();
-        public const string ShoutLabel = "등록한 외침";
-        readonly ShoutSpotter spotter = new ShoutSpotter();
-        readonly MicrophoneShoutInput microphone = new MicrophoneShoutInput();
-        const string ShoutFile = "shout.json";
-        string ShoutPath => Path.Combine(Application.persistentDataPath, ShoutFile);
+        readonly AndroidKeywordListener speech = new AndroidKeywordListener();
+        const string KeywordPref = "MoleHunt.ScarePhrase";
         int pendingVoice;
         public double LastKeywordAt { get; private set; } = double.NegativeInfinity;
         public double RecognitionSeconds { get; private set; } = -1;
@@ -46,82 +40,81 @@ namespace MoleHunt.Prototype
             GameResponseMilliseconds = (Time.realtimeSinceStartupAsDouble - voiceSubmittedAt) * 1000;
             var sim = voiceRound.Simulation;
             ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐습니다."
-                : sim.State == MoleState.Startled ? "외침을 인식했습니다. 이미 놀란 상태입니다."
-                : "외침을 인식했습니다. 두더지에게 접근하십시오.");
+                : sim.State == MoleState.Startled ? "단어를 인식했습니다. 이미 놀란 상태입니다."
+                : "단어를 인식했습니다. 두더지에게 접근하십시오.");
             Debug.Log($"[Voice] game response {GameResponseMilliseconds:F0}ms · {sim.LastSoundResult}");
             voiceRound = null;
         }
-        /// <summary>Collecting the player's shout (EnrollmentTarget repetitions).</summary>
+        string lastLoggedText = "";
+        /// <summary>Listening for the phrase the player wants to use (the next recognised utterance becomes the candidate).</summary>
         public bool Enrolling { get; private set; }
-        /// <summary>A shout has been confirmed in this session (required before the hunt).</summary>
+        /// <summary>A phrase has been registered in this session (required before the hunt).</summary>
         public bool VoiceRegistered { get; private set; }
         public bool VoiceReady => VoiceRegistered;
-        /// <summary>What 결정 would register: the shout being collected, or the one saved from an earlier session.</summary>
-        public string Candidate { get; private set; } = "";
-        ShoutTemplate saved;
-        /// <summary>The number of repetitions asked for during enrollment.</summary>
-        public int EnrollmentTarget => spotter.EnrollmentTarget;
-        public int EnrolledCount => spotter.EnrolledCount;
-        /// <summary>Confirms the candidate (the 결정 button): the collected shout, else the saved one.</summary>
-        public void ConfirmCandidate()
-        {
-            if (spotter.Enrolling || spotter.EnrolledCount > 0)
-            {
-                if (!spotter.ConfirmEnrollment(ShoutLabel)) return;
-                Save(spotter.Shout);
-            }
-            else if (saved != null && saved.Count > 0) spotter.Load(saved);
-            else return;
-            Register();
-        }
-        void Register()
-        {
-            Keyword.SetKeyword(ShoutLabel);
-            VoiceRegistered = true; Enrolling = false; saved = spotter.Shout;
-            Candidate = Describe(spotter.Shout);
-            Debug.Log($"[Voice] shout registered · {spotter.Shout.Count} templates · threshold {spotter.Shout.threshold:F2}");
-        }
-        static string Describe(ShoutTemplate shout) => shout == null || shout.Count == 0 ? "" : $"외침 {shout.Count}회 등록";
-        public string SavedPhrase => Describe(saved);
-        public string SpeechState => microphone.State;
-        public bool SpeechOnDevice => true;
-        /// <summary>Sound is being captured as an utterance right now.</summary>
-        public bool SpeechActive => spotter.Detector.InUtterance;
-        /// <summary>An utterance was heard a moment ago that did not match the shout.</summary>
-        public bool RecentlyMissed => Time.realtimeSinceStartupAsDouble - spotter.LastUtteranceAt < 2.5 && spotter.LastMatchAt < spotter.LastUtteranceAt;
-        /// <summary>Legacy entry (tests, the saved-phrase path): registers the saved shout under a label.</summary>
+        /// <summary>Phrase waiting for 결정: the last one spoken during enrollment, else the one saved from an earlier session.</summary>
+        public string Candidate { get; private set; }
+        /// <summary>Confirms the candidate phrase (the 결정 button).</summary>
+        public void ConfirmCandidate() { if (!string.IsNullOrEmpty(Candidate)) SetKeyword(Candidate); }
+        /// <summary>Phrase saved from an earlier session, offered for reuse.</summary>
+        public string SavedPhrase => PlayerPrefs.GetString(KeywordPref, "");
+        public string SpeechState => speech.State;
+        public bool SpeechOnDevice => speech.OnDevice;
+        public bool SpeechActive => speech.SpeechActive;
+        /// <summary>The recogniser recently heard sound it could not turn into words.</summary>
+        public bool RecentlyMissed => Time.realtimeSinceStartupAsDouble - speech.LastMissAt < 2.5;
+        /// <summary>Registers a phrase directly (reuse of the saved phrase, tests).</summary>
         public void SetKeyword(string text)
         {
-            if (saved == null || saved.Count == 0) return;
-            spotter.Load(saved); Register();
+            text = (text ?? "").Trim();
+            if (KeywordSpotter.Letters(text).Length == 0) return;
+            Keyword.SetKeyword(text); Keyword.Similarity = app.settings.voiceSimilarity;
+            VoiceRegistered = true; Enrolling = false; Candidate = text;
+            PlayerPrefs.SetString(KeywordPref, text); PlayerPrefs.Save();
+            Debug.Log($"[Voice] phrase registered \"{text}\" similarity≥{Keyword.Similarity:F2}");
         }
-        /// <summary>Starts collecting: the next shouts (EnrollmentTarget of them) become the templates.</summary>
+        /// <summary>Starts listening; the next words the player says become the candidate phrase.</summary>
         public void BeginEnrollment()
         {
-            Enrolling = true; VoiceRegistered = false; pendingVoice = 0;
-            spotter.BeginEnrollment(); Candidate = "";
+            Enrolling = true; VoiceRegistered = false; pendingVoice = 0; Candidate = ""; speech.Stop();
             StartSensors();
             Debug.Log("[Voice] enrollment started");
         }
-        public void CancelEnrollment() { Enrolling = false; spotter.CancelEnrollment(); Candidate = Describe(saved); Debug.Log("[Voice] enrollment cancelled"); }
-        void OnSpotted(float score, bool matched)
+        public void CancelEnrollment() { Enrolling = false; Candidate = SavedPhrase; Debug.Log("[Voice] enrollment cancelled"); }
+        void OnHeard(string text, bool final, int session)
         {
-            if (Enrolling || spotter.Enrolling)
+            if (Enrolling)
             {
-                Candidate = $"외침 {spotter.EnrolledCount}/{spotter.EnrollmentTarget}";
-                ShowVoiceFeedback(spotter.EnrolledCount < spotter.EnrollmentTarget ? "한 번 더 외쳐 주세요." : "결정을 누르면 등록됩니다.");
-                if (spotter.EnrolledCount >= spotter.EnrollmentTarget) Enrolling = false;
+                // Wait for the final text so the whole phrase is captured; all alternatives are kept for looser matching.
+                if (!final || KeywordSpotter.Letters(text).Length == 0) return;
+                var alternatives = new System.Collections.Generic.List<string>();
+                foreach (var part in text.Split('|'))
+                {
+                    var t = part.Trim();
+                    if (t.Length > 0 && t.Length <= 20 && !alternatives.Contains(t)) alternatives.Add(t);
+                }
+                if (alternatives.Count == 0) return;
+                Candidate = string.Join(", ", alternatives); Enrolling = false;
+                Debug.Log($"[Voice] candidate phrase \"{Candidate}\" (waiting for 결정)");
                 return;
             }
-            if (!matched) return;
-            pendingVoice++; LastKeywordAt = Time.realtimeSinceStartupAsDouble;
-            RecognitionSeconds = score;
-            ShowVoiceFeedback("등록한 외침을 인식했습니다.");
+            if (!VoiceRegistered) return;
+            int added = Keyword.Hear(text, session);
+            double latency = speech.SpeechStartedAt > 0 ? Time.realtimeSinceStartupAsDouble - speech.SpeechStartedAt : 0;
+            if (added > 0 || final && text != lastLoggedText)
+                Debug.Log($"[Voice] {(final ? "final" : "partial")} #{session} \"{text}\" phrase=\"{Keyword.Keyword}\" " +
+                    (added > 0 ? $"MATCH \"{Keyword.LastMatch}\" score={Keyword.LastScore:F2} +{added} ({latency:F2}s after speech start)" : "no match") +
+                    $" phase={app.Round?.Phase.ToString() ?? "scan"} onDevice={speech.OnDevice}");
+            if (final) lastLoggedText = text;
+            if (added > 0)
+            {
+                pendingVoice += added; LastKeywordAt = Time.realtimeSinceStartupAsDouble;
+                RecognitionSeconds = speech.SpeechStartedAt > 0 ? latency : -1;
+                ShowVoiceFeedback("등록한 단어를 인식했습니다.");
+            }
         }
-        /// <summary>Diagnostics/test hook: behaves as if the registered shout was heard (the text is ignored).</summary>
-        public void SimulateHeard(string text, bool final = true) { if (final) OnSpotted(0, true); }
-        /// <summary>Test hook: an utterance's samples without the microphone (enrollment or matching).</summary>
-        public void SimulateShout(float[] samples) => spotter.Hear(samples, Time.realtimeSinceStartupAsDouble);
+        /// <summary>Editor/test hook: behaves as if the recogniser produced this text.</summary>
+        public void SimulateHeard(string text, bool final = true) => OnHeard(text, final, -++simulatedSessions);
+        int simulatedSessions;
         public int Accepted { get; private set; }
         public int Delivered { get; private set; }
         public bool FreezeGame { get; set; } = true;
@@ -134,32 +127,15 @@ namespace MoleHunt.Prototype
             if (needed && !running) StartSensors();
             else if (!needed && running) StopSensors();
         }
-        public void StopSensors() { running = false; microphone.Stop(); spotter.Detector.Reset(); pendingVoice = 0; Status = "음성 인식 중지"; }
+        public void StopSensors() { running = false; speech.Stop(); pendingVoice = 0; Status = "음성 인식 중지"; }
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner;
-            spotter.Heard += OnSpotted;
-            spotter.Logged += line => Debug.Log("[Voice] " + line);
-            microphone.Logged += line => Debug.Log("[Voice] " + line);
-            saved = LoadSaved(); Candidate = Describe(saved);
+            Keyword.Similarity = app.settings.voiceSimilarity;
+            Candidate = SavedPhrase;
+            speech.Heard += OnHeard;
+            speech.Logged += line => Debug.Log("[Voice] " + line);
             ResetTrial();
-        }
-        ShoutTemplate LoadSaved()
-        {
-            try
-            {
-                if (!File.Exists(ShoutPath)) return null;
-                var shout = JsonUtility.FromJson<ShoutTemplate>(File.ReadAllText(ShoutPath));
-                if (shout == null || shout.Count == 0) return null;
-                Debug.Log($"[Voice] saved shout loaded · {shout.Count} templates · threshold {shout.threshold:F2}");
-                return shout;
-            }
-            catch (System.Exception e) { Debug.LogWarning("[Voice] saved shout unreadable: " + e.Message); return null; }
-        }
-        void Save(ShoutTemplate shout)
-        {
-            try { File.WriteAllText(ShoutPath, JsonUtility.ToJson(shout)); }
-            catch (System.Exception e) { Debug.LogWarning("[Voice] shout not saved: " + e.Message); }
         }
         public void ResetTrial()
         {
@@ -169,33 +145,34 @@ namespace MoleHunt.Prototype
         public void StartSensors()
         {
             running = true;
-            Debug.Log("[Voice] microphone start");
+            Debug.Log("[Voice] recogniser start");
 #if UNITY_ANDROID && !UNITY_EDITOR
+            // The system speech recogniser records through the app, so the app needs the microphone permission.
             if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
             {
                 if (requested) return;
                 requested = true; Status = "마이크 권한을 허용해주십시오";
                 var callbacks = new PermissionCallbacks();
-                callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused) microphone.Start(); };
+                callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused) speech.Start(); };
                 callbacks.PermissionDenied += _ => { requested = false; if (this) Status = "마이크 권한 거부 · 설정에서 허용하십시오"; };
                 Permission.RequestUserPermission(Permission.Microphone, callbacks); return;
             }
 #endif
-            microphone.Start();
+            speech.Start();
         }
         public void Poll()
         {
             if (!running || paused) return;
             double now = Time.realtimeSinceStartupAsDouble;
             bool tracked = app.Desktop || app.arInput.Tracking;
-            // Drop shouts heard before a stall or a tracking change.
+            // Drop phrases heard before a stall or a tracking change.
             if (now - lastPoll > .25 || tracked != wasTracked) pendingVoice = 0;
             wasTracked = tracked;
             lastPoll = now;
-            microphone.Pump(spotter, now);
-            Status = Enrolling ? $"외침을 기다리는 중 ({spotter.EnrolledCount}/{spotter.EnrollmentTarget}) · {microphone.State}"
-                : VoiceRegistered ? $"{ShoutLabel} 듣는 중 · {microphone.State}"
-                : "몰이에 사용할 외침이 등록되지 않았습니다.";
+            speech.Update(now);
+            Status = Enrolling ? $"놀래킬 말을 기다리는 중 · {speech.State}"
+                : VoiceRegistered ? $"“{Keyword.Keyword}” 듣는 중 · {speech.State}"
+                : "몰이에 사용할 단어가 등록되지 않았습니다.";
             int count = pendingVoice; pendingVoice = 0;
             for (int i = 0; i < count; i++)
             {
@@ -211,7 +188,7 @@ namespace MoleHunt.Prototype
                 {
                     Delivery = "인식 · 시험 정지/추적 상태/게임 상태로 전달 보류";
                     ShowVoiceFeedback(app.Round?.Phase != RoundPhase.Playing
-                        ? "외침을 인식했습니다. 현재 몰이 시간이 아닙니다." : "외침을 인식했습니다. 게임이 일시 정지 상태입니다.");
+                        ? "단어를 인식했습니다. 현재 몰이 시간이 아닙니다." : "단어를 인식했습니다. 게임이 일시 정지 상태입니다.");
                 }
                 Debug.Log($"[Voice] accepted #{Accepted} → {Delivery}");
             }
@@ -219,9 +196,10 @@ namespace MoleHunt.Prototype
         void OnApplicationPause(bool value)
         {
             paused = value;
-            if (value) { microphone.Stop(); spotter.Detector.Reset(); pendingVoice = 0; }
+            if (value) { speech.Stop(); pendingVoice = 0; }
             else if (app && running) { pendingVoice = 0; StartSensors(); }
         }
-        void OnDisable() { microphone.Stop(); spotter.Detector.Reset(); pendingVoice = 0; }
+        void OnDisable() { speech.Stop(); pendingVoice = 0; }
+        void OnDestroy() => speech.Dispose();
     }
 }
