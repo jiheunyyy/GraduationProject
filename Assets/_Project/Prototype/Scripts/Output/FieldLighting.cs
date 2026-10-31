@@ -24,7 +24,18 @@ namespace MoleHunt.Prototype
         bool saved, applyingEstimate;
         // Latest estimate (targets); the light is eased towards them so frames never jump.
         Vector3 targetDirection = Vector3.down; Color targetColor = Color.white; float targetIntensity = 1;
-        SphericalHarmonicsL2 targetProbe; bool hasProbe;
+        SphericalHarmonicsL2 targetProbe;
+        readonly FieldLightingState directionAge = new FieldLightingState(), colorAge = new FieldLightingState(),
+            brightnessAge = new FieldLightingState(), probeAge = new FieldLightingState();
+        public void SetQuality(int level)
+        {
+            if (fieldLight) { fieldLight.shadows = level >= 2 ? LightShadows.None : LightShadows.Hard;
+                fieldLight.shadowCustomResolution = level == 0 ? 512 : 256; }
+        }
+        static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        static bool Valid(Color c) => Finite(c.r) && Finite(c.g) && Finite(c.b) && c.r >= 0 && c.g >= 0 && c.b >= 0;
+        static bool Valid(SphericalHarmonicsL2 p)
+        { for (int c = 0; c < 3; c++) for (int i = 0; i < 9; i++) if (!Finite(p[c, i])) return false; return true; }
         public Vector3? EstimatedDirection { get; private set; }
         public Color? EstimatedColor { get; private set; }
         public float? EstimatedBrightness { get; private set; }
@@ -91,50 +102,60 @@ namespace MoleHunt.Prototype
         void OnFrame(ARCameraFrameEventArgs args)
         {
             var e = args.lightEstimation; bool any = false;
-            if (e.mainLightDirection.HasValue && e.mainLightDirection.Value.sqrMagnitude > .0001f)
-            { targetDirection = e.mainLightDirection.Value.normalized; EstimatedDirection = targetDirection; any = true; }
-            if (e.mainLightColor.HasValue) { targetColor = e.mainLightColor.Value; EstimatedColor = targetColor; any = true; }
-            if (e.averageMainLightBrightness.HasValue)
-            { EstimatedBrightness = e.averageMainLightBrightness.Value; targetIntensity = Mathf.Min(settings.lightIntensityMax, EstimatedBrightness.Value * settings.lightIntensityScale); any = true; }
-            // The ambient probe is scaled down: the phone's auto exposure shows the real room darker than the estimate
-            // lights the virtual objects, so with the raw probe the objects look lit from nowhere (device test 2026-10-31).
-            if (e.ambientSphericalHarmonics.HasValue) { targetProbe = e.ambientSphericalHarmonics.Value * settings.ambientIntensityScale; hasProbe = true; EstimatedProbe = true; any = true; }
-            if (any) State.Estimate(Time.realtimeSinceStartupAsDouble);
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (e.mainLightDirection.HasValue && Finite(e.mainLightDirection.Value.sqrMagnitude) && e.mainLightDirection.Value.sqrMagnitude > .0001f)
+            { targetDirection = e.mainLightDirection.Value.normalized; directionAge.Estimate(now); any = true; }
+            if (e.mainLightColor.HasValue && Valid(e.mainLightColor.Value))
+            { targetColor = e.mainLightColor.Value; colorAge.Estimate(now); any = true; }
+            if (e.averageMainLightBrightness.HasValue && Finite(e.averageMainLightBrightness.Value) && e.averageMainLightBrightness.Value >= 0)
+            {
+                EstimatedBrightness = e.averageMainLightBrightness.Value;
+                // Compress highlights without flattening the whole bright-room range at a hard cap.
+                float raw = EstimatedBrightness.Value * settings.lightIntensityScale;
+                float maximum = Mathf.Max(.15f, settings.lightIntensityMax);
+                targetIntensity = Mathf.Lerp(.15f, maximum, 1 - Mathf.Exp(-Mathf.Max(0, raw) / maximum));
+                brightnessAge.Estimate(now); any = true;
+            }
+            if (e.ambientSphericalHarmonics.HasValue && Valid(e.ambientSphericalHarmonics.Value))
+            { targetProbe = e.ambientSphericalHarmonics.Value * settings.ambientIntensityScale; probeAge.Estimate(now); any = true; }
+            if (any) State.Estimate(now);
         }
 
-        void Update() => Apply(Time.deltaTime);
+        void Update() => Apply(Time.unscaledDeltaTime);
 
         void Apply(float dt)
         {
             if (!fieldLight) return;
-            Mode = State.Mode(Time.realtimeSinceStartupAsDouble);
+            double now = Time.realtimeSinceStartupAsDouble;
+            directionAge.TimeoutSeconds = colorAge.TimeoutSeconds = brightnessAge.TimeoutSeconds = probeAge.TimeoutSeconds = State.TimeoutSeconds;
+            bool direction = directionAge.HasEstimate(now), color = colorAge.HasEstimate(now),
+                brightness = brightnessAge.HasEstimate(now), probe = probeAge.HasEstimate(now);
+            EstimatedDirection = direction ? targetDirection : (Vector3?)null;
+            EstimatedColor = color ? targetColor : (Color?)null;
+            if (!brightness) EstimatedBrightness = null;
+            EstimatedProbe = probe;
+            Mode = State.Mode(now);
             bool on = Mode != FieldLightingMode.Off;
             fieldLight.enabled = on;
             if (receiver) receiver.SetActive(on && receiverMesh);
             if (!on) { RestoreRenderSettings(); return; }
-            // Exponential ease: the same visual speed whatever the frame rate; dt 0 snaps (toggle, first apply).
             float k = dt <= 0 ? 1 : 1 - Mathf.Exp(-settings.lightLerpSpeed * dt);
-            if (Mode == FieldLightingMode.Estimated)
+            var rotation = direction ? Quaternion.LookRotation(targetDirection, Mathf.Abs(Vector3.Dot(targetDirection, Vector3.up)) > .99f ? Vector3.forward : Vector3.up) : DefaultRotation;
+            fieldLight.transform.rotation = Quaternion.Slerp(fieldLight.transform.rotation, rotation, k);
+            fieldLight.color = Color.Lerp(fieldLight.color, color ? targetColor : Color.white, k);
+            fieldLight.intensity = Mathf.Lerp(fieldLight.intensity, brightness ? targetIntensity : settings.defaultLightIntensity, k);
+            if (probe || applyingEstimate)
             {
-                fieldLight.transform.rotation = Quaternion.Slerp(fieldLight.transform.rotation, Quaternion.LookRotation(targetDirection), k);
-                fieldLight.color = Color.Lerp(fieldLight.color, targetColor, k);
-                fieldLight.intensity = Mathf.Lerp(fieldLight.intensity, targetIntensity, k);
-                if (hasProbe)
-                {
-                    RenderSettings.ambientMode = AmbientMode.Custom;
-                    RenderSettings.ambientProbe = applyingEstimate ? Lerp(RenderSettings.ambientProbe, targetProbe, k) : targetProbe;
-                    applyingEstimate = true;
-                }
+                RenderSettings.ambientMode = AmbientMode.Custom;
+                RenderSettings.ambientProbe = Lerp(RenderSettings.ambientProbe, probe ? targetProbe : savedAmbientProbe, k);
+                applyingEstimate = true;
+                if (!probe && probeAge.EstimateAge(now) > State.TimeoutSeconds + 2) RestoreRenderSettings();
             }
-            else
-            {
-                // Default: the light eases back to its fixed pose and the ambient goes back to the scene's own settings,
-                // so a dropped estimate never leaves a stale ambient behind.
-                fieldLight.transform.rotation = Quaternion.Slerp(fieldLight.transform.rotation, DefaultRotation, k);
-                fieldLight.color = Color.Lerp(fieldLight.color, Color.white, k);
-                fieldLight.intensity = Mathf.Lerp(fieldLight.intensity, settings.defaultLightIntensity, k);
-                if (applyingEstimate) { RestoreRenderSettings(); applyingEstimate = false; }
-            }
+        }
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            State.Reset(); directionAge.Reset(); colorAge.Reset(); brightnessAge.Reset(); probeAge.Reset();
         }
 
         static SphericalHarmonicsL2 Lerp(SphericalHarmonicsL2 a, SphericalHarmonicsL2 b, float t) => a * (1 - t) + b * t;
