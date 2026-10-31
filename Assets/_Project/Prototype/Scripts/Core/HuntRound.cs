@@ -76,7 +76,7 @@ namespace MoleHunt.Prototype.Core
         /// <summary>The last sensor placement request handled (its point and whether a sensor was added), for the phone's placement card.</summary>
         public Vector2 LastSensorPoint { get; private set; }
         public bool LastSensorAccepted { get; private set; }
-        public string SensorPlacementIssue(Vector2 point) => Detection == null ? "게임 시작 전" : Phase != RoundPhase.Playing ? "게임 진행 중에만 설치할 수 있습니다" : Detection.PlacementIssue(point, grid);
+        public string SensorPlacementIssue(Vector2 point) => Detection == null ? "게임 시작 전" : Phase != RoundPhase.Playing ? "게임 진행 중에만 설치할 수 있어요" : Detection.PlacementIssue(point, grid);
         /// <summary>After a tracking gap or pause: sensors adopt the mole's current side without an event.</summary>
         public void ResyncTrackers() { if (Simulation == null) return; Detection?.Sync(Simulation.Motion.Position); Visits?.Sync(Simulation.Motion.Position); }
         public int Stomps { get; private set; }
@@ -108,7 +108,7 @@ namespace MoleHunt.Prototype.Core
             this.grid = grid; holes = preparedHoles == null ? null : (Vector2[])preparedHoles.Clone();
             this.behaviour = behaviour; this.rules = rules; this.inputs = inputs; this.seed = seed;
             LightsRemaining = rules.LightUses;
-            Message = holes == null ? unavailableReason ?? "바닥을 더 넓게 스캔해주십시오" : "준비 완료 · 시작 버튼을 누르십시오";
+            Message = holes == null ? unavailableReason ?? "바닥을 더 넓게 스캔해 주세요" : "준비 완료 · 시작 버튼을 눌러 주세요";
         }
         public bool Start()
         {
@@ -118,7 +118,7 @@ namespace MoleHunt.Prototype.Core
             Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events) { OwnerCommits = true };
             Visits = biomes != null ? new BiomeVisitTracker(grid, biomes, Simulation.Motion.Position) : null;
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
-            Message = "금색 덫과 두더지의 시작 굴을 확인하십시오"; return true;
+            Message = "금색 덫과 두더지의 시작 굴을 확인해 주세요"; return true;
         }
         void SetPhase(RoundPhase phase, float seconds) { Phase = phase; Remaining = phaseDuration = seconds; }
         void Finish(bool won)
@@ -126,7 +126,7 @@ namespace MoleHunt.Prototype.Core
             Phase = won ? RoundPhase.Won : RoundPhase.Lost; Remaining = 0;
             Events.Record(Simulation.Elapsed, won ? RoundEventKind.RoundWon : RoundEventKind.RoundLost, RoundEventSource.System, -1, Simulation.Motion.Position, $"elapsed:{Elapsed:F2}");
             Result = new RoundResult(won, Elapsed, Simulation.EffectiveStomps, Simulation.Navigation.Obstacles.Count, LightsUsed, Simulation.ObstaclesRegistered);
-            Message = won ? "덫 굴로 몰아넣었습니다!" : "두더지가 다른 굴로 빠져나갔습니다.";
+            Message = won ? "덫 굴로 몰아넣었어요!" : "두더지가 다른 굴로 빠져나갔어요.";
             inputs.Clear(); movementInputs.Clear();
         }
         public bool CanHitLight(PlayerPose pose)
@@ -176,7 +176,7 @@ namespace MoleHunt.Prototype.Core
             { SetPhase(RoundPhase.Submerging, rules.Submerge); Message = "빛 만회 성공 · 다시 땅속으로"; }
             else
             {
-                Message = "빛이 빗나갔습니다 · 굴을 화면 중앙에 맞추고 가까이서";
+                Message = "빛이 빗나갔어요 · 굴을 화면 중앙에 맞추고 가까이서";
                 if (LightsRemaining == 0) Finish(false);
             }
         }
@@ -207,7 +207,7 @@ namespace MoleHunt.Prototype.Core
                     if (!Simulation.Surfaced) break;
                     bool noLight = LightsRemaining == 0 && Simulation.CurrentHole != Simulation.TrapHole;
                     SetPhase(RoundPhase.Emerging, noLight ? rules.NoLightEmergence : rules.Emergence);
-                    Message = "두더지가 굴에서 나옵니다";
+                    Message = "두더지가 굴에서 나와요";
                 }
                 else
                 {
@@ -216,16 +216,16 @@ namespace MoleHunt.Prototype.Core
                     if (Remaining > .000001f) continue;
                     switch (Phase)
                     {
-                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 두더지를 찾아 덫으로 몰아보십시오"; break;
+                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 두더지를 찾아 덫으로 몰아 보세요"; break;
                         case RoundPhase.Emerging:
                             if (Simulation.CurrentHole == Simulation.TrapHole) Finish(true);
                             else if (LightsRemaining == 0) Finish(false);
-                            else { SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight); Message = "나온 굴을 중앙에 맞추고 빛을 누르십시오"; }
+                            else { SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight); Message = "나온 굴을 중앙에 맞추고 빛을 눌러 주세요"; }
                             break;
                         case RoundPhase.AwaitingLight: Finish(false); break;
                         case RoundPhase.Submerging:
                             Simulation.ResumeAfterLight(rules.RestoredBreath); Phase = RoundPhase.Playing;
-                            Message = "숨 회복 · 몰이를 이어가십시오"; break;
+                            Message = "숨 회복 · 몰이를 이어가 주세요"; break;
                     }
                 }
             }

@@ -57,6 +57,26 @@ namespace MoleHunt.Prototype.Editor
                 "spoken phrase (with alternatives) becomes the candidate, is not a scare, and waits for 결정");
             sensors.ConfirmCandidate();
             Check(sensors.VoiceReady && sensors.Keyword.Keyword == "거기 서, 거기서", "결정 registers the candidate phrase");
+            int acceptedBefore = sensors.Accepted, deliveredBefore = sensors.Delivered, matchesBefore = sensors.Keyword.Events;
+            sensors.BeginPractice();
+            Check(sensors.Practicing && app.FlowHud.VoiceTesting, "practice opens microphone demand");
+            sensors.SimulateHeard("오늘 날씨 좋다");
+            Check(sensors.Practicing && !sensors.PracticeSucceeded, "unrelated speech leaves practice open");
+            sensors.SimulateHeard("거기 서", false); sensors.Poll();
+            Check(!sensors.Practicing && sensors.PracticeSucceeded && !sensors.Running, "practice match stops microphone and shows success");
+            Check(sensors.Accepted == acceptedBefore && sensors.Delivered == deliveredBefore && sensors.Keyword.Events == matchesBefore,
+                "practice never touches gameplay counters or matcher");
+            sensors.BeginPractice();
+            typeof(PhoneVoiceInput).GetField("practiceUntil", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(sensors, -1d);
+            sensors.SendMessage("Update");
+            Check(!sensors.Practicing && !sensors.PracticeSucceeded && !sensors.Running, "practice timeout stops microphone");
+            sensors.BeginPractice(); app.FlowHud.OpenSettings();
+            Check(!sensors.Practicing && sensors.PracticeMessage == null, "opening settings cancels practice");
+            app.FlowHud.CloseSettings();
+            sensors.BeginPractice(); sensors.SendMessage("OnApplicationPause", true);
+            sensors.SendMessage("OnApplicationPause", false);
+            Check(!sensors.Practicing && !sensors.Running, "resume does not restart cancelled practice");
+            sensors.StartSensors();
             app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
             sensors.FreezeGame = false;
             int before = app.Round.Stomps;

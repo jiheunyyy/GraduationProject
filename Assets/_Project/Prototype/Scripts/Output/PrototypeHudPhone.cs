@@ -94,7 +94,7 @@ namespace MoleHunt.Prototype
             // The enlarged portrait (slot x Spread) must sit wholly inside the card so moving arms are never cut off.
             CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
             CozyGui.Text(new Rect(x, card.y + 228, cw, 48), result.Won ? "포획 성공" : "몰이 종료", 36, result.Won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleCenter, true);
-            string reason = result.Won ? "두더지를 잡았습니다" : "두더지가 탈출했습니다";
+            string reason = result.Won ? "두더지를 잡았어요" : "두더지가 탈출했어요";
             CozyGui.Text(new Rect(x, card.y + 278, cw, 36), reason, 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             // Items in order; the running total adds each item as it appears and counts up to it.
             float ly = card.y + 318; int running = 0, item = 1;
@@ -130,7 +130,7 @@ namespace MoleHunt.Prototype
                 if (shown >= items)
                 {
                     int holes = app.LastRecord?.holeCount ?? 0;
-                    string rank = !result.Won ? "실패한 판은 랭킹에 오르지 않습니다" : app.LastPersonalBest ? $"개인 최고 기록! · 굴 {holes}개 랭킹 1위" : app.LastRank > 0 ? $"굴 {holes}개 랭킹 {app.LastRank}위" : $"굴 {holes}개 랭킹 10위 밖";
+                    string rank = !result.Won ? "실패한 판은 랭킹에 오르지 않아요" : app.LastPersonalBest ? $"개인 최고 기록! · 굴 {holes}개 랭킹 1위" : app.LastRank > 0 ? $"굴 {holes}개 랭킹 {app.LastRank}위" : $"굴 {holes}개 랭킹 10위 밖";
                     bool best = app.LastPersonalBest && result.Won;
                     CozyGui.Text(new Rect(x, ly, cw, 28), rank, 19, best ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft, best);
                     if (app.Records.LastError != null) CozyGui.Text(new Rect(x, ly + 26, cw, 24), app.Records.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
@@ -242,9 +242,9 @@ namespace MoleHunt.Prototype
                 var panel = new Rect(20, bottom - 202, w - 40, 202);
                 CozyGui.Card(panel);
                 CozyGui.Text(new Rect(panel.x + 20, panel.y + 14, panel.width - 40, 32), app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정 · 일시정지" : "장애물 위치 지정 · 일시정지", 25, CozyGui.Ink, TextAnchor.MiddleLeft, true);
-                string instruction = depth.RegistrationPending ? "등록 결과를 확인하고 있습니다."
-                    : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있습니다."
-                    : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춥니다.";
+                string instruction = depth.RegistrationPending ? "등록 결과를 확인하고 있어요."
+                    : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있어요."
+                    : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춰 주세요.";
                 CozyGui.Text(new Rect(panel.x + 20, panel.y + 52, panel.width - 40, 56), instruction, CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
                 if (CozyGui.Secondary(new Rect(panel.x + 20, panel.yMax - 84, 150, 64), "취소", !depth.RegistrationPending, CozyIcon.Back)) depth.CancelPlacement();
                 if (CozyGui.Primary(new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64), depth.RegistrationPending ? "등록 중" : "이 위치에 등록",
@@ -282,7 +282,7 @@ namespace MoleHunt.Prototype
                 var panel = ReleasePanel(w, bottom, sim, round);
                 CozyGui.Card(panel);
                 CozyGui.Text(new Rect(panel.x + 20, panel.y + 14, panel.width - 40, 32), "장애물·센서 치우기", 25, CozyGui.Ink, TextAnchor.MiddleLeft, true);
-                string subtitle = rows == 0 ? "설치한 물건이 없습니다." : "물건을 치운 뒤 해제하십시오. 두더지는 다음 결정부터 그 길을 씁니다." + (more > 0 ? $" 가까운 3개만 표시 · 외 {more}개" : "");
+                string subtitle = rows == 0 ? "설치한 물건이 없어요." : "물건을 치운 뒤 해제해 주세요. 두더지는 다음 결정부터 그 길을 써요." + (more > 0 ? $" 가까운 3개만 표시 · 외 {more}개" : "");
                 CozyGui.Text(new Rect(panel.x + 20, panel.y + 48, panel.width - 40, 48), subtitle, CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft);
                 var order = new List<int>(); for (int i = 0; i < nav.Obstacles.Count; i++) order.Add(i);
                 order.Sort((a, b) => Vector2.Distance(nav.Obstacles[a], pose.Ground).CompareTo(Vector2.Distance(nav.Obstacles[b], pose.Ground)));
@@ -371,7 +371,7 @@ namespace MoleHunt.Prototype
             return selected;
         }
         int trapPasses; float trapNoteUntil;
-        const string TrapNote = "아직 숨이 남아 덫을 빠져나갔습니다";
+        const string TrapNote = "아직 숨이 남아 덫을 빠져나갔어요";
 
         /// <summary>
         /// The one note under the status bar, by priority: tracking lost → flashlight aim → the trap lesson → the
@@ -381,10 +381,10 @@ namespace MoleHunt.Prototype
         string SelectNote(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, PhoneDepthInput depth, bool aiming, out Color accent)
         {
             accent = CozyGui.Sky;
-            if (!app.Desktop && !app.arInput.Tracking) return "위치를 다시 찾는 중입니다";
+            if (!app.Desktop && !app.arInput.Tracking) return "방금 비추던 바닥을 천천히 다시 비춰 주세요";
             if (aiming) { string aim = AimHint(app, sim, round, out bool hit); accent = hit ? CozyGui.Leaf : CozyGui.Sun; return aim; }
             if (sim.State == MoleState.Exhausted && !sim.Surfaced && sim.Moving)
-            { accent = CozyGui.Sun; return "두더지가 숨이 부족해 위로 올라오려고 합니다"; }
+            { accent = CozyGui.Sun; return "두더지가 숨이 부족해 위로 올라오려고 해요"; }
             if (Time.unscaledTime < trapNoteUntil) { accent = CozyGui.Sun; return TrapNote; }
             if (depth.CorrectionArmed) accent = CozyGui.Leaf;
             if (depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil) return depth.Feedback;

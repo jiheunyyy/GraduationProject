@@ -45,13 +45,13 @@ namespace MoleHunt.Prototype
             get
             {
                 if (!string.IsNullOrEmpty(builder?.LastFreezeIssue)) return builder.LastFreezeIssue;
-                if (app.Round == null || !app.Round.CanStart) return "빈 바닥을 이어서 넓게 비춰 주십시오";
+                if (app.Round == null || !app.Round.CanStart) return "빈 바닥을 이어서 넓게 비춰 주세요";
                 var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
                 var local = camera.transform.InverseTransformPoint(app.Frame.ToWorld(MissingGround));
-                if (local.z < 0) return "뒤쪽 바닥을 돌아서 비춰 주십시오";
-                if (local.x < -.3f) return "왼쪽 바닥을 조금 더 비춰 주십시오";
-                if (local.x > .3f) return "오른쪽 바닥을 조금 더 비춰 주십시오";
-                return "앞쪽 빈 바닥을 조금 더 비춰 주십시오";
+                if (local.z < 0) return "뒤쪽 바닥을 돌아서 비춰 주세요";
+                if (local.x < -.3f) return "왼쪽 바닥을 조금 더 비춰 주세요";
+                if (local.x > .3f) return "오른쪽 바닥을 조금 더 비춰 주세요";
+                return "앞쪽 빈 바닥을 조금 더 비춰 주세요";
             }
         }
         public int ObservedCount => builder?.ObservedCount ?? 0;
@@ -66,7 +66,7 @@ namespace MoleHunt.Prototype
         FloorGrid cachedSnapshot;
         int snapshotRevision = -1, observationRevision;
         public int Frames { get; private set; }
-        public string Status { get; private set; } = "바닥 기준점 배치 후 천천히 스캔하십시오.";
+        public string Status { get; private set; } = "바닥 기준점 배치 후 천천히 스캔해 주세요.";
         public Texture2D Image { get; private set; }
         public IReadOnlyList<Vector3> Points => points;
         public IReadOnlyList<Color> Colors => colors;
@@ -131,7 +131,7 @@ namespace MoleHunt.Prototype
             filterDetails = "filters=pending";
             nextFrame = 0; nextDiagnostic = 0; frameDetails = "카메라 프레임 대기";
             PlayCoverage = 0; MissingGround = Vector2.zero;
-            Status = "바닥을 이어서 스캔하십시오. 영상과 깊이가 함께 확인된 칸만 기록합니다.";
+            Status = "바닥을 이어서 스캔해 주세요. 영상과 깊이가 함께 확인된 칸만 기록해요.";
         }
         // Read-only access: UI/status/rendering must never trigger grid construction.
         public FloorGrid Snapshot() => cachedSnapshot;
@@ -154,7 +154,7 @@ namespace MoleHunt.Prototype
         }
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
         /// <summary>Back from the voice step: keep the observations and the board, and resume scanning.</summary>
-        public void Unfreeze() { if (!Frozen) return; Frozen = false; snapshotRevision = -1; Status = "스캔을 이어서 합니다"; }
+        public void Unfreeze() { if (!Frozen) return; Frozen = false; snapshotRevision = -1; Status = "스캔을 이어서 해요"; }
 
         int scanGeneration;
         readonly FloorHeightEstimator floorEstimator = new FloorHeightEstimator();
@@ -291,7 +291,7 @@ namespace MoleHunt.Prototype
             if (!cameraManager.TryAcquireLatestCpuImage(out var image)) { Status = "카메라 영상 대기"; return; }
             using (image)
             {
-                if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { Status = "신뢰할 수 있는 깊이 대기 · 천천히 옆으로 이동하십시오"; return; }
+                if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { Status = "신뢰할 수 있는 깊이 대기 · 천천히 옆으로 이동해 주세요"; return; }
                 using (depth)
                 {
                     if (!occlusion.TryAcquireEnvironmentDepthConfidenceCpuImage(out var confidence)) { Status = "깊이 신뢰도 대기"; return; }
@@ -356,7 +356,7 @@ namespace MoleHunt.Prototype
                 }
                 if (Brightness.Level == FloorBrightness.Dark) { if (double.IsNegativeInfinity(darkSince)) darkSince = now; }
                 else darkSince = double.NegativeInfinity;
-                DarkWarning = !double.IsNegativeInfinity(darkSince) && now - darkSince >= s.darkWarningSeconds ? "주변이 어두워 바닥 색을 읽기 어렵습니다" : null;
+                DarkWarning = !double.IsNegativeInfinity(darkSince) && now - darkSince >= s.darkWarningSeconds ? "주변이 어두워 바닥 색을 읽기 어려워요" : null;
                 var analysis = s.AnalysisRule(brightnessAdaptation);
                 floorEstimator.BeginFrame();
                 for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++)

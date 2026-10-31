@@ -90,10 +90,10 @@ namespace MoleHunt.Prototype
             }
             if (round.Phase == RoundPhase.Confirming)
             {
-                DemoGui.Label(new Rect(28, 54, Width - 56, 40), $"굴 {sim.Navigation.Holes.Count}개 · 금색 덫 굴 {sim.TrapHole + 1}번을 확인하십시오", 21);
+                DemoGui.Label(new Rect(28, 54, Width - 56, 40), $"굴 {sim.Navigation.Holes.Count}개 · 금색 덫 굴 {sim.TrapHole + 1}번을 확인해 주세요", 21);
                 DemoGui.Panel(new Rect(Width * .5f - 150, 175, 300, 130));
                 DemoGui.Label(new Rect(Width * .5f - 125, 193, 250, 55), $"{Mathf.CeilToInt(round.Remaining)}초 후 시작", 34);
-                DemoGui.Label(new Rect(Width * .5f - 125, 258, 250, 30), "이 동안 소리와 숨은 멈춰 있습니다", 15);
+                DemoGui.Label(new Rect(Width * .5f - 125, 258, 250, 30), "이 동안 소리와 숨은 멈춰 있어요", 15);
                 DemoGui.End(); return;
             }
             if (round.Finished)
@@ -186,7 +186,7 @@ namespace MoleHunt.Prototype
                 var ground = sim.Navigation.Holes[sim.CurrentHole];
                 float distance = Vector3.Distance(round.Player.Position, new Vector3(ground.x, 0, ground.y));
                 string aim = round.CanHitLight(round.Player) ? "준비 완료 · F / 빛 버튼" :
-                    distance > app.settings.flashRange ? "더 가까이 이동하십시오" : "나온 굴을 화면 중앙에 맞추십시오";
+                    distance > app.settings.flashRange ? "더 가까이 이동해 주세요" : "나온 굴을 화면 중앙에 맞춰 주세요";
                 DemoGui.Label(new Rect(box.x, box.y - 55, box.width + 250, 52),
                     $"{aim}\n굴까지 {distance:F2}m / {app.settings.flashRange:F1}m 이내 (높이 포함)", 18);
             }

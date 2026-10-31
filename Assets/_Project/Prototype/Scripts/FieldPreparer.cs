@@ -77,8 +77,8 @@ namespace MoleHunt.Prototype
                 if (need && retry) Start(latest, wanted, seedBase, touchOnly, false);
             }
             Status = Searching ? $"굴 {job.Count}개 배치 확인 중 ({job.CandidatesTried}/{settings.holeCandidates})"
-                : Prepared != null ? (TargetCount > PreparedCount ? $"굴 {PreparedCount}개 준비 완료 · {TargetCount}개는 바닥이 더 필요합니다" : $"굴 {PreparedCount}개 준비 완료")
-                : TargetCount < HoleCountRule.FirstCount ? "바닥이 더 필요합니다" : LastFailure ?? "굴 자리를 고르는 중입니다";
+                : Prepared != null ? (TargetCount > PreparedCount ? $"굴 {PreparedCount}개 준비 완료 · {TargetCount}개는 바닥이 더 필요해요" : $"굴 {PreparedCount}개 준비 완료")
+                : TargetCount < HoleCountRule.FirstCount ? "바닥이 더 필요해요" : LastFailure ?? "굴 자리를 고르는 중이에요";
             return changed;
         }
         /// <summary>"다시 배치": same floor, same count, another seed. The old field stays until the new one is valid.</summary>

@@ -31,7 +31,7 @@ namespace MoleHunt.Prototype
         public HolePlacementResult Placement => Prepared?.Placement;
         PreparedField appliedField;
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
-        public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없습니다.";
+        public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없어요.";
         public PhoneVoiceInput Sensors { get; private set; }
         public PrototypeTorchOutput Torch { get; private set; }
         public FieldLighting Lighting { get; private set; }
@@ -187,8 +187,8 @@ namespace MoleHunt.Prototype
             && (biomesEnabled || Objects.Objects[index].FloorTag == null || !Objects.Objects[index].FloorTag.StartsWith("biome:"));
         public bool ObjectsUsable => Objects != null && Objects.UsableWhere(ObjectActive);
         public bool InputReady => InputGate.Ready(touchOnly, objectsEnabled, ObjectsUsable, Sensors != null && Sensors.VoiceReady);
-        public string InputBlockReason => !touchOnly ? null : !objectsEnabled ? "오브젝트 기능이 꺼져 있습니다"
-            : Objects == null ? "필드를 확정하면 터치할 물건을 놓습니다" : !ObjectsUsable ? "터치할 물건을 놓을 자리가 부족합니다 · 굴 배치를 바꾸거나 말로 놀래키기를 쓰십시오" : null;
+        public string InputBlockReason => !touchOnly ? null : !objectsEnabled ? "오브젝트 기능이 꺼져 있어요"
+            : Objects == null ? "필드를 확정하면 터치할 물건을 놓아요" : !ObjectsUsable ? "터치할 물건을 놓을 자리가 부족해요 · 굴 배치를 바꾸거나 말로 놀래키기를 사용해 주세요" : null;
         float BiomeLift => boardView.HoleLift + .002f;
         /// <summary>Biome decorations may not stand inside an object's touch target (the 1.5× collider) plus a 5 cm clearance.</summary>
         bool DecorationBlocked(Vector2 point)
@@ -504,7 +504,7 @@ namespace MoleHunt.Prototype
             if (Torch) Torch.Stop("새 판 준비");
             if (Depth) Depth.NewRound();
             if (Haptics) Haptics.Stop("새 판 준비");
-            DiscardInputs("새 판 준비"); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없습니다.";
+            DiscardInputs("새 판 준비"); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없어요.";
             Round = null;
             // The sensor markers belong to the round that just ended; TickSensors does not run before the next one starts.
             if (SensorView) SensorView.Clear(); heardField = null; heardDetections = 0;
@@ -513,7 +513,7 @@ namespace MoleHunt.Prototype
             {
                 Preparer.Reset(); FloorScanner.EvaluatePlayArea(null, null);
                 ClearLayers();
-                SetupMessage = "바닥을 더 넓게 스캔하십시오"; return;
+                SetupMessage = "바닥을 더 넓게 스캔해 주세요"; return;
             }
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             // PC: the whole search at once on the desktop floor, kept across retries like a confirmed phone field (quests stay);
@@ -529,9 +529,9 @@ namespace MoleHunt.Prototype
             }
             if (holes != null) count = holes.Length;
             Debug.Log($"[BoardSetup] area={Grid.ObservedArea:F2}, {placement}");
-            SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요합니다. 바닥을 더 넓게 스캔해주십시오" :
-                holes == null ? placement + " · 빈 부분을 이어서 비춰주십시오" :
-                $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있습니다";
+            SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요해요. 바닥을 더 넓게 스캔해 주세요" :
+                holes == null ? placement + " · 빈 부분을 이어서 비춰 주세요" :
+                $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있어요";
             Round = new HuntRound(Grid, holes, Rules(count), settings.CreateRoundRules(), Inputs,
                 Seed + roundNumber, SetupMessage);
             FloorScanner.EvaluatePlayArea(Grid, holes);

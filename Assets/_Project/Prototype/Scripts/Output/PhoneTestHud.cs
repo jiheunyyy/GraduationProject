@@ -21,7 +21,7 @@ namespace MoleHunt.Prototype
         void DrawTorch()
         {
             var torch = app.Torch;
-            DemoGui.Label(new Rect(30, 70, 422, 50), "AR 카메라가 움직이는 상태에서 시험하십시오.\n진단 버튼은 게임의 빛 횟수를 소비하지 않습니다.", 17);
+            DemoGui.Label(new Rect(30, 70, 422, 50), "AR 카메라가 움직이는 상태에서 시험해 주세요.\n진단 버튼은 게임의 빛 횟수를 소비하지 않아요.", 17);
             if (GUI.Button(new Rect(30, 132, 202, 44), "짧은 점등 시험")) torch.TestPulse(false);
             if (GUI.Button(new Rect(244, 132, 208, 44), "2초 점등 시험")) torch.TestPulse(true);
             if (GUI.Button(new Rect(30, 188, 202, 44), "즉시 끄기 / 재시도")) torch.Stop("사용자 소등");
@@ -38,7 +38,7 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(30, 540, 422, 42), "마지막 소등: " + torch.Pulse.LastOffReason, 16);
             if (GUI.Button(new Rect(30, 588, 422, 42), app.Sensors.FreezeGame ? "게임 진행 켜기" : "게임 정지 · 출력만 시험"))
             { app.Sensors.FreezeGame = !app.Sensors.FreezeGame; app.DiscardInputs("게임 진행 전환"); }
-            DemoGui.Label(new Rect(30, 640, 422, 38), "API 상태와 실제 후면 LED를 함께 확인하십시오.", 16);
+            DemoGui.Label(new Rect(30, 640, 422, 38), "API 상태와 실제 후면 LED를 함께 확인해 주세요.", 16);
         }
         void OnGUI()
         {
@@ -61,7 +61,7 @@ namespace MoleHunt.Prototype
             if (torchTab) DrawTorch();
             else
             {
-            DemoGui.Label(new Rect(30, 65, 425, 47), "등록한 단어를 말해 음성 인식을 시험합니다.\n소리는 파일로 저장하지 않습니다.", 17);
+            DemoGui.Label(new Rect(30, 65, 425, 47), "등록한 단어를 말해 음성 인식을 시험해요.\n소리는 파일로 저장하지 않아요.", 17);
             if (GUI.Button(new Rect(30, 249, 202, 40), input.Running ? "음성 인식 중지" : "음성 인식 시작 / 재시도"))
             { if (input.Running) input.StopSensors(); else input.StartSensors(); }
             if (GUI.Button(new Rect(244, 249, 208, 40), "시험 횟수 초기화")) input.ResetTrial();
@@ -77,7 +77,7 @@ namespace MoleHunt.Prototype
             DemoGui.Panel(new Rect(x, 12, w, 115));
             DemoGui.Label(new Rect(x + 12, 21, w - 24, 32), "AR 위치 시험 · 실제 관측 게임판", 21, Color.yellow);
             DemoGui.Label(new Rect(x + 12, 60, w - 24, 60),
-                $"바닥 스캔 화면에서 면적을 준비하십시오.\n추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")} · {app.arInput.Status}", 16);
+                $"바닥 스캔 화면에서 면적을 준비해 주세요.\n추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")} · {app.arInput.Status}", 16);
             if (!app.arInput.BoardPlaced)
             {
                 GUI.enabled = app.arInput.HasSurface && !app.arInput.Placing;
@@ -110,7 +110,7 @@ namespace MoleHunt.Prototype
                 }
             }
             DemoGui.Panel(new Rect(x, 595, w, 92));
-            DemoGui.Label(new Rect(x + 12, 607, w - 24, 74), "위치 시험: 게임은 정지하고 굴 표시를 켜십시오.\n굴 옆 바닥에 기준을 정한 뒤 옆 방에 다녀오십시오.\n추적이 돌아왔을 때 표시가 얼마나 어긋났는지 확인하십시오.", 17);
+            DemoGui.Label(new Rect(x + 12, 607, w - 24, 74), "위치 시험: 게임은 정지하고 굴 표시를 켜 주세요.\n굴 옆 바닥에 기준을 정한 뒤 옆 방에 다녀와 주세요.\n추적이 돌아왔을 때 표시가 얼마나 어긋났는지 확인해 주세요.", 17);
             DemoGui.Label(new Rect(width * .5f - 10, 330, 30, 40), "+", 24);
             if (app.Round != null && app.Round.Phase == RoundPhase.AwaitingLight)
             {

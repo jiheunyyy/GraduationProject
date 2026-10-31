@@ -106,7 +106,7 @@ namespace MoleHunt.Prototype
             string status = Log.Recording ? $"기록 중 · {Log.Rows}행 · {Log.Path}" : $"대기 · 저장 폴더 {DiagnosticsLog.Directory}";
             if (!string.IsNullOrEmpty(Log.LastError)) status += "\n오류: " + Log.LastError;
             DemoGui.Label(new Rect(30, 544, width - 60, 60), status, 15);
-            DemoGui.Label(new Rect(30, 612, width - 60, 60), "각 단계가 구현되면 해당 칸의 값과 버튼이 켜집니다. 토글은 재시작 없이 바로 적용됩니다.", 16);
+            DemoGui.Label(new Rect(30, 612, width - 60, 60), "각 단계가 구현되면 해당 칸의 값과 버튼이 켜져요. 토글은 재시작 없이 바로 적용돼요.", 16);
             DemoGui.End();
         }
     }

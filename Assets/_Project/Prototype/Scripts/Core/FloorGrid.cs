@@ -342,7 +342,7 @@ namespace MoleHunt.Prototype.Core
             min -= Vector2Int.one * padding; max += Vector2Int.one * padding;
             int width = checked(max.x - min.x + 1), depth = checked(max.y - min.y + 1);
             if (width > 256 || depth > 256 || (long)width * depth > 65536)
-            { LastFreezeIssue = "바닥이 너무 넓게 흩어져 있습니다. 한 구역에서 다시 스캔하십시오."; return null; }
+            { LastFreezeIssue = "바닥이 너무 넓게 흩어져 있어요. 한 구역에서 다시 스캔해 주세요."; return null; }
             var cells = new FloorCell[checked(width * depth)];
             for (int i = 0; i < cells.Length; i++)
                 cells[i] = new FloorCell(false, false, Color.clear, 0, 0, 0, FloorMaterial.Earth);

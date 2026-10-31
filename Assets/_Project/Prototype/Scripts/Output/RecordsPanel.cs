@@ -40,7 +40,7 @@ namespace MoleHunt.Prototype
             if (tab > 0 && rows.Count > RecordRanking.TopCount) rows = rows.GetRange(0, RecordRanking.TopCount);
             if (rows.Count == 0)
             {
-                CozyGui.Text(new Rect(30, y + 20, w - 60, 40), tab == 0 ? "아직 플레이 기록이 없습니다." : "이 굴 개수로 성공한 기록이 없습니다.", 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+                CozyGui.Text(new Rect(30, y + 20, w - 60, 40), tab == 0 ? "아직 플레이 기록이 없어요." : "이 굴 개수로 성공한 기록이 없어요.", 22, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             }
             else
             {
@@ -76,7 +76,7 @@ namespace MoleHunt.Prototype
                 }
                 GUI.EndGroup();
             }
-            CozyGui.Text(new Rect(30, h - CozyGui.SafeBottom - 60, w - 60, 36), "기록은 이 기기에만 저장됩니다. 앱을 삭제하거나 데이터를 초기화하면 사라질 수 있습니다.", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(30, h - CozyGui.SafeBottom - 60, w - 60, 36), "기록은 이 기기에만 저장돼요. 앱을 삭제하거나 데이터를 초기화하면 사라질 수 있어요.", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(store.LastError)) CozyGui.Text(new Rect(30, h - CozyGui.SafeBottom - 26, w - 60, 26), store.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleCenter);
         }
 

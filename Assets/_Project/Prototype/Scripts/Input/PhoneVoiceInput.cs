@@ -39,9 +39,9 @@ namespace MoleHunt.Prototype
             if (voiceRound != app.Round) { voiceRound = null; return; }
             GameResponseMilliseconds = (Time.realtimeSinceStartupAsDouble - voiceSubmittedAt) * 1000;
             var sim = voiceRound.Simulation;
-            ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐습니다."
-                : sim.State == MoleState.Startled ? "단어를 인식했습니다. 이미 놀란 상태입니다."
-                : "단어를 인식했습니다. 두더지에게 접근하십시오.");
+            ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐어요."
+                : sim.State == MoleState.Startled ? "단어를 인식했어요. 이미 놀란 상태예요."
+                : "단어를 인식했어요. 두더지에게 가까이 와 주세요.");
             Debug.Log($"[Voice] game response {GameResponseMilliseconds:F0}ms · {sim.LastSoundResult}");
             voiceRound = null;
         }
@@ -51,6 +51,88 @@ namespace MoleHunt.Prototype
         /// <summary>A phrase has been registered in this session (required before the hunt).</summary>
         public bool VoiceRegistered { get; private set; }
         public bool VoiceReady => VoiceRegistered;
+        public bool Practicing { get; private set; }
+        public bool PracticeSucceeded { get; private set; }
+        public string PracticeMessage { get; private set; }
+        double practiceUntil;
+        KeywordSpotter practiceMatcher;
+        bool permissionDenied;
+        string settingsProblem;
+        public VoiceIssue Issue
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                if (permissionDenied && !Permission.HasUserAuthorizedPermission(Permission.Microphone)) return VoiceIssue.Permission;
+#endif
+                return speech.Issue;
+            }
+        }
+        public string VoiceGuidance => settingsProblem ?? GuidanceFor(Issue);
+        public bool CanOpenVoiceSettings => Issue == VoiceIssue.Permission || Issue == VoiceIssue.LanguageMissing || Issue == VoiceIssue.ServiceUnavailable;
+        public static string GuidanceFor(VoiceIssue issue)
+        {
+            switch (issue)
+            {
+                case VoiceIssue.Permission: return "마이크 권한이 필요해요. 앱 설정에서 마이크를 허용해 주세요.";
+                case VoiceIssue.UnsupportedDevice: return "알림음 없는 음성 인식은 Android 13 이상에서 사용할 수 있어요.";
+                case VoiceIssue.ServiceUnavailable: return "기기 내 음성 인식 서비스를 사용할 수 없어요. 휴대폰의 음성 입력 설정을 확인해 주세요.";
+                case VoiceIssue.LanguageMissing: return "기기 내 한국어 음성 모델이 필요해요. 음성 인식 서비스에서 한국어를 준비해 주세요.";
+                case VoiceIssue.StartFailed: return "음성 인식을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.";
+                default: return null;
+            }
+        }
+        public void BeginPractice()
+        {
+            if (!VoiceReady || Enrolling || app.Opening || app.Round?.Phase == RoundPhase.Playing) return;
+            CancelPractice(); pendingVoice = 0; voiceRound = null;
+            practiceMatcher = new KeywordSpotter { Similarity = app.settings.voiceSimilarity };
+            practiceMatcher.SetKeyword(Keyword.Keyword);
+            Practicing = true; PracticeSucceeded = false; PracticeMessage = "말해 보세요";
+            practiceUntil = Time.realtimeSinceStartupAsDouble + 5;
+            speech.Stop(); StartSensors();
+        }
+        public void CancelPractice()
+        {
+            bool wasPracticing = Practicing; Practicing = false; PracticeSucceeded = false; PracticeMessage = null;
+            pendingVoice = 0;
+            if (wasPracticing) StopSensors();
+        }
+        void FinishPractice(bool matched)
+        {
+            Practicing = false; PracticeSucceeded = matched;
+            PracticeMessage = matched ? "들렸어요!" : "다시 눌러 시험해 보세요";
+            StopSensors();
+        }
+        void Update()
+        {
+            if (!Practicing) return;
+            if (paused || !app || app.Opening || app.FlowHud.SettingsOpen || app.Round?.Phase == RoundPhase.Playing)
+            { CancelPractice(); return; }
+            if (VoiceGuidance != null || Time.realtimeSinceStartupAsDouble >= practiceUntil) FinishPractice(false);
+        }
+        public void OpenVoiceSettings()
+        {
+            bool permission = Issue == VoiceIssue.Permission;
+            CancelPractice(); CancelEnrollment(); StopSensors();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var intent = new AndroidJavaObject("android.content.Intent", permission ? "android.settings.APPLICATION_DETAILS_SETTINGS" : "android.settings.VOICE_INPUT_SETTINGS"))
+                {
+                    if (permission)
+                        using (var uriClass = new AndroidJavaClass("android.net.Uri"))
+                        using (var uri = uriClass.CallStatic<AndroidJavaObject>("parse", "package:" + Application.identifier))
+                            intent.Call<AndroidJavaObject>("setData", uri).Dispose();
+                    activity.Call("startActivity", intent);
+                }
+            }
+            catch (System.Exception e)
+            { settingsProblem = "설정을 열지 못했어요. 휴대폰 설정에서 마이크 권한이나 음성 입력 설정을 확인해 주세요."; Debug.LogWarning("[Voice] settings: " + e.Message); }
+#endif
+        }
         /// <summary>Phrase waiting for 결정: the last one spoken during enrollment, else the one saved from an earlier session.</summary>
         public string Candidate { get; private set; }
         /// <summary>Confirms the candidate phrase (the 결정 button).</summary>
@@ -75,6 +157,7 @@ namespace MoleHunt.Prototype
         /// <summary>Starts listening; the next words the player says become the candidate phrase.</summary>
         public void BeginEnrollment()
         {
+            CancelPractice();
             Enrolling = true; VoiceRegistered = false; pendingVoice = 0; Candidate = ""; speech.Stop();
             StartSensors();
             Debug.Log("[Voice] enrollment started");
@@ -82,6 +165,12 @@ namespace MoleHunt.Prototype
         public void CancelEnrollment() { Enrolling = false; Candidate = SavedPhrase; Debug.Log("[Voice] enrollment cancelled"); }
         void OnHeard(string text, bool final, int session)
         {
+            if (Practicing)
+            {
+                if (practiceMatcher.Hear(text, session) > 0) FinishPractice(true);
+                else if (final) PracticeMessage = "등록한 말을 다시 말해 주세요";
+                return; // Never touch the game's matcher, counters or input queue during practice.
+            }
             if (Enrolling)
             {
                 // Wait for the final text so the whole phrase is captured; all alternatives are kept for looser matching.
@@ -109,7 +198,7 @@ namespace MoleHunt.Prototype
             {
                 pendingVoice += added; LastKeywordAt = Time.realtimeSinceStartupAsDouble;
                 RecognitionSeconds = speech.SpeechStartedAt > 0 ? latency : -1;
-                ShowVoiceFeedback("등록한 단어를 인식했습니다.");
+                ShowVoiceFeedback("등록한 단어를 인식했어요.");
             }
         }
         /// <summary>Editor/test hook: behaves as if the recogniser produced this text.</summary>
@@ -127,7 +216,7 @@ namespace MoleHunt.Prototype
             if (needed && !running) StartSensors();
             else if (!needed && running) StopSensors();
         }
-        public void StopSensors() { running = false; speech.Stop(); pendingVoice = 0; Status = "음성 인식 중지"; }
+        public void StopSensors() { running = false; Practicing = false; speech.Stop(); pendingVoice = 0; Status = "음성 인식 중지"; }
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner;
@@ -144,6 +233,7 @@ namespace MoleHunt.Prototype
         }
         public void StartSensors()
         {
+            permissionDenied = false; settingsProblem = null;
             running = true;
             Debug.Log("[Voice] recogniser start");
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -151,10 +241,10 @@ namespace MoleHunt.Prototype
             if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
             {
                 if (requested) return;
-                requested = true; Status = "마이크 권한을 허용해주십시오";
+                requested = true; Status = "마이크 권한을 허용해 주세요";
                 var callbacks = new PermissionCallbacks();
                 callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused) speech.Start(); };
-                callbacks.PermissionDenied += _ => { requested = false; if (this) Status = "마이크 권한 거부 · 설정에서 허용하십시오"; };
+                callbacks.PermissionDenied += _ => { requested = false; if (this) { permissionDenied = true; Status = "마이크 권한이 필요해요. 설정에서 허용해 주세요."; } };
                 Permission.RequestUserPermission(Permission.Microphone, callbacks); return;
             }
 #endif
@@ -172,7 +262,7 @@ namespace MoleHunt.Prototype
             speech.Update(now);
             Status = Enrolling ? $"놀래킬 말을 기다리는 중 · {speech.State}"
                 : VoiceRegistered ? $"“{Keyword.Keyword}” 듣는 중 · {speech.State}"
-                : "몰이에 사용할 단어가 등록되지 않았습니다.";
+                : "몰이에 사용할 단어가 등록되지 않았어요.";
             int count = pendingVoice; pendingVoice = 0;
             for (int i = 0; i < count; i++)
             {
@@ -188,7 +278,7 @@ namespace MoleHunt.Prototype
                 {
                     Delivery = "인식 · 시험 정지/추적 상태/게임 상태로 전달 보류";
                     ShowVoiceFeedback(app.Round?.Phase != RoundPhase.Playing
-                        ? "단어를 인식했습니다. 현재 몰이 시간이 아닙니다." : "단어를 인식했습니다. 게임이 일시 정지 상태입니다.");
+                        ? "단어를 인식했어요. 현재 몰이 시간이 아니에요." : "단어를 인식했어요. 게임이 일시 정지 상태예요.");
                 }
                 Debug.Log($"[Voice] accepted #{Accepted} → {Delivery}");
             }
@@ -196,10 +286,10 @@ namespace MoleHunt.Prototype
         void OnApplicationPause(bool value)
         {
             paused = value;
-            if (value) { speech.Stop(); pendingVoice = 0; }
+            if (value) { CancelPractice(); speech.Stop(); pendingVoice = 0; }
             else if (app && running) { pendingVoice = 0; StartSensors(); }
         }
-        void OnDisable() { speech.Stop(); pendingVoice = 0; }
+        void OnDisable() { CancelPractice(); speech.Stop(); pendingVoice = 0; }
         void OnDestroy() => speech.Dispose();
     }
 }

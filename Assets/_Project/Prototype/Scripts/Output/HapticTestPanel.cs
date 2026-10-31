@@ -27,7 +27,7 @@ namespace MoleHunt.Prototype
             if (GUI.Button(new Rect(30, 402, leftWidth, 44), output.RepeatTest ? "반복 시험 ON → OFF" : "반복 시험 OFF → ON")) output.RepeatTest = !output.RepeatTest;
             if (GUI.Button(new Rect(30, 458, leftWidth, 44), output.WithSound ? "소리 동시 시험 ON → OFF" : "소리 동시 시험 OFF → ON")) output.WithSound = !output.WithSound;
             if (GUI.Button(new Rect(30, 514, leftWidth, 48), "즉시 진동·시험 소리 중지")) output.Stop("사용자 중지");
-            DemoGui.Label(new Rect(30, 579, leftWidth, 84), "패턴·세기는 재생 시작 때 정합니다.\n슬라이더 변경은 다음 패턴부터 적용됩니다.\n소리는 교체 가능한 임시 재질 시험 소리입니다.", 17);
+            DemoGui.Label(new Rect(30, 579, leftWidth, 84), "패턴·세기는 재생 시작 때 정해요.\n슬라이더 변경은 다음 패턴부터 적용돼요.\n소리는 교체 가능한 임시 재질 시험 소리예요.", 17);
             DemoGui.Label(new Rect(x, 163, rightWidth, 34), $"시험 수평 거리 {output.TestDistance:F2}m · 다음 세기 {output.NextStrength:P0}", 19);
             output.TestDistance = GUI.HorizontalSlider(new Rect(x, 211, rightWidth, 30), output.TestDistance, 0, app.settings.hapticFarDistance + 1);
             if (GUI.Button(new Rect(x, 254, rightWidth / 3 - 4, 40), "가까이")) output.TestDistance = app.settings.hapticNearDistance;
@@ -41,7 +41,7 @@ namespace MoleHunt.Prototype
                 for (int i = 0; i < p.Count; i++) text.Append($"{p.Duration(i)}/{p.Amplitude(i)}  ");
                 DemoGui.Label(new Rect(x, 496, rightWidth, 104), text.ToString(), 16);
             }
-            DemoGui.Label(new Rect(x, 610, rightWidth, 62), "진폭 미지원 폰은 리듬만 비교하십시오.\n진동과 소리의 실제 동시성은 폰에서 확인합니다.", 16);
+            DemoGui.Label(new Rect(x, 610, rightWidth, 62), "진폭 미지원 폰은 리듬만 비교해 주세요.\n진동과 소리의 실제 동시성은 폰에서 확인해요.", 16);
             DemoGui.End();
         }
     }

@@ -21,10 +21,10 @@ namespace MoleHunt.Prototype
         public void Start()
         {
             if (Running) return;
-            if (Microphone.devices.Length == 0) { State = "마이크가 없습니다"; Logged?.Invoke("no microphone device"); return; }
+            if (Microphone.devices.Length == 0) { State = "마이크가 없어요"; Logged?.Invoke("no microphone device"); return; }
             Device = null;   // default device
             clip = Microphone.Start(Device, true, ClipSeconds, ShoutFeatures.SampleRate);
-            if (!clip) { State = "마이크를 열 수 없습니다"; Logged?.Invoke("Microphone.Start returned null"); return; }
+            if (!clip) { State = "마이크를 열 수 없어요"; Logged?.Invoke("Microphone.Start returned null"); return; }
             readPosition = 0; Running = true; State = "듣는 중";
             Logged?.Invoke($"microphone started · {clip.frequency} Hz · device \"{Microphone.devices[0]}\"");
         }

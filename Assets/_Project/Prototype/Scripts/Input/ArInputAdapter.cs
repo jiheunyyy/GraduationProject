@@ -25,7 +25,7 @@ namespace MoleHunt.Prototype
         public bool BoardPlaced => anchor != null;
         public bool Tracking => ARSession.state == ARSessionState.SessionTracking
             && anchor && anchor.trackingState == TrackingState.Tracking;
-        public string Status { get; private set; } = "카메라를 준비하는 중입니다";
+        public string Status { get; private set; } = "카메라를 준비하는 중이에요";
         public PlayerPose Pose { get; private set; }
 
         public void Poll()
@@ -41,8 +41,8 @@ namespace MoleHunt.Prototype
             if (!BoardPlaced && !Placing && !AutoPlacing)
                 Status = ARSession.state != ARSessionState.SessionTracking
                     ? $"카메라 위치 추적 준비 중 · {ARSession.state} / {ARSession.notTrackingReason}"
-                    : HasSurface ? "바닥을 찾았습니다. 아래 버튼을 눌러 기준점을 정하십시오."
-                    : "화면 중앙으로 바닥을 비추고 휴대폰을 천천히 옆으로 움직여주십시오.";
+                    : HasSurface ? "바닥을 찾았어요. 아래 버튼을 눌러 기준점을 정해 주세요."
+                    : "화면 중앙으로 바닥을 비추고 휴대폰을 천천히 옆으로 움직여 주세요.";
             if (anchor)
             {
                 if (attachedPlane && attachedPlane.subsumedBy)
@@ -78,8 +78,8 @@ namespace MoleHunt.Prototype
                 startPosition = playerCamera.transform.position; startYaw = playerCamera.transform.eulerAngles.y; startCaptured = true;
                 Debug.Log($"[BoardSetup] start position captured ({startPosition.x:F2}, {startPosition.y:F2}, {startPosition.z:F2}) yaw={startYaw:F0}");
             }
-            if (!FloorBelow(startPosition, out float floorY, out var floorPlane)) { Status = "발밑 바닥을 찾는 중입니다 · 휴대폰으로 바닥을 천천히 비춰 주십시오"; return; }
-            Status = "바닥을 찾았습니다.";
+            if (!FloorBelow(startPosition, out float floorY, out var floorPlane)) { Status = "발밑 바닥을 찾는 중이에요 · 휴대폰으로 바닥을 천천히 비춰 주세요"; return; }
+            Status = "바닥을 찾았어요.";
             LogPlanes(floorY);
             PlaceAt(new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)), floorPlane);
         }
@@ -276,7 +276,7 @@ namespace MoleHunt.Prototype
             generation++;
             if (anchor) Destroy(anchor.gameObject);
             anchor = null; attachedPlane = null; Placing = false; autoPlace = startCaptured = false; FloorOffset = 0;
-            Status = "카메라를 준비하는 중입니다";
+            Status = "카메라를 준비하는 중이에요";
         }
 
         public void PlaceBoard() { if (HasSurface) PlaceAt(surface); }
@@ -295,7 +295,7 @@ namespace MoleHunt.Prototype
                     generation++;
                     anchor = attached; anchor.name = "Prototype board anchor";
                     attachedPlane = plane;
-                    Status = "기준점 배치 완료 · 바닥을 이어서 스캔하십시오.";
+                    Status = "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.";
                     Debug.Log($"[BoardSetup] board anchor attached to plane at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}");
                     Poll(); return;
                 }
@@ -310,11 +310,11 @@ namespace MoleHunt.Prototype
                     if (result.status.IsSuccess() && result.value) Destroy(result.value.gameObject);
                     return;
                 }
-                if (!result.status.IsSuccess() || !result.value) { Status = "배치 실패: 바닥을 다시 비춰 주십시오."; return; }
+                if (!result.status.IsSuccess() || !result.value) { Status = "배치 실패: 바닥을 다시 비춰 주세요."; return; }
                 if (anchor) Destroy(anchor.gameObject);
                 anchor = result.value;
                 anchor.name = "Prototype board anchor";
-                Status = "기준점 배치 완료 · 바닥을 이어서 스캔하십시오.";
+                Status = "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.";
                 Debug.Log($"[BoardSetup] board anchor placed at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}");
                 Poll();
             }

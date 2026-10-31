@@ -14,7 +14,7 @@ namespace MoleHunt.Prototype.Core
         public bool Compact { get; }
         public bool Reduced => Compact || ActualCount < DesiredCount;
         public string Guidance => Holes != null && Reduced
-            ? "바닥을 더 넓게 비추면 굴 간격이 넓어집니다." : "";
+            ? "바닥을 더 넓게 비추면 굴 간격이 넓어져요." : "";
         // Ordered positions matter: their indices also participate in gameplay decisions.
         public bool SameLayoutAs(HolePlacementResult other)
         {

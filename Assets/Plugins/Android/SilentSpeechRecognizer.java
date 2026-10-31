@@ -51,10 +51,13 @@ public final class SilentSpeechRecognizer {
         return null;
     }
     private void emit(int token, String type, String text, int segment) {
+        emit(token, type, text, segment, "None");
+    }
+    private void emit(int token, String type, String text, int segment, String issue) {
         if (token != generation.get()) return;
         try {
             JSONObject object = new JSONObject();
-            object.put("type", type); object.put("text", text); object.put("segment", segment);
+            object.put("type", type); object.put("text", text); object.put("segment", segment); object.put("issue", issue);
             events.add(new Event(token, object.toString()));
             if (!type.equals("partial")) Log.i("MoleVoice", type + " #" + segment + " " + text);
         } catch (Exception e) { Log.e("MoleVoice", "event", e); }
@@ -63,12 +66,13 @@ public final class SilentSpeechRecognizer {
         Session old = active; active = null;
         if (old != null) old.close();
     }
-    private void fatal(int token, String reason) { closeActive(); emit(token, "fatal", reason, 0); }
+    private void fatal(int token, String reason) { fatal(token, "StartFailed", reason); }
+    private void fatal(int token, String issue, String reason) { closeActive(); emit(token, "fatal", reason, 0, issue); }
     private void open(int token) {
         if (token != generation.get()) return;
-        if (Build.VERSION.SDK_INT < 33) { fatal(token, "알림음 없는 음성 인식은 Android 13 이상이 필요합니다"); return; }
+        if (Build.VERSION.SDK_INT < 33) { fatal(token, "UnsupportedDevice", "알림음 없는 음성 인식은 Android 13 이상이 필요해요"); return; }
         if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
-            fatal(token, "기기 내 음성 인식 서비스를 사용할 수 없습니다"); return;
+            fatal(token, "ServiceUnavailable", "기기 내 음성 인식 서비스를 사용할 수 없어요"); return;
         }
         try { active = new Session(token); active.prepare(); }
         catch (Exception e) { fatal(token, "음성 인식 준비 실패: " + e); }
@@ -104,14 +108,14 @@ public final class SilentSpeechRecognizer {
                     boolean installed = false;
                     for (String lang : support.getInstalledOnDeviceLanguages())
                         if (lang.equalsIgnoreCase(language) || lang.split("[-_]")[0].equalsIgnoreCase(language.split("[-_]")[0])) installed = true;
-                    if (!installed) { fatal(token, "기기 내 한국어 음성 모델이 필요합니다. 음성 인식 서비스에서 한국어를 다운로드해 주세요."); return; }
+                    if (!installed) { fatal(token, "LanguageMissing", "기기 내 한국어 음성 모델이 필요해요. 음성 인식 서비스에서 한국어를 다운로드해 주세요."); return; }
                     try {
                         capture.start(); recognizer.startListening(intent);
                         emit(token, "log", "onDevice=true externalPCM=16000Hz segmented=true (no volume changes)", segment);
                     } catch (Exception e) { fatal(token, "마이크/음성 인식 시작 실패: " + e); }
                 }
                 @Override public void onError(int error) {
-                    if (current()) fatal(token, "기기 내 음성 인식 지원 확인 실패: " + error);
+                    if (current()) fatal(token, error == 9 ? "Permission" : error == 12 || error == 13 ? "LanguageMissing" : "StartFailed", "기기 내 음성 인식 지원 확인 실패: " + error);
                 }
             });
         }
@@ -124,7 +128,7 @@ public final class SilentSpeechRecognizer {
         void finish(int error) {
             if (!current()) return;
             if (error == 9 || error == 12 || error == 13 || error == 14 || error == 15) {
-                fatal(token, "기기 내 음성 인식 불가 (권한/언어 모델 확인): " + error); return;
+                fatal(token, error == 9 ? "Permission" : error == 12 || error == 13 ? "LanguageMissing" : "StartFailed", "기기 내 음성 인식 오류: " + error); return;
             }
             if (error != 0 && error != 6 && error != 7) errors++;
             if (errors >= 4) { fatal(token, "음성 인식 반복 실패: " + error); return; }

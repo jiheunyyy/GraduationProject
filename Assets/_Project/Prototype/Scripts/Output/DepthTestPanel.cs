@@ -47,7 +47,7 @@ namespace MoleHunt.Prototype
             if (details)
             {
                 DemoGui.Panel(new Rect(16, 70, 422, 540));
-                DemoGui.Label(new Rect(28, 80, 398, 52), app.Desktop ? "PC 화면 미리보기 · 실제 센서 검증 아님" : "밝은 곳에서 빈 바닥에 기준점을 놓으십시오.\n물건을 비추며 폰을 천천히 옆으로 움직이십시오.", 17);
+                DemoGui.Label(new Rect(28, 80, 398, 52), app.Desktop ? "PC 화면 미리보기 · 실제 센서 검증 아님" : "밝은 곳에서 빈 바닥에 기준점을 놓아 주세요.\n물건을 비추며 폰을 천천히 옆으로 움직여 주세요.", 17);
                 DemoGui.Label(new Rect(28, 137, 398, 66), depth.Status, 17, Color.yellow);
                 DemoGui.Label(new Rect(28, 203, 398, 100), $"{depth.Format}\n새 영상 {depth.Frames} · 유효 {depth.Reliable}/{depth.Sampled}점\n후보 {depth.Detector.Candidates.Count}개 · 처리 {depth.ProcessingMs:F1}ms\n높이 ≥ {app.settings.obstacleMinimumHeight:F2}m · 신뢰도 ≥ {depth.Confidence}/255", 17);
                 if (GUI.Button(new Rect(28, 310, 190, 38), depth.Running ? "인식 중지" : "인식 시작")) { depth.Running = !depth.Running; depth.ResetTrial(); }
@@ -56,7 +56,7 @@ namespace MoleHunt.Prototype
                 if (GUI.Button(new Rect(230, 357, 196, 38), "신뢰도 + 32")) { depth.Confidence = Mathf.Min(224, depth.Confidence + 32); depth.ResetTrial(); }
                 if (GUI.Button(new Rect(28, 404, 398, 38), showPoints ? "측정점 숨기기" : "측정점 표시하기")) showPoints = !showPoints;
                 if (GUI.Button(new Rect(28, 498, 398, 38), depth.CorrectionArmed ? "인식 실패 보정 ON → OFF" : "인식 실패 시 터치 보정 켜기")) depth.CorrectionArmed = !depth.CorrectionArmed;
-                DemoGui.Label(new Rect(28, 547, 398, 57), $"반지름은 항상 {app.settings.obstacleRadius:F1}m입니다.", 16);
+                DemoGui.Label(new Rect(28, 547, 398, 57), $"반지름은 항상 {app.settings.obstacleRadius:F1}m예요.", 16);
             }
             float right = 455, rw = width - right - 16;
             DemoGui.Panel(new Rect(right, 12, rw, 100));
@@ -65,7 +65,7 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(right + 12, 126, rw - 24, 190),
                 $"등록 기록 · 인식 {(depth.Running ? "실행" : "중지")}\n" +
                 $"제외: 관측 바닥 밖 {depth.OutsideFloorSkips}개 · 플레이어 발밑 {depth.NearPlayerSkips}개\n" +
-                (depth.Log.Count == 0 ? "아직 게임에 보낸 등록 요청이 없습니다." : string.Join("\n", depth.Log)), 15);
+                (depth.Log.Count == 0 ? "아직 게임에 보낸 등록 요청이 없어요." : string.Join("\n", depth.Log)), 15);
             DemoGui.Label(new Rect(width * .5f - 10, 330, 30, 35), "+", 24);
             if (!app.arInput.BoardPlaced)
             {

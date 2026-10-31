@@ -570,7 +570,7 @@ namespace MoleHunt.Prototype.Core
                 else if (input.Kind == PrototypeInputKind.LureAt) lures.Add(input);
                 else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; RegisterObstacle(input.GroundPosition); }
                 else if (input.Kind == PrototypeInputKind.ObstacleReleaseRequested) { ReleaseInputs++; RemoveObstacle(input.InstallationId); }
-                else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리합니다"; }
+                else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리해요"; }
             }
             foreach (var lure in lures)
             {

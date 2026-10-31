@@ -54,7 +54,7 @@ namespace MoleHunt.Prototype
                 catch (Exception e)
                 {
                     // Could not even read it: keep hands off the file until it can be read again.
-                    ReadFailed = true; LastError = "기록 파일을 읽지 못했습니다: " + e.Message; return false;
+                    ReadFailed = true; LastError = "기록 파일을 읽지 못했어요: " + e.Message; return false;
                 }
                 var file = Parse(json);
                 if (file != null) { Adopt(file); mainValid = true; ReadFailed = false; return true; }
@@ -62,20 +62,20 @@ namespace MoleHunt.Prototype
                 {
                     string aside = Path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
                     File.Copy(Path, aside, true);
-                    LastError = "기록 파일을 읽을 수 없어 " + System.IO.Path.GetFileName(aside) + "로 보관했습니다";
+                    LastError = "기록 파일을 읽을 수 없어 " + System.IO.Path.GetFileName(aside) + "로 보관했어요";
                 }
-                catch (Exception e) { ReadFailed = true; LastError = "손상된 기록 파일을 보관하지 못했습니다: " + e.Message; return false; }
+                catch (Exception e) { ReadFailed = true; LastError = "손상된 기록 파일을 보관하지 못했어요: " + e.Message; return false; }
             }
             // No main file (a save was interrupted between the swap steps, or the file is gone) or an unreadable one: the backup counts.
             if (File.Exists(BackupPath))
             {
                 string backupJson = null;
                 try { backupJson = File.ReadAllText(BackupPath, Encoding.UTF8); }
-                catch (Exception e) { ReadFailed = true; LastError = (LastError != null ? LastError + " · " : "") + "백업도 읽지 못했습니다: " + e.Message; return false; }
+                catch (Exception e) { ReadFailed = true; LastError = (LastError != null ? LastError + " · " : "") + "백업도 읽지 못했어요: " + e.Message; return false; }
                 if (Parse(backupJson) is RecordFile backup)
                 {
                     Adopt(backup); ReadFailed = false;
-                    LastError = (LastError != null ? LastError + " · 백업에서 복구" : "기록 파일이 없어 백업에서 복구했습니다");
+                    LastError = (LastError != null ? LastError + " · 백업에서 복구" : "기록 파일이 없어 백업에서 복구했어요");
                     // Make the recovered records the main file again right away (the backup stays as it is).
                     if (WriteMain()) mainValid = true; else LastError += " · 다시 쓰기 실패";
                     return true;

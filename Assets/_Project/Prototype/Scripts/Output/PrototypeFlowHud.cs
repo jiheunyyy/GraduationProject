@@ -52,6 +52,7 @@ namespace MoleHunt.Prototype
         public void OpenSettings()
         {
             if (SettingsOpen || app.Opening || app.DiagnosticsOpen) return;
+            app.Sensors.CancelPractice();
             SettingsOpen = true; freezeBeforeSettings = app.Sensors.FreezeGame; app.Sensors.FreezeGame = true;
         }
         public void CloseSettings()
@@ -148,10 +149,10 @@ namespace MoleHunt.Prototype
         /// <summary>How to play, one line per numbered step on the opening screen.</summary>
         public static readonly string[] HowToPlay =
         {
-            "소리의 방향과 거리를 이용해 두더지를 찾습니다.",
-            "두더지는 숨이 차면 가까운 굴로 나옵니다.",
-            "장애물로 길을 막고 목소리로 덫 굴로 유도합니다.",
-            "다른 굴로 나오면 손전등을 사용해 몰이를 이어갑니다."
+            "소리의 방향과 거리를 이용해 두더지를 찾아요.",
+            "두더지는 숨이 차면 가까운 굴로 나와요.",
+            "장애물로 길을 막고 목소리로 덫 굴로 유도해요.",
+            "다른 굴로 나오면 손전등을 사용해 몰이를 이어가요."
         };
 
         void Update()
@@ -173,6 +174,7 @@ namespace MoleHunt.Prototype
         public bool StartFromScan()
         {
             if (app.Opening || app.DiagnosticsOpen || (!app.Desktop && !app.arInput.Tracking)) return false;
+            app.Sensors.CancelPractice();
             if (!app.Desktop) app.PrepareScannedBoard();
             return app.StartRound();
         }
@@ -182,13 +184,14 @@ namespace MoleHunt.Prototype
         public bool ScanDone => app.arInput.BoardPlaced && app.Prepared != null && app.FloorScanner.Area >= app.settings.minimumArea
             && app.arInput.Tracking && app.FloorScanner.PlayAreaReady;
         /// <summary>Preparation card: the microphone listens so the registered word can be tested before the round.</summary>
-        public bool VoiceTesting { get; private set; }
+        public bool VoiceTesting => app && app.Sensors && app.Sensors.Practicing;
         int lastPreparedCount; float unlockAt = -100; int unlockedCount;
         public void ResetConfirmation()
         {
+            shownHint = pendingHint = null;
             ScanConfirmed = false; checkedCells = -1; shownField = null; shownGrid = null; shownRound = null; shownReady = false; resetScanRequested = false; voiceReview = false; fieldShown = false;
             // The voice test and an enrolment belong to the preparation card: a new scan or the opening screen ends them.
-            VoiceTesting = false; if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
+            app.Sensors.CancelPractice(); if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
         }
         // Ready step "이전" shows the voice step again even though a word is already registered.
         bool voiceReview;
@@ -199,10 +202,10 @@ namespace MoleHunt.Prototype
         public bool FieldShown => fieldShown;
         void StepBack(int step)
         {
-            if (step == 2) { voiceReview = true; if (fieldShown) { app.HideBoardForScan(); fieldShown = false; } return; }
+            if (step == 2) { app.Sensors.CancelPractice(); voiceReview = true; if (fieldShown) { app.HideBoardForScan(); fieldShown = false; } return; }
             if (step != 1) return;
             if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
-            VoiceTesting = false;
+            app.Sensors.CancelPractice();
             app.FloorScanner.Unfreeze(); ResetConfirmation(); app.HideBoardForScan();
         }
         /// <summary>True while the editor previews the phone preparation screens.</summary>
@@ -255,7 +258,7 @@ namespace MoleHunt.Prototype
         }
 
         float quitArmedUntil = -10;
-        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)\n소리: rubberduck · TinyWorlds · IgnasD · qubodup · EZduzziteh · Kenney (CC0) · IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식 · 음성은 서버로 전송하거나 파일로 저장하지 않습니다";
+        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)\n소리: rubberduck · TinyWorlds · IgnasD · qubodup · EZduzziteh · Kenney (CC0) · IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식 · 음성은 서버로 전송하거나 파일로 저장하지 않아요";
         void DrawOpening(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
@@ -270,7 +273,7 @@ namespace MoleHunt.Prototype
                 CozyGui.Text(new Rect(110, y + 8, w - 160, lines), HowToPlay[i], 24, CozyGui.Ink, TextAnchor.UpperLeft);
                 y += Mathf.Max(48, lines + 8) + 18;
             }
-            CozyGui.Text(new Rect(30, y + 6, w - 60, 34), "이어폰을 끼면 더 잘 들립니다 · 발밑을 조심하십시오", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(30, y + 6, w - 60, 34), "이어폰을 끼면 더 잘 들려요 · 발밑을 조심해 주세요", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             // The model/sound credits moved to the settings card (device test 2026-10-31: they crowded the opening).
             float textEnd = y + 44;
             // Buttons from the bottom up; the mole takes whatever room is left between the text and the buttons.
@@ -286,7 +289,7 @@ namespace MoleHunt.Prototype
             bool quitArmed = Time.unscaledTime < quitArmedUntil;
             if (CozyGui.IconButton(new Rect(20, CozyGui.SafeTop + 16, CozyGui.Touch, CozyGui.Touch), CozyIcon.Power, quitArmed ? CozyGui.AlertRed : CozyGui.Sky, quitArmed ? new Color32(170, 45, 40, 255) : CozyGui.SkyDark))
             { if (quitArmed) Application.Quit(); else quitArmedUntil = Time.unscaledTime + 2; }
-            if (quitArmed) CozyGui.Text(new Rect(20 + CozyGui.Touch + 12, CozyGui.SafeTop + 16, w - 200, CozyGui.Touch), "한 번 더 누르면 종료합니다", CozyGui.HintSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
+            if (quitArmed) CozyGui.Text(new Rect(20 + CozyGui.Touch + 12, CozyGui.SafeTop + 16, w - 200, CozyGui.Touch), "한 번 더 누르면 종료해요", CozyGui.HintSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
         }
 
         void DrawPreparation(float w, float h)
@@ -346,13 +349,13 @@ namespace MoleHunt.Prototype
         {
             var scan = app.FloorScanner; var preparer = app.Preparer;
             float x = 46, cw = w - 92;
-            VoiceTesting = false;
+            app.Sensors.CancelPractice();
             if (resetScanRequested)
             {
                 var confirm = new Rect(20, h - CozyGui.SafeBottom - 260, w - 40, 260);
                 CozyGui.Card(confirm);
                 CozyGui.Text(new Rect(x, confirm.y + 20, cw, 90),
-                    "스캔한 바닥을 모두 지우고\n처음부터 다시 스캔하시겠습니까?", 26, CozyGui.Ink, TextAnchor.MiddleLeft);
+                    "스캔한 바닥을 모두 지우고\n처음부터 다시 스캔할까요?", 26, CozyGui.Ink, TextAnchor.MiddleLeft);
                 float half = (cw - 32) * .5f;
                 if (CozyGui.Secondary(new Rect(x, confirm.y + 140, half, 84), "취소")) resetScanRequested = false;
                 if (CozyGui.Primary(new Rect(x + half + 32, confirm.y + 140, half, 84), "지우고 다시 스캔"))
@@ -363,11 +366,13 @@ namespace MoleHunt.Prototype
             if (prepared > lastPreparedCount) { unlockAt = Time.unscaledTime; unlockedCount = prepared; }
             lastPreparedCount = prepared;
             string hint = !app.arInput.BoardPlaced ? app.arInput.Status
-                : !app.arInput.Tracking ? "위치를 다시 찾고 있습니다"
-                : scan.TooFast ? "휴대폰을 천천히 움직이십시오."
+                : !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요"
+                : scan.DarkWarning != null ? "조명을 켜고 바닥을 비춰 주세요"
+                : scan.TooFast ? "휴대폰을 천천히 움직여 주세요."
                 : prepared > 0 && !scan.PlayAreaReady ? scan.CoverageHint
                 : ScanReadiness.Hint(scan.Area, app.settings.minimumArea, prepared, target, preparer.Searching, preparer.LastFailure,
                     target >= HoleCountRule.FirstCount && prepared == 0 && !preparer.Searching ? scan.CoverageHint : null);
+            hint = StableHint(hint, !app.arInput.Tracking);
             float hintHeight = Mathf.Max(30, CozyGui.TextHeight(hint, cw, 22));
             float cardHeight = Mathf.Max(PrepCardHeight, 220 + AreaBarHeight + hintHeight);
             var card = PrepCard(w, h, cardHeight);
@@ -440,15 +445,17 @@ namespace MoleHunt.Prototype
         }
 
         // Word pill shared by the voice and ready cards.
-        static void WordPill(Rect pill, string word, bool heard = false)
+        static bool WordPill(Rect pill, string word, bool heard = false, bool interactive = false, bool listening = false)
         {
+            bool pressed = interactive && CozyGui.Button(pill, "", CozyGui.Leaf, CozyGui.LeafDark);
             bool has = !string.IsNullOrEmpty(word);
             CozyGui.Box(pill, heard ? CozyGui.Leaf : has ? new Color32(226, 243, 214, 255) : new Color32(240, 232, 214, 255));
             Color ink = heard ? Color.white : has ? CozyGui.LeafDark : CozyGui.InkSoft;
             float s = pill.height * .5f;
             CozyIcons.Draw(new Rect(pill.x + 12, pill.center.y - s * .5f, s, s), CozyIcon.Mic, ink);
-            CozyGui.Text(new Rect(pill.x + 12 + s + 10, pill.y, pill.width - s - 30, pill.height), heard ? "들렸어요!" : has ? $"‘{Short(First(word))}’" : "미등록",
+            CozyGui.Text(new Rect(pill.x + 12 + s + 10, pill.y, pill.width - s - 30, pill.height), heard ? "들렸어요!" : listening ? "말해 보세요" : has ? $"‘{Short(First(word))}’" : "미등록",
                 CozyGui.BodySize, ink, TextAnchor.MiddleLeft, true);
+            return pressed;
         }
 
         /// <summary>
@@ -459,14 +466,15 @@ namespace MoleHunt.Prototype
         {
             var sensors = app.Sensors;
             if (app.TouchOnly) app.TouchOnly = false;
-            var card = PrepCard(w, h, 300);
+            var card = PrepCard(w, h, 320);
             float x = card.x + CardPad, cw = card.width - CardPad * 2, content = card.y + 72;
+            if (DrawVoiceProblem(card, sensors)) return;
             if (sensors.Enrolling)
             {
-                PrepTitle(card, "음성을 입력받고 있습니다");
+                PrepTitle(card, "음성을 입력받고 있어요");
                 if (TopRight(card, CozyIcon.Close)) sensors.CancelEnrollment();
                 string say = sensors.RecentlyMissed ? "알아듣지 못했어요. 등록할 말을 다시 말해 주세요." : "놀래킬 말을 한 번 말해 주세요.";
-                CozyGui.Text(new Rect(x, content, cw, 32), say, CozyGui.BodySize, sensors.RecentlyMissed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
+                CozyGui.Text(new Rect(x, content, cw, 64), say, CozyGui.BodySize, sensors.RecentlyMissed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
                 // Mic bubble: green while speech is heard.
                 float pulse = 84;
                 var centre = new Vector2(card.center.x, (content + 40 + card.yMax - 20) * .5f);
@@ -478,11 +486,11 @@ namespace MoleHunt.Prototype
             PrepTitle(card, "음성 등록");
             if (TopRight(card, CozyIcon.Back)) StepBack(1);
             CozyGui.Mole(new Rect(x, content + 4, 96, 96), card);
-            CozyGui.Text(new Rect(x + 116, content, cw - 116, 32), "몰이에 사용할 말을 등록합니다.", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            CozyGui.Text(new Rect(x + 116, content, cw - 116, 32), "몰이에 사용할 말을 등록해요.", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
             // The word heard last (or saved earlier), confirmed with 결정.
             string candidate = sensors.Candidate;
             WordPill(new Rect(x + 116, content + 44, Mathf.Min(cw - 116, 300), 44), candidate);
-            if (Secondary(ActionLeft(card), "말하기", CozyIcon.Mic)) { VoiceTesting = false; sensors.BeginEnrollment(); }
+            if (Secondary(ActionLeft(card), "말하기", CozyIcon.Mic)) { app.Sensors.CancelPractice(); sensors.BeginEnrollment(); }
             if (Main(ActionRight(card), "결정", CozyIcon.Check, !string.IsNullOrEmpty(candidate)))
             { sensors.ConfirmCandidate(); voiceReview = false; }
         }
@@ -497,8 +505,9 @@ namespace MoleHunt.Prototype
             var sensors = app.Sensors; var field = app.Prepared; var preparer = app.Preparer;
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
             if (!fieldShown && !Previewing) { app.ShowPrepared(); fieldShown = true; }
-            var card = PrepCard(w, h, 300);
+            var card = PrepCard(w, h, 320);
             float x = card.x + CardPad, cw = card.width - CardPad * 2, content = card.y + 72;
+            if (DrawVoiceProblem(card, sensors)) return;
             PrepTitle(card, "몰이 시작");
             if (TopRight(card, CozyIcon.Back)) StepBack(2);
             CozyGui.Mole(new Rect(x, content + 4, 96, 96), card);
@@ -507,15 +516,37 @@ namespace MoleHunt.Prototype
                 : $"굴 {field.HoleCount}개" + (biomes > 0 ? $" · 바이옴 {biomes}곳" : "")
                 + (preparer.Searching ? " · 다시 배치 중" : preparer.LastFailure == "같은 배치" ? " · 같은 배치가 나와 유지" : "");
             CozyGui.Text(new Rect(x + 116, content, cw - 116, 32), layout, CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
-            bool heard = VoiceTesting && Time.realtimeSinceStartupAsDouble - sensors.LastKeywordAt < .7;
-            WordPill(new Rect(x + 116, content + 44, Mathf.Min(cw - 116, 300), 44), sensors.Keyword.Keyword, heard);
+            if (WordPill(new Rect(x + 116, content + 44, Mathf.Min(cw - 116, 300), 44), sensors.Keyword.Keyword,
+                sensors.PracticeSucceeded, true, sensors.Practicing))
+            { if (sensors.Practicing) sensors.CancelPractice(); else sensors.BeginPractice(); }
             // Why the start is blocked, if it is.
-            string blocked = !app.arInput.Tracking ? "위치를 다시 찾는 중" : preparer.Searching ? "배치를 확인하는 중입니다" : app.InputBlockReason;
-            if (blocked != null) CozyGui.Text(new Rect(x, content + 100, cw, 28), blocked, CozyGui.HintSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
+            string blocked = !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요" : preparer.Searching ? "배치를 확인하는 중이에요" : app.InputBlockReason;
+            CozyGui.Text(new Rect(x, content + 100, cw, 48), blocked ?? sensors.PracticeMessage ?? "단어 칸을 누르면 5초 동안 시험해요", CozyGui.HintSize, blocked != null ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
             if (Secondary(ActionLeft(card), "다시 배치", CozyIcon.Dice, field != null && !preparer.Searching)) app.ShuffleLayout();
             // Not while a reshuffle is still searching: a round started then would get the new layout on its retry, not this one.
-            bool canStart = app.Round != null && app.Round.CanStart && app.arInput.Tracking && app.InputReady && !preparer.Searching;
-            if (Main(ActionRight(card), "몰이 시작", CozyIcon.Play, canStart)) { VoiceTesting = false; StartFromScan(); }
+            bool canStart = app.Round != null && app.Round.CanStart && (app.Desktop || app.arInput.Tracking) && app.InputReady && !preparer.Searching;
+            if (Main(ActionRight(card), "몰이 시작", CozyIcon.Play, canStart)) { app.Sensors.CancelPractice(); StartFromScan(); }
+        }
+        bool DrawVoiceProblem(Rect card, PhoneVoiceInput sensors)
+        {
+            if (sensors.VoiceGuidance == null) return false;
+            PrepTitle(card, "음성 입력 확인");
+            if (TopRight(card, CozyIcon.Back)) { sensors.CancelEnrollment(); StepBack(sensors.VoiceReady ? 2 : 1); }
+            CozyGui.Text(new Rect(card.x + CardPad, card.y + 80, card.width - CardPad * 2, 124),
+                sensors.VoiceGuidance, 22, CozyGui.InkSoft, TextAnchor.UpperLeft);
+            if (sensors.CanOpenVoiceSettings && Secondary(ActionLeft(card), "설정 열기", CozyIcon.Gear)) sensors.OpenVoiceSettings();
+            if (Main(ActionRight(card), "다시 시도", CozyIcon.Mic))
+            { if (sensors.VoiceReady) sensors.BeginPractice(); else sensors.BeginEnrollment(); }
+            return true;
+        }
+        string shownHint, pendingHint;
+        double hintChangedAt;
+        string StableHint(string hint, bool urgent)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (pendingHint != hint) { pendingHint = hint; hintChangedAt = now; }
+            if (shownHint == null || urgent || now - hintChangedAt >= .5) shownHint = hint;
+            return shownHint;
         }
         static string First(string phrase) { int comma = phrase.IndexOf(','); return comma < 0 ? phrase : phrase.Substring(0, comma); }
         static string Short(string text) => text.Length <= 8 ? text : text.Substring(0, 7) + "…";

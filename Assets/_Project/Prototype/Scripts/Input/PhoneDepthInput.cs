@@ -115,7 +115,7 @@ namespace MoleHunt.Prototype
             bool manual = RegistrationPending; int dropped = pending.Count;
             pending.Clear();
             AddLog($"요청 {dropped}건 폐기 · {reason}");
-            if (manual) Manual("등록 요청이 취소되었습니다. 다시 등록해 주십시오.", "폐기: " + reason);
+            if (manual) Manual("등록 요청이 취소됐어요. 다시 등록해 주세요.", "폐기: " + reason);
         }
         public void CancelPlacement()
         {
@@ -133,8 +133,8 @@ namespace MoleHunt.Prototype
         public int NearPlayerSkips { get; private set; }
         public IReadOnlyList<string> Log => log;
         public double ProcessingMs { get; private set; }
-        public string Status { get; private set; } = "바닥에 기준점을 배치하십시오.";
-        public string Delivery { get; private set; } = "물건은 상자 버튼으로 직접 등록합니다.";
+        public string Status { get; private set; } = "바닥에 기준점을 배치해 주세요.";
+        public string Delivery { get; private set; } = "물건은 상자 버튼으로 직접 등록해요.";
         public string Format { get; private set; } = "아직 깊이 영상 없음";
 
         public void Initialize(PrototypeBootstrap owner)
@@ -150,7 +150,7 @@ namespace MoleHunt.Prototype
             Heights.MinimumFraction = s.obstacleChangeFraction; Heights.MinimumCells = Mathf.Max(1, s.obstacleChangeMinimumCells);
             Heights.ReferenceFrames = Mathf.Max(5, s.obstacleReferenceFrames);
             Heights.MinimumPoints = 4;
-            if (app.Desktop) { Status = "PC에서는 실제 깊이를 받을 수 없습니다."; return; }
+            if (app.Desktop) { Status = "PC에서는 실제 깊이를 받을 수 없어요."; return; }
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
             if (!occlusion) occlusion = cameraManager.gameObject.AddComponent<AROcclusionManager>();
@@ -189,7 +189,7 @@ namespace MoleHunt.Prototype
                     {
                         bool accepted = sim.LastObstacleAccepted;
                         CorrectionArmed = !accepted;
-                        Manual(accepted && OutlineAt(request.point) == null ? "등록했습니다. 물체 윤곽은 확인되지 않았습니다." : sim.ObstacleFeedback, "게임 판정: " + sim.ObstacleDecision);
+                        Manual(accepted && OutlineAt(request.point) == null ? "등록했어요. 물체 윤곽은 확인되지 않았어요." : sim.ObstacleFeedback, "게임 판정: " + sim.ObstacleDecision);
                     }
                     AddLog($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
                 }
@@ -244,7 +244,7 @@ namespace MoleHunt.Prototype
                 ClearObservations();
                 if (!app.Desktop && (!Running || !app.arInput.Tracking))
                     Status = !Running ? "깊이 시험 중지" : "바닥 기준점 / AR 추적 대기";
-                else if (!app.Desktop && Status.StartsWith("깊이 수신")) Status = "새 깊이 영상 대기 · 폰을 천천히 옆으로 움직이십시오.";
+                else if (!app.Desktop && Status.StartsWith("깊이 수신")) Status = "새 깊이 영상 대기 · 폰을 천천히 옆으로 움직여 주세요.";
             }
         }
         void OnFrame(ARCameraFrameEventArgs args)
@@ -269,9 +269,9 @@ namespace MoleHunt.Prototype
                 }
             }
             if (occlusion.descriptor?.environmentDepthImageSupported == Supported.Unsupported)
-            { Status = "이 기기는 깊이 데이터를 지원하지 않습니다."; return; }
+            { Status = "이 기기는 깊이 데이터를 지원하지 않아요."; return; }
             if (!args.displayMatrix.HasValue || !args.timestampNs.HasValue) { Status = "카메라 좌표 / 시간 정보 대기"; return; }
-            if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { RawDepthStatus = "미수신"; Status = "Raw Depth 대기 · 옆으로 천천히 스캔하십시오."; return; }
+            if (!occlusion.TryAcquireRawEnvironmentDepthCpuImage(out var depth)) { RawDepthStatus = "미수신"; Status = "Raw Depth 대기 · 옆으로 천천히 스캔해 주세요."; return; }
             using (depth)
             {
                 RawDepthStatus = $"수신 {depth.width}×{depth.height}";
@@ -365,13 +365,13 @@ namespace MoleHunt.Prototype
         // follows the installation the player chose (PendingInstallation), so a cancelled sensor card cannot leak into it.
         void Deliver(Vector2 point, PrototypeInputSource source, PrototypeInputKind kind)
         {
-            if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요합니다."; return; }
+            if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요해요."; return; }
             app.Inputs.Submit(new PrototypeInput(kind, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
             pending.Add((point, source, kind)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
         }
         public bool CorrectAtCentre()
         {
-            if (!CorrectionArmed || !CanDeliver) { Manual("게임 진행 중에만 등록할 수 있습니다", $"거부: armed={CorrectionArmed} canDeliver={CanDeliver}"); return false; }
+            if (!CorrectionArmed || !CanDeliver) { Manual("게임 진행 중에만 등록할 수 있어요", $"거부: armed={CorrectionArmed} canDeliver={CanDeliver}"); return false; }
             if (RegistrationPending) return false;
             if (HasPlacementPreview)
             {
@@ -398,7 +398,7 @@ namespace MoleHunt.Prototype
             var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f));
             var plane = new Plane(Vector3.up, app.Frame.Origin);
             if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange)
-            { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주십시오"; return; }
+            { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주세요"; return; }
             PlacementPoint = app.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview = true;
             bool sensor = app.PendingInstallation == InstallationKind.Sensor;
             // Both kinds are real objects the player put on the floor (choose the kind, show the object, register):
@@ -409,7 +409,7 @@ namespace MoleHunt.Prototype
             // The preview follows the installation kind, like the button press: sensors have their own limit and spacing rules.
             string issue = sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
             PlacementValid = issue == null;
-            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 누릅니다." : "윤곽을 확인하고 있습니다. 물체를 위에서 내려다보듯 비춰 주십시오.");
+            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 눌러 주세요." : "윤곽을 확인하고 있어요. 물체를 위에서 내려다보듯 비춰 주세요.");
         }
         void Manual(string feedback, string detail)
         {
