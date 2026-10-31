@@ -22,6 +22,13 @@ namespace MoleHunt.Prototype.Editor
         public static object Run()
         {
             checks = new List<string>(); var grid = Floor(); var rules = Rules();
+            var popup = new Rect(20, 200, 300, 200);
+            var outside = new Event { type = EventType.MouseDown, button = 0, mousePosition = new Vector2(10, 100) };
+            Check(PrototypeHud.DismissOutside(popup, outside) && outside.type == EventType.Used, "Outside press closes popup and is consumed before background/world input");
+            var inside = new Event { type = EventType.MouseDown, button = 0, mousePosition = popup.center };
+            Check(!PrototypeHud.DismissOutside(popup, inside) && inside.type == EventType.MouseDown, "Inside press remains available to popup choices");
+            var release = new Event { type = EventType.MouseUp, button = 0, mousePosition = Vector2.zero };
+            Check(!PrototypeHud.DismissOutside(popup, release), "Release after opening a popup does not immediately close it");
             var sim = new HuntSimulation(new HuntNavigation(grid, holes, rules.HoleRadius, rules.ObstacleRadius), rules, new PrototypeInputQueue());
             int revision = sim.Navigation.Revision, destination = sim.Destination;
             float breath = sim.Breath;
