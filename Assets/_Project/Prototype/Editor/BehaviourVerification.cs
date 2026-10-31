@@ -379,7 +379,7 @@ namespace MoleHunt.Prototype.Editor
             int escapeFromLure = cancelled.PreviewScare(cancelled.Motion.Position - Vector2.right)?.Hole ?? -1;
             Stomp(cancelled, cancelQueue, cancelled.Motion.Position - Vector2.right);
             Check(cancelled.State == MoleState.Startled && !cancelled.LureActive && cancelled.Destination == escapeFromLure && escapeFromLure >= 0
-                && cancelled.Events.CountOf(RoundEventKind.LureExpired) == 0, "A scare on the way cancels the lure and picks the escape hole", checks);
+                && cancelled.Events.CountOf(RoundEventKind.LureExpired) == 1 && cancelled.Events.Last(RoundEventKind.LureExpired).Value.Detail == "scared", "A scare on the way cancels the lure and picks the escape hole", checks);
             cancelled.Tick(2.6f);
             Check(cancelled.State == MoleState.Normal && cancelled.Moving && cancelled.Destination == escapeFromLure && !cancelled.LureActive,
                 "After the pause the mole runs to its escape hole, not back to the object", checks);

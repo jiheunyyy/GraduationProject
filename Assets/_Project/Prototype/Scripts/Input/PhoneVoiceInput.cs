@@ -13,8 +13,7 @@ namespace MoleHunt.Prototype
     public sealed class PhoneVoiceInput : MonoBehaviour
     {
         PrototypeBootstrap app;
-        double lastPoll;
-        bool paused, running, wasTracked;
+        bool paused, running;
 #if UNITY_ANDROID && !UNITY_EDITOR
         bool requested;
 #endif
@@ -228,7 +227,7 @@ namespace MoleHunt.Prototype
         }
         public void ResetTrial()
         {
-            pendingVoice = 0; Accepted = Delivered = 0; lastPoll = Time.realtimeSinceStartupAsDouble;
+            pendingVoice = 0; Accepted = Delivered = 0;
             Delivery = "시험 횟수 초기화";
         }
         public void StartSensors()
@@ -254,11 +253,8 @@ namespace MoleHunt.Prototype
         {
             if (!running || paused) return;
             double now = Time.realtimeSinceStartupAsDouble;
-            bool tracked = app.Desktop || app.arInput.Tracking;
-            // Drop phrases heard before a stall or a tracking change.
-            if (now - lastPoll > .25 || tracked != wasTracked) pendingVoice = 0;
-            wasTracked = tracked;
-            lastPoll = now;
+            // Background sessions are stopped in OnApplicationPause; delivery below checks the current pose.
+            // A long frame alone must not discard a valid utterance.
             speech.Update(now);
             Status = Enrolling ? $"놀래킬 말을 기다리는 중 · {speech.State}"
                 : VoiceRegistered ? $"“{Keyword.Keyword}” 듣는 중 · {speech.State}"

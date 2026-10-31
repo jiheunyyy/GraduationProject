@@ -169,6 +169,7 @@ namespace MoleHunt.Prototype
         // it both vets the "lower plane" shift and, when it stays far off the board, moves the board onto it.
         public float? DepthFloor { get; private set; }
         int depthFloorFrames; float depthFloorReference;
+        string depthFloorReason = "no-measurement";
         const int DepthRelocateFrames = 10; const float DepthRelocateJitter = .05f, DepthPlaneTolerance = .2f;
         double nextRejectLog;
         bool FollowAllowed => !double.IsNaN(firstFrameAt) && Time.realtimeSinceStartupAsDouble - firstFrameAt >= app.settings.floorFollowDelaySeconds;
@@ -187,11 +188,19 @@ namespace MoleHunt.Prototype
             if (floorEstimator.TryWideFloor(out float height))
             {
                 DepthFloor = height;
-                if (depthFloorFrames > 0 && Mathf.Abs(height - depthFloorReference) <= DepthRelocateJitter) depthFloorFrames++;
-                else { depthFloorFrames = 1; depthFloorReference = height; }
-                depthFloorReference = Mathf.Lerp(depthFloorReference, height, .5f);
+                ObserveDepthHeight(height);
             }
-            else { DepthFloor = null; depthFloorFrames = 0; }
+            else { DepthFloor = null; depthFloorFrames = 0; depthFloorReason = "no-measurement"; }
+        }
+        void ObserveDepthHeight(float height)
+        {
+            if (depthFloorFrames > 0 && Mathf.Abs(height - depthFloorReference) <= DepthRelocateJitter)
+            { depthFloorFrames++; depthFloorReason = "stable"; }
+            else
+            {
+                depthFloorReason = depthFloorFrames > 0 ? "height-changed" : "first-sample";
+                depthFloorFrames = 1; depthFloorReference = height;
+            }
         }
         async void CorrectFloor()
         {
@@ -414,7 +423,7 @@ namespace MoleHunt.Prototype
                     { admitted++; observationRevision++; }
                     points.Add(point); colors.Add(color);
                 }
-                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames}({(FollowAllowed ? floorEstimator.LastReason : "delayed")}) depthFloor={(DepthFloor.HasValue ? DepthFloor.Value.ToString("+0.00;-0.00") + "m×" + depthFloorFrames : "none")} shifts={boardShifts}";
+                filterDetails = $"filters total={columns * rows} reliable={reliable} range={inRange} floor={atFloor} color={uniform} unique={frameCells.Count} stable={stable} admitted={admitted} noVote={unknownVotes} brightness={Brightness.Level}/{Brightness.Luminance:F2} gains={GrayWorld.Gains.x:F2},{GrayWorld.Gains.y:F2},{GrayWorld.Gains.z:F2} heights={minHeight:F2}..{maxHeight:F2}m floorOffset={app.arInput.FloorOffset * 100:+0;-0}cm floorEst×{floorEstimator.StableFrames}({(FollowAllowed ? floorEstimator.LastReason : "delayed")}) depthFloor={(DepthFloor.HasValue ? DepthFloor.Value.ToString("+0.00;-0.00") + "m×" + depthFloorFrames : "none")} depthReason={depthFloorReason} shifts={boardShifts}";
                 if (double.IsNaN(firstFrameAt)) firstFrameAt = now;
                 Frames++; Status = $"전체 수집 {CollectedArea:F2}㎡ · 프레임 {Frames}";
                 RecordHeading(camera, frame, now);

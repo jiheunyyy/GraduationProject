@@ -297,7 +297,7 @@ namespace MoleHunt.Prototype.Core
                 {
                     var toLure = Navigation.Find(Motion.Position, lurePosition);
                     if (toLure != null) { Follow(toLure); LastDecision = "끌림: 유인 지점으로 다시 경로"; return true; }
-                    ClearLure(); Events.Record(Elapsed, RoundEventKind.LureExpired, RoundEventSource.Object, -1, lurePosition, "no-path");
+                    RecordLureEnd("no-path");
                     LastDecision = "끌기 포기: 유인 지점까지 길 없음";
                 }
                 var candidates = NormalChoices(paths);
@@ -316,7 +316,7 @@ namespace MoleHunt.Prototype.Core
             Cause = crossingCause == ExhaustionCause.None ? ExhaustionCause.Natural : crossingCause;
             Events.Record(Elapsed, RoundEventKind.Exhausted, RoundEventSource.System, -1, Motion.Position, Cause.ToString());
             // A tired mole follows the exhaustion rules only; a running lure ends here.
-            ClearLure();
+            RecordLureEnd("exhausted");
             escape = null; Stop(); blockedSeconds = 0;
             // Only the player's scare can make the trap a destination, so natural exhaustion on that run keeps it.
             if (fleeingRun || towardTrap && Cause == ExhaustionCause.Natural)
@@ -344,7 +344,7 @@ namespace MoleHunt.Prototype.Core
             if (distance > range) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventLog.DistanceReason); return; }
             // A tired mole still flees from a sound in range (even right before surfacing) and stays tired.
             tiredEscape = State == MoleState.Exhausted;
-            ClearLure();
+            RecordLureEnd("scared");
             escape = PreviewScare(sound, fromPlayer); Stop();
             float previous = Breath; Breath = Mathf.Max(0, Breath - rules.ScareLoss);
             if (tiredEscape) Cause = ExhaustionCause.Scare;
@@ -372,6 +372,7 @@ namespace MoleHunt.Prototype.Core
             var route = Navigation.Find(Motion.Position, position);
             if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "no-path"); return; }
             // A zero duration follows the object until arrival; slow biomes must not consume the stay.
+            RecordLureEnd("replaced");
             LureSourcePosition = position;
             lurePosition = route.Target; lureUntil = duration > 0 ? Elapsed + duration : float.PositiveInfinity;
             lureDwellSeconds = Mathf.Max(0, dwell);
@@ -391,10 +392,15 @@ namespace MoleHunt.Prototype.Core
             lureDwellUntil = Elapsed + lureDwellSeconds;
             LastDecision = lureDwellSeconds > .000001f ? "유인 지점 도착: 머무름" : "유인 지점 도착";
         }
-        /// <summary>The lure ends (stay over, or given up on the way): the mole chooses a hole as usual.</summary>
+        /// <summary>End an active lure once without choosing a destination or consuming randomness.</summary>
+        void RecordLureEnd(string detail)
+        {
+            if (!lureActive) return;
+            ClearLure(); Events.Record(Elapsed, RoundEventKind.LureExpired, RoundEventSource.Object, -1, lurePosition, detail);
+        }
         void EndLure(string detail)
         {
-            ClearLure(); Events.Record(Elapsed, RoundEventKind.LureExpired, RoundEventSource.Object, -1, lurePosition, detail);
+            RecordLureEnd(detail);
             if (State != MoleState.Normal) return;
             Stop(); LastDecision = detail == "dwell-done" ? "끌기 끝(머무름 뒤): 평소 목적지 선택" : "끌기 끝(제한 시간): 평소 목적지 선택";
             TryDestination();
@@ -468,7 +474,7 @@ namespace MoleHunt.Prototype.Core
             else if (LureTravelling)
             {
                 // On the way to a lure: re-route to its spot around the object, or give the lure up when it is cut off.
-                var path = RouteTouches(point) ? null : Navigation.Find(Motion.Position, lurePosition);
+                var path = Navigation.Find(Motion.Position, lurePosition);
                 if (path != null) Follow(path);
                 else { Stop(); blockedSeconds = 0; LastDecision = "물건이 길을 막음: 끌기 포기"; EndLure("blocked"); }
             }

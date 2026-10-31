@@ -132,3 +132,18 @@ unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --
 `unity command run_script --file AgentScripts/Verification/RenderIconReview.cs --entry RenderIconReview.Before`와 `RenderIconReview.After`로 `Logs/ArtReview/icons-before.png`, `icons-after.png`를 저장해요. 왼쪽부터 설정·마이크·체크·장애물·센서·상자이며 위에서부터 80/40/24 크기예요. Before는 변경 전에 실행해야 해요. `ui-icons-play.png`, `ui-icons-tools.png`는 Play 모드에서 게임 진행을 확인한 뒤 촬영용으로 멈추고 카메라와 임시 중립 바닥을 설정한 에디터 미리보기예요. 실기기 AR 촬영은 아니며 씬에는 저장하지 않아요.
 
 망치 실루엣 비교: `unity command run_script --file AgentScripts/Verification/RenderHammerReview.cs --entry RenderHammerReview.After`로 `Logs/ArtReview/hammer-after.png`를 저장해요. 왼쪽 망치, 오른쪽 기존 톱니이며 위부터 80/40/24 크기예요. `Before`는 변경 전에만 실행해요. 실제 설치 제목은 32, 하단 버튼 안 망치는 약 35로 표시해요.
+
+## 2026-11-01 리뷰 수정 회귀 검사
+
+```powershell
+unity command eval "return MoleHunt.Prototype.Editor.EventVerification.Run();"
+unity command eval "return MoleHunt.Prototype.Editor.FieldRenderingVerification.Run();"
+# Play 모드에서 실행해요.
+unity command eval "return MoleHunt.Prototype.Editor.FieldRenderingVerification.Live();"
+```
+
+Event 검사는 놀람·탈진·수락된 새 유인으로 교체될 때의 종료 기록, 거절된 새 유인의 기존 유인 유지, 놀람 범위 밖 장애물 우회를 추가했어요. 기존 대본의 LureExpired 기대값은 1→2, Behaviour의 놀람 취소 기대값은 0→1(scared)로 바꿨어요. 목적지 선택과 난수 소비는 종료 기록에서 분리해요.
+
+FieldRendering.Run은 누적 깊이 드리프트 거부·안정화 복구와 기본 renderScale 0.3/0.5/1.0의 단계별 경계값을 검사해요. Live는 그림자 수신 메시의 즉시 비활성·복구를 검사해요. 장식 밀도 제한 이후에도 품질별 가시성 차이를 검사할 수 있도록 시험 바닥을 0.3×0.3m에서 1.2×1.2m로 늘렸어요.
+
+음성은 프레임 지연만으로 정상 발화를 버리지 않아요. 앱 백그라운드는 기존 세션 중지·generation 필터, 게임 전달은 현재 자세·게임 상태 검사로 처리해요. 열 API 예외 분리와 재시도는 Android 실기기 확인이 별도로 필요해요. LIGHT 복구 조건과 5초 진단 로그는 유지해요.

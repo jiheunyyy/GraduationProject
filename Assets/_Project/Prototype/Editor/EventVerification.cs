@@ -68,10 +68,30 @@ namespace MoleHunt.Prototype.Editor
             Check(log.CountOf(RoundEventKind.ScareIgnored, RoundEventSource.Object) == 2 && log.CountOf(RoundEventKind.ScareIgnored, RoundEventSource.Voice) == 1, "ignored scares carry their source (object ×2, voice ×1)");
             var ignored = log.Where(e => e.Kind == RoundEventKind.ScareIgnored);
             Check(ignored[0].Detail == RoundEventLog.DistanceReason && ignored[1].Detail == RoundEventLog.DistanceReason && ignored[2].Detail == "startled", "ignored scares carry their reason (distance, distance, startled)");
-            Check(log.CountOf(RoundEventKind.LureExpired) == 1 && log.Last(RoundEventKind.LureExpired).Value.Time > log.Last(RoundEventKind.LureAccepted).Value.Time, "the second lure expired after it was accepted");
+            Check(log.CountOf(RoundEventKind.LureExpired) == 2 && log.Last(RoundEventKind.LureExpired).Value.Time > log.Last(RoundEventKind.LureAccepted).Value.Time, "the second lure expired after it was accepted");
             Check(log.StimulusCount() == 2 + 2 + 1, "stimulus count = accepted (1 scare + 2 lures) + out-of-range (2); the startled rejection is not counted");
             Check(RoundEventLog.SameStory(one.Events, many.Events, .001f, out string diff), "one long tick and many short ticks record the same events, order, causes and times (±0.001 s): " + diff);
             Check(one.Events.CountOf(RoundEventKind.Exhausted) == 0, "setup: nobody got tired in the script");
+
+            Check(log.Where(e => e.Kind == RoundEventKind.LureExpired && e.Detail == "scared").Count == 1, "Scare cancels an active lure exactly once");
+            var replaced = Sim(grid, square, out var qReplace); replaced.Tick(1);
+            Submit(qReplace, PrototypeInputKind.LureAt, replaced.Motion.Position, 0, 5, 0); replaced.Tick(0);
+            Submit(qReplace, PrototypeInputKind.LureAt, new Vector2(100,100), 0, 1, 0); replaced.Tick(0);
+            Check(replaced.Events.CountOf(RoundEventKind.LureExpired) == 0, "Rejected replacement preserves active lure");
+            Submit(qReplace, PrototypeInputKind.LureAt, replaced.Motion.Position, 0, 5, 0); replaced.Tick(0);
+            Check(replaced.Events.CountOf(RoundEventKind.LureExpired) == 1 && replaced.Events.Last(RoundEventKind.LureExpired).Value.Detail == "replaced", "Accepted replacement ends old lure exactly once");
+            var shortBreath = Rules(); shortBreath.BreathSeconds = 1;
+            var qExhaust = new PrototypeInputQueue();
+            var exhaustedLure = new HuntSimulation(new HuntNavigation(grid, square, .4f, .3f), shortBreath, qExhaust, 0, 1);
+            qExhaust.Submit(new PrototypeInput(PrototypeInputKind.LureAt, PrototypeInputSource.Object, new Vector2(1, 0), At(exhaustedLure.Motion.Position), 0, 5, 0, -1, 100)); exhaustedLure.Tick(1);
+            Check(exhaustedLure.Events.Where(e => e.Kind == RoundEventKind.LureExpired && e.Detail == "exhausted").Count == 1, "Exhaustion ends travelling lure exactly once");
+            var detour = Sim(grid, square, out var qDetour); detour.Tick(0);
+            Vector2 lureGoal = new Vector2(1.5f, -.8f);
+            Submit(qDetour, PrototypeInputKind.LureAt, lureGoal, 0, 10, 0); detour.Tick(0);
+            Vector2 blocker = Vector2.Lerp(detour.Motion.Position, lureGoal, .65f);
+            Check(Vector2.Distance(blocker, detour.Motion.Position) > Rules().StompRange, "Detour obstacle is outside scare range");
+            Check(detour.RegisterObstacle(blocker), "Detour obstacle accepted");
+            Check(detour.LureTravelling && detour.Events.CountOf(RoundEventKind.LureExpired) == 0, "Lure survives obstacle when a detour exists");
 
             // 2. Obstacles: one on the route changes the plan (RouteChanged with the obstacle's id); one far away does not.
             var ob = Sim(grid, line, out var qOb, 1); ob.Tick(1);

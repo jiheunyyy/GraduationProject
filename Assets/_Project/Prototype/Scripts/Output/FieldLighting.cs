@@ -31,6 +31,7 @@ namespace MoleHunt.Prototype
         {
             if (fieldLight) { fieldLight.shadows = level >= 2 ? LightShadows.None : LightShadows.Hard;
                 fieldLight.shadowCustomResolution = level == 0 ? 512 : 256; }
+            Apply(0);
         }
         static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         static bool Valid(Color c) => Finite(c.r) && Finite(c.g) && Finite(c.b) && c.r >= 0 && c.g >= 0 && c.b >= 0;
@@ -137,7 +138,7 @@ namespace MoleHunt.Prototype
             Mode = State.Mode(now);
             bool on = Mode != FieldLightingMode.Off;
             fieldLight.enabled = on;
-            if (receiver) receiver.SetActive(on && receiverMesh);
+            if (receiver) receiver.SetActive(on && receiverMesh && fieldLight.shadows != LightShadows.None);
             if (!on) { RestoreRenderSettings(); return; }
             float k = dt <= 0 ? 1 : 1 - Mathf.Exp(-settings.lightLerpSpeed * dt);
             var rotation = direction ? Quaternion.LookRotation(targetDirection, Mathf.Abs(Vector3.Dot(targetDirection, Vector3.up)) > .99f ? Vector3.forward : Vector3.up) : DefaultRotation;

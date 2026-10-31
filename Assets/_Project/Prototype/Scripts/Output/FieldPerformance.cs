@@ -18,6 +18,7 @@ namespace MoleHunt.Prototype
 #if UNITY_ANDROID && !UNITY_EDITOR
         AndroidJavaObject power;
         int api;
+        bool statusWarning, headroomWarning;
 #endif
         public void Initialize(PrototypeBootstrap owner)
         {
@@ -56,12 +57,23 @@ namespace MoleHunt.Prototype
                 try
                 {
                     if (api >= 29) status = power.Call<int>("getCurrentThermalStatus");
+                }
+                catch (System.Exception e)
+                {
+                    status = -1;
+                    if (!statusWarning) { statusWarning = true; Debug.LogWarning("[FieldPerformance] thermal status unavailable: " + e.Message); }
+                }
+                try
+                {
                     // Android recommends polling no faster than 10 seconds; NaN is a supported unavailable result.
                     if (api >= 30 && Time.realtimeSinceStartupAsDouble >= nextHeadroom)
                     { nextHeadroom = Time.realtimeSinceStartupAsDouble + 10; headroom = power.Call<float>("getThermalHeadroom", 10); }
                 }
                 catch (System.Exception e)
-                { Debug.LogWarning("[FieldPerformance] thermal query failed: " + e.Message); power.Dispose(); power = null; status = -1; headroom = float.NaN; }
+                {
+                    headroom = float.NaN;
+                    if (!headroomWarning) { headroomWarning = true; Debug.LogWarning("[FieldPerformance] thermal headroom unavailable: " + e.Message); }
+                }
             }
 #endif
             float ms = frameTotal * 1000 / Mathf.Max(1, frames);
@@ -69,11 +81,12 @@ namespace MoleHunt.Prototype
             Debug.Log($"[FieldPerformance] quality={State.Level} thermal={status} headroom={headroom:F2} frame={ms:F1}ms scan={app.FloorScanner?.ProcessingMs:F1}ms cells={app.FloorScanner?.ObservedCount} light={app.Lighting.Mode}/{app.Lighting.AppliedIntensity:F2}");
             elapsed = frameTotal = 0; frames = 0;
         }
+        static float RenderScaleFor(float baseScale, int level) => Mathf.Clamp(baseScale * (level == 0 ? 1 : level == 1 ? .9f : .8f), Mathf.Min(.5f, baseScale), baseScale);
         void Apply()
         {
             int level = State.Level;
             app.Lighting.SetQuality(level); app.BiomeView.SetQuality(level);
-            if (pipeline) pipeline.renderScale = Mathf.Clamp(baseScale * (level == 0 ? 1 : level == 1 ? .9f : .8f), .5f, baseScale);
+            if (pipeline) pipeline.renderScale = RenderScaleFor(baseScale, level);
         }
         void OnApplicationPause(bool paused)
         { elapsed = frameTotal = 0; frames = 0; State.ResetEvidence(); }

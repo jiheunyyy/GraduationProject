@@ -33,6 +33,25 @@ namespace MoleHunt.Prototype.Editor
             Check(balance.Gains.x >= .9f && balance.Gains.z <= 1.1f, "Correction is bounded");
             balance.UpdateReferences(Vector3.one, 1, 500);
             Check(balance.Gains == Vector3.one, "Insufficient references recover neutral gains");
+            var scannerRoot = new GameObject("Depth stability verification");
+            try
+            {
+                var scanner = scannerRoot.AddComponent<ArFloorScanner>();
+                var observe = typeof(ArFloorScanner).GetMethod("ObserveDepthHeight", BindingFlags.Instance | BindingFlags.NonPublic);
+                var frames = typeof(ArFloorScanner).GetField("depthFloorFrames", BindingFlags.Instance | BindingFlags.NonPublic);
+                for (int i = 0; i < 20; i++) observe.Invoke(scanner, new object[] { .2f + .02f * i });
+                Check((int)frames.GetValue(scanner) < 10, "Slow cumulative drift cannot pass relocation stability");
+                for (int i = 0; i < 12; i++) observe.Invoke(scanner, new object[] { .8f + (i % 2) * .01f });
+                Check((int)frames.GetValue(scanner) >= 10, "Settled floor with small jitter recovers stability after a jump");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(scannerRoot); }
+            var scaleFor = typeof(FieldPerformance).GetMethod("RenderScaleFor", BindingFlags.Static | BindingFlags.NonPublic);
+            foreach (float baseline in new[] { .3f, .5f, 1f })
+                for (int level = 0; level < 3; level++)
+                {
+                    float scale = (float)scaleFor.Invoke(null, new object[] { baseline, level });
+                    Check(scale <= baseline && scale >= Mathf.Min(.5f, baseline), "Quality scale stays within baseline and safe floor");
+                }
             var quality = new FieldQualityState();
             quality.Sample(0, .2f, 90, 5); Check(quality.Level == 0, "One slow sample does not degrade quality");
             quality.Sample(0, .2f, 90, 5); Check(quality.Level == 1, "Sustained overload reduces visual cost");
@@ -76,8 +95,9 @@ namespace MoleHunt.Prototype.Editor
                 lighting.SetQuality(2);
                 Check(root.GetComponentInChildren<Light>().shadows == LightShadows.None, "Hot quality disables realtime shadows");
                 var b = new FloorGridBuilder(.1f);
-                for(int x=0;x<3;x++) for(int z=0;z<3;z++) b.Observe(new Vector3(x*.1f+.05f,0,z*.1f+.05f),Color.gray,1,1);
+                for(int x=0;x<12;x++) for(int z=0;z<12;z++) b.Observe(new Vector3(x*.1f+.05f,0,z*.1f+.05f),Color.gray,1,1);
                 var grid=b.Freeze(0,0); var cells=new List<int>();
+
                 for(int i=0;i<grid.Count;i++) if(grid[i].Observed) cells.Add(i);
                 definition.decorations = new[] { new GameObject("Verification decoration") }; definition.decorationSpacing=1;
                 var view=root.AddComponent<BiomeView>(); view.Initialize();
@@ -90,6 +110,11 @@ namespace MoleHunt.Prototype.Editor
                 int high=root.GetComponentsInChildren<Transform>().Length;
                 view.SetQuality(2); Check(root.GetComponentsInChildren<Transform>().Length<high, "Quality reduces decoration visibility");
                 Check(layout.CopyCells().Length==grid.Count && view.DrawnPatches==1, "Quality preserves biome gameplay area");
+                lighting.SetGrid(grid);
+                lighting.SetQuality(2);
+                Check(!lighting.ShadowReceiverVisible, "Hot quality hides shadow receiver immediately");
+                lighting.SetQuality(0);
+                Check(lighting.ShadowReceiverVisible, "Recovered quality restores shadow receiver immediately");
                 var owner=new GameObject("Visible object"); owner.transform.SetParent(root.transform);
                 ContactShadow.Attach(owner,root.transform,.2f,.01f);
                 var shadow=root.transform.Find("Contact shadow"); owner.SetActive(false);
