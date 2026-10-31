@@ -436,6 +436,7 @@ namespace MoleHunt.Prototype
             Haptics.MovementAudio = audioOutput;
             FloorScanner = gameObject.AddComponent<ArFloorScanner>();
             FloorScanner.Initialize(this);
+            gameObject.AddComponent<FieldPerformance>().Initialize(this);
             MaterialTrial = gameObject.AddComponent<VirtualMaterialTrial>();
             MaterialTrial.Initialize(this);
             if (!Desktop) boardView.SetCameraBackground(true);
