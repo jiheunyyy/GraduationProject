@@ -25,7 +25,7 @@ namespace MoleHunt.Prototype
         public static readonly Color Peach = new Color32(230, 207, 194, 255), PeachDark = new Color32(151, 99, 77, 255);
         public static readonly Color AlertRed = new Color32(232, 72, 64, 255);
         public static readonly Color Disabled = new Color32(228, 232, 227, 255), DisabledDark = new Color32(196, 204, 197, 255);
-        static Font font;
+        static Font font, headingFont;
         static Texture2D circle;
         static readonly Dictionary<int, GUIStyle> labels = new Dictionary<int, GUIStyle>();
         // Rounded styles for corner radii 4, 8, 16, 30: small bars keep their shape instead of stretching a big corner.
@@ -42,6 +42,7 @@ namespace MoleHunt.Prototype
         public static void Begin()
         {
             if (!font) font = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+            if (!headingFont) headingFont = Resources.Load<Font>("Fonts/Maplestory-Bold");
             if (roundedStyles == null || !roundedStyles[0].normal.background)
             {
                 roundedStyles = new GUIStyle[Radii.Length];
@@ -118,28 +119,28 @@ namespace MoleHunt.Prototype
             Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), new Color(1, .97f, .89f, .78f));
         }
         /// <summary>Cream card with a soft shadow and a warm edge.</summary>
-        public static void Card(Rect rect)
+        public static void Card(Rect rect, bool blockInput = true)
         {
-            BlockWorldInput(rect);
+            if (blockInput) BlockWorldInput(rect);
             Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f));
             Box(rect, CreamEdge);
             Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), Cream);
         }
-        public static GUIStyle Style(int size, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false)
+        public static GUIStyle Style(int size, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
         {
-            int key = size * 100 + (int)anchor * 2 + (bold ? 1 : 0);
+            int key = size * 100 + (int)anchor * 4 + (bold ? 1 : 0) + (display ? 2 : 0);
             if (!labels.TryGetValue(key, out var style))
-                labels[key] = style = new GUIStyle { font = font, fontSize = size, alignment = anchor, wordWrap = true, richText = true, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal };
+                labels[key] = style = new GUIStyle { font = display && headingFont ? headingFont : font, fontSize = size, alignment = anchor, wordWrap = true, richText = true, fontStyle = bold && !display ? FontStyle.Bold : FontStyle.Normal };
             return style;
         }
-        static readonly Dictionary<(string, int, bool, float), string> wrapped = new Dictionary<(string, int, bool, float), string>();
+        static readonly Dictionary<(string, int, bool, float, bool), string> wrapped = new Dictionary<(string, int, bool, float, bool), string>();
         /// <summary>Prefer spaces over splitting Korean syllables. Oversized single words retain Unity's fallback wrap.</summary>
-        public static string WrapText(string text, float width, int size, bool bold = false)
+        public static string WrapText(string text, float width, int size, bool bold = false, bool display = false)
         {
             if (string.IsNullOrEmpty(text) || width <= 0 || text.Contains("<")) return text;
-            var key = (text, size, bold, width);
+            var key = (text, size, bold, width, display);
             if (wrapped.TryGetValue(key, out var cached)) return cached;
-            var style = Style(size, TextAnchor.UpperLeft, bold);
+            var style = Style(size, TextAnchor.UpperLeft, bold, display);
             var output = new System.Text.StringBuilder();
             var paragraphs = text.Replace("\r\n", "\n").Split('\n');
             for (int p = 0; p < paragraphs.Length; p++)
@@ -158,14 +159,16 @@ namespace MoleHunt.Prototype
             if (wrapped.Count >= 512) wrapped.Clear();
             return wrapped[key] = output.ToString();
         }
-        public static float TextHeight(string text, float width, int size, bool bold = false)
-            => Style(size, TextAnchor.UpperLeft, bold).CalcHeight(new GUIContent(WrapText(text, width, size, bold)), width);
+        public static float TextHeight(string text, float width, int size, bool bold = false, bool display = false)
+            => Style(size, TextAnchor.UpperLeft, bold, display).CalcHeight(new GUIContent(WrapText(text, width, size, bold, display)), width);
 
-        public static void Text(Rect rect, string text, int size = 30, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false)
+        public static void Text(Rect rect, string text, int size = 30, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
         {
-            var style = Style(size, anchor, bold); style.normal.textColor = color ?? Ink;
-            GUI.Label(rect, WrapText(text, rect.width, size, bold), style);
+            var style = Style(size, anchor, bold, display); style.normal.textColor = color ?? Ink;
+            GUI.Label(rect, WrapText(text, rect.width, size, bold, display), style);
         }
+        public static void Title(Rect rect, string text, int size = 26, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = true)
+            => Text(rect, text, size, color, anchor, bold, true);
         /// <summary>Chunky rounded button with a darker underside; pressed buttons sink. Optional icon left of the label.</summary>
         public static bool Button(Rect rect, string label, Color face, Color shade, bool enabled = true, int size = 26, CozyIcon? icon = null)
         {
@@ -180,12 +183,12 @@ namespace MoleHunt.Prototype
             { float s = rect.height * .56f; CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon.Value, content); }
             else if (icon.HasValue)
             {
-                float s = rect.height * .5f, textWidth = Style(size, TextAnchor.MiddleLeft, true).CalcSize(new GUIContent(label)).x;
+                float s = rect.height * .5f, textWidth = Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
                 float start = top.center.x - (s + 10 + textWidth) * .5f;
                 CozyIcons.Draw(new Rect(start, top.center.y - s * .5f, s, s), icon.Value, content);
-                Text(new Rect(start + s + 10, top.y, textWidth + 4, top.height), label, size, content, TextAnchor.MiddleLeft, true);
+                Title(new Rect(start + s + 10, top.y, textWidth + 4, top.height), label, size, content, TextAnchor.MiddleLeft, true);
             }
-            else Text(top, label, size, content, TextAnchor.MiddleCenter, true);
+            else Title(top, label, size, content, TextAnchor.MiddleCenter, true);
             return clicked;
         }
         /// <summary>Round button holding one icon (tools, cancel, light…).</summary>
@@ -286,15 +289,15 @@ namespace MoleHunt.Prototype
         /// <summary>Compact step dots: done steps green with a tick, current step yellow, names under the dots.</summary>
         public static void Steps(Rect rect, string[] names, int current)
         {
-            float w = rect.width / names.Length, d = 40;
+            float w = rect.width / names.Length;
             for (int i = 0; i < names.Length; i++)
             {
-                var c = new Rect(rect.x + i * w + w * .5f - d * .5f, rect.y, d, d);
-                if (i < names.Length - 1) Box(new Rect(c.xMax + 6, c.center.y - 3, w - d - 12, 6), i < current ? Leaf : CreamEdge);
-                Circle(c, i < current ? Leaf : i == current ? Sun : Disabled);
-                if (i < current) CozyIcons.Draw(new Rect(c.x + 8, c.y + 8, d - 16, d - 16), CozyIcon.Check, Color.white);
-                else Text(c, (i + 1).ToString(), 22, i == current ? Ink : InkSoft, TextAnchor.MiddleCenter, true);
-                Text(new Rect(rect.x + i * w, c.yMax + 2, w, 30), names[i], 20, i == current ? Ink : InkSoft, TextAnchor.UpperCenter, i == current);
+                var dot = new Rect(rect.x + i * w, rect.center.y - 14, 28, 28);
+                Circle(dot, i < current ? Leaf : i == current ? Sun : Disabled);
+                if (i < current) CozyIcons.Draw(new Rect(dot.x + 6, dot.y + 6, 16, 16), CozyIcon.Check, Color.white);
+                else Text(dot, (i + 1).ToString(), 17, Ink, TextAnchor.MiddleCenter);
+                Title(new Rect(dot.xMax + 6, rect.y, w - 34, rect.height), names[i], 18,
+                    i == current ? Ink : InkSoft, TextAnchor.MiddleLeft);
             }
         }
         static readonly List<(Rect slot, Rect? clip)> moles = new List<(Rect, Rect?)>();

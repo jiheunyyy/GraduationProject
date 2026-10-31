@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype
             var store = app.Records; string highlight = app.LastRecord?.roundId;
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
             float top = CozyGui.SafeTop;
-            CozyGui.Text(new Rect(30, top, w - 60, 56), "내 기록", 34, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            CozyGui.Title(new Rect(30, top, w - 60, 56), "내 기록", 34, CozyGui.Ink, TextAnchor.MiddleLeft, true);
             if (CozyGui.IconButton(new Rect(w - 88, top - 4, 64, 64), CozyIcon.Back, CozyGui.Sky, CozyGui.SkyDark)) { if (selected != null) selected = null; else Close(); return; }
             if (selected != null) { DrawDetail(selected, w, h, top + 70); return; }
             // Tabs: recent, then one per burrow count.
@@ -85,7 +85,7 @@ namespace MoleHunt.Prototype
             var card = new Rect(20, y, w - 40, h - y - CozyGui.SafeBottom - 20);
             CozyGui.Card(card);
             float x = card.x + 26, cw = card.width - 52; y = card.y + 20;
-            CozyGui.Text(new Rect(x, y, cw, 40), r.won ? "포획 성공" : "몰이 종료", 30, r.won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleLeft, true); y += 42;
+            CozyGui.Title(new Rect(x, y, cw, 40), r.won ? "포획 성공" : "몰이 종료", 30, r.won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleLeft, true); y += 42;
             CozyGui.Text(new Rect(x, y, cw, 28), $"{r.EndedDetailText} · 굴 {r.holeCount}개 · {(r.inputMethod == "touch" ? "터치 전용" : "음성")}", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleLeft); y += 40;
             Line(x, ref y, cw, r.won ? "기본 포획 점수" : "포획 실패", $"+{r.capture}", CozyGui.Ink);
             foreach (var q in r.quests)
