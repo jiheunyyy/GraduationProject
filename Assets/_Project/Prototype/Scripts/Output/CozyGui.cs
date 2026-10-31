@@ -3,29 +3,25 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    /// <summary>
-    /// Soft, rounded phone UI (cream cards, chunky buttons with a darker underside, pastel accents).
-    /// Portrait reference width is 480 units, so one unit is about 0.75 dp on a 360 dp phone; heights follow the
-    /// screen aspect. The size rules below keep every control and text readable on a real phone: Touch (64) is 48 dp,
-    /// BodySize (22) about 16 sp, HintSize (18) about 13 sp. Textures are generated at runtime.
-    /// </summary>
+    /// <summary>Phone UI tokens and rendering, scaled from a 540-unit reference width. See UI-Design-Guide.md.</summary>
     public static class CozyGui
     {
-        /// <summary>Minimum touch target (48 dp) and the smaller one for dense rows (42 dp); the big action row (54 dp).</summary>
-        // Slimmer since the 2026-10-31 device test ("UI too big, stuffy"): smaller touch targets, the reference width
-        // raised so every card takes less of the camera view.
-        public const float Touch = 54, TouchSmall = 48, Action = 62;
-        /// <summary>Text sizes: titles, body copy, hints and the smallest readable note (about 12 sp).</summary>
-        public const int TitleSize = 26, BodySize = 20, HintSize = 17, SmallSize = 15;
+        // Phone UI design tokens, in a 540-unit reference width. See Docs/Prototype/UI-Design-Guide.md.
+        public const float Margin = 16, Padding = 16, Gap = 8, LineGap = 4;
+        public const float Touch = 56, TouchSmall = 48, Action = 56, ToolSize = 40, HeaderHeight = 88;
+        public const int TitleSize = 24, ButtonSize = 22, BodySize = 20, HintSize = 18, SmallSize = 18;
+        public static Rect HeaderRect(float width, float top) => new Rect(Margin, top,
+            width - Margin * 2 - ToolSize - Gap, HeaderHeight);
+        public static Rect CloseRect(Rect card) => new Rect(card.xMax - Padding - ToolSize, card.y + Padding, ToolSize, ToolSize);
         public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
-        public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(99, 113, 106, 255);
+        public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(78, 94, 85, 255);
         public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
         public static readonly Color Sky = new Color32(227, 234, 235, 255), SkyDark = new Color32(105, 128, 136, 255);
         public static readonly Color Sun = new Color32(220, 195, 140, 255), SunDark = new Color32(138, 109, 50, 255);
         public static readonly Color Peach = new Color32(230, 207, 194, 255), PeachDark = new Color32(151, 99, 77, 255);
         public static readonly Color AlertRed = new Color32(232, 72, 64, 255);
         public static readonly Color Disabled = new Color32(228, 232, 227, 255), DisabledDark = new Color32(196, 204, 197, 255);
-        static Font font, headingFont;
+        static Font font, headingFont, numberFont;
         static Texture2D circle;
         static readonly Dictionary<int, GUIStyle> labels = new Dictionary<int, GUIStyle>();
         // Rounded styles for corner radii 4, 8, 16, 30: small bars keep their shape instead of stretching a big corner.
@@ -35,13 +31,14 @@ namespace MoleHunt.Prototype
         public static float Scale { get; private set; } = 1;
         public static float Width { get; private set; }
         public static float Height { get; private set; }
-        public static float SafeTop => Mathf.Max(16, (Screen.height - Screen.safeArea.yMax) / Scale + 12);
-        public static float SafeBottom => Mathf.Max(20, Screen.safeArea.yMin / Scale + 12);
+        public static float SafeTop => Mathf.Max(Margin, (Screen.height - Screen.safeArea.yMax) / Scale + Gap);
+        public static float SafeBottom => Mathf.Max(Margin, Screen.safeArea.yMin / Scale + Gap);
 
         /// <summary>Sets the GUI matrix; returns the screen size in reference units (Width × Height).</summary>
         public static void Begin()
         {
-            if (!font) font = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+            if (!font) font = Resources.Load<Font>("Fonts/Maplestory-Light");
+            if (!numberFont) numberFont = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
             if (!headingFont) headingFont = Resources.Load<Font>("Fonts/Maplestory-Bold");
             if (roundedStyles == null || !roundedStyles[0].normal.background)
             {
@@ -130,7 +127,7 @@ namespace MoleHunt.Prototype
         {
             int key = size * 100 + (int)anchor * 4 + (bold ? 1 : 0) + (display ? 2 : 0);
             if (!labels.TryGetValue(key, out var style))
-                labels[key] = style = new GUIStyle { font = display && headingFont ? headingFont : font, fontSize = size, alignment = anchor, wordWrap = true, richText = true, fontStyle = bold && !display ? FontStyle.Bold : FontStyle.Normal };
+                labels[key] = style = new GUIStyle { font = display && headingFont ? headingFont : font, fontSize = size, alignment = anchor, wordWrap = true, richText = true, fontStyle = FontStyle.Normal };
             return style;
         }
         static readonly Dictionary<(string, int, bool, float, bool), string> wrapped = new Dictionary<(string, int, bool, float, bool), string>();
@@ -160,18 +157,43 @@ namespace MoleHunt.Prototype
             return wrapped[key] = output.ToString();
         }
         public static float TextHeight(string text, float width, int size, bool bold = false, bool display = false)
-            => Style(size, TextAnchor.UpperLeft, bold, display).CalcHeight(new GUIContent(WrapText(text, width, size, bold, display)), width);
-
-        public static void Text(Rect rect, string text, int size = 30, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
         {
-            var style = Style(size, anchor, bold, display); style.normal.textColor = color ?? Ink;
-            GUI.Label(rect, WrapText(text, rect.width, size, bold, display), style);
+            var style = Style(size, TextAnchor.UpperLeft, bold, display);
+            var lines = WrapText(text ?? "", width, size, bold, display).Split('\n');
+            float height = 0;
+            foreach (var line in lines) height += style.CalcHeight(new GUIContent(line.Length == 0 ? " " : line), width);
+            return height + Mathf.Max(0, lines.Length - 1) * LineGap;
         }
-        public static void Title(Rect rect, string text, int size = 26, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = true)
+        public static void Text(Rect rect, string text, int size = BodySize, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
+        {
+            text = text ?? "";
+            var style = Style(size, anchor, bold, display); style.normal.textColor = color ?? Ink;
+            string wrappedText = WrapText(text, rect.width, size, bold, display);
+            if (!wrappedText.Contains("\n")) { GUI.Label(rect, wrappedText, style); return; }
+            float height = TextHeight(text, rect.width, size, bold, display);
+            float y = rect.y + ((int)anchor / 3 == 1 ? (rect.height - height) * .5f : (int)anchor / 3 == 2 ? rect.height - height : 0);
+            var lineStyle = Style(size, (TextAnchor)((int)anchor % 3), bold, display); lineStyle.normal.textColor = color ?? Ink;
+            foreach (string line in wrappedText.Split('\n'))
+            {
+                float lineHeight = lineStyle.CalcHeight(new GUIContent(line.Length == 0 ? " " : line), rect.width);
+                GUI.Label(new Rect(rect.x, y, rect.width, lineHeight), line, lineStyle);
+                y += lineHeight + LineGap;
+            }
+        }
+        static readonly Dictionary<int, GUIStyle> numberStyles = new Dictionary<int, GUIStyle>();
+        public static void Numbers(Rect rect, string text, int size = BodySize, Color? color = null, TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = false)
+        {
+            int key = size * 100 + (int)anchor * 2 + (bold ? 1 : 0);
+            if (!numberStyles.TryGetValue(key, out var style)) numberStyles[key] = style = new GUIStyle { font = numberFont,
+                fontSize = size, alignment = anchor, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal };
+            style.normal.textColor = color ?? Ink; GUI.Label(rect, text, style);
+        }
+        public static void Title(Rect rect, string text, int size = TitleSize, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = true)
             => Text(rect, text, size, color, anchor, bold, true);
         /// <summary>Chunky rounded button with a darker underside; pressed buttons sink. Optional icon left of the label.</summary>
-        public static bool Button(Rect rect, string label, Color face, Color shade, bool enabled = true, int size = 26, CozyIcon? icon = null)
+        public static bool Button(Rect rect, string label, Color face, Color shade, bool enabled = true, int size = TitleSize, CozyIcon? icon = null)
         {
+            size = ButtonSize;
             bool clicked = Clickable(rect, enabled, out bool hot);
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 1 : 0;
@@ -192,9 +214,10 @@ namespace MoleHunt.Prototype
             return clicked;
         }
         /// <summary>Round button holding one icon (tools, cancel, light…).</summary>
-        public static bool IconButton(Rect rect, CozyIcon icon, Color face, Color shade, bool enabled = true)
+        public static bool IconButton(Rect rect, CozyIcon icon, Color face, Color shade, bool enabled = true, float hitPadding = 0)
         {
-            bool clicked = Clickable(rect, enabled, out bool hot);
+            var hit = new Rect(rect.x - hitPadding, rect.y - hitPadding, rect.width + hitPadding * 2, rect.height + hitPadding * 2);
+            bool clicked = Clickable(hit, enabled, out bool hot);
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
@@ -253,11 +276,11 @@ namespace MoleHunt.Prototype
         {
             Box(rect, new Color32(235, 239, 232, 255));
             float s = rect.height * .62f, gap = 8;
-            var style = Style((int)(rect.height * .5f), TextAnchor.MiddleLeft, true);
+            var style = Style(SmallSize, TextAnchor.MiddleLeft, true);
             float textWidth = style.CalcSize(new GUIContent(value)).x;
             float start = rect.center.x - (s + gap + textWidth) * .5f;
             CozyIcons.Draw(new Rect(start, rect.center.y - s * .5f, s, s), icon, InkSoft);
-            Text(new Rect(start + s + gap, rect.y, textWidth + 4, rect.height), value, (int)(rect.height * .5f), Ink, TextAnchor.MiddleLeft, true);
+            Numbers(new Rect(start + s + gap, rect.y, textWidth + 12, rect.height), value, SmallSize, Ink, TextAnchor.MiddleLeft, true);
         }
         public static bool Primary(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) => Button(rect, label, Leaf, LeafDark, enabled, 26, icon);
         public static bool Secondary(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) => Button(rect, label, Sky, SkyDark, enabled, 26, icon);

@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype
             var textRect = textObject.GetComponent<RectTransform>();
             textRect.anchorMin = Vector2.zero; textRect.anchorMax = Vector2.one;
             textRect.offsetMin = new Vector2(12, 4); textRect.offsetMax = new Vector2(-12, -4);
-            var text = textObject.GetComponent<Text>(); text.font = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+            var text = textObject.GetComponent<Text>(); text.font = Resources.Load<Font>("Fonts/Maplestory-Light");
             text.fontSize = 30; text.alignment = TextAnchor.MiddleCenter; text.color = Color.white;
             text.supportRichText = false; text.raycastTarget = false;
             var result = go.AddComponent<ObjectFeedbackLabel>(); result.viewer = camera; result.label = text;
