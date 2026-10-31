@@ -132,10 +132,39 @@ namespace MoleHunt.Prototype
                 labels[key] = style = new GUIStyle { font = font, fontSize = size, alignment = anchor, wordWrap = true, richText = true, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal };
             return style;
         }
+        static readonly Dictionary<(string, int, bool, float), string> wrapped = new Dictionary<(string, int, bool, float), string>();
+        /// <summary>Prefer spaces over splitting Korean syllables. Oversized single words retain Unity's fallback wrap.</summary>
+        public static string WrapText(string text, float width, int size, bool bold = false)
+        {
+            if (string.IsNullOrEmpty(text) || width <= 0 || text.Contains("<")) return text;
+            var key = (text, size, bold, width);
+            if (wrapped.TryGetValue(key, out var cached)) return cached;
+            var style = Style(size, TextAnchor.UpperLeft, bold);
+            var output = new System.Text.StringBuilder();
+            var paragraphs = text.Replace("\r\n", "\n").Split('\n');
+            for (int p = 0; p < paragraphs.Length; p++)
+            {
+                if (p > 0) output.Append('\n');
+                string line = "";
+                foreach (var word in paragraphs[p].Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string next = line.Length == 0 ? word : line + " " + word;
+                    if (line.Length > 0 && style.CalcSize(new GUIContent(next)).x > width - 2)
+                    { output.Append(line).Append('\n'); line = word; }
+                    else line = next;
+                }
+                output.Append(line);
+            }
+            if (wrapped.Count >= 512) wrapped.Clear();
+            return wrapped[key] = output.ToString();
+        }
+        public static float TextHeight(string text, float width, int size, bool bold = false)
+            => Style(size, TextAnchor.UpperLeft, bold).CalcHeight(new GUIContent(WrapText(text, width, size, bold)), width);
+
         public static void Text(Rect rect, string text, int size = 30, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false)
         {
             var style = Style(size, anchor, bold); style.normal.textColor = color ?? Ink;
-            GUI.Label(rect, text, style);
+            GUI.Label(rect, WrapText(text, rect.width, size, bold), style);
         }
         /// <summary>Chunky rounded button with a darker underside; pressed buttons sink. Optional icon left of the label.</summary>
         public static bool Button(Rect rect, string label, Color face, Color shade, bool enabled = true, int size = 26, CozyIcon? icon = null)

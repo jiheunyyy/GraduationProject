@@ -90,8 +90,8 @@ namespace MoleHunt.Prototype
             Line(x, ref y, cw, r.won ? "기본 포획 점수" : "포획 실패", $"+{r.capture}", CozyGui.Ink);
             foreach (var q in r.quests)
             {
-                string name = System.Enum.TryParse(q.kind, out QuestKind kind) ? QuestCatalog.Name(kind) : q.kind;
-                string extra = q.biomeIds != null && q.biomeIds.Length > 0 ? " · " + string.Join(", ", q.biomeIds) : "";
+                string name = System.Enum.TryParse(q.kind, out QuestKind kind) ? QuestCatalog.Name(kind) : "알 수 없는 퀘스트";
+                string extra = q.biomeIds != null && q.biomeIds.Length > 0 ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.biomeIds) : "";
                 Line(x, ref y, cw, $"{name} {(q.achieved ? "달성" : "미달성")}{extra}", $"+{q.points}", q.achieved ? CozyGui.LeafDark : CozyGui.InkSoft);
             }
             y += 6; Line(x, ref y, cw, $"총점 · {(r.won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(r.playSeconds)}", $"{r.total}점", CozyGui.Ink, 24);
@@ -103,8 +103,9 @@ namespace MoleHunt.Prototype
         }
         static void Line(float x, ref float y, float cw, string left, string right, Color color, int size = 20)
         {
-            CozyGui.Text(new Rect(x, y, cw - 110, 30), left, size, color, TextAnchor.MiddleLeft, size > 20);
-            CozyGui.Text(new Rect(x + cw - 110, y, 110, 30), right, size, color, TextAnchor.MiddleRight, true); y += 32;
+            float height = Mathf.Max(30, CozyGui.TextHeight(left, cw - 110, size, size > 20));
+            CozyGui.Text(new Rect(x, y, cw - 110, height), left, size, color, TextAnchor.MiddleLeft, size > 20);
+            CozyGui.Text(new Rect(x + cw - 110, y, 110, height), right, size, color, TextAnchor.MiddleRight, true); y += height + 8;
         }
     }
 }

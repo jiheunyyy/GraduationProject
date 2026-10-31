@@ -87,7 +87,7 @@ namespace MoleHunt.Prototype
                 ApplyOutputSettings();
             }
             // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.
-            float creditsHeight = CozyGui.Style(CozyGui.SmallSize).CalcHeight(new GUIContent(ModelCredits), cw);
+            float creditsHeight = CozyGui.TextHeight(ModelCredits, cw, CozyGui.SmallSize);
             CozyGui.Text(new Rect(x, y + 4, cw, 24), "모델 · 소리 출처", CozyGui.HintSize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
             CozyGui.Text(new Rect(x, y + 30, cw, creditsHeight), ModelCredits, CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.UpperLeft);
             // During a round this replays the same field; before one it starts the scan over. Both discard progress,
@@ -139,7 +139,7 @@ namespace MoleHunt.Prototype
             if (quests == null || quests.Quests.Length == 0) { lines.Add("추가 퀘스트 없음"); return lines; }
             foreach (var q in quests.Quests)
             {
-                string extra = q.BiomeIds.Length > 0 ? " · " + string.Join(", ", q.BiomeIds) : "";
+                string extra = q.BiomeIds.Length > 0 ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.BiomeIds) : "";
                 lines.Add($"{QuestCatalog.Name(q.Kind)} (+100) · {QuestCatalog.Description(q.Kind, app.settings.carefulDriveStimulusLimit)}{extra}");
             }
             return lines;
@@ -266,7 +266,7 @@ namespace MoleHunt.Prototype
             {
                 CozyGui.Circle(new Rect(56, y + 4, 40, 40), CozyGui.Leaf);
                 CozyGui.Text(new Rect(56, y + 4, 40, 40), (i + 1).ToString(), 22, Color.white, TextAnchor.MiddleCenter, true);
-                float lines = CozyGui.Style(24).CalcHeight(new GUIContent(HowToPlay[i]), w - 160);
+                float lines = CozyGui.TextHeight(HowToPlay[i], w - 160, 24);
                 CozyGui.Text(new Rect(110, y + 8, w - 160, lines), HowToPlay[i], 24, CozyGui.Ink, TextAnchor.UpperLeft);
                 y += Mathf.Max(48, lines + 8) + 18;
             }
@@ -368,7 +368,7 @@ namespace MoleHunt.Prototype
                 : prepared > 0 && !scan.PlayAreaReady ? scan.CoverageHint
                 : ScanReadiness.Hint(scan.Area, app.settings.minimumArea, prepared, target, preparer.Searching, preparer.LastFailure,
                     target >= HoleCountRule.FirstCount && prepared == 0 && !preparer.Searching ? scan.CoverageHint : null);
-            float hintHeight = Mathf.Max(30, CozyGui.Style(22).CalcHeight(new GUIContent(hint), cw));
+            float hintHeight = Mathf.Max(30, CozyGui.TextHeight(hint, cw, 22));
             float cardHeight = Mathf.Max(PrepCardHeight, 220 + AreaBarHeight + hintHeight);
             var card = PrepCard(w, h, cardHeight);
             PrepTitle(card, "필드 스캔");

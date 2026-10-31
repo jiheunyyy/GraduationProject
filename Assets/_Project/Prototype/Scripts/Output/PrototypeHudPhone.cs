@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype
             var lines = PrototypeFlowHud.GoalLines(app);
             float gw = w - 80, gx = 40, inner = gw - 40, gh = 20;
             var heights = new float[lines.Count];
-            for (int i = 0; i < lines.Count; i++) { heights[i] = Mathf.Max(28, CozyGui.Style(i == 0 ? CozyGui.BodySize : CozyGui.HintSize).CalcHeight(new GUIContent(lines[i]), inner) + 4); gh += heights[i] + 4; }
+            for (int i = 0; i < lines.Count; i++) { heights[i] = Mathf.Max(28, CozyGui.TextHeight(lines[i], inner, i == 0 ? CozyGui.BodySize : CozyGui.HintSize) + 4); gh += heights[i] + 4; }
             var goals = new Rect(gx, card.yMax + 12, gw, gh);
             CozyGui.Card(goals);
             float gy = goals.y + 12;
@@ -77,7 +77,7 @@ namespace MoleHunt.Prototype
             if (score != null)
             {
                 rowsH = 26;
-                foreach (var q in score.Quests) rowsH += q.Quest.Kind == QuestKind.AllAsPlanned ? 40 : 26;
+                foreach (var q in score.Quests) rowsH += QuestResultHeight(q, w - 246);
                 rowsH += 34 + 28 + (app.Records.LastError != null ? 26 : 0);
             }
             float height = 318 + rowsH + 24 + CozyGui.Action + 12 + CozyGui.Touch + 30;
@@ -107,14 +107,13 @@ namespace MoleHunt.Prototype
                 ly += 26;
                 foreach (var q in score.Quests)
                 {
-                    bool tall = q.Quest.Kind == QuestKind.AllAsPlanned;
+                    float rowHeight = QuestResultHeight(q, cw - 90);
                     if (shown > item++)
                     {
-                        string text = $"{QuestCatalog.Name(q.Quest.Kind)} {(q.Achieved ? "달성" : "미달성")}" + (tall ? System.Environment.NewLine + q.Detail : "");
-                        CozyGui.Text(new Rect(x, ly, cw - 90, tall ? 44 : 26), text, tall ? 16 : 19, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
+                        CozyGui.Text(new Rect(x, ly, cw - 90, rowHeight - 6), QuestResultText(q), 19, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
                         CozyGui.Text(new Rect(card.xMax - 30 - 90, ly, 90, 26), $"+{q.Points}", 19, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true); running += q.Points;
                     }
-                    ly += tall ? 40 : 26;
+                    ly += rowHeight;
                 }
                 if (shown > item++)
                 {
@@ -144,6 +143,10 @@ namespace MoleHunt.Prototype
             if (CozyGui.Button(new Rect(x + half + 12, second, half, CozyGui.Touch), "처음으로", CozyGui.AlertRed,
                 new Color32(170, 45, 40, 255), true, CozyGui.BodySize, CozyIcon.Back)) { app.ReturnToOpening(); refreshAt = 0; }
         }
+
+        static string QuestResultText(QuestProgress q) => $"{QuestCatalog.Name(q.Quest.Kind)} {(q.Achieved ? "달성" : "미달성")}" +
+            (q.Quest.Kind == QuestKind.AllAsPlanned ? "\n" + q.Detail : "");
+        static float QuestResultHeight(QuestProgress q, float width) => Mathf.Max(26, CozyGui.TextHeight(QuestResultText(q), width, 19) + 6);
 
         void DrawPhonePlay(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
         {
@@ -204,7 +207,7 @@ namespace MoleHunt.Prototype
                 var panel = new Rect(16, h - 16 - Mathf.Min(380, h * .26f), w - 32, Mathf.Min(380, h * .26f));
                 CozyGui.Glass(panel);
                 var view = new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20);
-                float content = CozyGui.Style(18).CalcHeight(new GUIContent(debugText), view.width - 20);
+                float content = CozyGui.TextHeight(debugText, view.width - 20, 18);
                 phoneDebugScroll = GUI.BeginScrollView(view, phoneDebugScroll, new Rect(0, 0, view.width - 20, content));
                 CozyGui.Text(new Rect(0, 0, view.width - 20, content), debugText, 18, CozyGui.Ink, TextAnchor.UpperLeft);
                 GUI.EndScrollView();
@@ -283,10 +286,11 @@ namespace MoleHunt.Prototype
             bool matched = Time.realtimeSinceStartupAsDouble - sensors.LastKeywordAt < .7;
             string voice = Time.realtimeSinceStartupAsDouble < sensors.VoiceFeedbackUntil ? sensors.VoiceFeedback : null;
             bool showNote = !string.IsNullOrEmpty(note);
-            if (showNote) Note(new Rect(16, bar.yMax + 16, bar.width, 64), note, accent);
+            float noteHeight = showNote ? Mathf.Max(64, CozyGui.TextHeight(note, bar.width - 48, 24, true) + 24) : 0;
+            if (showNote) Note(new Rect(16, bar.yMax + 16, bar.width, noteHeight), note, accent);
             if (voice != null)
             {
-                var voiceRect = new Rect(16, bar.yMax + 16 + (showNote ? 64 + 12 : 0), bar.width, 52);
+                var voiceRect = new Rect(16, bar.yMax + 16 + (showNote ? noteHeight + 12 : 0), bar.width, Mathf.Max(52, CozyGui.TextHeight(voice, bar.width - 60, 21) + 16));
                 CozyGui.Box(voiceRect, matched ? CozyGui.Leaf : CozyGui.Cream);
                 Color voiceInk = matched ? Color.white : CozyGui.Ink;
                 CozyIcons.Draw(new Rect(voiceRect.x + 10, voiceRect.y + 10, 32, 32), CozyIcon.Mic, voiceInk);
@@ -321,8 +325,9 @@ namespace MoleHunt.Prototype
         {
             var progress = app.QuestProgress; if (progress.Length == 0) return null;
             var parts = new List<string>();
-            foreach (var p in progress) parts.Add((p.Achieved ? "☑ " : p.Failed ? "✕ " : "☐ ") + QuestCatalog.Name(p.Quest.Kind) + (p.Quest.Kind == QuestKind.AllAsPlanned || p.Quest.Kind == QuestKind.CarefulDrive ? " " + p.Detail : ""));
-            return string.Join("   ", parts);
+            foreach (var p in progress) parts.Add((p.Achieved ? "☑ " : p.Failed ? "✕ " : "☐ ") + QuestCatalog.Name(p.Quest.Kind) +
+                (p.Quest.Kind == QuestKind.AllAsPlanned ? "\n방문: " + p.Detail : p.Quest.Kind == QuestKind.CarefulDrive ? " · " + p.Detail : ""));
+            return string.Join("\n", parts);
         }
         static void Note(Rect r, string text, Color accent)
         {

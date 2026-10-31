@@ -10,6 +10,12 @@ namespace MoleHunt.Prototype.Core
     public static class QuestCatalog
     {
         public const int QuestPoints = 100, CapturePoints = 500, ScoreRuleVersion = 1;
+        public static string BiomeName(string id) => id switch
+        {
+            "snow" => "눈밭", "flower" => "꽃밭", "swamp" => "늪", "leaves" => "낙엽",
+            _ => "알 수 없는 지역"
+        };
+        public static string BiomeNames(string[] ids) => string.Join(", ", Array.ConvertAll(ids, BiomeName));
         public static string Name(QuestKind k) => k switch
         {
             QuestKind.PerfectHunt => "완벽한 사냥", QuestKind.CleverHunter => "똑똑한 사냥꾼", QuestKind.CarefulDrive => "신중한 몰이",
@@ -20,7 +26,7 @@ namespace MoleHunt.Prototype.Core
             QuestKind.PerfectHunt => "손전등 없이 포획하세요",
             QuestKind.CleverHunter => "터치 물건의 효과를 한 번 이상 쓰고 포획하세요",
             QuestKind.CarefulDrive => $"놀래키기·끌기를 {stimulusLimit}번 이하로 쓰고 포획하세요",
-            QuestKind.AllAsPlanned => "지정된 바이옴을 모두 방문하게 하세요",
+            QuestKind.AllAsPlanned => "두더지가 지정된 지역을 모두 지나가게 하세요",
             QuestKind.MyWay => "등록한 물건으로 두더지의 길을 바꾸세요",
             _ => "감지 센서를 설치하고 두더지의 접근을 감지하세요"
         };
@@ -34,7 +40,7 @@ namespace MoleHunt.Prototype.Core
         /// <summary>AllAsPlanned: the biome ids to visit (1‥3). Empty for the other kinds.</summary>
         public readonly string[] BiomeIds;
         public Quest(QuestKind kind, string[] biomeIds = null) { Kind = kind; BiomeIds = biomeIds ?? Array.Empty<string>(); }
-        public override string ToString() => QuestCatalog.Name(Kind) + (BiomeIds.Length > 0 ? " (" + string.Join(", ", BiomeIds) + ")" : "");
+        public override string ToString() => QuestCatalog.Name(Kind) + (BiomeIds.Length > 0 ? " (" + QuestCatalog.BiomeNames(BiomeIds) + ")" : "");
     }
 
     /// <summary>What a field makes possible, for the selection (plan §3 선정).</summary>
@@ -116,7 +122,7 @@ namespace MoleHunt.Prototype.Core
                     var visited = new HashSet<string>();
                     foreach (var e in events.Events) if (e.Kind == RoundEventKind.BiomeEntered) visited.Add(e.Detail);
                     int done = 0; var parts = new List<string>();
-                    foreach (var id in quest.BiomeIds) { bool v = visited.Contains(id); if (v) done++; parts.Add((v ? "☑ " : "☐ ") + id); }
+                    foreach (var id in quest.BiomeIds) { bool v = visited.Contains(id); if (v) done++; parts.Add((v ? "☑ " : "☐ ") + QuestCatalog.BiomeName(id)); }
                     p.ConditionMet = quest.BiomeIds.Length > 0 && done == quest.BiomeIds.Length; p.Achieved = p.ConditionMet; p.Detail = string.Join("  ", parts); break;
                 }
                 case QuestKind.MyWay:
