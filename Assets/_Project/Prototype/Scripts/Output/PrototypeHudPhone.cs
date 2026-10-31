@@ -304,8 +304,8 @@ namespace MoleHunt.Prototype
             else if (round.Phase == RoundPhase.Playing)
             {
                 var detection = round.Detection;
-                if (CozyGui.Button(new Rect(w - CozyGui.Margin - 128, bottom - CozyGui.Touch, 128, CozyGui.Touch), "설치", CozyGui.Sky, CozyGui.SkyDark,
-                    depth.CanDeliver, 22, CozyIcon.Obstacle)) { installationMenuOpen = true; questsExpanded = false; }
+                if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.Touch, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Obstacle, CozyGui.Sky, CozyGui.SkyDark,
+                    depth.CanDeliver)) { installationMenuOpen = true; questsExpanded = false; }
                 if (CozyGui.IconButton(new Rect(CozyGui.Margin, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Close, CozyGui.Peach, CozyGui.PeachDark,
                     sim.Navigation.Obstacles.Count > 0 || detection != null && detection.Count > 0)) { Releasing = true; questsExpanded = false; }
             }
