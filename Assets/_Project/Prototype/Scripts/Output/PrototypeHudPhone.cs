@@ -321,7 +321,7 @@ namespace MoleHunt.Prototype
             {
                 int achieved = 0; foreach (var quest in progress) if (quest.Achieved) achieved++;
                 var toggle = new Rect(CozyGui.Margin, notesTop, bar.width, 40);
-                if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyGui.QuestFace, CozyGui.QuestInk, true, 18, CozyIcon.Check)) questsExpanded = !questsExpanded;
+                if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyGui.Cream, CozyGui.CreamEdge, true, 18, CozyIcon.Check)) questsExpanded = !questsExpanded;
                 notesTop = toggle.yMax + 8;
                 if (questsExpanded)
                 {
@@ -416,7 +416,7 @@ namespace MoleHunt.Prototype
             {
                 float height = QuestCardHeight(quest, bounds.width, app.settings.carefulDriveStimulusLimit);
                 var card = new Rect(bounds.x, y, bounds.width, height);
-                CozyGui.Card(card, false); // The scroll viewport owns input blocking in screen coordinates.
+                CozyGui.Card(card, false, face: CozyGui.QuestFace); // The scroll viewport owns input blocking in screen coordinates.
                 float x = card.x + 16, width = card.width - 32;
                 Color accent = quest.Achieved ? CozyGui.LeafDark : quest.Failed ? CozyGui.PeachDark : CozyGui.InkSoft;
                 float titleHeight = Mathf.Max(24, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 32, CozyGui.BodySize, true, true));

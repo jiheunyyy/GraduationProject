@@ -405,7 +405,7 @@ namespace MoleHunt.Prototype
             if (Event.current.type == EventType.Repaint)
             { shownField = app.Prepared; shownGrid = app.Grid; shownRound = app.Round; shownReady = ScanDone; }
         }
-        const float AreaBarHeight = 64;
+        const float AreaBarHeight = 80;
 
         /// <summary>
         /// The one scan bar (decision 4): readiness, not square metres. The fill follows the area but holds just under
@@ -422,7 +422,7 @@ namespace MoleHunt.Prototype
             if (preparer.Searching) right += " · 확인 중";
             CozyGui.Text(new Rect(rect.x, rect.y, rect.width * .4f, 28), scan.AreaLocked ? "스캔한 바닥 · 최대" : "스캔한 바닥", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
             CozyGui.Text(new Rect(rect.x + rect.width * .35f, rect.y, rect.width * .65f, 28), right, CozyGui.BodySize, prepared > 0 ? CozyGui.LeafDark : CozyGui.Ink, TextAnchor.MiddleRight, true);
-            float dotY = rect.y + 26, barY = dotY + 20, d = 14, gap = 3;
+            float dotY = rect.y + 40, barY = dotY + 22, d = 14, gap = 3;
             var bar = new Rect(rect.x, barY, rect.width, 16);
             float X(float value) => bar.x + bar.width * Mathf.Clamp01(value / max);
             CozyGui.Box(bar, new Color32(236, 224, 196, 255));

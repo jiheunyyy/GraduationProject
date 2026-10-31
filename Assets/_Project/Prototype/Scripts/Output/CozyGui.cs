@@ -16,7 +16,7 @@ namespace MoleHunt.Prototype
         public static Rect CloseRect(Rect card) => new Rect(card.xMax - Padding - ToolSize, card.y + Padding, ToolSize, ToolSize);
         public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
         public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(105, 115, 109, 255);
-        public static readonly Color TitleInk = new Color32(28, 47, 37, 255), QuestFace = new Color32(224, 232, 244, 255), QuestInk = new Color32(60, 83, 119, 255);
+        public static readonly Color TitleInk = new Color32(28, 47, 37, 255), QuestFace = new Color32(232, 239, 227, 255);
         public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
         public static readonly Color Sky = new Color32(227, 234, 235, 255), SkyDark = new Color32(105, 128, 136, 255);
         public static readonly Color Sun = new Color32(220, 195, 140, 255), SunDark = new Color32(138, 109, 50, 255);
@@ -118,12 +118,12 @@ namespace MoleHunt.Prototype
             Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), new Color(1, .97f, .89f, .78f));
         }
         /// <summary>Cream card with a soft shadow and a warm edge.</summary>
-        public static void Card(Rect rect, bool blockInput = true, float radius = CardRadius)
+        public static void Card(Rect rect, bool blockInput = true, float radius = CardRadius, Color? face = null)
         {
             if (blockInput) BlockWorldInput(rect);
             Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f), radius);
             Box(rect, CreamEdge, radius);
-            Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), Cream, Mathf.Max(2, radius - 2));
+            Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), face ?? Cream, Mathf.Max(2, radius - 2));
         }
         public static GUIStyle Style(int size, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
         {
@@ -208,7 +208,7 @@ namespace MoleHunt.Prototype
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
             Box(top, face, ButtonRadius);
             // Soft shine on the upper part, brown content on light faces (yellow, grey, sky) and white on the rest.
-            Color content = !enabled ? InkSoft : face == QuestFace ? QuestInk : face.grayscale > .72f ? Ink : Color.white;
+            Color content = !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white;
             if (icon.HasValue && string.IsNullOrEmpty(label))
             { float s = rect.height * .56f; CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon.Value, content); }
             else if (icon.HasValue)
