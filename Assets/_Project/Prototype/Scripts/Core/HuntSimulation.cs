@@ -81,6 +81,8 @@ namespace MoleHunt.Prototype.Core
         public int LureHole => -1;
         /// <summary>The spot a running lure pulls the mole to (undefined when no lure is active).</summary>
         public Vector2 LurePosition => lurePosition;
+        /// <summary>Original object position, before navigation snaps the destination to walkable ground.</summary>
+        public Vector2 LureSourcePosition { get; private set; }
         /// <summary>On the way to the lure spot (the give-up timer is running).</summary>
         public bool LureTravelling => lureActive && !lureArrived;
         /// <summary>Standing at the lure spot for the dwell time.</summary>
@@ -368,6 +370,7 @@ namespace MoleHunt.Prototype.Core
             var route = Navigation.Find(Motion.Position, position);
             if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "no-path"); return; }
             // A zero duration follows the object until arrival; slow biomes must not consume the stay.
+            LureSourcePosition = position;
             lurePosition = route.Target; lureUntil = duration > 0 ? Elapsed + duration : float.PositiveInfinity;
             lureDwellRemaining = Mathf.Max(0, dwell);
             lureActive = true; lureArrived = false; LureCount++;

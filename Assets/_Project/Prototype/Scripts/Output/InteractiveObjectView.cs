@@ -14,9 +14,9 @@ namespace MoleHunt.Prototype
     /// </summary>
     public sealed class InteractiveObjectView : MonoBehaviour
     {
-        /// <summary>How long the fallen fruit/food stays on the ground after a use (shorter than the cooldown, so it does not look like a stuck prop).</summary>
+        /// <summary>Brief drop display for a touch that did not lure the mole; accepted lures keep food until they end.</summary>
         public const float FoodVisibleSeconds = 3f;
-        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public Vector3 BaseScale; public Renderer[] Renderers; public bool Faded; }
+        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public readonly ObjectFoodVisibility Food = new ObjectFoodVisibility(); public Vector2 Position; public Vector3 BaseScale; public Renderer[] Renderers; public bool Faded; }
         // Depleted look for things that are not trees: same size, greyed out (device test 2026-10-31: the shrunken frog read as a bug).
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color FadedColor = new Color(.5f, .5f, .5f, 1);
@@ -89,7 +89,7 @@ namespace MoleHunt.Prototype
                     fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial;
                 }
                 fruit.SetActive(false);
-                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, BaseScale = model.transform.localScale, Renderers = model.GetComponentsInChildren<Renderer>(true) });
+                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, Position = placement.Position, BaseScale = model.transform.localScale, Renderers = model.GetComponentsInChildren<Renderer>(true) });
             }
         }
 
@@ -98,7 +98,7 @@ namespace MoleHunt.Prototype
         /// (0 while paused): the animation clock is the view's own, restarted by each new use, so it never depends on
         /// which engine clock the touch was stamped with. Inactive objects (filter) are hidden, collider included.
         /// </summary>
-        public void Present(IReadOnlyList<InteractiveObjectState> states, float deltaSeconds, Func<int, bool> active = null)
+        public void Present(IReadOnlyList<InteractiveObjectState> states, float deltaSeconds, Func<int, bool> active = null, Vector2? lureSource = null)
         {
             for (int i = 0; i < items.Count && i < states.Count; i++)
             {
@@ -125,10 +125,11 @@ namespace MoleHunt.Prototype
                         model.localPosition = new Vector3(0, rest + hop, 0); break;
                     case InteractiveAnimation.DropFruit:
                     case InteractiveAnimation.SpillFood:
-                        // Shakes briefly; the fruit/food falls, lies on the ground for FoodVisibleSeconds and then disappears.
+                        // Keep food through travel and dwelling, independent of the object's cooldown or remaining uses.
                         float shake = age < .4f ? Mathf.Sin(age * 40) * 6 * (1 - age / .4f) : 0;
                         model.localRotation = Quaternion.Euler(0, 0, shake);
-                        bool shown = !resting && age >= 0 && age < FoodVisibleSeconds;
+                        bool luring = lureSource.HasValue && (lureSource.Value - item.Position).sqrMagnitude < .00000001f;
+                        bool shown = item.Food.Update(state.Uses, age, luring, FoodVisibleSeconds);
                         item.Fruit.SetActive(shown);
                         if (shown)
                         {
@@ -142,7 +143,7 @@ namespace MoleHunt.Prototype
         }
 
         /// <summary>New round: every animation starts over (states were reset, so Uses is 0 again).</summary>
-        public void ResetClocks() { foreach (var item in items) item.Clock.Reset(); }
+        public void ResetClocks() { foreach (var item in items) { item.Clock.Reset(); item.Food.Reset(); } }
 
         public void Clear()
         {

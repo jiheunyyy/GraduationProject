@@ -221,6 +221,14 @@ namespace MoleHunt.Prototype.Editor
                 Check(noReset.Update(st2.Uses, .1f) == 0, "even without an explicit reset, Uses dropping to 0 re-arms the clock");
                 st2.Reset();
                 Check(st2.Touch(2.01, .25f), "round reset clears the previous round's retap lock");
+                var food = new ObjectFoodVisibility();
+                Check(!food.Update(0, 100, false, 3), "unused objects show no food");
+                Check(food.Update(1, 0, false, 3) && !food.Update(1, 3, false, 3), "unaccepted lure food expires after the short drop");
+                Check(food.Update(2, 10, true, 3) && food.Update(2, 23, true, 3), "food survives long travel and dwelling beyond cooldown");
+                Check(!food.Update(2, 23, false, 3), "food disappears when dwelling finishes or the lure is cancelled");
+                Check(food.Update(3, 0, true, 3) && !food.Update(3, .1f, false, 3) && !food.Update(3, .2f, false, 3), "early cancellation cannot redisplay food during the fallback window");
+                food.Reset();
+                Check(!food.Update(0, 100, false, 3) && food.Update(1, 0, true, 3), "round reset clears food state for the next use");
                 var playing = new List<bool>(); var starts = new List<double>();
                 for (int i = 0; i < PrototypeAudioOutput.ObjectSourceCount; i++) { playing.Add(false); starts.Add(double.NegativeInfinity); }
                 var picks = new List<int>();

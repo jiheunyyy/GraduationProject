@@ -124,10 +124,23 @@ namespace MoleHunt.Prototype.Core
         }
     }
 
-    /// <summary>
-    /// The view's per-object animation clock: restarts at 0 on each new use (Uses grew), counts gameplay seconds,
-    /// and is reset together with the object states so a new round's first use animates again (review fix).
-    /// </summary>
+    /// <summary>Food follows the accepted lure's lifetime, with a short drop for an unaccepted touch.</summary>
+    public sealed class ObjectFoodVisibility
+    {
+        int seenUses;
+        bool followed, finished;
+        public bool Update(int uses, float age, bool luring, float idleLifetime)
+        {
+            if (uses != seenUses) { seenUses = uses; followed = finished = false; }
+            if (luring) followed = true;
+            else if (followed) finished = true;
+            // Unaccepted touches still show their brief drop animation. Accepted lures own the lifetime.
+            return uses > 0 && !finished && (luring || age < idleLifetime);
+        }
+        public void Reset() { seenUses = 0; followed = finished = false; }
+    }
+
+    /// <summary>Per-object animation clock: restarts on each new use and counts gameplay seconds.</summary>
     public sealed class ObjectAnimationClock
     {
         public const float Idle = 100;

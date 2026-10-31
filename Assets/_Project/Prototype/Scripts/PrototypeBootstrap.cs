@@ -261,7 +261,12 @@ namespace MoleHunt.Prototype
             ObjectView.ResetClocks(); PresentObjects(0);
         }
         /// <summary>Visibility and animation of the objects: also right after a toggle, a rebuild or a reset, with no simulation yet.</summary>
-        void PresentObjects(float dt) { if (Objects != null && objectStates.Count == Objects.Objects.Count) ObjectView.Present(objectStates, dt, ObjectActive); }
+        void PresentObjects(float dt)
+        {
+            if (Objects != null && objectStates.Count == Objects.Objects.Count)
+                ObjectView.Present(objectStates, dt, ObjectActive,
+                    Round?.Phase == RoundPhase.Playing && Simulation.LureActive ? (Vector2?)Simulation.LureSourcePosition : null);
+        }
         /// <summary>A touched object (from TouchInputRouter): checks its state, then sends its stimulus into the input queue.</summary>
         public string TouchObject(int index, Vector2 screen)
         {
