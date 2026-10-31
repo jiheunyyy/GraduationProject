@@ -163,9 +163,8 @@ namespace MoleHunt.Prototype
             else if (Releasing) openPopup = ReleasePanel(w, popupBottom, sim, round);
             else if (questsExpanded)
             {
-                string list = QuestNote(app);
                 openPopup = new Rect(20, bar.yMax + 12, bar.width,
-                    44 + 8 + CozyGui.TextHeight(list, bar.width - 32, 18) + 24);
+                    44 + 8 + QuestListHeight(app, bar.width));
             }
             if (openPopup.HasValue && DismissOutside(openPopup.Value, Event.current))
                 installationMenuOpen = Releasing = questsExpanded = false;
@@ -325,11 +324,9 @@ namespace MoleHunt.Prototype
                 notesTop = toggle.yMax + 8;
                 if (questsExpanded)
                 {
-                    string list = QuestNote(app);
-                    float listHeight = CozyGui.TextHeight(list, bar.width - 32, 18) + 24;
+                    float listHeight = QuestListHeight(app, bar.width);
                     var listRect = new Rect(20, notesTop, bar.width, listHeight);
-                    CozyGui.Card(listRect);
-                    CozyGui.Text(new Rect(listRect.x + 16, listRect.y + 12, listRect.width - 32, listHeight - 24), list, 18);
+                    DrawQuestList(app, listRect);
                     notesTop = listRect.yMax + 8;
                 }
             }
@@ -392,14 +389,41 @@ namespace MoleHunt.Prototype
             return null;
         }
 
-        /// <summary>The quests' live state, one line (stage 5): ☑ achieved, ✕ no longer possible, ☐ open.</summary>
-        static string QuestNote(PrototypeBootstrap app)
+        static float QuestCardHeight(QuestProgress quest, float width, int stimulusLimit)
         {
-            var progress = app.QuestProgress; if (progress.Length == 0) return null;
-            var parts = new List<string>();
-            foreach (var p in progress) parts.Add((p.Achieved ? "☑ " : p.Failed ? "✕ " : "☐ ") + QuestCatalog.Name(p.Quest.Kind) +
-                (p.Quest.Kind == QuestKind.AllAsPlanned ? "\n방문: " + p.Detail : p.Quest.Kind == QuestKind.CarefulDrive ? " · " + p.Detail : ""));
-            return string.Join("\n", parts);
+            return 24 + Mathf.Max(26, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 104, 20, true))
+                + 6 + CozyGui.TextHeight(QuestCatalog.Description(quest.Quest.Kind, stimulusLimit), width - 32, 16)
+                + 8 + CozyGui.TextHeight(quest.Detail, width - 32, 15);
+        }
+        static float QuestListHeight(PrototypeBootstrap app, float width)
+        {
+            var progress = app.QuestProgress; float height = Mathf.Max(0, progress.Length - 1) * 8;
+            foreach (var quest in progress) height += QuestCardHeight(quest, width, app.settings.carefulDriveStimulusLimit);
+            return height;
+        }
+        static void DrawQuestList(PrototypeBootstrap app, Rect bounds)
+        {
+            CozyGui.BlockWorldInput(bounds);
+            float y = bounds.y;
+            foreach (var quest in app.QuestProgress)
+            {
+                float height = QuestCardHeight(quest, bounds.width, app.settings.carefulDriveStimulusLimit);
+                var card = new Rect(bounds.x, y, bounds.width, height);
+                CozyGui.Card(card);
+                float x = card.x + 16, width = card.width - 32;
+                Color accent = quest.Achieved ? CozyGui.LeafDark : quest.Failed ? CozyGui.PeachDark : CozyGui.InkSoft;
+                float titleHeight = Mathf.Max(26, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 72, 20, true));
+                float lineY = card.y + 12;
+                CozyGui.Text(new Rect(x, lineY, width - 72, titleHeight), QuestCatalog.Name(quest.Quest.Kind), 20, CozyGui.Ink, TextAnchor.UpperLeft, true);
+                CozyGui.Text(new Rect(card.xMax - 80, lineY + 2, 64, 24), quest.Achieved ? "달성" : quest.Failed ? "실패" : "진행 중", 15, accent, TextAnchor.MiddleRight, true);
+                lineY += titleHeight + 6;
+                string description = QuestCatalog.Description(quest.Quest.Kind, app.settings.carefulDriveStimulusLimit);
+                float descriptionHeight = CozyGui.TextHeight(description, width, 16);
+                CozyGui.Text(new Rect(x, lineY, width, descriptionHeight), description, 16, CozyGui.InkSoft);
+                lineY += descriptionHeight + 8;
+                CozyGui.Text(new Rect(x, lineY, width, CozyGui.TextHeight(quest.Detail, width, 15)), quest.Detail, 15, accent);
+                y += height + 8;
+            }
         }
         static void Note(Rect r, string text, Color accent)
         {
