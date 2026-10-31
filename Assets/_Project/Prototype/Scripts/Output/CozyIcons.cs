@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration, Sensor, Hammer }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -12,6 +12,8 @@ namespace MoleHunt.Prototype
     public static class CozyIcons
     {
         const int Size = 128;
+        // Half-width in [-1,1] design space: 2.16 pixels at a 24-unit icon size.
+        const float Stroke = .09f;
         static readonly Dictionary<CozyIcon, Texture2D> cache = new Dictionary<CozyIcon, Texture2D>();
 
         public static void Draw(Rect rect, CozyIcon icon, Color color)
@@ -62,22 +64,35 @@ namespace MoleHunt.Prototype
                 }
                 case CozyIcon.Obstacle:
                 {
-                    float rail = Box(p - new Vector2(0, .16f), new Vector2(.72f, .22f), .04f);
-                    float stripes = Mathf.Min(Segment(p, new Vector2(-.48f, -.06f), new Vector2(-.18f, .38f)),
-                        Segment(p, new Vector2(.12f, -.06f), new Vector2(.42f, .38f))) - .055f;
-                    rail = Mathf.Max(rail, -stripes);
-                    float posts = Mathf.Min(Segment(p, new Vector2(-.48f, -.18f), new Vector2(-.48f, -.65f)),
-                        Segment(p, new Vector2(.48f, -.18f), new Vector2(.48f, -.65f))) - .09f;
-                    return Mathf.Min(rail, posts);
+                    // Broad fence silhouette: no tiny cut-out stripes that vanish on a phone.
+                    float rails = Mathf.Min(Segment(p, new Vector2(-.65f, .35f), new Vector2(.65f, .35f)),
+                        Segment(p, new Vector2(-.65f, -.08f), new Vector2(.65f, -.08f))) - Stroke;
+                    float posts = Mathf.Min(Segment(p, new Vector2(-.45f, .59f), new Vector2(-.45f, -.62f)),
+                        Segment(p, new Vector2(.45f, .59f), new Vector2(.45f, -.62f))) - Stroke;
+                    return Mathf.Min(rails, posts);
+                }
+                case CozyIcon.Sensor:
+                {
+                    // A detection point and two pairs of waves; deliberately distinct from an aiming reticle.
+                    float waves = Mathf.Min(Ring(p, .42f, Stroke), Ring(p, .72f, Stroke));
+                    waves = Mathf.Max(waves, .26f - Mathf.Abs(p.x));
+                    return Mathf.Min(Circle(p, .13f), waves);
+                }
+                case CozyIcon.Hammer:
+                {
+                    var q = Rotate(p, -40);
+                    float handle = Segment(q, new Vector2(0, -.68f), new Vector2(0, .35f)) - .16f;
+                    float head = Box(q - new Vector2(0, .38f), new Vector2(.56f, .25f), .05f);
+                    return Mathf.Min(handle, head);
                 }
                 case CozyIcon.Gear:
                 {
                     float angle = Mathf.Atan2(p.y, p.x), sector = Mathf.PI * 2 / 8;
                     float a = Mathf.Repeat(angle + sector * .5f, sector) - sector * .5f;
                     var q = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * p.magnitude;
-                    float teeth = Box(q - new Vector2(.68f, 0), new Vector2(.2f, .14f), .05f);
-                    float body = Mathf.Min(Circle(p, .66f), teeth);
-                    return Mathf.Max(body, -Circle(p, .28f));
+                    float teeth = Box(q - new Vector2(.63f, 0), new Vector2(.18f, .12f), .04f);
+                    float body = Mathf.Min(Circle(p, .59f), teeth);
+                    return Mathf.Max(body, -Circle(p, .34f));
                 }
                 case CozyIcon.Flashlight:
                 {
@@ -93,17 +108,17 @@ namespace MoleHunt.Prototype
                         Mathf.Min(Segment(p, Vector2.zero, new Vector2(0, .42f)), Segment(p, Vector2.zero, new Vector2(.3f, -.12f))) - line);
                 case CozyIcon.Box:
                 {
-                    float outline = Mathf.Abs(Box(p - new Vector2(0, -.08f), new Vector2(.68f, .58f), .14f)) - line;
-                    float lid = Segment(p, new Vector2(-.68f, .2f), new Vector2(.68f, .2f)) - line;
-                    float tape = Segment(p, new Vector2(0, .2f), new Vector2(0, .5f)) - line;
+                    float outline = Mathf.Abs(Box(p, new Vector2(.62f, .6f), .10f)) - Stroke;
+                    float lid = Segment(p, new Vector2(-.62f, .22f), new Vector2(.62f, .22f)) - Stroke;
+                    float tape = Segment(p, new Vector2(0, .22f), new Vector2(0, .6f)) - Stroke;
                     return Mathf.Min(outline, Mathf.Min(lid, tape));
                 }
                 case CozyIcon.Mic:
                 {
-                    float capsule = Segment(p, new Vector2(0, .1f), new Vector2(0, .45f)) - .27f;
-                    float cup = p.y < .12f ? Ring(p - new Vector2(0, .12f), .5f, line * .9f) : 1;
-                    float stand = Segment(p, new Vector2(0, -.4f), new Vector2(0, -.72f)) - line;
-                    float foot = Segment(p, new Vector2(-.3f, -.75f), new Vector2(.3f, -.75f)) - line;
+                    float capsule = Segment(p, new Vector2(0, .13f), new Vector2(0, .47f)) - .23f;
+                    float cup = p.y < .16f ? Ring(p - new Vector2(0, .16f), .47f, Stroke) : 1;
+                    float stand = Segment(p, new Vector2(0, -.31f), new Vector2(0, -.62f)) - Stroke;
+                    float foot = Segment(p, new Vector2(-.28f, -.62f), new Vector2(.28f, -.62f)) - Stroke;
                     return Mathf.Min(Mathf.Min(capsule, cup), Mathf.Min(stand, foot));
                 }
                 case CozyIcon.Refresh:
@@ -123,9 +138,9 @@ namespace MoleHunt.Prototype
                         Mathf.Min(Segment(p, new Vector2(-.65f, 0), new Vector2(-.15f, .5f)),
                         Segment(p, new Vector2(-.65f, 0), new Vector2(-.15f, -.5f)))) - .09f;
                 case CozyIcon.Close:
-                    return Mathf.Min(Segment(p, new Vector2(-.55f, -.55f), new Vector2(.55f, .55f)), Segment(p, new Vector2(-.55f, .55f), new Vector2(.55f, -.55f))) - line * 1.2f;
+                    return Mathf.Min(Segment(p, new Vector2(-.55f, -.55f), new Vector2(.55f, .55f)), Segment(p, new Vector2(-.55f, .55f), new Vector2(.55f, -.55f))) - Stroke;
                 case CozyIcon.Check:
-                    return Mathf.Min(Segment(p, new Vector2(-.6f, 0), new Vector2(-.15f, -.45f)), Segment(p, new Vector2(-.15f, -.45f), new Vector2(.65f, .5f))) - line * 1.3f;
+                    return Mathf.Min(Segment(p, new Vector2(-.6f, 0), new Vector2(-.15f, -.45f)), Segment(p, new Vector2(-.15f, -.45f), new Vector2(.65f, .5f))) - Stroke;
                 case CozyIcon.Target:
                     return Mathf.Min(Ring(p, .55f, line * .9f), Mathf.Min(
                         Mathf.Min(Segment(p, new Vector2(0, .3f), new Vector2(0, .85f)), Segment(p, new Vector2(0, -.3f), new Vector2(0, -.85f))),

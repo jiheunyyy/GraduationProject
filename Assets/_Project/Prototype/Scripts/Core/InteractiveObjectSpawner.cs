@@ -26,6 +26,8 @@ namespace MoleHunt.Prototype.Core
             var placed = new List<InteractiveObjectPlacement>(); var log = new StringBuilder();
             if (definitions == null || definitions.Count == 0) return new InteractiveObjectLayout(placed, definitions, seed, "no definitions");
             var random = new System.Random(seed);
+            var footprints = new float[definitions.Count];
+            for (int d = 0; d < definitions.Count; d++) footprints[d] = VisualFootprint.ObjectRadius(definitions[d]);
             int n = grid.Count; float cellArea = grid.CellSize * grid.CellSize;
             var routes = new List<List<Vector2>>();
             for (int a = 0; a < navigation.Holes.Count; a++) for (int b = a + 1; b < navigation.Holes.Count; b++)
@@ -48,7 +50,15 @@ namespace MoleHunt.Prototype.Core
             int target = Mathf.Clamp(Mathf.FloorToInt(grid.ObservedCount * cellArea / Mathf.Max(.1f, s.AreaPerObject)), 2, Mathf.Max(2, s.Maximum));
             int scares = 0, lures = 0;
             InteractiveEffect Next() => scares <= lures ? InteractiveEffect.Scare : InteractiveEffect.Lure;
-            bool Far(Vector2 p) { foreach (var o in placed) if (Vector2.Distance(o.Position, p) < s.Spacing) return false; return true; }
+            bool Far(Vector2 p, int definition)
+            {
+                float radius = footprints[definition];
+                foreach (var o in placed)
+                    if (Vector2.Distance(o.Position, p) < Mathf.Max(s.Spacing, radius + footprints[o.Definition] + VisualFootprint.Gap)) return false;
+                foreach (var h in navigation.Holes) if (Vector2.Distance(h, p) < Mathf.Max(s.HoleMargin, radius + s.HoleVisualRadius + VisualFootprint.Gap)) return false;
+                foreach (var o in navigation.Obstacles) if (Vector2.Distance(o, p) < Mathf.Max(s.ObstacleMargin, radius + navigation.ObstacleRadius + VisualFootprint.Gap)) return false;
+                return true;
+            }
             bool Usable(Vector2 p, InteractiveObjectDefinition d)
             {
                 foreach (var route in routes) for (int k = 1; k < route.Count; k++) if (HuntNavigation.DistanceToSegment(p, route[k - 1], route[k]) <= d.radius) return true;
@@ -63,13 +73,14 @@ namespace MoleHunt.Prototype.Core
                 var options = new List<(int cell, int def, float w)>(); float total = 0;
                 foreach (int c in cells)
                 {
-                    if (!allowed[c] || !Far(grid.Centre(c))) continue;
+                    if (!allowed[c]) continue;
                     float cellScore = mode == 2 ? Mathf.Max(routeDistance[c], .05f) : mode == 1 ? (routeDistance[c] < s.RouteNear ? 0 : 1) : score[c];
                     if (cellScore <= 0) continue;
                     for (int d = 0; d < definitions.Count; d++)
                     {
                         var def = definitions[d];
                         if (def == null || def.effect != effect || def.weight <= 0 || !def.Allows(tag)) continue;
+                        if (!Far(grid.Centre(c), d)) continue;
                         if (mode == 2 && routeDistance[c] > def.radius) continue;
                         options.Add((c, d, cellScore * def.weight)); total += cellScore * def.weight;
                     }

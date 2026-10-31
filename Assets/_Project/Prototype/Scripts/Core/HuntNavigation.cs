@@ -46,6 +46,7 @@ namespace MoleHunt.Prototype.Core
         readonly List<int> obstacleIds = new List<int>();
         int nextObstacleId;
         readonly float holeRadius, obstacleRadius;
+        public float ObstacleRadius => obstacleRadius;
         public int Revision { get; private set; }
         public HuntNavigation(FloorGrid grid, IReadOnlyList<Vector2> holes, float holeRadius,
             float obstacleRadius, IEnumerable<Vector2> initialObstacles = null)

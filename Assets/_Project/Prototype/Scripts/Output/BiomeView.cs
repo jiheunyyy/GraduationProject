@@ -9,8 +9,8 @@ namespace MoleHunt.Prototype
     /// <summary>
     /// One lit mesh per biome, with continuous metre-scaled texture coordinates and feathered outer edges.
     /// Flat by decision (the player walks over them); no side faces. Small decoration prefabs (stones, flowers,
-    /// mushrooms) stand on every Nth edge cell (BiomeDefinition.decorationSpacing, 6 by default), chosen and turned by
-    /// the layout seed, so a biome reads at a glance without cluttering the floor.
+    /// mushrooms) sample every Nth edge cell, then respect visual footprints, minimum gaps and area/count caps.
+    /// Choices and yaw use the layout seed; lower quality only hides an already safe subset.
     /// </summary>
     public sealed class BiomeView : MonoBehaviour
     {
@@ -19,6 +19,8 @@ namespace MoleHunt.Prototype
         readonly List<Material> materials = new List<Material>();
         Shader lit;
         readonly List<GameObject> decorations = new List<GameObject>();
+        readonly List<(Vector2 point, float radius)> footprints = new List<(Vector2, float)>();
+        public int DecorationCount => decorations.Count;
         int quality;
         public void SetQuality(int level)
         {
@@ -30,8 +32,8 @@ namespace MoleHunt.Prototype
 
         public void Initialize() { lit = Shader.Find("MoleHunt/BiomeGround"); }
 
-        /// <param name="blocked">Points where no decoration may stand (the touch objects' targets); null allows every edge cell.</param>
-        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float edgeWidth = .02f, Func<Vector2, bool> blocked = null)
+        /// <param name="blocked">Tests the final jittered centre and visual radius against objects and burrows.</param>
+        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float edgeWidth = .02f, Func<Vector2, float, bool> blocked = null)
         {
             Clear(); Visible = visible;
             if (grid == null || layout == null || layout.Definitions == null || !visible) return;
@@ -57,12 +59,17 @@ namespace MoleHunt.Prototype
         }
 
         /// <summary>One decoration on every decorationSpacing-th edge cell of the biome's patches, inset a little from the cell centre.</summary>
-        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, bool> blocked)
+        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, float, bool> blocked)
         {
             if (definition.decorations == null || definition.decorations.Length == 0) return;
             var random = new System.Random(seed * 31 + biome); int edgeIndex = 0, spacing = Mathf.Max(1, definition.decorationSpacing);
+            int cells = 0, placed = 0;
+            for (int i = 0; i < grid.Count; i++) if (!outside(i % grid.Width, i / grid.Width)) cells++;
+            int limit = Mathf.Clamp(Mathf.CeilToInt(cells * grid.CellSize * grid.CellSize * 4), 1, 12);
+            var sizes = new Dictionary<GameObject, float>();
             for (int i = 0; i < grid.Count; i++)
             {
+                if (placed >= limit || decorations.Count >= 40) break;
                 int x = i % grid.Width, z = i / grid.Width;
                 if (outside(x, z)) continue;
                 if (!(outside(x - 1, z) || outside(x + 1, z) || outside(x, z - 1) || outside(x, z + 1))) continue;
@@ -70,12 +77,18 @@ namespace MoleHunt.Prototype
                 var prefab = definition.decorations[random.Next(definition.decorations.Length)];
                 float yaw = (float)random.NextDouble() * 360, dx = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f, dz = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f;
                 if (!prefab) continue;
-                Vector2 p = grid.Centre(i);
+                Vector2 p = grid.Centre(i) + new Vector2(dx, dz);
+                if (!sizes.TryGetValue(prefab, out float radius)) sizes[prefab] = radius = VisualFootprint.PrefabRadius(prefab);
                 // The random draws above happen before this test so the layout stays the same whether or not a cell is blocked.
-                if (blocked != null && blocked(p)) continue;
+                if (blocked != null && blocked(p, radius)) continue;
+                bool overlap = false;
+                foreach (var other in footprints)
+                    if (Vector2.Distance(p, other.point) < Mathf.Max(.3f, radius + other.radius + .12f)) { overlap = true; break; }
+                if (overlap) continue;
                 var deco = Instantiate(prefab, transform, false);
                 deco.name = "Decoration " + definition.Id;
-                deco.transform.localPosition = new Vector3(p.x + dx, lift, p.y + dz); deco.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                deco.transform.localPosition = new Vector3(p.x, lift, p.y); deco.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                footprints.Add((p, radius)); placed++;
                 objects.Add(deco); decorations.Add(deco); deco.SetActive((decorations.Count - 1) % (quality + 1) == 0);
             }
         }
@@ -122,7 +135,7 @@ namespace MoleHunt.Prototype
             foreach (var go in objects) if (go) Destroy(go);
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materials) if (material) Destroy(material);
-            objects.Clear(); meshes.Clear(); materials.Clear(); decorations.Clear();
+            objects.Clear(); meshes.Clear(); materials.Clear(); decorations.Clear(); footprints.Clear();
         }
         void OnDestroy() => Clear();
     }

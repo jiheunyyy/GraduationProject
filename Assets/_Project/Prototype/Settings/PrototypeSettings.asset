@@ -64,8 +64,6 @@ MonoBehaviour:
   startledPauseSeconds: 2.5
   destinationRetrySeconds: 1
   recoveryDelaySeconds: 3
-  fixedSeed: 0
-  behaviourSeed: 17
   placementAttempts: 120
   debugRefreshSeconds: 0.25
   voiceSimilarity: 0.6
@@ -100,7 +98,6 @@ MonoBehaviour:
   obstacleChangeFraction: 0.75
   obstacleChangeMinimumCells: 3
   obstacleReferenceFrames: 5
-  obstacleChangePlayerRadius: 0.7
   flashUses: 2
   surfaceWaitSeconds: 5
   noFlashEmergenceSeconds: 1.5

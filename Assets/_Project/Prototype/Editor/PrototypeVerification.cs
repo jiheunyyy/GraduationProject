@@ -187,9 +187,10 @@ namespace MoleHunt.Prototype.Editor
             for (int x = 0; x < 15; x++) for (int z = 0; z < 20; z++)
                 compact.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
             var compactGrid = compact.Freeze(settings.walkableDistance, settings.boundsMargin);
+            const int compactLayoutSeed = 17; // Reproducible verification, independent of runtime settings.
             Check(HoleLayout.TryCreate(compactGrid, 3, settings.holeEdgeMargin,
                 settings.HoleSpacingForArea(compactGrid.ObservedArea), settings.otherHoleAvoidanceRadius,
-                settings.obstacleRadius, settings.behaviourSeed, settings.placementAttempts) != null,
+                settings.obstacleRadius, compactLayoutSeed, settings.placementAttempts) != null,
                 "Three connected holes fit in a 1.5 by 2 metre observed floor", checks);
 
             var builder = new FloorGridBuilder(.1f);

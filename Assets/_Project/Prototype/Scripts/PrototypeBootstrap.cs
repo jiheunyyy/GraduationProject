@@ -181,15 +181,17 @@ namespace MoleHunt.Prototype
         /// <summary>The hunt starts only with a registered voice word (the touch-only mode was removed 2026-11-01).</summary>
         public bool InputReady => Sensors != null && Sensors.VoiceReady;
         float BiomeLift => boardView.HoleLift + .002f;
-        /// <summary>Biome decorations may not stand inside an object's touch target (the 1.5× collider) plus a 5 cm clearance.</summary>
-        bool DecorationBlocked(Vector2 point)
+        /// <summary>Reserve the complete decoration footprint around burrows, touch targets and object animations.</summary>
+        bool DecorationBlocked(Vector2 point, float radius)
         {
+            if (Placement?.Holes != null)
+                foreach (var hole in Placement.Holes)
+                    if (VisualFootprint.Overlaps(point, radius, hole, settings.holeVisualDiameter * .5f, .12f)) return true;
             if (Objects == null) return false;
             for (int i = 0; i < Objects.Objects.Count; i++)
             {
                 var definition = Objects.DefinitionOf(i); if (definition == null) continue;
-                float clearance = definition.height * .75f + .05f;
-                if ((Objects.Objects[i].Position - point).sqrMagnitude < clearance * clearance) return true;
+                if (VisualFootprint.Overlaps(point, radius, Objects.Objects[i].Position, VisualFootprint.ObjectRadius(definition))) return true;
             }
             return false;
         }
@@ -360,9 +362,9 @@ namespace MoleHunt.Prototype
         public PrototypeFlowHud FlowHud { get; private set; }
         int lastInputCount;
         int roundNumber;
-        // Time-based by default so mole choices and layouts differ between launches; fixedSeed replays them.
+        // Each application session starts with a fresh seed; retries keep the existing session and layout seeds.
         readonly int sessionSeed = System.Environment.TickCount & 0x3FFFFFFF;
-        int Seed => (FlowHud ? FlowHud.FixedSeed : settings.fixedSeed) ? settings.behaviourSeed : sessionSeed;
+        int Seed => sessionSeed;
         // Each "굴 다시 배치" press tries a different layout for the same scanned field.
         int layoutShuffle;
         int LayoutSeed => Seed + roundNumber + layoutShuffle * 7919;

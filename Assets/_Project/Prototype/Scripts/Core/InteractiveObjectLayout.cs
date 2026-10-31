@@ -8,10 +8,11 @@ namespace MoleHunt.Prototype.Core
     public struct InteractiveObjectSettings
     {
         public float AreaPerObject, DoublePatchArea, HoleMargin, Spacing, ObstacleMargin;
+        public float HoleVisualRadius;
         public float RouteNear, RouteFull, RouteBand;
         public int Maximum;
         public static InteractiveObjectSettings Default => new InteractiveObjectSettings
-        { AreaPerObject = 2, DoublePatchArea = .8f, HoleMargin = .5f, Spacing = .8f, ObstacleMargin = .6f, RouteNear = .2f, RouteFull = .5f, RouteBand = .8f, Maximum = 8 };
+        { AreaPerObject = 2, DoublePatchArea = .8f, HoleMargin = .5f, HoleVisualRadius = .1f, Spacing = .8f, ObstacleMargin = .6f, RouteNear = .2f, RouteFull = .5f, RouteBand = .8f, Maximum = 8 };
     }
 
     /// <summary>One placed object: immutable. Runtime state lives in InteractiveObjectState.</summary>

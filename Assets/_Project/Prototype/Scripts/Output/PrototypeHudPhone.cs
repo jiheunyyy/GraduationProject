@@ -256,7 +256,7 @@ namespace MoleHunt.Prototype
                 CozyGui.Box(new Rect(0, 0, w, h), new Color(0, 0, 0, .18f));
                 var panel = InstallationPanel(w, bottom);
                 CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                CozyGui.IconTitle(new Rect(panel.x + CozyGui.Padding, panel.y + CozyGui.Padding, panel.width - CozyGui.Padding * 2 - 48, 40), "도구 설치", CozyIcon.Box);
+                CozyGui.IconTitle(new Rect(panel.x + CozyGui.Padding, panel.y + CozyGui.Padding, panel.width - CozyGui.Padding * 2 - 48, 40), "도구 설치", CozyIcon.Hammer, iconSize: 32);
                 if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge)) installationMenuOpen = false;
                 int obstacleLimit = app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count);
                 var detection = round.Detection;
@@ -265,7 +265,7 @@ namespace MoleHunt.Prototype
                 if (ToolChoice(new Rect(panel.x + CozyGui.Padding, panel.y + 64, tileWidth, 144), "장애물", "이동 경로를 막아요", CozyIcon.Obstacle,
                     sim.Navigation.Obstacles.Count, obstacleLimit, depth.CanDeliver && sim.Navigation.Obstacles.Count < obstacleLimit, CozyGui.Sky))
                 { installationMenuOpen = false; app.BeginInstallation(InstallationKind.Obstacle); }
-                if (ToolChoice(new Rect(panel.x + CozyGui.Padding + CozyGui.Gap + tileWidth, panel.y + 64, tileWidth, 144), "센서", "주변 움직임을 알려줘요", CozyIcon.Target,
+                if (ToolChoice(new Rect(panel.x + CozyGui.Padding + CozyGui.Gap + tileWidth, panel.y + 64, tileWidth, 144), "센서", "주변 움직임을 알려줘요", CozyIcon.Sensor,
                     sensorCount, sensorLimit, depth.CanDeliver && sensorCount < sensorLimit, CozyGui.Leaf))
                 { installationMenuOpen = false; app.BeginInstallation(InstallationKind.Sensor); }
             }
@@ -304,7 +304,7 @@ namespace MoleHunt.Prototype
             else if (round.Phase == RoundPhase.Playing)
             {
                 var detection = round.Detection;
-                if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.Touch, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Obstacle, CozyGui.Sky, CozyGui.SkyDark,
+                if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.Touch, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Hammer, CozyGui.Sky, CozyGui.SkyDark,
                     depth.CanDeliver)) { installationMenuOpen = true; questsExpanded = false; }
                 if (CozyGui.IconButton(new Rect(CozyGui.Margin, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Close, CozyGui.Peach, CozyGui.PeachDark,
                     sim.Navigation.Obstacles.Count > 0 || detection != null && detection.Count > 0)) { Releasing = true; questsExpanded = false; }
@@ -366,10 +366,12 @@ namespace MoleHunt.Prototype
         {
             bool selected = CozyGui.Button(rect, "", color, color, enabled);
             Color ink = !enabled ? CozyGui.InkSoft : color.grayscale > .72f ? CozyGui.Ink : Color.white;
-            CozyIcons.Draw(new Rect(rect.center.x - 18, rect.y + 36, 36, 36), icon, ink);
-            CozyGui.Title(new Rect(rect.x + 8, rect.y + 8, rect.width - 16, 28), name, CozyGui.BodySize, ink, TextAnchor.MiddleCenter, true);
-            CozyGui.Text(new Rect(rect.x + 8, rect.y + 76, rect.width - 16, 34), description, CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
-            CozyGui.Text(new Rect(rect.x + 8, rect.y + 112, rect.width - 16, 24), $"설치 {count}/{limit}", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            Color detail = enabled && color.grayscale <= .72f ? Color.Lerp(Color.white, color, .12f) : CozyGui.InkSoft;
+            // Four rows with an eight-unit gap; keep the existing 144-unit card height.
+            CozyIcons.Draw(new Rect(rect.center.x - 16, rect.y + 40, 32, 32), icon, ink);
+            CozyGui.Title(new Rect(rect.x + 8, rect.y + 8, rect.width - 16, 24), name, CozyGui.BodySize, ink, TextAnchor.MiddleCenter, true);
+            CozyGui.Text(new Rect(rect.x + 8, rect.y + 80, rect.width - 16, 24), description, CozyGui.SmallSize, detail, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(rect.x + 8, rect.y + 112, rect.width - 16, 24), $"설치 {count}/{limit}", CozyGui.SmallSize, detail, TextAnchor.MiddleCenter);
             return selected;
         }
         int trapPasses; float trapNoteUntil;

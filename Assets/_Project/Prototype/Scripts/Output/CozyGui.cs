@@ -192,11 +192,12 @@ namespace MoleHunt.Prototype
         }
         public static void Title(Rect rect, string text, int size = TitleSize, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = true)
             => Text(rect, text, size, !color.HasValue || color.Value == Ink ? TitleInk : color, anchor, bold, true);
-        public static void IconTitle(Rect rect, string text, CozyIcon icon, int size = TitleSize, Color? color = null)
+        public static void IconTitle(Rect rect, string text, CozyIcon icon, int size = TitleSize, Color? color = null, float iconSize = 24)
         {
             Color ink = color ?? TitleInk;
-            CozyIcons.Draw(new Rect(rect.x, rect.center.y - 12, 24, 24), icon, ink);
-            Title(new Rect(rect.x + 32, rect.y, rect.width - 32, rect.height), text, size, ink, TextAnchor.MiddleLeft);
+            CozyIcons.Draw(new Rect(rect.x, rect.center.y - iconSize * .5f, iconSize, iconSize), icon, ink);
+            float offset = iconSize + Gap;
+            Title(new Rect(rect.x + offset, rect.y, rect.width - offset, rect.height), text, size, ink, TextAnchor.MiddleLeft);
         }
         /// <summary>Chunky rounded button with a darker underside; pressed buttons sink. Optional icon left of the label.</summary>
         public static bool Button(Rect rect, string label, Color face, Color shade, bool enabled = true, int size = TitleSize, CozyIcon? icon = null)
@@ -230,7 +231,7 @@ namespace MoleHunt.Prototype
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
             Circle(top, face);
-            float s = rect.width * .46f;
+            float s = rect.width * (icon == CozyIcon.Hammer ? .62f : .46f);
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
         }

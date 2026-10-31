@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
-        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn", SeedKey = "MoleHunt.FixedSeed";
+        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn";
         public bool SettingsOpen { get; private set; }
         /// <summary>Stage 7: the records screen, from the opening and the result card.</summary>
         public readonly RecordsPanel RecordsPanel = new RecordsPanel();
@@ -35,13 +35,10 @@ namespace MoleHunt.Prototype
         string settingsConfirm;
         public bool SoundOn { get; private set; } = true;
         public bool HapticsOn { get; private set; } = true;
-        /// <summary>Replays the same layouts and mole choices (behaviourSeed). Takes effect from the next layout or round.</summary>
-        public bool FixedSeed { get; private set; }
 
         void Start()
         {
             SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1; HapticsOn = PlayerPrefs.GetInt(HapticsKey, 1) == 1;
-            FixedSeed = PlayerPrefs.GetInt(SeedKey, app && app.settings.fixedSeed ? 1 : 0) == 1;
             ApplyOutputSettings();
         }
         void ApplyOutputSettings()
@@ -85,12 +82,12 @@ namespace MoleHunt.Prototype
                 y += CozyGui.Touch + CozyGui.Gap;
                 return clicked ? !on : on;
             }
-            bool sound = Toggle("소리", SoundOn, CozyIcon.Sound), haptics = Toggle("진동", HapticsOn, CozyIcon.Vibration), seed = Toggle("고정 시드", FixedSeed, CozyIcon.Dice);
-            if (sound != SoundOn || haptics != HapticsOn || seed != FixedSeed)
+            bool sound = Toggle("소리", SoundOn, CozyIcon.Sound), haptics = Toggle("진동", HapticsOn, CozyIcon.Vibration);
+            if (sound != SoundOn || haptics != HapticsOn)
             {
-                SoundOn = sound; HapticsOn = haptics; FixedSeed = seed;
+                SoundOn = sound; HapticsOn = haptics;
                 PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
-                PlayerPrefs.SetInt(SeedKey, FixedSeed ? 1 : 0); PlayerPrefs.Save();
+                PlayerPrefs.Save();
                 ApplyOutputSettings();
             }
             // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.

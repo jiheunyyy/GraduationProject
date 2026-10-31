@@ -15,8 +15,8 @@ MonoBehaviour:
   id: snow
   displayName: "\uB208\uBC2D"
   movementLoop: {fileID: 8300000, guid: bc6ae86db4e1ec3408dc8eae6dafec98, type: 3}
-  tileTexture: {fileID: 2800000, guid: 3e9d4e59a39f6f14fba2b9d4563b18c4, type: 3}
-  textureWorldSize: 0.45
+  tileTexture: {fileID: 2800000, guid: 6bc046e364e738a46b609d1efb57a7ca, type: 3}
+  textureWorldSize: 0.6
   smoothness: 0.22
   tileColor: {r: 0.93, g: 0.95, b: 0.98, a: 1}
   edgeColor: {r: 0.7, g: 0.78, b: 0.88, a: 1}

@@ -1,0 +1,7 @@
+Generated 2026-11-01 using built-in imagegen (not downloaded third-party art).
+Common brief: square seamless tileable mobile ground albedo; cozy low-poly toy garden; broad low-detail shapes; orthographic; no shadows, lighting, text or objects.
+Snow: bright ivory snow with soft broad cool pale blue undulations, no rocks or speckles.
+Flower (revised): olive meadow grass base with scattered cream daisies and pale pink five-petal flowers in loose groups across the center too; broad simple petals, yellow centers, no thin stems. Existing 3D flowers remain separate. Revised using built-in imagegen with the previous grass texture as reference.
+Swamp: dark olive brown wet mud, subtle shallow pool shapes, no plants, stones or bubbles.
+Leaves: dark warm ochre brown ground, simplified ochre and burnt orange oak leaves.
+Source PNGs remain untouched. ApplyBiomeArt performs game import resizing and mean-luminance calibration against the original textures. Mirror wrapping avoids hard value discontinuities at image borders. These are albedo maps, not rendered game screenshots.

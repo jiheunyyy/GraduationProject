@@ -83,9 +83,6 @@ namespace MoleHunt.Prototype
         public float destinationRetrySeconds = 1;
         public float recoveryDelaySeconds = 3;
         [Header("굴 배치 / 디버그")]
-        [Tooltip("고정 시드의 처음 기본값. 이후에는 게임 설정 카드의 '고정 시드' 선택이 기기에 저장되어 우선합니다.")]
-        public bool fixedSeed;
-        public int behaviourSeed = 17;
         [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
 
@@ -242,6 +239,7 @@ namespace MoleHunt.Prototype
         public InteractiveObjectSettings ObjectRules => new InteractiveObjectSettings
         {
             AreaPerObject = objectAreaPerObject, Maximum = objectMaximum, DoublePatchArea = objectDoublePatchArea, HoleMargin = objectHoleMargin,
+            HoleVisualRadius = holeVisualDiameter * .5f,
             Spacing = objectSpacing, ObstacleMargin = objectObstacleMargin, RouteNear = objectRouteNear, RouteFull = objectRouteFull, RouteBand = objectRouteBand
         };
 

@@ -25,6 +25,9 @@ unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry Prep
 unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects   # ModelSources/오브젝트/Sounds → Audio/Objects
 unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
 unity command run_script --file AgentScripts/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
+unity command run_script --file AgentScripts/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.Before # 적용 전 촬영
+unity command run_script --file AgentScripts/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.Apply # 대표 소품 4종 외형만 수정
+unity command run_script --file AgentScripts/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.After # 적용 후 촬영
 unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
 unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.RenderIcon
 python -I AgentScripts/Export/ConvertGlbToObj.py <glb 폴더> <출력 폴더>
@@ -58,7 +61,7 @@ unity command eval "return MoleHunt.Prototype.Editor.HapticVerification.Run();" 
 unity command eval "return MoleHunt.Prototype.Editor.BehaviourVerification.Run();"  # 두더지 행동
 unity command eval "return MoleHunt.Prototype.Editor.RoundVerification.Run();"      # 한 판 흐름
 unity command eval "return MoleHunt.Prototype.Editor.TorchVerification.Run();"      # 빛 만회·손전등
-unity command eval "return MoleHunt.Prototype.Editor.PrototypeVerification.Rules();"
+unity command eval "return MoleHunt.Prototype.Editor.PrototypeVerification.Rules();" # 배치 검증은 게임 설정과 독립적인 고정 시험 시드를 사용해요.
 unity command eval "return MoleHunt.Prototype.Editor.PrototypeVerification.Scene();" # Play 종료 상태
 ```
 
@@ -74,3 +77,58 @@ Play 중 검사(통합 씬): `VoiceVerification.Live()`, `HapticVerification.Liv
 Start-Process -FilePath 'C:/Program Files/Unity/Hub/Editor/6000.6.4f1/Editor/Unity.exe' -ArgumentList @('-projectPath', 'C:/GraduationProject') -WindowStyle Normal
 ```
 
+
+## 대표 오브젝트 외형 비교
+
+`ApplyRepresentativeArt`는 종·사과나무·채소 바구니·장식 돌 A의 재질 6개와 종 텍스처 임포트만 수정해요. 프리팹 크기·충돌·게임 정의는 수정하지 않아요. `ApplyInteractiveObjects.Apply`로 모델을 다시 만들었다면 그 뒤에 대표 외형을 다시 적용해요. `Before` → `Apply` → `After` 순서로 실행하면 `Logs/ArtReview/representatives-before.png`, `representatives-after.png`에 같은 구도·조명 비교를 저장해요. 각 소품은 보기 좋게 개별 확대하므로 서로의 실제 크기 비교용은 아니에요. `Before`를 다시 실행하면 기존 전 화면을 덮어쓰니 적용 전에만 실행해요.
+
+렌더링 규칙 검증: `unity command eval "return MoleHunt.Prototype.Editor.FieldRenderingVerification.Run();"`
+
+## 바이옴 질감 외형 비교
+
+`ApplyBiomeArt`는 생성된 원본(`ModelSources/BiomeArt20261101`)을 256px 게임 텍스처로 변환해요. 기존 `biome_*.png`의 평균 밝기에 맞춘 뒤 `_cozy.png`로 저장하고 정의 에셋의 텍스처·반복 크기만 변경해요. 속도·배치 조건·장식은 유지해요. 8비트 양자화 오차를 분산 보정하고 임포트 후 밝기 오차 0.0005 이하를 검사해요. 밝기 재현성을 위해 비압축 RGB24, 밉맵, 미러 반복을 사용해요. 새 실시간 효과는 없고, 비압축 텍스처 메모리는 기존 압축 텍스처보다 늘어요.
+
+```powershell
+unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.Before
+unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.Apply
+unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.After
+unity command eval "return MoleHunt.Prototype.Editor.BiomeVerification.Run();"
+unity command eval "return MoleHunt.Prototype.Editor.FieldRenderingVerification.Run();"
+```
+
+비교는 `Logs/ArtReview/biomes-before.png`, `biomes-after.png`에 저장해요. 90cm 정사각형에 실제 BiomeGround 셰이더와 정의의 반복 크기를 적용한 재질 비교이며, 실제 플레이 필드 배치 촬영은 아니에요. `Before`는 적용 전에만 실행해요. 이전 `ApplyBiomeTextures.Apply`는 원래 질감을 다시 연결하므로 새 외형을 유지하려면 그 뒤에 `ApplyBiomeArt.Apply`를 실행해요. 기존 질감은 복구·평균 밝기 기준으로 보존해요.
+
+꽃밭만 수정할 때는 `unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.ApplyFlower`를 실행해요. `ApplyBiomeArt.FlowerAfter`로 촬영하면 `Logs/ArtReview/flower-flower-revised.png`에 꽃밭 확대 이미지를 저장해요. 꽃밭 바닥에는 크림색·연분홍 꽃이 포함되며 기존 입체 꽃 장식도 유지해요.
+
+## 장식·오브젝트 겹침 방지
+
+`VisualFootprint`는 모델의 메시 경계와 로컬 변환으로 회전 방향에 안전한 바닥 반경을 계산해요. 오브젝트는 터치 범위·넘어지는 범위·종 흔들림·떨어진 먹이 범위도 확보해요. 오브젝트 간 간격은 기존 중심 간격과 두 반경+8cm 중 큰 값을 써요. 굴은 실제 표시 반경, 장애물은 실제 판정 반경을 사용해요.
+
+장식은 최종 흔들어 놓은 좌표에서 자신의 크기까지 검사해요. 장식끼리는 가장자리 12cm 이상, 중심 30cm 이상을 확보해요. 바이옴별 면적 1㎡당 최대 4개(올림, 최대 12개), 전체 40개 상한이며, 자리가 없으면 생략해요. 다른 바이옴 장식과도 간격을 검사해요. 품질 단계는 안전하게 배치된 장식 중 일부만 숨겨요. 이 규칙은 필드 생성 시 가상 오브젝트·장식 배치에 적용되며 실제 사람이 옮기는 물체의 위치를 제어하지 않아요.
+
+```powershell
+unity command eval "return MoleHunt.Prototype.Editor.VisualSpacingVerification.Run();"
+unity command eval "return MoleHunt.Prototype.Editor.StimulusVerification.Run();"
+unity command eval "return MoleHunt.Prototype.Editor.FieldPreparationVerification.Run();"
+unity command run_script --file AgentScripts/Verification/RenderFieldSpacing.cs --entry RenderFieldSpacing.After
+```
+
+`VisualSpacingVerification`은 폭이 넓고 중심이 치우친 모델, 루트 회전·크기, 넘어짐 범위, 20개 시드의 재현성과 겹침을 검사해요. `RenderFieldSpacing`은 고정된 6×5m 비교 필드에 실제 바이옴·오브젝트·굴 프리팹과 현 배치 코드를 사용해 촬영해요. 일반 플레이나 실기기 캡처는 아니에요. 수정 전 촬영은 `Logs/ArtReview/field-spacing-before.png`, 수정 후는 `field-spacing-after.png`에 있어요. 수정 후 촬영에서는 장식-장식, 장식-오브젝트/굴, 오브젝트-오브젝트 간격도 검사해요.
+
+## 나머지 오브젝트 재질 통일
+
+`ApplyRemainingObjectArt`는 대표 4종 기준을 소나무·참나무·벌통·미끼통·눈사람·허수아비·개구리·먹이 5종·장식 돌 B에 확장해요. 기존 재질 20개의 기본 색·매끄러움·금속성만 수정하고, 아틀라스 텍스처·프리팹·게임 정의는 유지해요. 대표 소품까지 복원하려면 모델 재생성 뒤 `ApplyRepresentativeArt.Apply`와 이 스크립트를 순서대로 실행해요.
+
+```powershell
+unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.Before
+unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.Apply
+unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.After
+```
+
+`Logs/ArtReview/all-objects-before.png`와 `all-objects-after.png`는 같은 카메라·조명으로 촬영한 4×4 비교표예요. 소품별로 확대하므로 실제 크기 비율 비교용은 아니에요. 첫 줄은 종·바구니·눈사람·소나무, 둘째는 벌통·사과나무·개구리·미끼통, 셋째는 허수아비·참나무·당근·사과, 넷째는 솔방울·도토리·물고기·돌 B예요. `Before`는 기존 촬영을 덮어쓰지 않아요.
+
+## 아이콘 비교
+
+`unity command run_script --file AgentScripts/Verification/RenderIconReview.cs --entry RenderIconReview.Before`와 `RenderIconReview.After`로 `Logs/ArtReview/icons-before.png`, `icons-after.png`를 저장해요. 왼쪽부터 설정·마이크·체크·장애물·센서·상자이며 위에서부터 80/40/24 크기예요. Before는 변경 전에 실행해야 해요. `ui-icons-play.png`, `ui-icons-tools.png`는 Play 모드에서 게임 진행을 확인한 뒤 촬영용으로 멈추고 카메라와 임시 중립 바닥을 설정한 에디터 미리보기예요. 실기기 AR 촬영은 아니며 씬에는 저장하지 않아요.
+
+망치 실루엣 비교: `unity command run_script --file AgentScripts/Verification/RenderHammerReview.cs --entry RenderHammerReview.After`로 `Logs/ArtReview/hammer-after.png`를 저장해요. 왼쪽 망치, 오른쪽 기존 톱니이며 위부터 80/40/24 크기예요. `Before`는 변경 전에만 실행해요. 실제 설치 제목은 32, 하단 버튼 안 망치는 약 35로 표시해요.
