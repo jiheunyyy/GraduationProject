@@ -308,9 +308,6 @@ namespace MoleHunt.Prototype.Editor
                 gl.Tick(3); for (int i = 0; i < 30; i++) glMany.Tick(.1f);
                 Check(!gl.LureActive && (gl.Motion.Position - glMany.Motion.Position).magnitude < .0001f && Mathf.Abs(gl.Elapsed - glMany.Elapsed) < .0001f, "lure expiry on a grid line: one tick equals thirty");
                 // 5. Gates.
-                Check(!InputGate.Ready(true, true, false, true) && InputGate.Ready(true, true, true, false) && InputGate.Ready(false, false, false, true) && !InputGate.Ready(false, true, true, false),
-                    "touch-only needs usable objects and ignores the voice word; voice needs the word and ignores objects");
-                Check(!InputGate.Ready(true, false, true, true), "objects OFF makes touch-only unstartable");
                 Check(TouchInputRouter.WorldTapAllowed(false, false, false, false, false, RoundPhase.Playing, true)
                     && !TouchInputRouter.WorldTapAllowed(false, true, false, false, false, RoundPhase.Playing, true)
                     && !TouchInputRouter.WorldTapAllowed(false, false, false, false, true, RoundPhase.Playing, true)

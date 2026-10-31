@@ -129,8 +129,6 @@ namespace MoleHunt.Prototype
         [Min(1)] public int obstacleChangeMinimumCells = 3;
         [Tooltip("스캔 때 이 프레임 수 이상 본 칸만 비교합니다. 그 밖의 칸은 기존 환경으로 학습")]
         [Min(1)] public int obstacleReferenceFrames = 3;
-        [Tooltip("휴대폰을 든 사람의 다리로 보고 등록을 보류하는 반경")]
-        [Min(0)] public float obstacleChangePlayerRadius = .7f;
         public int flashUses = 2;
         public float surfaceWaitSeconds = 5;
         public float noFlashEmergenceSeconds = 1.5f;
@@ -369,15 +367,15 @@ namespace MoleHunt.Prototype
         public int HoleCountForArea(float area) => HoleRule.CountFor(area);
         public float HoleSpacingFor(int count, float area) => HoleCountRule.SpacingFor(count, area, holeSpacingFactor, holeSpacingMinimum, holeSpacing);
         public float HoleEdgeMarginFor(float area) => HoleCountRule.EdgeMarginFor(area, holeEdgeMargin, holeEdgeMarginMinimum, recommendedScanArea);
-        public HoleSearchSettings SearchSettings(float area, int count, bool touchOnly) => new HoleSearchSettings
+        public HoleSearchSettings SearchSettings(float area, int count) => new HoleSearchSettings
         {
             EdgeMargin = HoleEdgeMarginFor(area), Spacing = HoleSpacingFor(count, area), HoleRadius = otherHoleAvoidanceRadius, ObstacleRadius = obstacleRadius,
             FootprintRadius = holeVisualDiameter * .5f, RequiredCoverage = requiredRouteCoverage, Candidates = holeCandidates, TopCandidates = holeTopCandidates,
-            SampleAttempts = holeSampleAttempts, Tolerance = holeScoreTolerance, TouchOnly = touchOnly, Weights = holeScoreWeights
+            SampleAttempts = holeSampleAttempts, Tolerance = holeScoreTolerance, Weights = holeScoreWeights
         };
         /// <summary>Settings to re-check a prepared field with: the spacing and margin it was made under (a larger area must not retroactively demand more).</summary>
-        public HoleSearchSettings RevalidationSettings(PreparedField field, float area, bool touchOnly)
-        { var s = SearchSettings(area, field.HoleCount, touchOnly); s.Spacing = field.Spacing; s.EdgeMargin = field.EdgeMargin; return s; }
+        public HoleSearchSettings RevalidationSettings(PreparedField field, float area)
+        { var s = SearchSettings(area, field.HoleCount); s.Spacing = field.Spacing; s.EdgeMargin = field.EdgeMargin; return s; }
         public int ObstacleLimitForHoles(int count) => count == 0 ? 0 :
             count <= HoleCountRule.FirstCount ? smallBoardObstacleLimit : largeBoardObstacleLimit;
         public MaterialFeedback Feedback(FloorMaterial material)

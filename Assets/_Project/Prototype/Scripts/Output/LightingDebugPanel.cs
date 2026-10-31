@@ -80,13 +80,13 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(x, 250, rightWidth, 30), "터치 오브젝트 (4단계)", 20, Color.yellow);
             var objects = app.Objects; var states = app.ObjectStates; var sim = app.Simulation;
             string objectText;
-            if (objects == null) objectText = $"기능 {(app.ObjectsEnabled ? "ON" : "OFF")} · 배치 없음 · 입력 {(app.TouchOnly ? "터치 전용" : "음성")} · 시작 가능 {app.InputReady}";
+            if (objects == null) objectText = $"기능 {(app.ObjectsEnabled ? "ON" : "OFF")} · 배치 없음 · 시작 가능 {app.InputReady}";
             else
             {
                 int ready = 0, cooldown = 0, depleted = 0, blocked = 0;
                 foreach (var st in states) { switch (st.Status) { case Core.InteractiveObjectStatus.Ready: ready++; break; case Core.InteractiveObjectStatus.Cooldown: cooldown++; break; case Core.InteractiveObjectStatus.Depleted: depleted++; break; default: blocked++; break; } }
                 objectText = $"기능 {(app.ObjectsEnabled ? "ON" : "OFF")} · 시드 {objects.Seed} · {objects.Objects.Count}개 (쫓기 {objects.Count(Core.InteractiveEffect.Scare)} 끌기 {objects.Count(Core.InteractiveEffect.Lure)}) · Usable {objects.Usable}\n"
-                    + $"Ready {ready} · Cooldown {cooldown} · Depleted {depleted} · Blocked {blocked} · 입력 {(app.TouchOnly ? "터치 전용" : "음성")} · 시작 가능 {app.InputReady}\n"
+                    + $"Ready {ready} · Cooldown {cooldown} · Depleted {depleted} · Blocked {blocked} · 시작 가능 {app.InputReady}\n"
                     + $"마지막 탭: {app.Touch.LastTap} · {app.LastObjectEvent}\n"
                     + (sim != null ? $"쫓기 {sim.LastSoundResult ?? "-"} · 끌기 {sim.LastLureResult ?? "-"} · 끌기 남은 {sim.LureRemaining:F1}s (굴 {(sim.LureHole < 0 ? "-" : (sim.LureHole + 1).ToString())})" : "");
             }

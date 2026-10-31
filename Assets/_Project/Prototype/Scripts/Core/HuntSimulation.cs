@@ -72,7 +72,9 @@ namespace MoleHunt.Prototype.Core
         public int EffectiveStomps { get; private set; }
         // Stage 4 lure (Normal state only): the mole walks to the lure spot (Destination = -1 on the way), stays there
         // for the dwell time, then roams again. Not there within the lure's duration → it gives up and roams.
-        Vector2 lurePosition; float lureUntil, lureDwellRemaining; bool lureActive, lureArrived;
+        // The stay ends at a deadline on the simulation clock, not by subtracting each tick: fifty 50 ms ticks do not
+        // sum to exactly 2.5 s in float, and the dwell-done event then depended on the tick size (EventVerification 2026-11-01).
+        Vector2 lurePosition; float lureUntil, lureDwellSeconds, lureDwellUntil; bool lureActive, lureArrived;
         public int LureCount { get; private set; }
         public int LureInputs { get; private set; }
         public int ObjectScareInputs { get; private set; }
@@ -90,7 +92,7 @@ namespace MoleHunt.Prototype.Core
         /// <summary>Seconds of mole time left before a travelling lure is given up; 0 once there or without a lure.</summary>
         public float LureRemaining => LureTravelling ? Mathf.Max(0, lureUntil - Elapsed) : 0;
         /// <summary>Seconds of mole time the mole still stays at the lure spot; 0 unless dwelling.</summary>
-        public float LureDwellRemaining => LureDwelling ? Mathf.Max(0, lureDwellRemaining) : 0;
+        public float LureDwellRemaining => LureDwelling ? Mathf.Max(0, lureDwellUntil - Elapsed) : 0;
         public string LastLureResult { get; private set; }
         /// <summary>Counts each time a fleeing mole crossed the trap with too much breath to be caught; the HUD shows a note.</summary>
         public int TrapPasses { get; private set; }
@@ -372,7 +374,7 @@ namespace MoleHunt.Prototype.Core
             // A zero duration follows the object until arrival; slow biomes must not consume the stay.
             LureSourcePosition = position;
             lurePosition = route.Target; lureUntil = duration > 0 ? Elapsed + duration : float.PositiveInfinity;
-            lureDwellRemaining = Mathf.Max(0, dwell);
+            lureDwellSeconds = Mathf.Max(0, dwell);
             lureActive = true; lureArrived = false; LureCount++;
             Events.Record(Elapsed, RoundEventKind.LureAccepted, RoundEventSource.Object, -1, position, $"route:{route.Length:F2}");
             LastLureResult = $"끌기 인정: 거리 {distance:F2}m · 유인 지점으로 ({(duration > 0 ? $"제한 {duration:F1}초" : "도착까지")} · 머무름 {dwell:F1}초)";
@@ -380,12 +382,14 @@ namespace MoleHunt.Prototype.Core
             // Already on the spot: nothing to walk, the stay starts now.
             if (route.Length < .00001f) ArriveAtLure(); else Follow(route);
         }
+        const float DwellTolerance = .0005f;   // half a millisecond: below the ±1 ms the event log is compared with
         void ClearLure() { lureActive = false; lureArrived = false; }
         /// <summary>The mole reached the lure spot: it stands there for the dwell time (the give-up timer no longer matters).</summary>
         void ArriveAtLure()
         {
             Stop(); lureArrived = true;
-            LastDecision = lureDwellRemaining > .000001f ? "유인 지점 도착: 머무름" : "유인 지점 도착";
+            lureDwellUntil = Elapsed + lureDwellSeconds;
+            LastDecision = lureDwellSeconds > .000001f ? "유인 지점 도착: 머무름" : "유인 지점 도착";
         }
         /// <summary>The lure ends (stay over, or given up on the way): the mole chooses a hole as usual.</summary>
         void EndLure(string detail)
@@ -607,8 +611,8 @@ namespace MoleHunt.Prototype.Core
                 // then roam again. Breath does not drain while standing, as when waiting for a route.
                 if (LureDwelling)
                 {
-                    float dt = Mathf.Min(seconds, Mathf.Max(0, lureDwellRemaining)); Advance(dt); seconds -= dt; lureDwellRemaining -= dt;
-                    if (lureDwellRemaining <= .000001f) EndLure("dwell-done");
+                    float dt = Mathf.Min(seconds, Mathf.Max(0, lureDwellUntil - Elapsed)); Advance(dt); seconds -= dt;
+                    if (Elapsed >= lureDwellUntil - DwellTolerance) EndLure("dwell-done");
                     continue;
                 }
                 if (!Motion.Moving)

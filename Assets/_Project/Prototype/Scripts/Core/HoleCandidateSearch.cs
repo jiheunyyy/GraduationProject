@@ -13,12 +13,11 @@ namespace MoleHunt.Prototype.Core
         public int Candidates, TopCandidates, SampleAttempts;
         /// <summary>Candidates within this fraction of the best total are tied; the seed picks among them (decision 7).</summary>
         public float Tolerance;
-        public bool TouchOnly;
         public HoleScoreWeights Weights;
         public static HoleSearchSettings Default => new HoleSearchSettings
         {
             EdgeMargin = .3f, Spacing = 1.2f, HoleRadius = .4f, ObstacleRadius = .3f, FootprintRadius = .1f, RequiredCoverage = .8f,
-            Candidates = 24, TopCandidates = 3, SampleAttempts = 40, Tolerance = .05f, TouchOnly = false, Weights = HoleScoreWeights.Default
+            Candidates = 24, TopCandidates = 3, SampleAttempts = 40, Tolerance = .05f, Weights = HoleScoreWeights.Default
         };
     }
 

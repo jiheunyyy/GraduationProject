@@ -156,10 +156,4 @@ namespace MoleHunt.Prototype.Core
         }
     }
 
-    /// <summary>The start condition per input method (plan stage 4): touch-only needs usable objects, voice needs a word.</summary>
-    public static class InputGate
-    {
-        public static bool Ready(bool touchOnly, bool objectsEnabled, bool layoutUsable, bool voiceReady) =>
-            touchOnly ? objectsEnabled && layoutUsable : voiceReady;
-    }
 }

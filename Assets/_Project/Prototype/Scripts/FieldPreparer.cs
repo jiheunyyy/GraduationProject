@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype
         /// budgetMs, applies or discards its result, and starts the next search when the area allows more burrows.
         /// Returns true when the prepared field changed this call.
         /// </summary>
-        public bool Update(FloorGrid latest, int seedBase, bool touchOnly, double budgetMs, bool allowGrow = true)
+        public bool Update(FloorGrid latest, int seedBase, double budgetMs, bool allowGrow = true)
         {
             bool changed = false;
             if (latest == null) { TargetCount = 0; return false; }
@@ -60,21 +60,21 @@ namespace MoleHunt.Prototype
             if (Prepared != null && !ReferenceEquals(Prepared.Grid, latest) && !(ReferenceEquals(validatedOn, latest) && ReferenceEquals(validatedField, Prepared)))
             {
                 Revalidations++;
-                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.ObservedArea, false));
+                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.ObservedArea));
                 if (why != null) { Debug.Log($"[Field] prepared layout no longer valid on the latest floor: {why}"); Prepared = null; changed = true; }
                 else { validatedOn = latest; validatedField = Prepared; }
             }
             if (job != null)
             {
                 if (!job.Done && budgetMs > 0) job.Step(budgetMs);   // budget 0: apply a finished search, start nothing (a second step in one frame)
-                if (job.Done) changed |= Complete(latest, touchOnly);
+                if (job.Done) changed |= Complete(latest);
             }
             if (job == null)
             {
                 int wanted = Mathf.Max(TargetCount, PreparedCount);
                 bool need = allowGrow && wanted >= HoleCountRule.FirstCount && wanted > PreparedCount;
                 bool retry = !ReferenceEquals(failedGrid, latest) || failedCount != wanted;
-                if (need && retry) Start(latest, wanted, seedBase, touchOnly, false);
+                if (need && retry) Start(latest, wanted, seedBase, false);
             }
             Status = Searching ? $"굴 {job.Count}개 배치 확인 중 ({job.CandidatesTried}/{settings.holeCandidates})"
                 : Prepared != null ? (TargetCount > PreparedCount ? $"굴 {PreparedCount}개 준비 완료 · {TargetCount}개는 바닥이 더 필요해요" : $"굴 {PreparedCount}개 준비 완료")
@@ -82,31 +82,31 @@ namespace MoleHunt.Prototype
             return changed;
         }
         /// <summary>"다시 배치": same floor, same count, another seed. The old field stays until the new one is valid.</summary>
-        public bool Reshuffle(FloorGrid latest, int seedBase, bool touchOnly)
+        public bool Reshuffle(FloorGrid latest, int seedBase)
         {
             if (latest == null || Prepared == null || Searching) return false;
-            Start(latest, Prepared.HoleCount, seedBase, touchOnly, true); return true;
+            Start(latest, Prepared.HoleCount, seedBase, true); return true;
         }
         /// <summary>PC and tests: the whole search at once on this floor.</summary>
-        public PreparedField RunNow(FloorGrid grid, int seedBase, bool touchOnly)
+        public PreparedField RunNow(FloorGrid grid, int seedBase)
         {
             Prepared = null; job = null; failedGrid = null;
             if (grid == null) return null;
             TargetCount = settings.HoleRule.CountFor(grid.ObservedArea);
             if (TargetCount < HoleCountRule.FirstCount) { LastFailure = "면적 부족"; return null; }
-            Start(grid, TargetCount, seedBase, touchOnly, false);
-            job.RunNow(); Complete(grid, touchOnly);
+            Start(grid, TargetCount, seedBase, false);
+            job.RunNow(); Complete(grid);
             return Prepared;
         }
 
-        void Start(FloorGrid grid, int count, int seedBase, bool touchOnly, bool reshuffle)
+        void Start(FloorGrid grid, int count, int seedBase, bool reshuffle)
         {
             attempt++; jobSeed = seedBase + attempt * 7919; jobGrid = grid; jobIsReshuffle = reshuffle; Searches++;
-            var s = settings.SearchSettings(grid.ObservedArea, count, touchOnly);
+            var s = settings.SearchSettings(grid.ObservedArea, count);
             job = new HoleCandidateSearch(grid, count, jobSeed, s, settings.biomeDefinitions, settings.BiomeRules, settings.biomesEnabled,
                 settings.objectDefinitions, settings.ObjectRules, settings.objectsEnabled);
         }
-        bool Complete(FloorGrid latest, bool touchOnly)
+        bool Complete(FloorGrid latest)
         {
             var finished = job; job = null; LastSearchMs = finished.ElapsedMs; lastReports = finished.Reports;
             var result = finished.Result;
@@ -118,7 +118,7 @@ namespace MoleHunt.Prototype
             }
             if (!ReferenceEquals(jobGrid, latest))
             {
-                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.ObservedArea, false));
+                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.ObservedArea));
                 if (why != null) { Debug.Log($"[Field] result discarded on the latest floor: {why}"); failedGrid = null; return false; }
                 validatedOn = latest; validatedField = result;
             }

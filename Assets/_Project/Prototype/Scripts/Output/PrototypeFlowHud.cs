@@ -475,7 +475,6 @@ namespace MoleHunt.Prototype
         void DrawVoiceStep(float w, float h)
         {
             var sensors = app.Sensors;
-            if (app.TouchOnly) app.TouchOnly = false;
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 224);
             float x = card.x + CardPad, cw = card.width - CardPad * 2, content = card.y + 56;
             if (DrawVoiceProblem(card, sensors)) return;
@@ -514,7 +513,7 @@ namespace MoleHunt.Prototype
             var sensors = app.Sensors; var field = app.Prepared; var preparer = app.Preparer;
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
             if (!fieldShown && !Previewing) { app.ShowPrepared(); fieldShown = true; }
-            string blocked = !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요" : preparer.Searching ? "배치를 확인하는 중이에요" : app.InputBlockReason;
+            string blocked = !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요" : preparer.Searching ? "배치를 확인하는 중이에요" : null;
             string help = blocked ?? (sensors.PracticeSucceeded ? "단어 칸을 누르면 다시 시험해요" : sensors.PracticeMessage) ?? "단어 칸을 누르면 5초 동안 시험해요";
             float helpHeight = Mathf.Max(24, CozyGui.TextHeight(help, w - CozyGui.Margin * 2 - CardPad * 2, CozyGui.HintSize));
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 224 + Mathf.Max(0, helpHeight - 24));

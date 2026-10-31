@@ -68,7 +68,7 @@ namespace MoleHunt.Prototype
         public RoundRecord LastRecord { get; private set; }
         public int LastRank { get; private set; }
         public bool LastPersonalBest { get; private set; }
-        public string InputMethodName => touchOnly ? "touch" : "voice";
+        public string InputMethodName => "voice";
         HuntRound scoredRound; bool recordSaved; float nextRecordRetry;
         QuestCapabilities Capabilities(PreparedField field)
         {
@@ -167,28 +167,19 @@ namespace MoleHunt.Prototype
             SensorView.Present(field, Round.Simulation != null ? Round.Simulation.Elapsed : 0, BiomeLift);
         }
         bool objectsEnabled; int blockedRevision = -1; bool roundTicked;
-        const int ObjectSeedSalt = 0x0B1EC7, TouchOnlyPref = 1;
-        const string TouchOnlyKey = "MoleHunt.TouchOnly";
+        const int ObjectSeedSalt = 0x0B1EC7;
         public string LastObjectEvent { get; private set; } = "";
         public bool ObjectsEnabled
         {
             get => objectsEnabled;
-            set { objectsEnabled = value; if (!value) TouchOnly = false; ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0); }
+            set { objectsEnabled = value; ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); PresentObjects(0); }
         }
-        /// <summary>Input method: touch-only skips the microphone and needs usable objects to start (InputGate).</summary>
-        public bool TouchOnly
-        {
-            get => touchOnly;
-            set { touchOnly = value && objectsEnabled; PlayerPrefs.SetInt(TouchOnlyKey, touchOnly ? 1 : 0); PlayerPrefs.Save(); }
-        }
-        bool touchOnly;
         /// <summary>An object placed on a biome patch is inactive while biomes are off: hidden, untouchable, not counted. Its state is kept.</summary>
         public bool ObjectActive(int index) => Objects != null && index >= 0 && index < Objects.Objects.Count
             && (biomesEnabled || Objects.Objects[index].FloorTag == null || !Objects.Objects[index].FloorTag.StartsWith("biome:"));
         public bool ObjectsUsable => Objects != null && Objects.UsableWhere(ObjectActive);
-        public bool InputReady => InputGate.Ready(touchOnly, objectsEnabled, ObjectsUsable, Sensors != null && Sensors.VoiceReady);
-        public string InputBlockReason => !touchOnly ? null : !objectsEnabled ? "오브젝트 기능이 꺼져 있어요"
-            : Objects == null ? "필드를 확정하면 터치할 물건을 놓아요" : !ObjectsUsable ? "터치할 물건을 놓을 자리가 부족해요 · 굴 배치를 바꾸거나 말로 놀래키기를 사용해 주세요" : null;
+        /// <summary>The hunt starts only with a registered voice word (the touch-only mode was removed 2026-11-01).</summary>
+        public bool InputReady => Sensors != null && Sensors.VoiceReady;
         float BiomeLift => boardView.HoleLift + .002f;
         /// <summary>Biome decorations may not stand inside an object's touch target (the 1.5× collider) plus a 5 cm clearance.</summary>
         bool DecorationBlocked(Vector2 point)
@@ -384,10 +375,10 @@ namespace MoleHunt.Prototype
         {
             if (Grid == null || Round != null && Round.Phase != RoundPhase.Ready) return false;
             layoutShuffle++;
-            if (Desktop) { Preparer.RunNow(Grid, LayoutSeed, touchOnly); Restart(); return true; }
+            if (Desktop) { Preparer.RunNow(Grid, LayoutSeed); Restart(); return true; }
             // Same floor, same count, another seed; the search runs over the next frames and only a valid, different
             // layout replaces the current one (decision 7). Works while scanning and on a confirmed field alike.
-            return Preparer.Reshuffle(Grid, LayoutSeed, touchOnly);
+            return Preparer.Reshuffle(Grid, LayoutSeed);
         }
 
         void Awake()
@@ -420,7 +411,6 @@ namespace MoleHunt.Prototype
             ObjectView.transform.SetParent(boardRoot, false); ObjectView.Initialize();
             ObjectView.SetFeedbackCamera(Desktop ? desktopInput.playerCamera : arInput.playerCamera);
             objectsEnabled = settings.objectsEnabled;
-            touchOnly = objectsEnabled && PlayerPrefs.GetInt(TouchOnlyKey, 0) == TouchOnlyPref;
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
             Preparer = new FieldPreparer(settings);
             Records = new RecordStore(); Records.Load();
@@ -518,7 +508,7 @@ namespace MoleHunt.Prototype
             int count = settings.HoleCountForArea(Grid.ObservedArea);
             // PC: the whole search at once on the desktop floor, kept across retries like a confirmed phone field (quests stay);
             // N re-rolls it. The phone keeps whatever the scan has prepared.
-            if (confirmedHoles == null && Desktop && (Prepared == null || !ReferenceEquals(Prepared.Grid, Grid))) Preparer.RunNow(Grid, LayoutSeed, touchOnly);
+            if (confirmedHoles == null && Desktop && (Prepared == null || !ReferenceEquals(Prepared.Grid, Grid))) Preparer.RunNow(Grid, LayoutSeed);
             var holes = Placement?.Holes;
             string placement = Placement?.Diagnostic ?? Preparer.LastFailure ?? "배치 없음";
             if (confirmedHoles != null)
@@ -568,7 +558,6 @@ namespace MoleHunt.Prototype
             if (DiagnosticsOpen) return true;
             if (Opening || FlowHud.SettingsOpen) return false;
             if (Sensors.Enrolling) return true;
-            if (touchOnly) return false;
             if (FlowHud.VoiceTesting) return true;
             return !GameplayPaused && Round != null && (Round.Phase == RoundPhase.Playing || Round.Phase == RoundPhase.Confirming && Round.Remaining <= 2);
         }
@@ -723,7 +712,7 @@ namespace MoleHunt.Prototype
         {
             var before = Prepared;
             // On a confirmed (frozen) field only a reshuffle may finish; the count never grows there.
-            Preparer.Update(Grid, LayoutSeed, touchOnly, budgetMs, allowGrow: !FloorScanner.Frozen);
+            Preparer.Update(Grid, LayoutSeed, budgetMs, allowGrow: !FloorScanner.Frozen);
             SetupMessage = Preparer.Status;
             // The round lives on the prepared field's grid: it is rebuilt only when that field changes (or none exists yet on this floor).
             var roundGrid = Prepared?.Grid ?? Grid;
@@ -769,7 +758,7 @@ namespace MoleHunt.Prototype
         {
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen || shown == null || Grid == null || Round == null || !Round.CanStart) return false;
             if (!ReferenceEquals(shown, Prepared)) return false;
-            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.RevalidationSettings(shown, Grid.ObservedArea, false));
+            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.RevalidationSettings(shown, Grid.ObservedArea));
             if (why != null) { Debug.Log("[Field] confirm refused: " + why); return false; }
             FloorScanner.EvaluatePlayArea(Grid, shown.Holes);
             if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.ObservedArea + .0001f < settings.minimumArea) return false;
