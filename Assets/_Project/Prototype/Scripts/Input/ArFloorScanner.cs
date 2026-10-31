@@ -23,6 +23,9 @@ namespace MoleHunt.Prototype
         readonly List<Color> colors = new List<Color>();
         struct Evidence { public int count; public double time; }
         double nextFrame, lastTimestamp = double.NegativeInfinity;
+        double lastTrackedFrame = double.NegativeInfinity;
+        double lastProcessedFrame = double.NegativeInfinity;
+        int anchorRevision = -1;
         float nextDiagnostic;
         string frameDetails = "카메라 프레임 대기";
         public bool Frozen { get; private set; }
@@ -171,8 +174,9 @@ namespace MoleHunt.Prototype
         bool FollowAllowed => !double.IsNaN(firstFrameAt) && Time.realtimeSinceStartupAsDouble - firstFrameAt >= app.settings.floorFollowDelaySeconds;
         public double ProcessingMs { get; private set; }
         /// <summary>After a vertical board move: keep the cells, restart the frame evidence, the estimator and the follow delay.</summary>
-        public void RebaseAfterShift()
+        public void RebaseAfterShift(float heightDelta = 0)
         {
+            builder?.RebaseHeight(heightDelta);
             evidence.Clear(); frameCells.Clear(); floorEstimator.Reset();
             DepthFloor = null; depthFloorFrames = 0; firstFrameAt = double.NaN;
             observationRevision++;
@@ -200,6 +204,7 @@ namespace MoleHunt.Prototype
             if (FollowAllowed && floorEstimator.TryFollow(ref offset, FloorFollowLimit, out float step))
             {
                 app.arInput.FloorOffset = offset;
+                builder.RebaseHeight(step); observationRevision++;
                 Debug.Log($"[FloorScan] floor followed {step * 100:+0.0;-0.0}cm, offset {offset * 100:+0.0;-0.0}cm; planes:{app.arInput.PlaneSummary()}");
                 return;
             }
@@ -242,10 +247,11 @@ namespace MoleHunt.Prototype
             try
             {
                 int generation = scanGeneration;
+                float previousY = app.arInput.boardRoot.position.y;
                 if (!await app.arInput.ShiftBoardAsync(dy, () => this && scanGeneration == generation && !Frozen, plane))
                 { floorEstimator.Reset(); depthFloorFrames = 0; return; }
                 if (!this || !app) return;
-                app.RebaseScanHeight();
+                app.RebaseScanHeight(app.arInput.boardRoot.position.y - previousY);
                 boardShifts = shifts;
                 Debug.Log($"[FloorScan] board {why}; shifts={shifts}");
             }
@@ -259,6 +265,7 @@ namespace MoleHunt.Prototype
         }
         void Update()
         {
+            if (app && !app.Desktop && !app.arInput.Tracking) lastTrackedFrame = double.NegativeInfinity;
             if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic) return;
             nextDiagnostic = Time.unscaledTime + 5;
             var planes = app.arRig.GetComponent<ARPlaneManager>();
@@ -268,6 +275,14 @@ namespace MoleHunt.Prototype
         {
             if (app.Opening || Frozen || correctingFloor || app.FlowHud.SettingsOpen || !isActiveAndEnabled || !app.arInput.Tracking) return;
             double now = Time.realtimeSinceStartupAsDouble;
+            // Recovery, pause and long image gaps must earn fresh height support before moving the board again.
+            if (now - lastTrackedFrame > 1 || now - lastProcessedFrame > 1 || anchorRevision != app.arInput.AnchorRevision)
+            {
+                anchorRevision = app.arInput.AnchorRevision;
+                floorEstimator.Reset(); depthFloorFrames = 0; DepthFloor = null;
+                firstFrameAt = double.NaN; evidence.Clear();
+            }
+            lastTrackedFrame = now;
             if (now < nextFrame) return;
             nextFrame = now + Mathf.Max(.05f, app.settings.floorScanInterval);
             HasProbe = false; points.Clear(); colors.Clear();
@@ -295,7 +310,7 @@ namespace MoleHunt.Prototype
                         if (!imageMapping.Update(session, cameraManager, app.arInput.playerCamera))
                         { Status = "카메라 영상 좌표 변환 준비 대기"; return; }
                         lastTimestamp = depth.timestamp;
-                        try { var timer = System.Diagnostics.Stopwatch.StartNew(); Read(image, depth, confidence, args.displayMatrix.Value, args.projectionMatrix.Value, now); timer.Stop(); ProcessingMs = timer.Elapsed.TotalMilliseconds; }
+                        try { var timer = System.Diagnostics.Stopwatch.StartNew(); Read(image, depth, confidence, args.displayMatrix.Value, args.projectionMatrix.Value, now); timer.Stop(); ProcessingMs = timer.Elapsed.TotalMilliseconds; lastProcessedFrame = now; }
                         catch (Exception e) { Status = "스캔 처리 실패: " + e.Message; }
                     }
                 }
@@ -324,14 +339,20 @@ namespace MoleHunt.Prototype
                 int reliable = 0, inRange = 0, atFloor = 0, uniform = 0, stable = 0, admitted = 0, unknownVotes = 0;
                 float minHeight = float.PositiveInfinity, maxHeight = float.NegativeInfinity;
                 // Frame brightness and channel means over the same downsampled buffer (every 2nd pixel each way).
-                double sumR = 0, sumG = 0, sumB = 0; int samples = 0;
+                double sumR = 0, sumG = 0, sumB = 0; int samples = 0, referenceCount = 0;
+                Vector3 referenceSum = Vector3.zero;
                 for (int y = 0; y < height; y += 2) for (int x = 0; x < width; x += 2)
-                { int index = (y * width + x) * 3; sumR += data[index]; sumG += data[index + 1]; sumB += data[index + 2]; samples++; }
+                {
+                    int index = (y * width + x) * 3; sumR += data[index]; sumG += data[index + 1]; sumB += data[index + 2]; samples++;
+                    if (!grayWorldEnabled) continue;
+                    var pixel = Pixel(data, width, x, y);
+                    if (GrayWorldBalance.IsReference(pixel)) { referenceSum += new Vector3(pixel.r, pixel.g, pixel.b); referenceCount++; }
+                }
                 if (samples > 0)
                 {
                     FrameMeans = new Vector3((float)(sumR / samples / 255), (float)(sumG / samples / 255), (float)(sumB / samples / 255));
                     Brightness.Update(FloorColorAnalysis.Luminance(new Color(FrameMeans.x, FrameMeans.y, FrameMeans.z)));
-                    if (grayWorldEnabled) GrayWorld.Update(FrameMeans.x, FrameMeans.y, FrameMeans.z);
+                    if (grayWorldEnabled) GrayWorld.UpdateReferences(referenceSum, referenceCount, samples);
                 }
                 if (Brightness.Level == FloorBrightness.Dark) { if (double.IsNegativeInfinity(darkSince)) darkSince = now; }
                 else darkSince = double.NegativeInfinity;

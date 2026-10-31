@@ -72,7 +72,6 @@ MonoBehaviour:
   stompRange: 0.8
   obstacleRadius: 0.3
   obstacleMinimumHeight: 0.1
-  automaticObstacleRegistration: 0
   obstacleOutlineSearchRadius: 0.4
   obstacleOutlineMinimumHeight: 0.06
   obstacleOutlineSeconds: 0.5
@@ -207,7 +206,7 @@ MonoBehaviour:
   brightnessDarkExit: 0.24
   brightnessBrightEnter: 0.76
   brightnessBrightExit: 0.7
-  grayWorldEnabled: 0
+  grayWorldEnabled: 1
   grayWorldGainMin: 0.6
   grayWorldGainMax: 1.6
   grayWorldUpdateRate: 0.1

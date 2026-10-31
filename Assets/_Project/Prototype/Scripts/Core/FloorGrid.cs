@@ -130,6 +130,17 @@ namespace MoleHunt.Prototype.Core
         public int ObservedCount => observations.Count;
         public float ObservedArea => ObservedCount * cellSize * cellSize;
         public float CellSize => cellSize;
+        /// <summary>Preserve world-space sample heights when the board origin moves vertically.</summary>
+        public void RebaseHeight(float delta)
+        {
+            if (!Finite(delta)) throw new ArgumentOutOfRangeException(nameof(delta));
+            foreach (var key in new List<Vector2Int>(observations.Keys))
+            {
+                var c = observations[key];
+                observations[key] = new FloorCell(c.Observed, c.Walkable, c.Color, c.Height - delta,
+                    c.ObservationConfidence, c.ColorConfidence, c.Material, c.DirectMaterial, c.DirectConfidence, c.Source);
+            }
+        }
         /// <summary>Every collected cell, before any play-area clipping (scan feedback only).</summary>
         public IEnumerable<Vector2Int> ObservedKeys => observations.Keys;
         HashSet<Vector2Int> lockedArea;

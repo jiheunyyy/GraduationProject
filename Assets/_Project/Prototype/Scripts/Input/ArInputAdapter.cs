@@ -21,6 +21,7 @@ namespace MoleHunt.Prototype
         int generation;
         public bool HasSurface { get; private set; }
         public bool Placing { get; private set; }
+        public int AnchorRevision { get; private set; }
         public bool BoardPlaced => anchor != null;
         public bool Tracking => ARSession.state == ARSessionState.SessionTracking
             && anchor && anchor.trackingState == TrackingState.Tracking;
@@ -219,6 +220,7 @@ namespace MoleHunt.Prototype
                     boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                     Destroy(old.gameObject);
                     Debug.Log($"[BoardSetup] board re-attached to plane; offset={dy:F3}m state={anchor.trackingState}");
+                    AnchorRevision++;
                     return true;
                 }
             }
@@ -236,6 +238,7 @@ namespace MoleHunt.Prototype
                 boardRoot.SetPositionAndRotation(anchor.transform.position + Vector3.up * FloorOffset, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                 if (old) Destroy(old.gameObject);
                 Debug.Log($"[BoardSetup] anchor replacement succeeded; offset={dy:F3}m state={anchor.trackingState}");
+                AnchorRevision++;
                 return true;
             }
             catch (System.Exception e) { Debug.LogWarning("[BoardSetup] anchor replacement kept old anchor: " + e.Message); return false; }

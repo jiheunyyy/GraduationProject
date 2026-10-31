@@ -69,6 +69,19 @@ namespace MoleHunt.Prototype.Core
             Gains = Vector3.Lerp(Gains, target, Mathf.Clamp01(UpdateRate));
         }
         public void Reset() => Gains = Vector3.one;
+        // Only low-saturation, exposed pixels may support a small correction. A coloured floor is not a grey card.
+        public static bool IsReference(Color c)
+        {
+            Color.RGBToHSV(c, out _, out float saturation, out float value);
+            return value >= .2f && value <= .85f && saturation <= .18f;
+        }
+        public void UpdateReferences(Vector3 sum, int count, int total)
+        {
+            if (count < 32 || count < total * .15f)
+            { Gains = Vector3.Lerp(Gains, Vector3.one, Mathf.Clamp01(UpdateRate)); return; }
+            Update(sum.x / count, sum.y / count, sum.z / count);
+            Gains = new Vector3(Mathf.Clamp(Gains.x, .9f, 1.1f), Mathf.Clamp(Gains.y, .9f, 1.1f), Mathf.Clamp(Gains.z, .9f, 1.1f));
+        }
         public Color Apply(Color c) => new Color(Mathf.Clamp01(c.r * Gains.x), Mathf.Clamp01(c.g * Gains.y), Mathf.Clamp01(c.b * Gains.z), c.a);
     }
 

@@ -782,10 +782,10 @@ namespace MoleHunt.Prototype
         /// per-frame evidence, the floor estimator and the depth height map start over (device test 2026-10-31: two
         /// height corrections after a tracking loss each threw 6 m² of scan away).
         /// </summary>
-        public void RebaseScanHeight()
+        public void RebaseScanHeight(float heightDelta = 0)
         {
             if (Desktop) return;
-            FloorScanner.RebaseAfterShift(); Depth.ClearBaseline();
+            FloorScanner.RebaseAfterShift(heightDelta); Depth.ClearBaseline();
             Debug.Log("[FloorScan] board height changed; observations kept, evidence and height map restarted");
         }
         public void NewScan()
