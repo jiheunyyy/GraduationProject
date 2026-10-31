@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype
             var store = app.Records; string highlight = app.LastRecord?.roundId;
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
             float top = CozyGui.SafeTop;
-            CozyGui.Title(new Rect(CozyGui.Margin, top, w - CozyGui.Margin * 2, 56), "내 기록", CozyGui.TitleSize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+            CozyGui.IconTitle(new Rect(CozyGui.Margin, top, w - CozyGui.Margin * 2 - 48, 56), "내 기록", CozyIcon.Clock);
             if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.ToolSize, top, CozyGui.ToolSize, CozyGui.ToolSize), CozyIcon.Back, CozyGui.Sky, CozyGui.SkyDark, hitPadding: 4)) { if (selected != null) selected = null; else Close(); return; }
             if (selected != null) { DrawDetail(selected, w, h, top + 56 + CozyGui.Gap); return; }
             // Tabs: recent, then one per burrow count.
@@ -45,7 +45,7 @@ namespace MoleHunt.Prototype
             else
             {
                 const float rowH = 96, gap = CozyGui.Gap;
-                float viewH = h - y - CozyGui.SafeBottom - 70, contentH = rows.Count * (rowH + gap), maxScroll = Mathf.Max(0, contentH - viewH);
+                float viewH = h - y - CozyGui.SafeBottom - 96, contentH = rows.Count * (rowH + gap), maxScroll = Mathf.Max(0, contentH - viewH);
                 var view = new Rect(0, y, w, viewH); var e = Event.current;
                 // Wheel on the PC; on the phone a finger drag over the list (read here, before the row buttons see the event).
                 if (e.type == EventType.ScrollWheel && view.Contains(e.mousePosition)) scroll = Mathf.Clamp(scroll + e.delta.y * 20, 0, maxScroll);
@@ -76,7 +76,7 @@ namespace MoleHunt.Prototype
                 }
                 GUI.EndGroup();
             }
-            CozyGui.Text(new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 60, w - CozyGui.Margin * 2, 36), "기록은 이 기기에만 저장돼요. 앱을 삭제하거나 데이터를 초기화하면 사라질 수 있어요.", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 88, w - CozyGui.Margin * 2, 64), "기록은 이 기기에만 저장돼요.\n앱을 삭제하거나 데이터를 초기화하면 사라질 수 있어요.", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(store.LastError)) CozyGui.Text(new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 26, w - CozyGui.Margin * 2, 26), store.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleCenter);
         }
 

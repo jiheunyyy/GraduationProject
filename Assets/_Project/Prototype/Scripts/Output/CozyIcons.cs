@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -43,6 +43,23 @@ namespace MoleHunt.Prototype
             const float line = .11f;
             switch (icon)
             {
+                case CozyIcon.Sound:
+                {
+                    float speaker = Mathf.Min(Box(p - new Vector2(-.48f, 0), new Vector2(.18f, .22f), .02f),
+                        Mathf.Min(Segment(p, new Vector2(-.32f, .2f), new Vector2(.05f, .55f)),
+                        Mathf.Min(Segment(p, new Vector2(.05f, .55f), new Vector2(.05f, -.55f)),
+                        Segment(p, new Vector2(.05f, -.55f), new Vector2(-.32f, -.2f)))) - .07f);
+                    float waves = p.x > .28f && Mathf.Abs(p.y) < .6f ? Ring(p - new Vector2(.05f, 0), .65f, .07f) : 1;
+                    return Mathf.Min(speaker, waves);
+                }
+                case CozyIcon.Vibration:
+                {
+                    float phone = Mathf.Abs(Box(p, new Vector2(.3f, .6f), .05f)) - .07f;
+                    var q = new Vector2(Mathf.Abs(p.x), p.y);
+                    float wave = Mathf.Min(Segment(q, new Vector2(.58f, -.45f), new Vector2(.75f, -.15f)),
+                        Mathf.Min(Segment(q, new Vector2(.75f, -.15f), new Vector2(.58f, .15f)), Segment(q, new Vector2(.58f, .15f), new Vector2(.75f, .45f)))) - .06f;
+                    return Mathf.Min(phone, wave);
+                }
                 case CozyIcon.Obstacle:
                 {
                     float rail = Box(p - new Vector2(0, .16f), new Vector2(.72f, .22f), .04f);

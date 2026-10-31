@@ -7,6 +7,7 @@ namespace MoleHunt.Prototype
     public static class CozyGui
     {
         // Phone UI design tokens, in a 540-unit reference width. See Docs/Prototype/UI-Design-Guide.md.
+        public const float CardRadius = 8, ButtonRadius = 6, ModalRadius = 12;
         public const float Margin = 16, Padding = 16, Gap = 8, LineGap = 4;
         public const float Touch = 56, TouchSmall = 48, Action = 56, ToolSize = 40, HeaderHeight = 88;
         public const int TitleSize = 24, ButtonSize = 22, BodySize = 20, HintSize = 18, SmallSize = 18;
@@ -14,7 +15,8 @@ namespace MoleHunt.Prototype
             width - Margin * 2 - ToolSize - Gap, HeaderHeight);
         public static Rect CloseRect(Rect card) => new Rect(card.xMax - Padding - ToolSize, card.y + Padding, ToolSize, ToolSize);
         public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
-        public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(78, 94, 85, 255);
+        public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(105, 115, 109, 255);
+        public static readonly Color TitleInk = new Color32(28, 47, 37, 255), QuestFace = new Color32(224, 232, 244, 255), QuestInk = new Color32(60, 83, 119, 255);
         public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
         public static readonly Color Sky = new Color32(227, 234, 235, 255), SkyDark = new Color32(105, 128, 136, 255);
         public static readonly Color Sun = new Color32(220, 195, 140, 255), SunDark = new Color32(138, 109, 50, 255);
@@ -25,7 +27,7 @@ namespace MoleHunt.Prototype
         static Texture2D circle;
         static readonly Dictionary<int, GUIStyle> labels = new Dictionary<int, GUIStyle>();
         // Rounded styles for corner radii 4, 8, 16, 30: small bars keep their shape instead of stretching a big corner.
-        static readonly int[] Radii = { 4, 8, 12, 16 };
+        static readonly int[] Radii = { 2, 4, 6, 8, 12 };
         static GUIStyle[] roundedStyles;
         public const float ReferenceWidth = 540;
         public static float Scale { get; private set; } = 1;
@@ -97,10 +99,10 @@ namespace MoleHunt.Prototype
             texture.SetPixels32(pixels); texture.Apply(false, true); return texture;
         }
 
-        public static void Box(Rect rect, Color color)
+        public static void Box(Rect rect, Color color, float radius = 4)
         {
             if (Event.current.type != EventType.Repaint) return;
-            float limit = Mathf.Min(rect.width, rect.height) * .5f; int pick = 0;
+            float limit = Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * .5f); int pick = 0;
             for (int i = 0; i < Radii.Length; i++) if (Radii[i] <= limit) pick = i;
             var previous = GUI.color; GUI.color = color; roundedStyles[pick].Draw(rect, false, false, false, false); GUI.color = previous;
         }
@@ -116,12 +118,12 @@ namespace MoleHunt.Prototype
             Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), new Color(1, .97f, .89f, .78f));
         }
         /// <summary>Cream card with a soft shadow and a warm edge.</summary>
-        public static void Card(Rect rect, bool blockInput = true)
+        public static void Card(Rect rect, bool blockInput = true, float radius = CardRadius)
         {
             if (blockInput) BlockWorldInput(rect);
-            Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f));
-            Box(rect, CreamEdge);
-            Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), Cream);
+            Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f), radius);
+            Box(rect, CreamEdge, radius);
+            Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), Cream, Mathf.Max(2, radius - 2));
         }
         public static GUIStyle Style(int size, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
         {
@@ -189,7 +191,13 @@ namespace MoleHunt.Prototype
             style.normal.textColor = color ?? Ink; GUI.Label(rect, text, style);
         }
         public static void Title(Rect rect, string text, int size = TitleSize, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = true)
-            => Text(rect, text, size, color, anchor, bold, true);
+            => Text(rect, text, size, !color.HasValue || color.Value == Ink ? TitleInk : color, anchor, bold, true);
+        public static void IconTitle(Rect rect, string text, CozyIcon icon, int size = TitleSize, Color? color = null)
+        {
+            Color ink = color ?? TitleInk;
+            CozyIcons.Draw(new Rect(rect.x, rect.center.y - 12, 24, 24), icon, ink);
+            Title(new Rect(rect.x + 32, rect.y, rect.width - 32, rect.height), text, size, ink, TextAnchor.MiddleLeft);
+        }
         /// <summary>Chunky rounded button with a darker underside; pressed buttons sink. Optional icon left of the label.</summary>
         public static bool Button(Rect rect, string label, Color face, Color shade, bool enabled = true, int size = TitleSize, CozyIcon? icon = null)
         {
@@ -198,9 +206,9 @@ namespace MoleHunt.Prototype
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
-            Box(top, face);
+            Box(top, face, ButtonRadius);
             // Soft shine on the upper part, brown content on light faces (yellow, grey, sky) and white on the rest.
-            Color content = !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white;
+            Color content = !enabled ? InkSoft : face == QuestFace ? QuestInk : face.grayscale > .72f ? Ink : Color.white;
             if (icon.HasValue && string.IsNullOrEmpty(label))
             { float s = rect.height * .56f; CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon.Value, content); }
             else if (icon.HasValue)
@@ -221,7 +229,7 @@ namespace MoleHunt.Prototype
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
-            Box(top, face);
+            Circle(top, face);
             float s = rect.width * .46f;
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
@@ -312,15 +320,23 @@ namespace MoleHunt.Prototype
         /// <summary>Compact step dots: done steps green with a tick, current step yellow, names under the dots.</summary>
         public static void Steps(Rect rect, string[] names, int current)
         {
-            float w = rect.width / names.Length;
+            float cell = rect.width / names.Length, diameter = 24;
+            float cy = rect.y + 14;
+            for (int i = 0; i < names.Length - 1; i++)
+            {
+                float left = rect.x + cell * (i + .5f) + diameter * .5f + Gap;
+                float right = rect.x + cell * (i + 1.5f) - diameter * .5f - Gap;
+                Box(new Rect(left, cy - 1, right - left, 2), i < current ? Leaf : CreamEdge, 2);
+            }
             for (int i = 0; i < names.Length; i++)
             {
-                var dot = new Rect(rect.x + i * w, rect.center.y - 14, 28, 28);
+                float cx = rect.x + cell * (i + .5f);
+                var dot = new Rect(cx - diameter * .5f, cy - diameter * .5f, diameter, diameter);
                 Circle(dot, i < current ? Leaf : i == current ? Sun : Disabled);
-                if (i < current) CozyIcons.Draw(new Rect(dot.x + 6, dot.y + 6, 16, 16), CozyIcon.Check, Color.white);
-                else Text(dot, (i + 1).ToString(), 17, Ink, TextAnchor.MiddleCenter);
-                Title(new Rect(dot.xMax + 6, rect.y, w - 34, rect.height), names[i], 18,
-                    i == current ? Ink : InkSoft, TextAnchor.MiddleLeft);
+                if (i < current) CozyIcons.Draw(new Rect(dot.x + 5, dot.y + 5, 14, 14), CozyIcon.Check, Color.white);
+                else Numbers(dot, (i + 1).ToString(), SmallSize, Ink, TextAnchor.MiddleCenter);
+                Title(new Rect(rect.x + i * cell, rect.y + 32, cell, 24), names[i], SmallSize,
+                    i == current ? TitleInk : InkSoft, TextAnchor.MiddleCenter);
             }
         }
         static readonly List<(Rect slot, Rect? clip)> moles = new List<(Rect, Rect?)>();
