@@ -5,7 +5,7 @@ namespace MoleHunt.Prototype.Core
     /// <summary>Scare and Lure are implemented (stage 4). The others reserve their place but need code to work.</summary>
     public enum InteractiveEffect { Scare, Lure, Block, Slow, Reveal }
     /// <summary>Shared touch animations: a model picks one instead of shipping its own clips.</summary>
-    public enum InteractiveAnimation { Topple, Jump, DropFruit, SpillFood }
+    public enum InteractiveAnimation { Topple, Jump, DropFruit, SpillFood, Ring }
 
     /// <summary>
     /// A touchable object kind (plan stage 4). New scare/lure variants are assets + prefabs only; a new effect

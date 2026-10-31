@@ -42,7 +42,7 @@ public static class ApplyInteractiveObjects
     static readonly Obj[] Catalogue =
     {
         // Device test (2026-10-31): the bell was too small to read as a bell; it gets the full calf height.
-        new Obj { asset = "Object Bell", id = "bell", name = "종", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Bell", "Bell.fbx", Tall), tags = new string[0], radius = 1 },
+        new Obj { asset = "Object Bell", id = "bell", name = "종", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Ring, model = M("Bell", "Bell.fbx", Tall), tags = new string[0], radius = 1 },
         // Spilled food lies on its side (roll 90°) so it reads as dropped, not planted; it is shown for a few seconds only (InteractiveObjectView.FoodVisibleSeconds).
         new Obj { asset = "Object Basket", id = "basket", name = "채소 바구니", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("VegetableCrate", "FruitCrate_BlenderVoyage.obj", .16f), fruit = M("Carrot", "carrot.fbx", .05f, 0, 90), tags = new string[0], radius = 1.2f },
         // Snowman 0.45 m: above the 0.35 m size rule by the user's explicit approval (device test 2026-10-31, "눈사람도 더 키워라").

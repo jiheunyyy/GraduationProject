@@ -17,7 +17,7 @@ MonoBehaviour:
   prefab: {fileID: 2918753527954707894, guid: 56db16c427e89da46ac8e5ebe2aab8ab, type: 3}
   fruitPrefab: {fileID: 0}
   effect: 0
-  animation: 0
+  animation: 4
   radius: 1
   cooldownSeconds: 8
   usesPerRound: 3

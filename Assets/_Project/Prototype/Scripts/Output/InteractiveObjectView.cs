@@ -9,15 +9,15 @@ namespace MoleHunt.Prototype
     /// <summary>
     /// Draws the touchable objects: the definition's prefab or a placeholder (scare: red cylinder, lure: green sphere),
     /// a generous sphere collider on the object layer, and the four shared touch animations driven by the object's
-    /// state (cooldown = toppled / fruit on the ground for a few seconds, depleted = a small stump, blocked = hidden).
+    /// state (cooldown = toppled / fruit on the ground for a few seconds, depleted = grey at the original size, blocked = hidden).
     /// The dropped fruit/food is not on the object layer: tapping it does nothing, so it never reads as a second object.
     /// </summary>
     public sealed class InteractiveObjectView : MonoBehaviour
     {
         /// <summary>Brief drop display for a touch that did not lure the mole; accepted lures keep food until they end.</summary>
         public const float FoodVisibleSeconds = 3f;
-        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public readonly ObjectFoodVisibility Food = new ObjectFoodVisibility(); public Vector2 Position; public Vector3 BaseScale; public Renderer[] Renderers; public bool Faded; }
-        // Depleted look for things that are not trees: same size, greyed out (device test 2026-10-31: the shrunken frog read as a bug).
+        sealed class Item { public GameObject Root, Model, Fruit; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public readonly ObjectFoodVisibility Food = new ObjectFoodVisibility(); public Vector2 Position; public Vector3 BaseScale, BasePosition; public Quaternion BaseRotation; public Renderer[] Renderers; public bool Faded; }
+        // Every depleted object keeps its silhouette and uses the same neutral grey.
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color FadedColor = new Color(.5f, .5f, .5f, 1);
         // Created lazily: a Unity object in a field initialiser runs on the loading thread and throws, which left
@@ -32,11 +32,11 @@ namespace MoleHunt.Prototype
             {
                 if (!r) continue;
                 if (!faded) { r.SetPropertyBlock(null); continue; }
-                r.GetPropertyBlock(fadeBlock); fadeBlock.SetColor(BaseColorId, FadedColor); r.SetPropertyBlock(fadeBlock);
+                r.GetPropertyBlock(fadeBlock); fadeBlock.SetColor(BaseColorId, FadedColor); fadeBlock.SetTexture("_BaseMap", Texture2D.whiteTexture); r.SetPropertyBlock(fadeBlock);
             }
         }
         readonly List<Item> items = new List<Item>();
-        Material scareMaterial, lureMaterial, stumpMaterial, fruitMaterial;
+        Material scareMaterial, lureMaterial, fruitMaterial;
         public int Count => items.Count;
 
         public void Initialize()
@@ -44,7 +44,6 @@ namespace MoleHunt.Prototype
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             scareMaterial = new Material(lit) { name = "Object placeholder scare" }; scareMaterial.SetColor("_BaseColor", new Color(.85f, .25f, .2f));
             lureMaterial = new Material(lit) { name = "Object placeholder lure" }; lureMaterial.SetColor("_BaseColor", new Color(.3f, .7f, .35f));
-            stumpMaterial = new Material(lit) { name = "Object stump" }; stumpMaterial.SetColor("_BaseColor", new Color(.35f, .28f, .2f));
             fruitMaterial = new Material(lit) { name = "Object fruit" }; fruitMaterial.SetColor("_BaseColor", new Color(.95f, .6f, .2f));
         }
 
@@ -90,7 +89,7 @@ namespace MoleHunt.Prototype
                     fruit.GetComponent<Renderer>().sharedMaterial = fruitMaterial;
                 }
                 fruit.SetActive(false);
-                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, Position = placement.Position, BaseScale = model.transform.localScale, Renderers = model.GetComponentsInChildren<Renderer>(true) });
+                items.Add(new Item { Root = root, Model = model, Fruit = fruit, Definition = definition, Position = placement.Position, BaseScale = model.transform.localScale, BasePosition = model.transform.localPosition, BaseRotation = model.transform.localRotation, Renderers = model.GetComponentsInChildren<Renderer>(true) });
             }
         }
 
@@ -109,12 +108,18 @@ namespace MoleHunt.Prototype
                 item.Root.SetActive(visible);
                 if (!visible) continue;
                 float age = item.Clock.Update(state.Uses, deltaSeconds); bool resting = state.Status == InteractiveObjectStatus.Ready;
-                // Depleted: a tree leaves a small stump; anything else keeps its size and goes grey (a shrunken frog looked broken).
-                bool stump = depleted && item.Definition.animation == InteractiveAnimation.DropFruit;
-                model.localScale = stump ? item.BaseScale * .35f : item.BaseScale;
-                SetFaded(item, depleted && !stump);
+                model.localScale = item.BaseScale;
+                SetFaded(item, depleted);
                 switch (item.Definition.animation)
                 {
+                    case InteractiveAnimation.Ring:
+                        // Damped swing around the top of the bell; always returns upright, even on its final use.
+                        float ring = state.Uses > 0 && age < 1.2f ? Mathf.Sin(age * Mathf.PI * 6) * 18 * Mathf.Pow(1 - age / 1.2f, 2) : 0;
+                        var rotation = Quaternion.Euler(0, 0, ring);
+                        var pivot = Vector3.up * item.Definition.height;
+                        model.localRotation = rotation * item.BaseRotation;
+                        model.localPosition = item.BasePosition + pivot - rotation * pivot;
+                        break;
                     case InteractiveAnimation.Topple:
                         // Falls over in 0.3 s and stays down while cooling; stands up again when ready.
                         float tilt = resting ? 0 : Mathf.SmoothStep(0, 80, Mathf.Clamp01(age / .3f));
@@ -154,7 +159,7 @@ namespace MoleHunt.Prototype
         void OnDestroy()
         {
             Clear();
-            foreach (var m in new[] { scareMaterial, lureMaterial, stumpMaterial, fruitMaterial }) if (m) Destroy(m);
+            foreach (var m in new[] { scareMaterial, lureMaterial, fruitMaterial }) if (m) Destroy(m);
         }
     }
 }
