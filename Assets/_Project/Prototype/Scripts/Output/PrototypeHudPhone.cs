@@ -320,7 +320,7 @@ namespace MoleHunt.Prototype
             {
                 int achieved = 0; foreach (var quest in progress) if (quest.Achieved) achieved++;
                 var toggle = new Rect(20, notesTop, bar.width, 44);
-                if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length} · {(questsExpanded ? "접기" : "펼치기")}", CozyGui.Cream, CozyGui.CreamEdge, true, 18)) questsExpanded = !questsExpanded;
+                if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyGui.Cream, CozyGui.CreamEdge, true, 18)) questsExpanded = !questsExpanded;
                 notesTop = toggle.yMax + 8;
                 if (questsExpanded)
                 {
@@ -391,7 +391,7 @@ namespace MoleHunt.Prototype
 
         static float QuestCardHeight(QuestProgress quest, float width, int stimulusLimit)
         {
-            return 24 + Mathf.Max(26, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 104, 20, true))
+            return 24 + Mathf.Max(26, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 64, 20, true))
                 + 6 + CozyGui.TextHeight(QuestCatalog.Description(quest.Quest.Kind, stimulusLimit), width - 32, 16)
                 + 8 + CozyGui.TextHeight(quest.Detail, width - 32, 15);
         }
@@ -412,10 +412,11 @@ namespace MoleHunt.Prototype
                 CozyGui.Card(card);
                 float x = card.x + 16, width = card.width - 32;
                 Color accent = quest.Achieved ? CozyGui.LeafDark : quest.Failed ? CozyGui.PeachDark : CozyGui.InkSoft;
-                float titleHeight = Mathf.Max(26, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 72, 20, true));
+                float titleHeight = Mathf.Max(26, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 32, 20, true));
                 float lineY = card.y + 12;
-                CozyGui.Text(new Rect(x, lineY, width - 72, titleHeight), QuestCatalog.Name(quest.Quest.Kind), 20, CozyGui.Ink, TextAnchor.UpperLeft, true);
-                CozyGui.Text(new Rect(card.xMax - 80, lineY + 2, 64, 24), quest.Achieved ? "달성" : quest.Failed ? "실패" : "진행 중", 15, accent, TextAnchor.MiddleRight, true);
+                CozyIcons.Draw(new Rect(x, lineY + 1, 24, 24), CozyIcon.Check,
+                    quest.Achieved ? CozyGui.LeafDark : new Color32(150, 154, 150, 255));
+                CozyGui.Text(new Rect(x + 32, lineY, width - 32, titleHeight), QuestCatalog.Name(quest.Quest.Kind), 20, CozyGui.Ink, TextAnchor.UpperLeft, true);
                 lineY += titleHeight + 6;
                 string description = QuestCatalog.Description(quest.Quest.Kind, app.settings.carefulDriveStimulusLimit);
                 float descriptionHeight = CozyGui.TextHeight(description, width, 16);
