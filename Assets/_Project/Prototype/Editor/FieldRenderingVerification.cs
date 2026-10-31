@@ -80,7 +80,12 @@ namespace MoleHunt.Prototype.Editor
             try
             {
                 settings.fieldLightingEnabled = true;
-                var lighting = root.AddComponent<FieldLighting>(); lighting.Initialize(settings, null, root.transform);
+                var lighting = root.AddComponent<FieldLighting>();
+                lighting.SetQuality(2);
+                Check(!lighting.ShadowReceiverVisible, "Quality before initialization is safe");
+                lighting.Initialize(settings, null, root.transform);
+                lighting.SetQuality(0);
+                Check(!lighting.ShadowReceiverVisible, "Quality without a receiver mesh stays hidden");
                 var frame = typeof(FieldLighting).GetMethod("OnFrame", BindingFlags.Instance | BindingFlags.NonPublic);
                 frame.Invoke(lighting, new object[] { new ARCameraFrameEventArgs { lightEstimation = new ARLightEstimationData {
                     mainLightDirection = Vector3.down, mainLightColor = Color.red, averageMainLightBrightness = 1 } } });
@@ -115,6 +120,25 @@ namespace MoleHunt.Prototype.Editor
                 Check(!lighting.ShadowReceiverVisible, "Hot quality hides shadow receiver immediately");
                 lighting.SetQuality(0);
                 Check(lighting.ShadowReceiverVisible, "Recovered quality restores shadow receiver immediately");
+                var light = root.GetComponentInChildren<Light>();
+                var rotation = Quaternion.Euler(17, 42, 8);
+                light.transform.rotation = rotation; light.color = Color.cyan; light.intensity = .123f;
+                var probe = RenderSettings.ambientProbe; probe[0, 0] = .314f;
+                RenderSettings.ambientProbe = probe;
+                for (int level = 2; level >= 0; level--)
+                {
+                    lighting.SetQuality(level);
+                    Check(Quaternion.Angle(light.transform.rotation, rotation) < .001f && light.color == Color.cyan
+                        && Mathf.Abs(light.intensity - .123f) < .00001f, "Quality preserves applied light rotation, color and intensity");
+                    bool unchanged = true;
+                    var actual = RenderSettings.ambientProbe;
+                    for (int c = 0; c < 3; c++) for (int i = 0; i < 9; i++) unchanged &= actual[c, i] == probe[c, i];
+                    Check(unchanged, "Quality preserves ambient probe");
+                }
+                lighting.Enabled = false; lighting.SetQuality(0);
+                Check(!lighting.ShadowReceiverVisible, "Quality cannot enable a disabled light receiver");
+                lighting.Enabled = true; lighting.enabled = false; lighting.SetQuality(0);
+                Check(!lighting.ShadowReceiverVisible, "Quality cannot revive receiver after OnDisable");
                 var owner=new GameObject("Visible object"); owner.transform.SetParent(root.transform);
                 ContactShadow.Attach(owner,root.transform,.2f,.01f);
                 var shadow=root.transform.Find("Contact shadow"); owner.SetActive(false);
