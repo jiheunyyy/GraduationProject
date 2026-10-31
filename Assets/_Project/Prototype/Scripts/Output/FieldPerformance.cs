@@ -78,7 +78,7 @@ namespace MoleHunt.Prototype
 #endif
             float ms = frameTotal * 1000 / Mathf.Max(1, frames);
             if (State.Sample(status, headroom, ms, elapsed)) Apply();
-            Debug.Log($"[FieldPerformance] quality={State.Level} thermal={status} headroom={headroom:F2} frame={ms:F1}ms scan={app.FloorScanner?.ProcessingMs:F1}ms cells={app.FloorScanner?.ObservedCount} light={app.Lighting.Mode}/{app.Lighting.AppliedIntensity:F2}");
+            Debug.Log($"[FieldPerformance] quality={State.Level} thermal={status} headroom={headroom:F2} frame={ms:F1}ms scan={app.FloorScanner?.ProcessingMs:F1}ms cells={app.FloorScanner?.ObservedCount} light={app.Lighting.Policy}/{app.Lighting.Mode}/{app.Lighting.AppliedIntensity:F3} color={app.Lighting.AppliedColor} estimate={app.Lighting.EstimateSource} supported={app.Lighting.AmbientSupported} stats={app.Lighting.MeasurementSummary} ambient=scene");
             elapsed = frameTotal = 0; frames = 0;
         }
         static float RenderScaleFor(float baseScale, int level) => Mathf.Clamp(baseScale * (level == 0 ? 1 : level == 1 ? .9f : .8f), Mathf.Min(.5f, baseScale), baseScale);

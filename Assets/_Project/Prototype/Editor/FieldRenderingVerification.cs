@@ -52,6 +52,30 @@ namespace MoleHunt.Prototype.Editor
                     float scale = (float)scaleFor.Invoke(null, new object[] { baseline, level });
                     Check(scale <= baseline && scale >= Mathf.Min(.5f, baseline), "Quality scale stays within baseline and safe floor");
                 }
+            var measurement = new FieldLightingState { Enabled=true };
+            measurement.Begin();
+            Check(measurement.Mode==FieldLightingMode.Collecting,"Scan begins collecting");
+            Check(!measurement.Observe(float.NaN,new Color(float.NaN,1,1),1,0,true),"Invalid values rejected");
+            Check(!measurement.Observe(.5f,Color.white,1,0,false),"Untracked samples rejected");
+            Check(measurement.Observe(.5f,Color.white,1,0,true),"Valid frame collected");
+            Check(!measurement.Observe(.8f,Color.white,1,1,true),"Duplicate frame rejected");
+            for(int i=1;i<=20;i++)measurement.Observe(i==10?1:.5f,Color.white,i+1,i*.21,true);
+            Check(measurement.Summary().Contains("median=0.500") && measurement.Summary().Contains("usable"),"Median tolerates one outlier and sufficient duration");
+            measurement.Lock(); string snapshot=measurement.Snapshot;int count=measurement.Count;
+            Check(measurement.Mode==FieldLightingMode.DefaultLocked,"Measurement locks neutral lighting");
+            Check(!measurement.Observe(0,Color.red,100,20,true),"Locked scan ignores new estimates");
+            measurement.Pause(true,20);measurement.Pause(false,200);measurement.Lock();
+            Check(measurement.Snapshot==snapshot && measurement.Count==count,"Locked snapshot survives pause and duplicate confirmation");
+            measurement.Unlock();Check(measurement.Count==count && measurement.Collecting,"Back to same scan keeps evidence");
+            measurement.Pause(true,201);measurement.Pause(false,202);
+            Check(!measurement.Observe(.5f,Color.white,101,203,true),"Resume waits for exposure to settle");
+            Check(measurement.Observe(.5f,Color.white,102,205,true),"Short pause resumes existing collection");
+            measurement.Pause(true,206);measurement.Pause(false,240);Check(measurement.Count==0,"Long pre-confirmation pause clears old room evidence");
+            measurement.Begin();measurement.Lock();Check(measurement.Snapshot.Contains("insufficient"),"Empty scan locks a neutral fallback");
+            measurement.Begin();for(int i=0;i<1000;i++)measurement.Observe(.5f,Color.white,i,i*.21,true);
+            Check(measurement.Count<=100 && measurement.Summary().Contains("interval="),"Long scans keep bounded storage with decimation");
+            measurement.Begin();for(int i=0;i<12;i++)measurement.Observe(0,null,i,i*.21,true);
+            Check(measurement.Summary().Contains("zero-median") && measurement.Summary().Contains("color[n=0"),"Zero brightness is recorded without division by zero; channels are independent");
             var quality = new FieldQualityState();
             quality.Sample(0, .2f, 90, 5); Check(quality.Level == 0, "One slow sample does not degrade quality");
             quality.Sample(0, .2f, 90, 5); Check(quality.Level == 1, "Sustained overload reduces visual cost");
@@ -77,6 +101,7 @@ namespace MoleHunt.Prototype.Editor
             var root = new GameObject("Rendering verification");
             var settings = ScriptableObject.CreateInstance<PrototypeSettings>();
             var definition = ScriptableObject.CreateInstance<BiomeDefinition>();
+            var originalMode = RenderSettings.ambientMode; var originalProbe = RenderSettings.ambientProbe;
             try
             {
                 settings.fieldLightingEnabled = true;
@@ -89,14 +114,23 @@ namespace MoleHunt.Prototype.Editor
                 var frame = typeof(FieldLighting).GetMethod("OnFrame", BindingFlags.Instance | BindingFlags.NonPublic);
                 frame.Invoke(lighting, new object[] { new ARCameraFrameEventArgs { lightEstimation = new ARLightEstimationData {
                     mainLightDirection = Vector3.down, mainLightColor = Color.red, averageMainLightBrightness = 1 } } });
-                var age = (FieldLightingState)typeof(FieldLighting).GetField("brightnessAge", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(lighting);
-                age.Estimate(Time.realtimeSinceStartupAsDouble - 10);
+                var originalRotation = root.GetComponentInChildren<Light>().transform.rotation;
                 lighting.Enabled = true;
-                Check(!lighting.EstimatedBrightness.HasValue && lighting.EstimatedDirection.HasValue, "Fresh direction cannot keep stale brightness alive");
-                Check(Mathf.Abs(lighting.AppliedIntensity-settings.defaultLightIntensity)<.001f, "Expired brightness uses readable fallback");
-                frame.Invoke(lighting, new object[] { new ARCameraFrameEventArgs { lightEstimation = new ARLightEstimationData { averageMainLightBrightness = float.NaN } } });
+                Check(Quaternion.Angle(root.GetComponentInChildren<Light>().transform.rotation,originalRotation)<.001f, "AR direction does not rotate the fixed field light");
+                Check(Mathf.Abs(lighting.AppliedIntensity-settings.defaultLightIntensity)<.001f, "Unstable estimate keeps readable baseline");
+                frame.Invoke(lighting, new object[] { new ARCameraFrameEventArgs { lightEstimation = new ARLightEstimationData { averageMainLightBrightness = float.NaN, ambientSphericalHarmonics = new UnityEngine.Rendering.SphericalHarmonicsL2() } } });
                 lighting.Enabled = true;
-                Check(!lighting.EstimatedBrightness.HasValue, "Invalid AR estimate rejected");
+                Check(RenderSettings.ambientMode==originalMode && RenderSettings.ambientProbe.Equals(originalProbe), "AR probe cannot replace scene ambient lighting");
+                lighting.BeginScanMeasurement();
+                var collect=typeof(FieldLighting).GetMethod("CollectFrame",BindingFlags.Instance|BindingFlags.NonPublic);
+                for(int i=0;i<12;i++) collect.Invoke(lighting,new object[]{new ARCameraFrameEventArgs{timestampNs=i,lightEstimation=new ARLightEstimationData{averageBrightness=.9f,colorCorrection=new Color(1.1f,.95f,1)}},i*.21,true});
+                float fixedIntensity=lighting.AppliedIntensity; Color fixedColor=lighting.AppliedColor;
+                lighting.LockMeasurement();
+                Check(lighting.State.Locked && lighting.MeasurementSummary.Contains("median=0.900"),"Component confirmation snapshots collected statistics");
+                lighting.State.Observe(0,Color.red,100,100,true); lighting.Enabled=true;
+                Check(lighting.AppliedIntensity==fixedIntensity && lighting.AppliedColor==fixedColor,"Measurement-only lock and later frames cannot alter light output");
+                lighting.ResumeScanMeasurement();Check(lighting.State.Count==12 && !lighting.State.Locked,"Component back-to-scan preserves samples");
+                lighting.BeginScanMeasurement();Check(lighting.State.Count==0,"Component new scan clears evidence");
                 lighting.SetQuality(2);
                 Check(root.GetComponentInChildren<Light>().shadows == LightShadows.None, "Hot quality disables realtime shadows");
                 var b = new FloorGridBuilder(.1f);
@@ -147,6 +181,7 @@ namespace MoleHunt.Prototype.Editor
             }
             finally
             {
+                RenderSettings.ambientMode = originalMode; RenderSettings.ambientProbe = originalProbe;
                 if(definition.decorations != null) foreach(var d in definition.decorations) UnityEngine.Object.Destroy(d);
                 UnityEngine.Object.Destroy(root); UnityEngine.Object.Destroy(settings); UnityEngine.Object.Destroy(definition);
             }

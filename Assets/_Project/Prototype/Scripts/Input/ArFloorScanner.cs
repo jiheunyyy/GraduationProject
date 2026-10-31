@@ -113,6 +113,7 @@ namespace MoleHunt.Prototype
         string filterDetails = "filters=pending";
         public void ResetScan()
         {
+            if (app.Lighting && !app.Opening) app.Lighting.BeginScanMeasurement();
             scanGeneration++;
             var s = app.settings;
             builder = new FloorGridBuilder(s.cellSize, s.minimumObservationConfidence, s.minimumColorConfidence, s.mergeHeightTolerance, s.VoteRule);
@@ -154,7 +155,7 @@ namespace MoleHunt.Prototype
         }
         public void Freeze() { Frozen = true; Status = "게임판 고정 · 새 관측은 다음 스캔부터 적용"; }
         /// <summary>Back from the voice step: keep the observations and the board, and resume scanning.</summary>
-        public void Unfreeze() { if (!Frozen) return; Frozen = false; snapshotRevision = -1; Status = "스캔을 이어서 해요"; }
+        public void Unfreeze() { if (!Frozen) return; app.Lighting.ResumeScanMeasurement(); Frozen = false; snapshotRevision = -1; Status = "스캔을 이어서 해요"; }
 
         int scanGeneration;
         readonly FloorHeightEstimator floorEstimator = new FloorHeightEstimator();

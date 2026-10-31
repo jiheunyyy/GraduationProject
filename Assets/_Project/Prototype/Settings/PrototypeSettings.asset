@@ -114,11 +114,6 @@ MonoBehaviour:
   torchScreenOnly: 0
   fieldLightingEnabled: 1
   defaultLightIntensity: 1
-  lightIntensityScale: 1
-  lightIntensityMax: 1.2
-  ambientIntensityScale: 0.7
-  lightLerpSpeed: 4
-  lightEstimationTimeoutSeconds: 2
   shadowStrength: 0.6
   biomesEnabled: 1
   biomeDefinitions:

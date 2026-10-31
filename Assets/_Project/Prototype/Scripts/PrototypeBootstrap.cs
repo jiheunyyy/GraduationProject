@@ -461,12 +461,13 @@ namespace MoleHunt.Prototype
             if (DiagnosticsOpen) SetDiagnostics(false);
             boardView.SetDebug(false);
             if (Desktop) Restart(); else { arInput.ReleaseBoard(); NewScan(); }
-            Opening = true; DiscardInputs("처음으로");
+            Opening = true; Lighting.ClearMeasurement(); DiscardInputs("처음으로");
             if (!Desktop) { ArSession.enabled = false; Debug.Log("[AR] session paused on the opening screen"); }
             UpdateHudVisibility();
         }
         public void BeginScanning()
         {
+            Lighting.BeginScanMeasurement();
             Opening = false; DiscardInputs("스캔 시작"); Sensors.FreezeGame = false;
             if (!Desktop && !ArSession.enabled) { ArSession.enabled = true; Debug.Log("[AR] session resumed for the scan"); }
             UpdateHudVisibility();
@@ -768,6 +769,7 @@ namespace MoleHunt.Prototype
             // visits all read one grid. Newer floor is only used again by the next re-validation or re-placement.
             Grid = shown.Grid;
             boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
+            Lighting.LockMeasurement();
             FloorScanner.FreezeSnapshot(Grid);
             Round = new HuntRound(Grid, shown.Holes, Rules(shown.HoleCount), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
             Round.SetBiomes(biomesEnabled ? shown.Biomes : null);

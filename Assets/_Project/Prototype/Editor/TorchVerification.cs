@@ -54,14 +54,13 @@ namespace MoleHunt.Prototype.Editor
         // Stage 1 field lighting: the three states, the stale-estimate fallback, and the two secrecy rules.
         static void Lighting()
         {
-            var s = new FieldLightingState { Enabled = false, TimeoutSeconds = 2 };
-            Check(s.Mode(0) == FieldLightingMode.Off, "lighting OFF is the pre-stage look whatever the estimate");
-            s.Estimate(0); Check(s.Mode(0.5) == FieldLightingMode.Off, "an estimate does not switch a disabled light on");
-            s.Enabled = true; s.Reset();
-            Check(s.Mode(0) == FieldLightingMode.Default, "enabled without an estimate uses the default light");
-            s.Estimate(10); Check(s.Mode(11.9) == FieldLightingMode.Estimated, "fresh estimate drives the light");
-            Check(s.Mode(12.1) == FieldLightingMode.Default, "estimate older than the timeout falls back to default");
-            s.Estimate(20); Check(s.Mode(20) == FieldLightingMode.Estimated && s.Estimates == 2, "a new estimate restores the estimated state (count restarts at Reset)");
+            var s = new FieldLightingState { Enabled=false };
+            Check(s.Mode==FieldLightingMode.Off,"Lighting OFF is explicit");
+            s.Enabled=true;Check(s.Mode==FieldLightingMode.Default,"Idle lighting is fixed");
+            s.Begin();Check(s.Mode==FieldLightingMode.Collecting,"New scan collects measurements");
+            s.Lock();Check(s.Mode==FieldLightingMode.DefaultLocked,"Uncalibrated measurements lock defaults");
+            s.Unlock();Check(s.Mode==FieldLightingMode.Collecting,"Back resumes same scan");
+            s.Clear();Check(s.Mode==FieldLightingMode.Default && s.Count==0,"Opening clears measurements");
             int mask = FieldLightingState.CullingMask(MolePortrait.Layer);
             Check((mask & (1 << MolePortrait.Layer)) == 0 && (mask & 1) != 0, "field light skips the UI portrait layer and lights the default layer");
             Check(!FieldLightingState.CastsShadow(0) && FieldLightingState.CastsShadow(.01f) && FieldLightingState.CastsShadow(1), "the mole casts a shadow only while above ground");
