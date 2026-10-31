@@ -45,11 +45,11 @@ public static class PrepareSounds
         O("obj_crate_touch", 1, "rubberduck_100cc0/wooden_01.ogg"), O("obj_food_spill", 1, "rubberduck_100cc0/plop_01.ogg"),
         O("obj_snowman_touch", 1.2f, "rubberduck_100cc0/slam_01.ogg"),
         O("obj_rustle_a", 1.2f, "qubodup_rustle/rustle02.wav"), O("obj_fruit_drop", 1, "rubberduck_100cc0/plop_02.ogg"),
-        O("obj_beehive_touch", 1, "rubberduck_100cc0/wooden_02.ogg"), O("obj_bees", 3, "IMadeIt_bee/bee.wav"),
+        O("obj_beehive_touch", 1, "rubberduck_100cc0/wooden_02.ogg"), O("obj_bees", 1, "IMadeIt_bee/bee.wav"),
         O("obj_rustle_b", 1.2f, "qubodup_rustle/rustle05.wav"),
         O("obj_frog_touch", 1.5f, "EZduzziteh_frog/croak_01.mp3"), O("obj_splash", 1.5f, "rubberduck_100cc0/splash_01.ogg"),
         O("obj_bucket_touch", 1, "Kenney_RPG/metalPot1.ogg"), O("obj_bucket_splash", 1.5f, "rubberduck_100cc0/splash_02.ogg"),
-        O("obj_scarecrow_touch", 1.5f, "Kenney_RPG/creak1.ogg"), O("obj_crows", 3, "IgnasD/Crows.ogg"),
+        O("obj_scarecrow_touch", 1.5f, "Kenney_RPG/creak1.ogg"), O("obj_crows", .8f, "IgnasD/Crows.ogg"),
         O("obj_rustle_c", 1.2f, "qubodup_rustle/rustle16.wav"),
         L("biome_snow", "qubodup_wet_snow/snow_step_wet-01.wav", "qubodup_wet_snow/snow_step_wet-02.wav", "qubodup_wet_snow/snow_step_wet-03.wav", "qubodup_wet_snow/snow_step_wet-04.wav", "qubodup_wet_snow/snow_step_wet-06.wav", "qubodup_wet_snow/snow_step_wet-08.wav", "qubodup_wet_snow/snow_step_wet-09.wav"),
         L("biome_flower", "IMadeIt_bee/bee.wav"),
@@ -69,17 +69,20 @@ public static class PrepareSounds
     static readonly (string asset, string loop)[] BiomeClips = { ("Biome Snow", "biome_snow"), ("Biome Flower", "biome_flower"), ("Biome Swamp", "biome_swamp"), ("Biome Leaves", "biome_leaves") };
 
     /// <summary>Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects</summary>
-    public static object ApplyObjects()
+    public static object ApplyObjects() => ApplyObjectJobs(ObjectJobs);
+    public static object ApplyShortObjectSounds() => ApplyObjectJobs(Array.FindAll(ObjectJobs,
+        job => job.output == "obj_crows" || job.output == "obj_bees"));
+    static object ApplyObjectJobs(ObjectJob[] jobs)
     {
         var report = new System.Text.StringBuilder();
         Directory.CreateDirectory(Temp); Directory.CreateDirectory(ObjectOutput);
         try
         {
             var files = new System.Collections.Generic.HashSet<string>();
-            foreach (var job in ObjectJobs) foreach (var src in job.sources) files.Add(src);
+            foreach (var job in jobs) foreach (var src in job.sources) files.Add(src);
             foreach (var src in files) File.Copy(Path.Combine(ObjectSource, src), $"{Temp}/{src.Replace('/', '_')}", true);
             AssetDatabase.Refresh();
-            foreach (var job in ObjectJobs)
+            foreach (var job in jobs)
             {
                 float[] mono = null; int rate = 0;
                 foreach (var src in job.sources)
@@ -108,9 +111,10 @@ public static class PrepareSounds
                 else
                 {
                     if (job.maxSeconds > 0 && mono.Length > rate * job.maxSeconds) Array.Resize(ref mono, (int)(rate * job.maxSeconds));
-                    Fade(mono, (int)(rate * .005f), (int)(rate * .05f));
+                    Fade(mono, (int)(rate * .005f), (int)(rate * (job.output == "obj_crows" || job.output == "obj_bees" ? .15f : .05f)));
                 }
-                float gain = Level(mono, job.loop ? LoopRmsDb : CueRmsDb, job.loop, out float rmsDb, out float peak);
+                bool softer = job.output == "obj_crows" || job.output == "obj_bees";
+                float gain = Level(mono, job.loop ? LoopRmsDb : CueRmsDb - (softer ? 4 : 0), job.loop, out float rmsDb, out float peak);
                 WriteWav($"{ObjectOutput}/{job.output}.wav", mono, rate);
                 report.Append($"{job.output}.wav {mono.Length / (float)rate:F2}s {rate}Hz gain {20 * Mathf.Log10(gain):+0.0;-0.0}dB → {rmsDb:F1}dB peak {peak:F2}\n");
             }

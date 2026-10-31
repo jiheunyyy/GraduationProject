@@ -219,6 +219,8 @@ namespace MoleHunt.Prototype.Editor
                 var noReset = new ObjectAnimationClock(); var st2 = new InteractiveObjectState(clockDef); st2.Touch(1, .25f); noReset.Update(st2.Uses, 0); st2.Reset();
                 noReset.Update(st2.Uses, .1f); st2.Touch(2, .25f);
                 Check(noReset.Update(st2.Uses, .1f) == 0, "even without an explicit reset, Uses dropping to 0 re-arms the clock");
+                st2.Reset();
+                Check(st2.Touch(2.01, .25f), "round reset clears the previous round's retap lock");
                 var playing = new List<bool>(); var starts = new List<double>();
                 for (int i = 0; i < PrototypeAudioOutput.ObjectSourceCount; i++) { playing.Add(false); starts.Add(double.NegativeInfinity); }
                 var picks = new List<int>();

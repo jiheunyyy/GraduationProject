@@ -81,7 +81,7 @@ namespace MoleHunt.Prototype.Core
         public InteractiveObjectState(InteractiveObjectDefinition definition) { this.definition = definition; Reset(); }
         public void Reset()
         {
-            Status = InteractiveObjectStatus.Ready; CooldownRemaining = 0; Uses = 0;
+            Status = InteractiveObjectStatus.Ready; CooldownRemaining = 0; Uses = 0; LastTouch = double.NegativeInfinity;
             UsesLeft = definition != null && definition.usesPerRound > 0 ? definition.usesPerRound : int.MaxValue;
         }
         /// <summary>True when the touch counts (Ready and not a re-tap); starts the cooldown and spends one use.</summary>

@@ -282,7 +282,8 @@ namespace MoleHunt.Prototype
             Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds));
             unconfirmedTouches.Add(state);
             audioOutput.PlayAt(Frame, placement.Position, definition.touchClip, 0);
-            audioOutput.PlayAt(Frame, placement.Position, definition.effectClip, 1);
+            // An omitted secondary sound is intentional (bell/snowman), not a request for a debug tone.
+            if (definition.effectClip) audioOutput.PlayAt(Frame, placement.Position, definition.effectClip, 1);
             boardView.ShowRequest(placement.Position);
             return LastObjectEvent = $"{definition.Id}: {kind} 반경 {definition.radius:F1}m";
         }

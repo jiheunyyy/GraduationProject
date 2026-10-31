@@ -101,7 +101,9 @@ namespace MoleHunt.Prototype
         }
         public void PauseOutputs()
         {
-            StopMovement(); if (uiSource) uiSource.Stop(); FlashPulse = 0;
+            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop();
+            foreach (var s in objectSources) if (s) s.Stop();
+            FlashPulse = 0;
             // Keep consumed cue counters so returning from diagnostics does not replay old events.
         }
         // Device log: every sound start is logged with its reason (test 2026-10-31: an unidentified repeated chime).
@@ -239,7 +241,7 @@ namespace MoleHunt.Prototype
         { MovementPlaying = false; DistanceGain = 0; for (int i = 0; i < loops.Count; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
         void OnApplicationPause(bool paused) { if (paused) StopMovement(); }
         void OnApplicationFocus(bool focused) { if (!focused && !Application.isEditor) StopMovement(); }
-        void OnDisable() => StopMovement();
+        void OnDisable() => PauseOutputs();
         void OnDestroy()
         {
             foreach (var clip in placeholders) if (clip) Destroy(clip);
