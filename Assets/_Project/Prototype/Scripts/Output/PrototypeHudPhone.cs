@@ -174,10 +174,11 @@ namespace MoleHunt.Prototype
             CozyGui.Mole(new Rect(bar.x + 16, bar.center.y - slot * .5f, slot, slot), bar);
             bool tired = sim.Breath <= app.settings.exhaustedThreshold;
             float x = bar.x + 100, bw = bar.xMax - 18 - x;
-            var breath = new Rect(x, bar.y + 25, bw - 64, 16);
+            var breath = new Rect(x, bar.y + 25, bw - 64, 24);
             CozyGui.Box(breath, CozyGui.Disabled);
             CozyGui.Box(new Rect(breath.x, breath.y, Mathf.Max(26, breath.width * Mathf.Clamp01(sim.Breath)), breath.height), tired ? CozyGui.Peach : CozyGui.Sun);
             CozyGui.Box(new Rect(breath.x + breath.width * app.settings.exhaustedThreshold - 2, breath.y - 4, 4, breath.height + 8), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .35f));
+            CozyGui.Text(breath, "두더지 숨", 16, CozyGui.Ink, TextAnchor.MiddleCenter, true);
             CozyGui.Text(new Rect(breath.xMax + 6, bar.y + 12, 58, 40), $"{sim.Breath * 100:F0}%", 20, tired ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true);
             float chip = (bw - 16) / 3;
             CozyGui.Chip(new Rect(x, bar.y + 72, chip, 40), CozyIcon.Clock, $"{round.Elapsed:F0}");
@@ -261,10 +262,10 @@ namespace MoleHunt.Prototype
                 var detection = round.Detection;
                 int sensorCount = detection?.Count ?? 0, sensorLimit = detection?.Rules.Limit ?? 0;
                 float tileWidth = (panel.width - 44) * .5f;
-                if (ToolChoice(new Rect(panel.x + 16, panel.y + 66, tileWidth, 132), "장애물", CozyIcon.Obstacle,
+                if (ToolChoice(new Rect(panel.x + 16, panel.y + 66, tileWidth, 168), "장애물", "이동 경로를 막아요", CozyIcon.Obstacle,
                     sim.Navigation.Obstacles.Count, obstacleLimit, depth.CanDeliver && sim.Navigation.Obstacles.Count < obstacleLimit, CozyGui.Sky))
                 { installationMenuOpen = false; app.BeginInstallation(InstallationKind.Obstacle); }
-                if (ToolChoice(new Rect(panel.x + 28 + tileWidth, panel.y + 66, tileWidth, 132), "감지 센서", CozyIcon.Target,
+                if (ToolChoice(new Rect(panel.x + 28 + tileWidth, panel.y + 66, tileWidth, 168), "센서", "주변 움직임을 알려줘요", CozyIcon.Target,
                     sensorCount, sensorLimit, depth.CanDeliver && sensorCount < sensorLimit, CozyGui.Leaf))
                 { installationMenuOpen = false; app.BeginInstallation(InstallationKind.Sensor); }
             }
@@ -344,7 +345,7 @@ namespace MoleHunt.Prototype
         }
 
         Vector2 phoneDebugScroll;
-        static Rect InstallationPanel(float width, float bottom) => new Rect(20, bottom - 236, width - 40, 216);
+        static Rect InstallationPanel(float width, float bottom) => new Rect(20, bottom - 272, width - 40, 252);
         static Rect ReleasePanel(float width, float bottom, HuntSimulation sim, HuntRound round)
         {
             int rows = Mathf.Min(sim.Navigation.Obstacles.Count, 3) + (round.Detection?.Count ?? 0);
@@ -359,13 +360,14 @@ namespace MoleHunt.Prototype
             input.Use();
             return true;
         }
-        static bool ToolChoice(Rect rect, string name, CozyIcon icon, int count, int limit, bool enabled, Color color)
+        static bool ToolChoice(Rect rect, string name, string description, CozyIcon icon, int count, int limit, bool enabled, Color color)
         {
             bool selected = CozyGui.Button(rect, "", color, color, enabled);
             Color ink = !enabled ? CozyGui.InkSoft : color.grayscale > .72f ? CozyGui.Ink : Color.white;
-            CozyIcons.Draw(new Rect(rect.center.x - 22, rect.y + 10, 44, 44), icon, ink);
-            CozyGui.Text(new Rect(rect.x + 8, rect.y + 60, rect.width - 16, 28), name, 21, ink, TextAnchor.MiddleCenter, true);
-            CozyGui.Text(new Rect(rect.x + 8, rect.y + 94, rect.width - 16, 24), $"설치 {count}/{limit}", 17, ink, TextAnchor.MiddleCenter);
+            CozyIcons.Draw(new Rect(rect.center.x - 22, rect.y + 42, 44, 44), icon, ink);
+            CozyGui.Text(new Rect(rect.x + 8, rect.y + 8, rect.width - 16, 28), name, 21, ink, TextAnchor.MiddleCenter, true);
+            CozyGui.Text(new Rect(rect.x + 8, rect.y + 90, rect.width - 16, 42), description, 17, ink, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(rect.x + 8, rect.y + 138, rect.width - 16, 24), $"설치 {count}/{limit}", 17, ink, TextAnchor.MiddleCenter);
             return selected;
         }
         int trapPasses; float trapNoteUntil;
@@ -381,6 +383,8 @@ namespace MoleHunt.Prototype
             accent = CozyGui.Sky;
             if (!app.Desktop && !app.arInput.Tracking) return "위치를 다시 찾는 중입니다";
             if (aiming) { string aim = AimHint(app, sim, round, out bool hit); accent = hit ? CozyGui.Leaf : CozyGui.Sun; return aim; }
+            if (sim.State == MoleState.Exhausted && !sim.Surfaced && sim.Moving)
+            { accent = CozyGui.Sun; return "두더지가 숨이 부족해 위로 올라오려고 합니다"; }
             if (Time.unscaledTime < trapNoteUntil) { accent = CozyGui.Sun; return TrapNote; }
             if (depth.CorrectionArmed) accent = CozyGui.Leaf;
             if (depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil) return depth.Feedback;

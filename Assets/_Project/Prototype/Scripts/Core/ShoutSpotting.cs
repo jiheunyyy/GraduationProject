@@ -5,11 +5,8 @@ using UnityEngine;
 namespace MoleHunt.Prototype.Core
 {
     /// <summary>
-    /// Keyword spotting without speech recognition (decision 2026-10-31, after the Android recogniser's chime and
-    /// Vosk's vocabulary limits): the player registers a shout by saying it a few times, the sound is kept as MFCC
-    /// templates, and during the hunt every utterance from the microphone is compared to them with dynamic time
-    /// warping. Any shout works ("야!", "워이!", a whistle), nothing is transcribed, nothing leaves the device.
-    /// Pure code: the microphone lives in MicrophoneShoutInput.
+    /// Experimental MFCC/DTW template matcher retained for comparison. The game currently uses
+    /// AndroidKeywordListener for on-device speech recognition; this matcher is not the active voice input.
     /// </summary>
     public static class ShoutFeatures
     {

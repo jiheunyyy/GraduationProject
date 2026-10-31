@@ -38,6 +38,17 @@ namespace MoleHunt.Prototype
         readonly List<Item> items = new List<Item>();
         Material scareMaterial, lureMaterial, fruitMaterial;
         public int Count => items.Count;
+        Camera feedbackCamera;
+        ObjectFeedbackLabel feedbackLabel;
+        int feedbackIndex = -1;
+        public void SetFeedbackCamera(Camera camera) => feedbackCamera = camera;
+        public void ShowFeedback(int index, string message)
+        {
+            if (index < 0 || index >= items.Count || !items[index].Root.activeInHierarchy) return;
+            if (feedbackLabel && feedbackIndex != index) { Destroy(feedbackLabel.gameObject); feedbackLabel = null; }
+            if (!feedbackLabel) feedbackLabel = ObjectFeedbackLabel.Create(items[index].Root.transform, items[index].Definition.height, feedbackCamera);
+            feedbackIndex = index; feedbackLabel.Show(message);
+        }
 
         public void Initialize()
         {
@@ -154,10 +165,16 @@ namespace MoleHunt.Prototype
         }
 
         /// <summary>New round: every animation starts over (states were reset, so Uses is 0 again).</summary>
-        public void ResetClocks() { foreach (var item in items) { item.Clock.Reset(); item.Food.Reset(); } }
+        public void ResetClocks()
+        {
+            if (feedbackLabel) feedbackLabel.gameObject.SetActive(false);
+            foreach (var item in items) { item.Clock.Reset(); item.Food.Reset(); }
+        }
 
         public void Clear()
         {
+            if (feedbackLabel) Destroy(feedbackLabel.gameObject);
+            feedbackLabel = null; feedbackIndex = -1;
             foreach (var item in items) if (item.Root) Destroy(item.Root);
             items.Clear();
         }

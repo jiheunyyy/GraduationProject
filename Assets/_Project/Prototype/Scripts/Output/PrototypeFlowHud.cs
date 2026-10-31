@@ -255,7 +255,7 @@ namespace MoleHunt.Prototype
         }
 
         float quitArmedUntil = -10;
-        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)\n소리: rubberduck · TinyWorlds · IgnasD · qubodup · EZduzziteh · Kenney (CC0) · IMadeIt (CC BY 3.0)\n음성 인식: Vosk (Alpha Cephei, Apache 2.0) · 한국어 모델 vosk-model-small-ko-0.22 (Apache 2.0) · 음성은 기기 안에서만 처리되고 저장되지 않습니다";
+        public const string ModelCredits = "모델: Kenney · Quaternius · BlenderVoyage (CC0) · Poly by Google · Daisuke Takeoka · Sean Morris · madtrollstudio (CC BY 3.0) · SunnyBuns (CC BY 4.0)\n소리: rubberduck · TinyWorlds · IgnasD · qubodup · EZduzziteh · Kenney (CC0) · IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식 · 음성은 서버로 전송하거나 파일로 저장하지 않습니다";
         void DrawOpening(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);

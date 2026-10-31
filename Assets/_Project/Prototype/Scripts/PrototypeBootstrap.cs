@@ -277,11 +277,13 @@ namespace MoleHunt.Prototype
             var placement = Objects.Objects[index]; var definition = Objects.DefinitionOf(index); var state = objectStates[index];
             var pose = Desktop ? desktopInput.Pose : arInput.Pose;
             if (settings.objectTouchRange > 0 && Vector2.Distance(pose.Ground, placement.Position) > settings.objectTouchRange)
-                return LastObjectEvent = $"{definition.Id}: 너무 멀어요 ({Vector2.Distance(pose.Ground, placement.Position):F1}m)";
+                return ShowObjectFeedback(index, "조금 더 가까이 와 주세요", $"{definition.Id}: 너무 멀어요 ({Vector2.Distance(pose.Ground, placement.Position):F1}m)");
             if (!state.Touch(Time.realtimeSinceStartupAsDouble, settings.objectRetapSeconds))
             {
                 audioOutput.PlayAt(Frame, placement.Position, null, 0, .25f);
-                return LastObjectEvent = $"{definition.Id}: {state.Status}{(state.Status == InteractiveObjectStatus.Cooldown ? $" {state.CooldownRemaining:F0}s" : "")}";
+                string message = state.Status == InteractiveObjectStatus.Cooldown ? $"{Mathf.CeilToInt(state.CooldownRemaining)}초 뒤 사용 가능"
+                    : state.Status == InteractiveObjectStatus.Depleted ? "모두 사용했어요" : "지금은 사용할 수 없어요";
+                return ShowObjectFeedback(index, message, $"{definition.Id}: {state.Status}");
             }
             var kind = definition.effect == InteractiveEffect.Lure ? PrototypeInputKind.LureAt : PrototypeInputKind.ScareAt;
             Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds));
@@ -290,8 +292,11 @@ namespace MoleHunt.Prototype
             // An omitted secondary sound is intentional (bell/snowman), not a request for a debug tone.
             if (definition.effectClip) audioOutput.PlayAt(Frame, placement.Position, definition.effectClip, 1);
             boardView.ShowRequest(placement.Position);
-            return LastObjectEvent = $"{definition.Id}: {kind} 반경 {definition.radius:F1}m";
+            return ShowObjectFeedback(index, definition.usesPerRound > 0 ? $"사용했어요 · 남은 횟수 {state.UsesLeft}회" : "사용했어요",
+                $"{definition.Id}: {kind} 반경 {definition.radius:F1}m");
         }
+        string ShowObjectFeedback(int index, string message, string diagnostic)
+        { ObjectView.ShowFeedback(index, message); return LastObjectEvent = diagnostic; }
         void TickObjects()
         {
             if (Objects == null) return;
@@ -413,6 +418,7 @@ namespace MoleHunt.Prototype
             biomesEnabled = settings.biomesEnabled;
             ObjectView = new GameObject("Touch objects").AddComponent<InteractiveObjectView>();
             ObjectView.transform.SetParent(boardRoot, false); ObjectView.Initialize();
+            ObjectView.SetFeedbackCamera(Desktop ? desktopInput.playerCamera : arInput.playerCamera);
             objectsEnabled = settings.objectsEnabled;
             touchOnly = objectsEnabled && PlayerPrefs.GetInt(TouchOnlyKey, 0) == TouchOnlyPref;
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
