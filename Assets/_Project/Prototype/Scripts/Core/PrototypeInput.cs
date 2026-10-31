@@ -39,7 +39,7 @@ namespace MoleHunt.Prototype.Core
         /// <summary>The installation an ObstacleReleaseRequested names; -1 for the other kinds.</summary>
         public readonly int InstallationId;
         /// <summary>How long a lured mole stays at the lure spot once it gets there (s); the default when a sender does not say.</summary>
-        public const float DefaultLureDwellSeconds = 2.5f;
+        public const float DefaultLureDwellSeconds = 3f;
         /// <summary>How long a lured mole stays at the object before roaming again (s); DefaultLureDwellSeconds unless given.</summary>
         public readonly float LureDwell;
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,

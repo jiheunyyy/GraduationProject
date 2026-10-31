@@ -21,8 +21,8 @@ MonoBehaviour:
   radius: 1.2
   cooldownSeconds: 8
   usesPerRound: 3
-  lureDurationSeconds: 6
-  lureDwellSeconds: 2.5
+  lureDurationSeconds: 0
+  lureDwellSeconds: 3
   touchClip: {fileID: 8300000, guid: 4b19a0152bd632a4aaaf0d4abeb8b998, type: 3}
   effectClip: {fileID: 8300000, guid: 4dc9ebf23dd15a449a304910808437e5, type: 3}
   floorTags:

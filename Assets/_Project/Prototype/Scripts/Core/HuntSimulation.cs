@@ -367,10 +367,12 @@ namespace MoleHunt.Prototype.Core
             if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, RoundEventLog.DistanceReason); return; }
             var route = Navigation.Find(Motion.Position, position);
             if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "no-path"); return; }
-            lurePosition = route.Target; lureUntil = Elapsed + Mathf.Max(0, duration); lureDwellRemaining = Mathf.Max(0, dwell);
+            // A zero duration follows the object until arrival; slow biomes must not consume the stay.
+            lurePosition = route.Target; lureUntil = duration > 0 ? Elapsed + duration : float.PositiveInfinity;
+            lureDwellRemaining = Mathf.Max(0, dwell);
             lureActive = true; lureArrived = false; LureCount++;
             Events.Record(Elapsed, RoundEventKind.LureAccepted, RoundEventSource.Object, -1, position, $"route:{route.Length:F2}");
-            LastLureResult = $"끌기 인정: 거리 {distance:F2}m · 유인 지점으로 (제한 {duration:F1}초 · 머무름 {dwell:F1}초)";
+            LastLureResult = $"끌기 인정: 거리 {distance:F2}m · 유인 지점으로 ({(duration > 0 ? $"제한 {duration:F1}초" : "도착까지")} · 머무름 {dwell:F1}초)";
             LastDecision = LastLureResult;
             // Already on the spot: nothing to walk, the stay starts now.
             if (route.Length < .00001f) ArriveAtLure(); else Follow(route);

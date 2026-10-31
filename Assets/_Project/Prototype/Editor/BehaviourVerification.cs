@@ -352,6 +352,28 @@ namespace MoleHunt.Prototype.Editor
             int pieces = Mathf.CeilToInt((arrival + 2.25f) / .05f); for (int i = 0; i < pieces; i++) luredMany.Tick((arrival + 2.25f) / pieces);
             Check(Vector2.Distance(lured.Motion.Position, luredMany.Motion.Position) < .001f && lured.Destination == luredMany.Destination
                 && lured.LureActive == luredMany.LureActive, "Walk, stay and departure are identical in one tick and in many", checks);
+            // Production settings: slow swamp travel takes longer than the former six-second deadline.
+            // Exercise the actual object assets, not just a hand-picked long timeout at the faster test speed.
+            foreach (var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition"))
+            {
+                var definition = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (definition.effect != InteractiveEffect.Lure) continue;
+                var slow = Sim(grid, out var slowQueue, Rules(.1f)); slow.SpeedScale = _ => .6f;
+                var slowSpot = slow.Motion.Position + new Vector2(.6f, .6f);
+                Lure(slow, slowQueue, slowSpot, definition.lureDurationSeconds, definition.lureDwellSeconds, definition.radius);
+                float travelTime = slow.Motion.RemainingDistance / slow.Speed;
+                slow.Tick(6.1f);
+                Check(slow.LureTravelling, definition.id + ": slow travel does not expire after six seconds", checks);
+                slow.Tick(travelTime - 6.1f + .1f);
+                Check(slow.LureDwelling && !slow.Moving && Vector2.Distance(slow.Motion.Position, slowSpot) < .001f
+                    && Mathf.Abs(slow.LureDwellRemaining - 2.9f) < .001f,
+                    definition.id + ": arrival starts a full three-second stay", checks);
+                slow.Tick(2.8f);
+                Check(slow.LureDwelling && !slow.Moving, definition.id + ": still dwelling before three seconds", checks);
+                slow.Tick(.2f);
+                Check(!slow.LureActive && slow.Moving && slow.Destination >= 0,
+                    definition.id + ": roaming resumes after three seconds", checks);
+            }
             // The scare still cancels a lure, on the way and during the stay: the mole flees and never returns to the object.
             var cancelled = Sim(grid, out var cancelQueue); cancelled.Tick(1); Lure(cancelled, cancelQueue, spot, 12, 2); cancelled.Tick(1);
             int escapeFromLure = cancelled.PreviewScare(cancelled.Motion.Position - Vector2.right)?.Hole ?? -1;
