@@ -51,12 +51,17 @@ namespace MoleHunt.Prototype
         {
             Clear();
             if (layout == null || !visible) return;
+            // A separate seeded stream keeps presentation stable without changing placement or gameplay randomness.
+            var orientation = new System.Random(layout.Seed ^ 0x4F726965);
             for (int i = 0; i < layout.Objects.Count; i++)
             {
+                float yaw = (float)orientation.NextDouble() * 360f;
                 var placement = layout.Objects[i]; var definition = layout.DefinitionOf(i); if (definition == null) continue;
                 var root = new GameObject($"Object {i} {definition.Id}");
                 root.transform.SetParent(transform, false);
                 root.transform.localPosition = new Vector3(placement.Position.x, lift, placement.Position.y);
+                // Rotate the parent: local ringing/toppling animations cannot overwrite this placement direction.
+                root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
                 ContactShadow.Attach(root, transform, Mathf.Clamp(definition.height * .8f, .08f, .35f), lift);
                 root.layer = TouchInputRouter.ObjectLayer;
                 root.AddComponent<InteractiveObjectHandle>().Index = i;
