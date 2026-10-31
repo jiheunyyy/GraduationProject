@@ -16,6 +16,8 @@ MonoBehaviour:
   displayName: "\uB099\uC5FD"
   movementLoop: {fileID: 8300000, guid: 6f0aa4c072937a14790ac1859672433c, type: 3}
   tileTexture: {fileID: 2800000, guid: c618f6994360a2c40976c06e1d629c17, type: 3}
+  textureWorldSize: 0.3
+  smoothness: 0.08
   tileColor: {r: 0.42, g: 0.22, b: 0.08, a: 1}
   edgeColor: {r: 0.6, g: 0.35, b: 0.1, a: 1}
   decorations:

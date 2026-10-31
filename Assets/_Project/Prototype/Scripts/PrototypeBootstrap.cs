@@ -402,9 +402,9 @@ namespace MoleHunt.Prototype
             if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
+            boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
             gameObject.AddComponent<MolePortrait>().Initialize(boardView.molePrefab);
-            boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             Lighting = gameObject.AddComponent<FieldLighting>();
             Lighting.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(), boardRoot);
             Lighting.SetGrid(Grid);

@@ -18,8 +18,10 @@ namespace MoleHunt.Prototype.Core
         [Tooltip("두더지가 이 바이옴을 지날 때의 반복음. 비어 있으면 임시 톤.")]
         public AudioClip movementLoop;
         [Header("타일")]
-        [Tooltip("칸(0.1m) 단위로 반복되는 윗면 텍스처. 비어 있으면 단색.")]
+        [Tooltip("textureWorldSize 미터 단위로 반복되는 윗면 텍스처. 비어 있으면 단색.")]
         public Texture2D tileTexture;
+        [Min(.05f)] public float textureWorldSize = .35f;
+        [Range(0, 1)] public float smoothness = .12f;
         public Color tileColor = Color.magenta;
         [Tooltip("가장자리 테두리 칸의 색")]
         public Color edgeColor = new Color(.12f, .1f, .08f);

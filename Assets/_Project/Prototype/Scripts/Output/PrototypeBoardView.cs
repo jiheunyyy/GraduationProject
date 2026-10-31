@@ -197,6 +197,7 @@ namespace MoleHunt.Prototype
             characterMotion = surface.GetComponent<BurrowCharacterMotion>();
             if (molePrefab) moleClip = surface.AddComponent<BurrowMoleClip>();
             surface.SetActive(false);
+            ContactShadow.Attach(surface, transform, moleDiameter * 1.2f, HoleLift + .004f);
             SetSurfaceShadow(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);

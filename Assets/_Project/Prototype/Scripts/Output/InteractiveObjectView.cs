@@ -58,6 +58,7 @@ namespace MoleHunt.Prototype
                 var root = new GameObject($"Object {i} {definition.Id}");
                 root.transform.SetParent(transform, false);
                 root.transform.localPosition = new Vector3(placement.Position.x, lift, placement.Position.y);
+                ContactShadow.Attach(root, transform, Mathf.Clamp(definition.height * .8f, .08f, .35f), lift);
                 root.layer = TouchInputRouter.ObjectLayer;
                 root.AddComponent<InteractiveObjectHandle>().Index = i;
                 GameObject model;
