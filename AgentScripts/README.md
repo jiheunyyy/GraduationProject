@@ -163,3 +163,17 @@ AR 요청은 AmbientIntensity | AmbientColor예요. 스캔 중 추적이 유효�
 `[FieldLighting] locked` 로그와 `[FieldPerformance]`는 요청/현재 모드·지원 여부·표본 수·시간 범위·중앙값·IQR·색 중앙값·중립 적용 사유를 남겨요. PC에서는 추정이 없어 기본 조명을 유지해요. 실제 AR 맵 확정 경로는 실기기 확인이 필요해요.
 
 검사 명령은 기존 FieldRenderingVerification.Run/Live 및 TorchVerification.Run을 사용해요. 시간 주입을 통한 실제 프레임 처리→컴포넌트 잠금 검사, 수집/중복/추적/잠금/재개/장시간 정지/장기 스캔 상한/0·NaN·누락 처리 검사를 추가했어요. 기존 실시간 보정·timeout 검사는 제거했어요.
+
+### 조명 측정 복귀와 바이옴 외곽 보완
+
+`Pause(true) → Lock → Pause(false) → Unlock` 뒤에도 수집이 재개되도록 잠금 중 복귀에서 정지 플래그를 해제해요. 중복 복귀는 대기 시간을 연장하지 않으며, 잠금 값과 기존 표본은 유지해요. 측정 로그 숫자는 문화권과 무관하게 점 소수점을 사용해요. `FieldRenderingVerification.Run()`에 노출 재적응 대기·수집 재개·프랑스어 문화권 로그 검사를 추가했어요.
+
+바이옴은 시드로 정한 회전·장축과 연속적인 노이즈를 사용해 덩어리를 만들어요. 배치 외곽은 3×3칸으로 침식·복원해 모든 칸에 충분한 폭의 받침이 있도록 해요. 십자형 정리는 본체에 붙은 폭 1~2칸 돌출부를 남겨 대각선 표시에서 화살촉처럼 보였으므로 교체했어요. 연결성, 굴/장애물 제외, 경로 통과 시간, 면적 상한은 정리된 영역으로 다시 검사해요. 4×4 영역은 배치에서 유지하고 보이는 모서리는 아래의 메시 처리로 다듬어요. 결과 영역이 달라져 새 맵의 일부 오브젝트 위치도 달라질 수 있어요.
+
+`BiomeVerification.Run()`은 네 방향의 폭/깊이 1~2칸 돌출부 제거, 이전 늪 외곽의 좌측 두 칸·상단 끝 돌출 회귀, 연결성·영역 비확장·반복 정리 안정성을 검사해요. 20개 시드의 연결성과 설정된 패치 간격 검사도 추가했어요. 패치 간격을 표시하는 `MarkGap`에 잘못 들어갔던 십자 제한을 제거해 원래 설정 반경 전체를 보호해요.
+
+`BiomeView.BuildSurfaceMesh`는 연속 계단의 돌출 칸을 대각선으로 깎아 연결해요. 표면은 원래 셀 안쪽에만 있고, 외곽 위치 차이는 최대 약 0.71칸이에요. 세 면 이상 노출된 좁은 끝/고립 칸은 절삭량을 줄여 유지해요. 판정용 `BiomeLayout`은 그대로이며, 질감 UV도 월드 좌표를 유지해요. `BiomeGround`는 대각선 경계에도 기존 흐림 폭을 적용해요. 장식 중심은 잘린 경계 안쪽으로 보정한 뒤 기존 굴/오브젝트/장식 간격 검사를 거쳐요. Run 검사는 사각형·연속 계단·구멍·폭 한 칸 띠·고립 칸의 삼각형 방향, 제외 영역 비침범, 남는 면적과 UV를 확인해요.
+
+AR 카메라가 없는 PC에서는 진단 패널에 `기본 조명 · 측정 미지원`, 성능 로그에는 `Fixed/Default`를 표시해요. 조명을 끄면 `Off`로 표시하며, AR 카메라가 있는 기기의 측정/잠금 상태는 유지해요. Live 검사에 PC 표시 확인을 추가했어요.
+
+검증 명령: `BiomeVerification.Run()`, `FieldRenderingVerification.Run()`, Play 모드의 `FieldRenderingVerification.Live()`, `VisualSpacingVerification.Run()`, `StimulusVerification.Run()`, `FieldPreparationVerification.Run()`을 기존 `unity command eval` 형식으로 실행해요. 실제 휴대폰 화면은 별도 확인이 필요해요.

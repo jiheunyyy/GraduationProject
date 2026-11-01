@@ -59,7 +59,7 @@ namespace MoleHunt.Prototype.Editor
                         foreach (var h in holes) Check(Vector2.Distance(centre, h) >= s.HoleExclusionRadius, "patch keeps clear of burrows");
                         Check(grid[c].DirectMaterial.HasValue, "patch cells have a direct classification");
                     }
-                    // Width: every cell has at least one 3×3 block fully inside the patch (result of the opening).
+                    // Full 3×3 support prevents thin appendages, even when attached to a broad patch.
                     var set = new HashSet<int>(p.Cells);
                     foreach (int c in p.Cells)
                     {
@@ -71,7 +71,7 @@ namespace MoleHunt.Prototype.Editor
                             { int x = cx + ox + dx, z = cz + oz + dz; if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth || !set.Contains(z * grid.Width + x)) { full = false; break; } }
                             if (full) inBlock = true;
                         }
-                        Check(inBlock, "no part of a patch is thinner than 3 cells");
+                        Check(inBlock, "each patch cell belongs to a full 3×3 support, not a thin appendage");
                     }
                 }
                 Check(total <= grid.ObservedCount * cellArea * s.CoverageShare + .0001f, "patches cover at most the coverage share of the region");
@@ -86,6 +86,17 @@ namespace MoleHunt.Prototype.Editor
                 bool differs = false;
                 for (int seed = 1; seed < 6 && !differs; seed++) if (!layout.SameAs(provider.Create(grid, navigation, defs, s, seed))) differs = true;
                 Check(differs, "another seed gives another layout");
+                int gapCells = Mathf.CeilToInt(s.PatchGap / grid.CellSize);
+                for (int seed = 0; seed < 20; seed++)
+                {
+                    var sample = provider.Create(grid, navigation, defs, s, seed); bool gaps = true, connected = true;
+                    foreach (var p in sample.Patches)
+                        connected &= RuleBasedBiomeLayoutProvider.LargestComponent(grid, new List<int>(p.Cells)).Count == p.Cells.Count;
+                    for (int a = 0; a < sample.Patches.Count; a++) for (int b = a + 1; b < sample.Patches.Count; b++)
+                        foreach (int ca in sample.Patches[a].Cells) foreach (int cb in sample.Patches[b].Cells)
+                            gaps &= Mathf.Abs(ca % grid.Width - cb % grid.Width) > gapCells || Mathf.Abs(ca / grid.Width - cb / grid.Width) > gapCells;
+                    Check(gaps && connected, $"seed {seed}: cleaned patches remain connected and retain the configured inter-patch gap");
+                }
                 // Varied floor: 0.3 m stripes of six materials (1.2 m² each, 7.5 %), no region reaches the area or share thresholds.
                 var striped = Floor(40, (x, z) => (FloorMaterial)(x / 3 % 6));
                 var none = provider.Create(striped, new HuntNavigation(striped, holes, .4f, .3f), defs, s, 17);
@@ -112,7 +123,8 @@ namespace MoleHunt.Prototype.Editor
                 var opened = RuleBasedBiomeLayoutProvider.Open(grid, strip, allowed, new bool[grid.Count], new bool[grid.Count]);
                 Check(opened.Count == 0, "a 2-cell-wide strip is removed by the opening");
                 var block = new List<int>(); for (int x = 5; x < 9; x++) for (int z = 10; z < 14; z++) block.Add(z * grid.Width + x);
-                Check(RuleBasedBiomeLayoutProvider.Open(grid, block, allowed, new bool[grid.Count], new bool[grid.Count]).Count == 16, "a 4×4 block survives the opening intact");
+                Check(RuleBasedBiomeLayoutProvider.Open(grid, block, allowed, new bool[grid.Count], new bool[grid.Count]).Count == 16, "a broad 4×4 block is preserved; visible corners are chamfered by the view");
+                VerifySpurs(grid, allowed);
                 // Traverse length counts the longest continuous stretch, not the sum of re-entries.
                 var route = new List<List<Vector2>> { new List<Vector2> { new Vector2(0, 1.05f), new Vector2(4, 1.05f) } };
                 var twoPieces = new List<int>();
@@ -175,6 +187,37 @@ namespace MoleHunt.Prototype.Editor
                 return new { passed = checks.Count, checks = checks.ToArray() };
             }
             finally { foreach (var d in defs) UnityEngine.Object.DestroyImmediate(d); }
+        }
+
+        static void VerifySpurs(FloorGrid grid, bool[] allowed)
+        {
+            var empty = new bool[grid.Count];
+            for (int rotation = 0; rotation < 4; rotation++) for (int width = 1; width <= 2; width++) for (int depth = 1; depth <= 2; depth++)
+            {
+                int Cell(int x, int z)
+                {
+                    for (int turn = 0; turn < rotation; turn++) { int oldX = x; x = -z; z = oldX; }
+                    return (z + 15) * grid.Width + x + 15;
+                }
+                var core = new HashSet<int>();
+                for(int x=0;x<6;x++) for(int z=0;z<6;z++) core.Add(Cell(x,z));
+                var patch = new List<int>(core);
+                for(int x=-depth;x<0;x++) for(int z=2;z<2+width;z++) patch.Add(Cell(x,z));
+                var clean = RuleBasedBiomeLayoutProvider.Open(grid,patch,allowed,empty,empty);
+                Check(core.SetEquals(clean), $"rotation {rotation}, spur {depth}×{width}: remove attached thin spur and preserve broad body");
+            }
+            // Exact outline from the seed-317 swamp preview, before the diagonal view exposed its left spur.
+            var rows = new[]{".###...","#####..","#####..",".####..","..####.","..#####","..#####","...####","....###",".....#."};
+            var swamp = new List<int>();
+            for(int z=0;z<rows.Length;z++) for(int x=0;x<rows[z].Length;x++) if(rows[z][x]=='#') swamp.Add((z+5)*grid.Width+x+5);
+            var result = RuleBasedBiomeLayoutProvider.Open(grid,swamp,allowed,empty,empty);
+            Check(!result.Contains(6*grid.Width+5) && !result.Contains(7*grid.Width+5) && !result.Contains(14*grid.Width+10),
+                "Swamp preview regression: both left protrusion cells and the one-cell top tip are removed");
+            Check(result.Count>0 && RuleBasedBiomeLayoutProvider.LargestComponent(grid,result).Count==result.Count,
+                "Swamp preview regression: broad body remains connected");
+            Check(new HashSet<int>(result).IsSubsetOf(swamp), "Cleaning never expands the gameplay area");
+            Check(new HashSet<int>(result).SetEquals(RuleBasedBiomeLayoutProvider.Open(grid,result,allowed,empty,empty)),
+                "Repeated cleaning is stable, without progressive shrinking");
         }
     }
 }

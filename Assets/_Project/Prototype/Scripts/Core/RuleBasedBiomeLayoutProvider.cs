@@ -9,7 +9,7 @@ namespace MoleHunt.Prototype.Core
     /// Rule-based biome placement (plan stage 3). Every pass walks cells in index order and draws from one seeded
     /// random, so the same inputs give the same layout whatever order the holes or obstacles were listed in.
     /// 1 regions of equal confirmed material → 2 large enough regions → 3 exclusions → 4 route proximity score →
-    /// 5 grow a patch, open it (3×3), keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by contrast.
+    /// 5 grow a patch, open it with a 3×3 support, keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by contrast.
     /// </summary>
     public sealed class RuleBasedBiomeLayoutProvider : IBiomeLayoutProvider
     {
@@ -140,7 +140,7 @@ namespace MoleHunt.Prototype.Core
         }
 
         /// <summary>
-        /// BFS from the centre, nearest-first with noise so the outline is irregular, up to the target cell count.
+        /// Grow a rotated ellipse with coherent noise from the centre, up to the target cell count.
         /// Cells near a route are cheaper, so the patch leans towards the route instead of growing away from it and
         /// then failing the traverse check (route score 1 = free, 0 = three cells of extra distance).
         /// </summary>
@@ -148,13 +148,20 @@ namespace MoleHunt.Prototype.Core
         {
             var patch = new List<int>(); var inPatch = new HashSet<int> { centre };
             var frontier = new List<int> { centre }; var c0 = grid.Centre(centre);
+            float angle=noise[centre]*Mathf.PI*2, co=Mathf.Cos(angle), si=Mathf.Sin(angle);
+            float stretch=Mathf.Lerp(1.15f,1.45f,noise[(centre+1)%noise.Length]);
+            float phase=noise[(centre+2)%noise.Length]*100;
             while (frontier.Count > 0 && patch.Count < targetCells)
             {
                 int bestIndex = 0; float bestKey = float.PositiveInfinity;
                 for (int i = 0; i < frontier.Count; i++)
                 {
                     int k = frontier[i];
-                    float key = Vector2.Distance(grid.Centre(k), c0) / grid.CellSize + noise[k] * 1.5f + (1 - routeScore[k]) * 3;
+                    Vector2 p=grid.Centre(k)-c0;
+                    var rotated=new Vector2((co*p.x-si*p.y)/stretch,(si*p.x+co*p.y)*stretch);
+                    // Coherent 40 cm variation makes broad lobes instead of independent cell-sized teeth.
+                    float variation=Mathf.PerlinNoise(p.x/.4f+phase,p.y/.4f+phase)*2.5f;
+                    float key = rotated.magnitude / grid.CellSize + variation + (1 - routeScore[k]) * 3;
                     if (key < bestKey) { bestKey = key; bestIndex = i; }
                 }
                 int c = frontier[bestIndex]; frontier.RemoveAt(bestIndex); patch.Add(c);
@@ -170,7 +177,10 @@ namespace MoleHunt.Prototype.Core
             return patch;
         }
 
-        /// <summary>3×3 opening (erode then dilate) within the allowed cells: removes anything thinner than 3 cells.</summary>
+        /// <summary>
+        /// Keep only cells supported by a full 3×3 block. A cross would retain one/two-cell-wide spurs.
+        /// Opening only removes cells; the view separately chamfers corners for a diagonal outline.
+        /// </summary>
         public static List<int> Open(FloorGrid grid, List<int> patch, bool[] inRegion, bool[] excluded, bool[] taken)
         {
             var set = new HashSet<int>(patch);

@@ -72,6 +72,13 @@ namespace MoleHunt.Prototype.Editor
             Check(measurement.Observe(.5f,Color.white,102,205,true),"Short pause resumes existing collection");
             measurement.Pause(true,206);measurement.Pause(false,240);Check(measurement.Count==0,"Long pre-confirmation pause clears old room evidence");
             measurement.Begin();measurement.Lock();Check(measurement.Snapshot.Contains("insufficient"),"Empty scan locks a neutral fallback");
+            measurement.Begin();measurement.Pause(true,0);measurement.Lock();measurement.Pause(false,1);measurement.Pause(false,3);measurement.Unlock();
+            Check(!measurement.Observe(.5f,Color.white,1,2,true),"Resume after pause-then-lock still waits for exposure");
+            Check(measurement.Observe(.5f,Color.white,2,4,true),"Pause then lock then resume cannot leave collection permanently paused");
+            var culture=System.Threading.Thread.CurrentThread.CurrentCulture;
+            try { System.Threading.Thread.CurrentThread.CurrentCulture=new System.Globalization.CultureInfo("fr-FR");
+                Check(measurement.Summary().Contains("median=0.500"),"Measurement logs use invariant decimal separators"); }
+            finally { System.Threading.Thread.CurrentThread.CurrentCulture=culture; }
             measurement.Begin();for(int i=0;i<1000;i++)measurement.Observe(.5f,Color.white,i,i*.21,true);
             Check(measurement.Count<=100 && measurement.Summary().Contains("interval="),"Long scans keep bounded storage with decimation");
             measurement.Begin();for(int i=0;i<12;i++)measurement.Observe(0,null,i,i*.21,true);
@@ -86,12 +93,70 @@ namespace MoleHunt.Prototype.Editor
             quality.Sample(0,1.1f,33,5); Check(quality.Level == 2, "Headroom predicts thermal pressure even at normal FPS");
             quality.ResetEvidence(); quality.Sample(0,.2f,33,5);
             Check(quality.Level == 2, "Pause clears recovery evidence without prematurely restoring quality");
+            BiomeGeometry();
             foreach (var name in new[] { "MoleHunt/BiomeGround", "MoleHunt/ContactShadow" })
             {
                 var shader = Shader.Find(name);
                 Check(shader && !ShaderUtil.ShaderHasError(shader), "Shader compiles: " + name);
             }
             return new { passed };
+        }
+
+        static void BiomeGeometry()
+        {
+            var builder = new FloorGridBuilder(.1f);
+            for (int x = 0; x < 6; x++) for (int z = 0; z < 6; z++)
+                builder.Observe(new Vector3(x * .1f + .05f, 0, z * .1f + .05f), Color.white, 1, 1);
+            var grid = builder.Freeze(0, 0);
+            var shapes = new Func<int,int,bool>[] {
+                (x,z) => x == 2 && z == 2, // isolated cell
+                (x,z) => x >= 1 && x <= 4 && z >= 1 && z <= 4, // square
+                (x,z) => x <= z, // consecutive staircase
+                (x,z) => !(x >= 2 && x <= 3 && z >= 2 && z <= 3), // excluded hole
+                (x,z) => x == 2 // narrow strip
+            };
+            for (int shape = 0; shape < shapes.Length; shape++)
+            {
+                var inside = shapes[shape];
+                bool Outside(int x, int z) => x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth || !inside(x,z);
+                bool Include(int i) => !Outside(i % grid.Width, i / grid.Width);
+                var mesh = BiomeView.BuildSurfaceMesh("Contour verification", grid, Include, .01f, Outside);
+                try
+                {
+                    var v = mesh.vertices; var triangles = mesh.triangles; var uv = mesh.uv;
+                    var local = new List<Vector2>(); mesh.GetUVs(2,local);
+                    float area = 0; bool valid = true, contained = true; int diagonalEdges = 0, cells = 0;
+                    for (int i = 0; i < grid.Count; i++) if (Include(i)) cells++;
+                    for (int i = 0; i < triangles.Length; i += 3)
+                    {
+                        Vector3 a=v[triangles[i]], b=v[triangles[i+1]], c=v[triangles[i+2]];
+                        float twice = Vector3.Cross(b-a,c-a).y;
+                        valid &= twice > .000001f; area += twice * .5f;
+                        // Sample triangle interiors: no new surface may cover excluded cells or burrows.
+                        for (int u=1;u<5;u++) for (int w=1;w<6-u;w++)
+                        {
+                            var p=a*(u/6f)+b*(w/6f)+c*(1-(u+w)/6f);
+                            int cell=grid.Index(new Vector2(p.x,p.z));
+                            contained &= cell >= 0 && Include(cell);
+                        }
+                        for(int j=0;j<3;j++)
+                        {
+                            var d=v[triangles[i+j]]-v[triangles[i+(j+1)%3]];
+                            if(Mathf.Abs(Mathf.Abs(d.x)-grid.CellSize)<.00001f && Mathf.Abs(Mathf.Abs(d.z)-grid.CellSize)<.00001f) diagonalEdges++;
+                        }
+                    }
+                    Check(valid && contained, $"Contour {shape}: upward nonzero triangles stay inside gameplay cells");
+                    Check(area >= cells * .01f * .499f && area <= cells * .01f + .00001f,
+                        $"Contour {shape}: inward clipping preserves at least half the surface, including tips");
+                    bool aligned = uv.Length == v.Length && local.Count == v.Length;
+                    for(int i=0;i<v.Length;i++) aligned &= Vector2.Distance(uv[i],new Vector2(v[i].x,v[i].z))<.00001f
+                        && local[i].x>=0 && local[i].x<=1 && local[i].y>=0 && local[i].y<=1;
+                    Check(aligned,$"Contour {shape}: continuous world texture coordinates and bounded cell coordinates");
+                    if(shape==1) Check(Mathf.Abs(area-.14f)<.00001f,"Four square corners become real diagonal triangles");
+                    if(shape==2) Check(diagonalEdges>=3,"Staircase contains full-cell diagonal connections");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(mesh); }
+            }
         }
 
         public static object Live()
@@ -122,6 +187,8 @@ namespace MoleHunt.Prototype.Editor
                 lighting.Enabled = true;
                 Check(RenderSettings.ambientMode==originalMode && RenderSettings.ambientProbe.Equals(originalProbe), "AR probe cannot replace scene ambient lighting");
                 lighting.BeginScanMeasurement();
+                Check(lighting.Mode==FieldLightingMode.Default && lighting.MeasurementStatus.Contains("측정 미지원"),
+                    "PC without an AR camera reports fixed lighting rather than collecting");
                 var collect=typeof(FieldLighting).GetMethod("CollectFrame",BindingFlags.Instance|BindingFlags.NonPublic);
                 for(int i=0;i<12;i++) collect.Invoke(lighting,new object[]{new ARCameraFrameEventArgs{timestampNs=i,lightEstimation=new ARLightEstimationData{averageBrightness=.9f,colorCorrection=new Color(1.1f,.95f,1)}},i*.21,true});
                 float fixedIntensity=lighting.AppliedIntensity; Color fixedColor=lighting.AppliedColor;

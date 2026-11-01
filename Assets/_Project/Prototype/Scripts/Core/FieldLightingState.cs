@@ -25,7 +25,12 @@ namespace MoleHunt.Prototype.Core
         public void Unlock() { if (!Locked) return; Locked=false; Collecting=true; Snapshot="not-locked"; }
         public void Pause(bool value, double now)
         {
-            if (Locked) return;
+            if (Locked)
+            {
+                // A scan may be locked while paused. Resume must release that flag even while locked.
+                if (!value && paused) { paused=false; resumeAt=now+2; next=resumeAt; lastTimestamp=null; }
+                return;
+            }
             if (value) { if (!paused) pausedAt=now; paused=true; return; }
             if (!paused) return;
             bool collecting=Collecting;
@@ -65,7 +70,7 @@ namespace MoleHunt.Prototype.Core
             string br=b.Count<10||bt-bf<2?"insufficient":median<=.0001f?"zero-median":iqr/median>.5f?"high-spread":"usable";
             float cr=r.Count>0?Quantile(r,.5f):float.NaN,cg=g.Count>0?Quantile(g,.5f):float.NaN,cb=bl.Count>0?Quantile(bl,.5f):float.NaN;
             string co=r.Count<10||ct-cf<2?"insufficient":Mathf.Max(Mathf.Abs(cr-1),Mathf.Max(Mathf.Abs(cg-1),Mathf.Abs(cb-1)))>.25f?"out-of-neutral-range":"usable";
-            return $"samples={Count} interval={interval:F2}s brightness[n={b.Count},span={bt-bf:F1}s,median={median:F3},iqr={iqr:F3},{br}] color[n={r.Count},span={ct-cf:F1}s,median={cr:F3}/{cg:F3}/{cb:F3},{co}] applied=neutral measurement-only";
+            return FormattableString.Invariant($"samples={Count} interval={interval:F2}s brightness[n={b.Count},span={bt-bf:F1}s,median={median:F3},iqr={iqr:F3},{br}] color[n={r.Count},span={ct-cf:F1}s,median={cr:F3}/{cg:F3}/{cb:F3},{co}] applied=neutral measurement-only");
         }
         public void Lock() { if(Locked)return; Snapshot=Summary();Locked=true;Collecting=false; }
         public static int CullingMask(int portraitLayer) => ~(1 << portraitLayer);

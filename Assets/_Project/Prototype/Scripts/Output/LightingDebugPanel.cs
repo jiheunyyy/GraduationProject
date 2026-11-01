@@ -31,7 +31,7 @@ namespace MoleHunt.Prototype
                 string estimate = $"{lighting.EstimateSource} · 지원 {lighting.AmbientSupported} · {lighting.MeasurementSummary}";
                 var d = lighting.AppliedDirection;
                 DemoGui.Label(new Rect(30, 110, leftWidth, 80),
-                    $"상태: {lighting.Policy}/{lighting.Mode} · 수신면 {(lighting.ShadowReceiverVisible ? "표시" : "숨김")}\n추정: {estimate}\n적용: 방향 {d.x:F2},{d.y:F2},{d.z:F2} · 세기 {lighting.AppliedIntensity:F2} · 그림자 {lighting.ShadowStrength:F1}", 15);
+                    $"상태: {lighting.MeasurementStatus} · 수신면 {(lighting.ShadowReceiverVisible ? "표시" : "숨김")}\n추정: {estimate}\n적용: 방향 {d.x:F2},{d.y:F2},{d.z:F2} · 세기 {lighting.AppliedIntensity:F2} · 그림자 {lighting.ShadowStrength:F1}", 15);
                 if (GUI.Button(new Rect(30, 194, leftWidth * .5f - 4, 40), lighting.Enabled ? "조명 ON → OFF" : "조명 OFF → ON")) lighting.Enabled = !lighting.Enabled;
                 if (GUI.Button(new Rect(30 + leftWidth * .5f + 4, 194, leftWidth * .5f - 4, 40), $"그림자 진하기 {lighting.ShadowStrength:F1} → 다음"))
                     lighting.ShadowStrength = lighting.ShadowStrength >= .85f ? .3f : lighting.ShadowStrength + .3f;

@@ -36,8 +36,9 @@ namespace MoleHunt.Prototype
         public string EstimateSource => cameraManager ? cameraManager.currentLightEstimation.ToString() : "PC-no-estimate";
         public bool AmbientSupported => cameraManager && cameraManager.subsystem != null && cameraManager.subsystem.subsystemDescriptor.supportsWorldTrackingAmbientIntensityLightEstimation;
         public Color AppliedColor => fieldLight ? fieldLight.color : Color.white;
-        public string Policy => "ScanMeasurementOnly";
-        public FieldLightingMode Mode => State.Mode;
+        public string Policy => cameraManager ? "ScanMeasurementOnly" : "Fixed";
+        public FieldLightingMode Mode => !cameraManager && State.Enabled ? FieldLightingMode.Default : State.Mode;
+        public string MeasurementStatus => !State.Enabled ? "조명 꺼짐" : !cameraManager ? "기본 조명 · 측정 미지원" : $"{Policy}/{Mode}";
         public float AppliedIntensity => fieldLight ? fieldLight.intensity : 0;
         public Vector3 AppliedDirection => fieldLight ? fieldLight.transform.forward : Vector3.zero;
         public bool ShadowReceiverVisible => receiver && receiver.activeSelf;

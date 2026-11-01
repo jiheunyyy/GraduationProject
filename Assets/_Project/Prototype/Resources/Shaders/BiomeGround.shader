@@ -26,19 +26,24 @@ Shader "MoleHunt/BiomeGround"
             float4 _BaseMap_ST, _BaseColor;
             float _Smoothness, _Feather;
             CBUFFER_END
-            struct A { float4 positionOS:POSITION; float2 uv:TEXCOORD0; float4 edges:TEXCOORD1; float2 cell:TEXCOORD2; };
-            struct V { float4 positionCS:SV_POSITION; float3 world:TEXCOORD0; float2 uv:TEXCOORD1; float4 edges:TEXCOORD2; float2 cell:TEXCOORD3; float3 normal:TEXCOORD4; };
+            struct A { float4 positionOS:POSITION; float2 uv:TEXCOORD0; float4 edges:TEXCOORD1; float2 cell:TEXCOORD2; float4 cuts:TEXCOORD3; };
+            struct V { float4 positionCS:SV_POSITION; float3 world:TEXCOORD0; float2 uv:TEXCOORD1; float4 edges:TEXCOORD2; float2 cell:TEXCOORD3; float3 normal:TEXCOORD4; float4 cuts:TEXCOORD5; };
             V vert(A a)
             {
                 V v; v.world=TransformObjectToWorld(a.positionOS.xyz); v.positionCS=TransformWorldToHClip(v.world);
                 v.normal=TransformObjectToWorldNormal(float3(0,1,0));
-                v.uv=a.uv*_BaseMap_ST.xy+_BaseMap_ST.zw; v.edges=a.edges; v.cell=a.cell; return v;
+                v.uv=a.uv*_BaseMap_ST.xy+_BaseMap_ST.zw; v.edges=a.edges; v.cell=a.cell; v.cuts=a.cuts; return v;
             }
             half4 frag(V v):SV_Target
             {
                 float4 distance=float4(v.cell.x,1-v.cell.x,v.cell.y,1-v.cell.y);
                 distance=lerp(float4(1,1,1,1),distance,v.edges);
-                half alpha=smoothstep(0,_Feather,min(min(distance.x,distance.y),min(distance.z,distance.w)));
+                float edgeDistance=min(min(distance.x,distance.y),min(distance.z,distance.w));
+                // Feather the actual diagonal mesh boundary, in the same units as axis-aligned edges.
+                float4 diagonal=float4(v.cell.x+v.cell.y,v.cell.x+1-v.cell.y,2-v.cell.x-v.cell.y,1-v.cell.x+v.cell.y);
+                diagonal=lerp(float4(1,1,1,1),(diagonal-v.cuts)*.70710678,step(0,v.cuts));
+                edgeDistance=min(edgeDistance,min(min(diagonal.x,diagonal.y),min(diagonal.z,diagonal.w)));
+                half alpha=smoothstep(0,_Feather,edgeDistance);
                 half3 albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,v.uv).rgb*_BaseColor.rgb;
                 // Broad, continuous variation: no per-cell seams or extra texture fetches.
                 albedo *= 1 + .035*sin(v.uv.x*2.1+sin(v.uv.y*1.7));

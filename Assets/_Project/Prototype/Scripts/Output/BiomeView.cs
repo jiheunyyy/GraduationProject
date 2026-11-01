@@ -77,7 +77,16 @@ namespace MoleHunt.Prototype
                 var prefab = definition.decorations[random.Next(definition.decorations.Length)];
                 float yaw = (float)random.NextDouble() * 360, dx = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f, dz = ((float)random.NextDouble() - .5f) * grid.CellSize * .4f;
                 if (!prefab) continue;
-                Vector2 p = grid.Centre(i) + new Vector2(dx, dz);
+                var local = new Vector2(.5f + dx / grid.CellSize, .5f + dz / grid.CellSize);
+                var cuts = CornerCuts(x, z, outside);
+                // Keep the decoration centre inside the visible surface before applying footprint exclusions.
+                for (int corner = 0; corner < 4; corner++)
+                    if (cuts[corner] > 0)
+                    {
+                        float gap = CornerDistance(local, corner) - cuts[corner];
+                        if (gap < .16f) local += CornerNormal(corner) * ((.16f - gap) * .5f);
+                    }
+                Vector2 p = grid.Centre(i) + (local - Vector2.one * .5f) * grid.CellSize;
                 if (!sizes.TryGetValue(prefab, out float radius)) sizes[prefab] = radius = VisualFootprint.PrefabRadius(prefab);
                 // The random draws above happen before this test so the layout stays the same whether or not a cell is blocked.
                 if (blocked != null && blocked(p, radius)) continue;
@@ -95,30 +104,8 @@ namespace MoleHunt.Prototype
 
         GameObject Create(string name, FloorGrid grid, Func<int, bool> include, float y, Func<int, int, bool> outside)
         {
-            var vertices = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
-            var edges = new List<Vector4>(); var cellUvs = new List<Vector2>();
-            for (int i = 0; i < grid.Count; i++)
-            {
-                if (!include(i)) continue;
-                Vector2 p = grid.Centre(i); float half = grid.CellSize * .5f; int n = vertices.Count;
-                vertices.Add(new Vector3(p.x - half, y, p.y - half)); vertices.Add(new Vector3(p.x - half, y, p.y + half));
-                vertices.Add(new Vector3(p.x + half, y, p.y + half)); vertices.Add(new Vector3(p.x + half, y, p.y - half));
-                uvs.Add(new Vector2(p.x-half,p.y-half)); uvs.Add(new Vector2(p.x-half,p.y+half));
-                uvs.Add(new Vector2(p.x+half,p.y+half)); uvs.Add(new Vector2(p.x+half,p.y-half));
-                int x=i%grid.Width, z=i/grid.Width;
-                var border = new Vector4(outside(x-1,z)?1:0, outside(x+1,z)?1:0, outside(x,z-1)?1:0, outside(x,z+1)?1:0);
-                for (int j=0;j<4;j++) edges.Add(border);
-                cellUvs.Add(Vector2.zero); cellUvs.Add(Vector2.up); cellUvs.Add(Vector2.one); cellUvs.Add(Vector2.right);
-                indices.Add(n); indices.Add(n + 1); indices.Add(n + 2); indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
-            }
-            return Build(name, vertices, uvs, indices, edges, cellUvs);
-        }
-
-        GameObject Build(string name, List<Vector3> vertices, List<Vector2> uvs, List<int> indices, List<Vector4> edges, List<Vector2> cellUvs)
-        {
-            if (vertices.Count == 0) return null;
-            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
-            mesh.SetVertices(vertices); mesh.SetUVs(1, edges); mesh.SetUVs(2, cellUvs); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var mesh = BuildSurfaceMesh(name, grid, include, y, outside);
+            if (!mesh) return null;
             meshes.Add(mesh);
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(transform, false);
@@ -127,6 +114,67 @@ namespace MoleHunt.Prototype
             renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = true;
             objects.Add(go);
             return go;
+        }
+
+        // Order: bottom-left, top-left, top-right, bottom-right. Distances are in cell units.
+        static Vector2 CornerNormal(int corner) => corner == 0 ? new Vector2(1, 1) : corner == 1 ? new Vector2(1, -1)
+            : corner == 2 ? new Vector2(-1, -1) : new Vector2(-1, 1);
+        static float CornerDistance(Vector2 p, int corner) => corner == 0 ? p.x + p.y : corner == 1 ? p.x + 1 - p.y
+            : corner == 2 ? 2 - p.x - p.y : 1 - p.x + p.y;
+        static Vector4 CornerCuts(int x, int z, Func<int, int, bool> outside)
+        {
+            bool left = outside(x - 1, z), right = outside(x + 1, z), bottom = outside(x, z - 1), top = outside(x, z + 1);
+            int sides = (left ? 1 : 0) + (right ? 1 : 0) + (bottom ? 1 : 0) + (top ? 1 : 0);
+            // A full-cell diagonal joins consecutive staircase steps. Preserve narrow tips and single cells.
+            float cut = sides > 2 ? .45f : 1;
+            // Zero also feathers a concave vertex, where two diagonal segments can meet across cells.
+            // Negative means no boundary at this corner.
+            return new Vector4(left && bottom ? cut : outside(x - 1, z - 1) ? 0 : -1,
+                left && top ? cut : outside(x - 1, z + 1) ? 0 : -1,
+                right && top ? cut : outside(x + 1, z + 1) ? 0 : -1,
+                right && bottom ? cut : outside(x + 1, z - 1) ? 0 : -1);
+        }
+
+        /// <summary>Clip convex cell corners inward; the logical layout and all exclusions remain untouched.</summary>
+        public static Mesh BuildSurfaceMesh(string name, FloorGrid grid, Func<int, bool> include, float y, Func<int, int, bool> outside)
+        {
+            var vertices = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
+            var edges = new List<Vector4>(); var cellUvs = new List<Vector2>(); var cutData = new List<Vector4>();
+            var polygon = new List<Vector2>(8); var clipped = new List<Vector2>(8);
+            for (int i = 0; i < grid.Count; i++)
+            {
+                if (!include(i)) continue;
+                int x=i%grid.Width, z=i/grid.Width;
+                var cuts = CornerCuts(x, z, outside);
+                polygon.Clear(); polygon.Add(Vector2.zero); polygon.Add(Vector2.up); polygon.Add(Vector2.one); polygon.Add(Vector2.right);
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    if (cuts[corner] <= 0) continue;
+                    clipped.Clear();
+                    for (int j = 0; j < polygon.Count; j++)
+                    {
+                        var a = polygon[j]; var b = polygon[(j + 1) % polygon.Count];
+                        float da = CornerDistance(a, corner) - cuts[corner], db = CornerDistance(b, corner) - cuts[corner];
+                        if (da >= 0) clipped.Add(a);
+                        if ((da < 0 && db > 0) || (da > 0 && db < 0)) clipped.Add(Vector2.Lerp(a, b, da / (da - db)));
+                    }
+                    var swap = polygon; polygon = clipped; clipped = swap;
+                }
+                Vector2 p = grid.Centre(i); int n = vertices.Count;
+                var border = new Vector4(outside(x-1,z)?1:0, outside(x+1,z)?1:0, outside(x,z-1)?1:0, outside(x,z+1)?1:0);
+                foreach (var local in polygon)
+                {
+                    Vector2 world = p + (local - Vector2.one * .5f) * grid.CellSize;
+                    vertices.Add(new Vector3(world.x, y, world.y)); uvs.Add(world);
+                    edges.Add(border); cellUvs.Add(local); cutData.Add(cuts);
+                }
+                for (int j = 1; j + 1 < polygon.Count; j++) { indices.Add(n); indices.Add(n + j); indices.Add(n + j + 1); }
+            }
+            if (vertices.Count == 0) return null;
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(vertices); mesh.SetUVs(1, edges); mesh.SetUVs(2, cellUvs); mesh.SetUVs(3, cutData); mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(indices, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
         }
 
         public void Clear()
