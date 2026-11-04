@@ -36,8 +36,8 @@ namespace MoleHunt.Prototype.Core
         {
             if (area + .0001f < minimumArea) return "바닥을 더 넓게 비춰 주세요";
             if (preparedCount > 0 && targetCount > preparedCount)
-                return searching ? $"굴 {preparedCount}개 준비 완료 · {targetCount}개 배치 확인 중" : $"굴 {preparedCount}개 준비 완료 · 더 스캔하면 굴이 늘어나요";
-            if (preparedCount > 0) return $"굴 {preparedCount}개 준비 완료 · 스캔 완료를 누르거나 더 스캔해 주세요";
+                return searching ? $"굴 {preparedCount}개 준비 완료\n{targetCount}개 배치 확인 중" : $"굴 {preparedCount}개 준비 완료\n더 스캔하면 굴이 늘어나요";
+            if (preparedCount > 0) return $"굴 {preparedCount}개 준비 완료\n스캔 완료를 누르거나 더 스캔해 주세요";
             if (searching) return $"굴 {targetCount}개 배치 확인 중";
             return coverageHint ?? failure ?? "옆쪽 바닥도 비춰 주세요";
         }

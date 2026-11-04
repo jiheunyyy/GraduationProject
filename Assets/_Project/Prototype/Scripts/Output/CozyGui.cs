@@ -9,12 +9,14 @@ namespace MoleHunt.Prototype
         // Phone UI design tokens, in a 540-unit reference width. See Docs/Prototype/UI-Design-Guide.md.
         public const float CardRadius = 8, ButtonRadius = 6, ModalRadius = 12;
         public const float Margin = 16, Padding = 16, Gap = 8, LineGap = 4;
-        public const float Touch = 56, TouchSmall = 48, Action = 56, ToolSize = 40, HeaderHeight = 88;
+        public const float Touch = 56, TouchSmall = 48, Action = 56, ToolSize = 40, HeaderHeight = 112;
         public const int TitleSize = 24, ButtonSize = 22, BodySize = 20, HintSize = 18, SmallSize = 18;
         public static Rect HeaderRect(float width, float top) => new Rect(Margin, top,
             width - Margin * 2 - ToolSize - Gap, HeaderHeight);
+        public static Rect HeaderFrameRect(float width, float top) => new Rect(Margin, top, width - Margin * 2, HeaderHeight);
         public static Rect CloseRect(Rect card) => new Rect(card.xMax - Padding - ToolSize, card.y + Padding, ToolSize, ToolSize);
         public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
+        public static readonly Color ToolFace = new Color32(210, 219, 211, 255), ToolShade = new Color32(174, 188, 177, 255);
         public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(105, 115, 109, 255);
         public static readonly Color TitleInk = new Color32(28, 47, 37, 255), QuestFace = new Color32(232, 239, 227, 255);
         public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
@@ -214,7 +216,7 @@ namespace MoleHunt.Prototype
             { float s = rect.height * .56f; CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon.Value, content); }
             else if (icon.HasValue)
             {
-                float s = rect.height * .5f, textWidth = Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
+                float s = rect.height * (icon.Value == CozyIcon.Notebook ? .65f : .5f), textWidth = Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
                 float start = top.center.x - (s + 10 + textWidth) * .5f;
                 CozyIcons.Draw(new Rect(start, top.center.y - s * .5f, s, s), icon.Value, content);
                 Title(new Rect(start + s + 10, top.y, textWidth + 4, top.height), label, size, content, TextAnchor.MiddleLeft, true);
@@ -233,6 +235,15 @@ namespace MoleHunt.Prototype
             Circle(top, face);
             float s = rect.width * (icon == CozyIcon.Hammer ? .62f : .46f);
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
+            return clicked;
+        }
+        public static bool BareIconButton(Rect rect, CozyIcon icon, bool enabled = true, float hitPadding = 0)
+        {
+            var hit = new Rect(rect.x - hitPadding, rect.y - hitPadding, rect.width + hitPadding * 2, rect.height + hitPadding * 2);
+            bool clicked = Clickable(hit, enabled, out bool hot);
+            float size = rect.width * .6f;
+            CozyIcons.Draw(new Rect(rect.center.x - size * .5f, rect.center.y - 4 - size * .5f + (hot ? 1 : 0), size, size),
+                icon, enabled ? Ink : InkSoft);
             return clicked;
         }
         /// <summary>The one crosshair used everywhere (scan, obstacle placement, flashlight, debug): white plus with a dark outline.</summary>

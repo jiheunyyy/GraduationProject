@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration, Sensor, Hammer }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration, Sensor, Hammer, Notebook }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -126,9 +126,10 @@ namespace MoleHunt.Prototype
                 {
                     // Open upper-right quadrant and join the head to the arc endpoint.
                     float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
-                    float arc = angle > 0 && angle < 70 ? 1 : Ring(p, .58f, .085f);
+                    float stroke = icon == CozyIcon.Refresh ? .09f : .085f;
+                    float arc = angle > 0 && angle < 70 ? 1 : Ring(p, .58f, stroke);
                     float head = Mathf.Min(Segment(p, new Vector2(.58f, .08f), new Vector2(.32f, -.16f)),
-                        Segment(p, new Vector2(.58f, .08f), new Vector2(.82f, -.18f))) - .085f;
+                        Segment(p, new Vector2(.58f, .08f), new Vector2(.82f, -.18f))) - stroke;
                     float result = Mathf.Min(arc, head);
                     if (icon == CozyIcon.LookAround) result = Mathf.Min(result, Circle(p, .16f));
                     return result;
@@ -139,6 +140,14 @@ namespace MoleHunt.Prototype
                         Segment(p, new Vector2(-.65f, 0), new Vector2(-.15f, -.5f)))) - .09f;
                 case CozyIcon.Close:
                     return Mathf.Min(Segment(p, new Vector2(-.55f, -.55f), new Vector2(.55f, .55f)), Segment(p, new Vector2(-.55f, .55f), new Vector2(.55f, -.55f))) - Stroke;
+                case CozyIcon.Notebook:
+                {
+                    float cover = Mathf.Abs(Box(p - new Vector2(.06f, 0), new Vector2(.56f, .7f), .1f)) - Stroke;
+                    float spine = Segment(p, new Vector2(-.24f, -.68f), new Vector2(-.24f, .68f)) - Stroke;
+                    float text = Mathf.Min(Segment(p, new Vector2(-.02f, .28f), new Vector2(.38f, .28f)),
+                        Segment(p, new Vector2(-.02f, -.02f), new Vector2(.38f, -.02f))) - Stroke;
+                    return Mathf.Min(cover, Mathf.Min(spine, text));
+                }
                 case CozyIcon.Check:
                     return Mathf.Min(Segment(p, new Vector2(-.6f, 0), new Vector2(-.15f, -.45f)), Segment(p, new Vector2(-.15f, -.45f), new Vector2(.65f, .5f))) - Stroke;
                 case CozyIcon.Target:

@@ -40,6 +40,13 @@ MonoBehaviour:
   holeSearchBudgetMs: 2
   holeScoreTolerance: 0.05
   holeSampleAttempts: 40
+  holeScoreWeights:
+    DirectionSpread: 1
+    RouteVariety: 1
+    LengthMix: 1
+    TrapLure: 1
+    SpaceUse: 1
+    Extras: 1
   smallBoardObstacleLimit: 2
   largeBoardObstacleLimit: 3
   holeEdgeMargin: 0.3
@@ -167,11 +174,11 @@ MonoBehaviour:
   carefulDriveStimulusLimit: 3
   sensorsEnabled: 1
   sensorLimit: 2
-  sensorEnterRadius: 0.5
+  sensorEnterRadius: 1
   sensorExitMargin: 0.2
   sensorSpacing: 0.3
   sensorVolume: 0.7
-  sensorClip: {fileID: 8300000, guid: 612ec0daa18b3dc4bb3e6e65c0a6816a, type: 3}
+  sensorClip: {fileID: 8300000, guid: b23e72502f75bae4c8f10c7241dbc63d, type: 3}
   scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
   successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
   failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}

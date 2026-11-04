@@ -134,11 +134,12 @@ namespace MoleHunt.Prototype.Editor
             Check(round.RoundId == "" && round.Events.Count == 0, "before Start: no round id, empty log");
             round.Start(); string firstId = round.RoundId; round.Tick(settings.confirmationSeconds + .01f);
             Check(firstId.Length == 32 && round.Events.RoundId == firstId && round.Simulation.Events == round.Events, "Start assigns a round id and the simulation shares the round's log");
-            // The light only works once the mole has surfaced (AwaitingLight): run the round there, then miss from far away.
+            // The light only works once the mole has surfaced: aim away while inside its range.
             for (int i = 0; i < 2400 && round.Phase != RoundPhase.AwaitingLight && !round.Finished; i++) round.Tick(.05f);
             Check(round.Phase == RoundPhase.AwaitingLight && round.Events.CountOf(RoundEventKind.Emerged) == 1, $"setup: the mole surfaced and waits for the light ({round.Phase})");
-            var farAway = new PlayerPose(Vector3.one * 100, Quaternion.identity, true);
-            queue.Submit(new PrototypeInput(PrototypeInputKind.FlashRequested, PrototypeInputSource.Desktop, Vector2.zero, farAway, 0)); round.Tick(0);
+            var hole = round.Simulation.Navigation.Holes[round.Simulation.CurrentHole];
+            var aimedAway = new PlayerPose(new Vector3(hole.x, 1, hole.y), Quaternion.LookRotation(Vector3.up), true);
+            queue.Submit(new PrototypeInput(PrototypeInputKind.FlashRequested, PrototypeInputSource.Desktop, Vector2.zero, aimedAway, 0)); round.Tick(0);
             Check(round.LightsUsed == 1 && round.Events.CountOf(RoundEventKind.FlashUsed) == 1 && round.Events.Last(RoundEventKind.FlashUsed).Value.Detail == "miss", "a wasted light is logged as FlashUsed miss");
             Check(round.Finished && round.Events.CountOf(RoundEventKind.RoundLost) == 1 && round.Events.Last(RoundEventKind.RoundLost).Value.RoundId == firstId, "the last light missed: RoundLost closes the log");
             // Review fix: a sensor entry earlier in the tick is published before the exhaustion/emergence recorded by the

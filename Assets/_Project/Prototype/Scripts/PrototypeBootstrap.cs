@@ -127,7 +127,7 @@ namespace MoleHunt.Prototype
             if (recordSaved) Debug.Log("[Record] saved on retry · " + Records.Path); else Debug.LogWarning("[Record] retry failed: " + Records.LastError);
         }
         public DetectionSensorView SensorView { get; private set; }
-        bool wasTracking = true, wasPaused; int heardDetections; SensorField heardField;
+        bool wasTracking = true, wasPaused;
         public void BeginInstallation(InstallationKind kind) { PendingInstallation = kind; Depth.BeginPlacement(); }
         /// <summary>Removes a sensor by id (phone card / PC V key); handled by the round like any other input.</summary>
         public bool ReleaseSensor(int id)
@@ -146,23 +146,15 @@ namespace MoleHunt.Prototype
             foreach (var s in Round.Detection.Sensors) { float d = Vector2.Distance(s.Position, pose.Ground); if (d < bestDistance) { bestDistance = d; best = s.Id; } }
             return best >= 0 && ReleaseSensor(best);
         }
-        /// <summary>Sensors: markers, the detection ping, and resync after a tracking gap or pause (decision 10).</summary>
+        /// <summary>Sensors: markers, continuous occupancy audio, and resync after a tracking gap or pause (decision 10).</summary>
         void TickSensors()
         {
             var field = Round?.Detection;
             bool tracking = Desktop || arInput.Tracking, paused = GameplayPaused;
             if (Simulation != null && ((tracking && !wasTracking) || (!paused && wasPaused))) Round.ResyncTrackers();
             wasTracking = tracking; wasPaused = paused;
-            if (field == null) { SensorView.Present(null, 0, BiomeLift); heardField = null; heardDetections = 0; return; }
-            if (!ReferenceEquals(heardField, field)) { heardField = field; heardDetections = 0; }
-            if (field.Detections > heardDetections)
-            {
-                // Every detection since the last frame gets its own ping from its own sensor.
-                var entries = Round.Events.Where(e => e.Kind == RoundEventKind.SensorEntered);
-                for (int i = Mathf.Max(0, entries.Count - (field.Detections - heardDetections)); i < entries.Count; i++)
-                    audioOutput.PlayAt(Frame, entries[i].Position, settings.sensorClip, 3, settings.sensorVolume);
-                heardDetections = field.Detections;
-            }
+            audioOutput.PresentSensors(Frame, field, tracking && !paused && !MaterialTrial.Running && !Round.Finished && Round.Phase != RoundPhase.Ready && Round.Phase != RoundPhase.Confirming);
+            if (field == null) { SensorView.Present(null, 0, BiomeLift); return; }
             // LastDetectionTime is on the simulation clock (segment times), so the blink compares against the same clock.
             SensorView.Present(field, Round.Simulation != null ? Round.Simulation.Elapsed : 0, BiomeLift);
         }
@@ -206,7 +198,7 @@ namespace MoleHunt.Prototype
             if (field == null) { ClearLayers(); appliedField = null; Quests = null; return; }
             if (ReferenceEquals(appliedField, field)) return;
             appliedField = field; biomesPlacementFor = field.Placement;
-            Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, 2) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
+            Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
             Biomes = field.Biomes; Objects = field.Objects; ResetObjectStates();
             BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked);
@@ -489,6 +481,7 @@ namespace MoleHunt.Prototype
 
         public void Restart()
         {
+            bool rerollBiomes = Simulation != null && Biomes != null;
             // Rebuilding scan candidates also calls Restart; only an actual round restart exits debug.
             if (Simulation != null) boardView.SetDebug(false);
             // A confirmed scan owns a fixed layout; a new round must not require unseen floor.
@@ -500,7 +493,7 @@ namespace MoleHunt.Prototype
             DiscardInputs("새 판 준비"); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없어요.";
             Round = null;
             // The sensor markers belong to the round that just ended; TickSensors does not run before the next one starts.
-            if (SensorView) SensorView.Clear(); heardField = null; heardDetections = 0;
+            if (SensorView) SensorView.Clear();
             boardView.ClearRound(); audioOutput.Silence();
             if (!Desktop && (!arInput.BoardPlaced || Grid == null))
             {
@@ -531,6 +524,15 @@ namespace MoleHunt.Prototype
             // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
             if (Desktop) ApplyPrepared(Prepared);
             else if (confirmedHoles == null) { ApplyPrepared(null); }
+            if (rerollBiomes && Prepared != null && Placement != null)
+            {
+                int retrySeed = LayoutSeed + ++biomeShuffle * 31;
+                RebuildLayers(Grid, Placement, retrySeed, true);
+                var field = new PreparedField(Grid, holes, Biomes, Objects, retrySeed, Prepared.Spacing,
+                    Prepared.EdgeMargin, Prepared.Coverage, Prepared.Score, Prepared.Total, "Retry biome shuffle");
+                Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), retrySeed ^ 0x9E57)
+                    : new QuestSet(System.Array.Empty<Quest>(), retrySeed);
+            }
             // After the layers: the round judges biome visits against the biomes shown (a rebuilt layout included), not the prepared ones.
             Round.SetBiomes(biomesEnabled ? Biomes : null);
             ResetObjectStates();
@@ -550,7 +552,7 @@ namespace MoleHunt.Prototype
             return true;
         }
 
-        public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused);
+        public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused) || (hud && hud.Releasing);
         /// <summary>
         /// Whether the microphone should be listening this frame. The diagnostics screen always may; the opening and
         /// the settings screen never (the recogniser stops there and resumes when they close); otherwise enrolment,
@@ -637,9 +639,10 @@ namespace MoleHunt.Prototype
                 roundTicked = true;
                 // Stage 5: the biome under the mole scales its speed; the delegate reads the live layout, so regeneration needs nothing more.
                 if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
-                Round.Tick(Depth.PlacementPaused ? 0 : Time.deltaTime, Depth.PlacementPaused);
+                bool managingTools = Depth.PlacementPaused || (hud && hud.Releasing);
+                Round.Tick(managingTools ? 0 : Time.deltaTime, managingTools);
                 // The round drained the queue: the touches in it were delivered, unless the placement-only tick skipped them.
-                if (Depth.PlacementPaused) RefundTouches("설치 중"); else unconfirmedTouches.Clear();
+                if (managingTools) RefundTouches("설치 중"); else unconfirmedTouches.Clear();
             }
             else DiscardInputs(MaterialTrial.Running ? "재질 시험 중" : "게임 정지");
             Sensors.PresentVoiceResult();

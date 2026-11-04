@@ -30,10 +30,16 @@ namespace MoleHunt.Prototype.Core
             float radius = Mathf.Max(definition.height * .75f, PrefabRadius(definition.prefab, definition.animation == InteractiveAnimation.Topple));
             if (definition.animation == InteractiveAnimation.Topple) radius = Mathf.Max(radius, definition.height);
             if (definition.animation == InteractiveAnimation.Ring) radius = Mathf.Max(radius, PrefabRadius(definition.prefab) + definition.height * .33f);
+            if (definition.animation == InteractiveAnimation.Wobble) radius = Mathf.Max(radius, PrefabRadius(definition.prefab) + definition.height * .15f);
             if (definition.animation == InteractiveAnimation.DropFruit || definition.animation == InteractiveAnimation.SpillFood)
-                radius = Mathf.Max(radius, definition.height * .45f + (definition.fruitPrefab ? PrefabRadius(definition.fruitPrefab) : definition.height * .125f));
+                radius = Mathf.Max(radius, FoodLandingDistance(definition) + FoodRadius(definition));
             return radius;
         }
+        public static float FoodRadius(InteractiveObjectDefinition definition) =>
+            (definition.fruitPrefab ? PrefabRadius(definition.fruitPrefab) : definition.height * .125f) * definition.foodScale;
+        // Shared by placement and presentation: food must clear the container and other objects at any yaw.
+        public static float FoodLandingDistance(InteractiveObjectDefinition definition) =>
+            Mathf.Max(PrefabRadius(definition.prefab), definition.height * .25f) + FoodRadius(definition) + .015f;
         public static bool Overlaps(Vector2 a, float ar, Vector2 b, float br, float gap = Gap)
             => (a - b).sqrMagnitude < (ar + br + gap) * (ar + br + gap);
     }

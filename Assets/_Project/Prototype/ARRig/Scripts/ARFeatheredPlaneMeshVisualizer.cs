@@ -1,4 +1,5 @@
-#if AR_FOUNDATION_PRESENT
+// AR Foundation is a required project dependency. The original sample's
+// assembly-local AR_FOUNDATION_PRESENT define is not available in Assembly-CSharp.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -115,4 +116,3 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets
         Material m_FeatheredPlaneMaterial;
     }
 }
-#endif

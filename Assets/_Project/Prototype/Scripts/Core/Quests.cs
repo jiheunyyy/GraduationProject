@@ -51,13 +51,13 @@ namespace MoleHunt.Prototype.Core
         public string[] BiomeIds;
     }
 
-    /// <summary>The round's two quests, chosen once per prepared field; kept on a retry, re-chosen on a re-placement.</summary>
+    /// <summary>Up to three distinct quests, chosen for the displayed field and re-selected on retry.</summary>
     public sealed class QuestSet
     {
         public readonly Quest[] Quests;
         public readonly int Seed;
         public QuestSet(Quest[] quests, int seed) { Quests = quests ?? Array.Empty<Quest>(); Seed = seed; }
-        public static QuestSet Select(QuestCapabilities c, int seed, int count = 2)
+        public static QuestSet Select(QuestCapabilities c, int seed, int count = 3)
         {
             var random = new System.Random(seed);
             var pool = new List<Quest> { new Quest(QuestKind.PerfectHunt), new Quest(QuestKind.CarefulDrive) };

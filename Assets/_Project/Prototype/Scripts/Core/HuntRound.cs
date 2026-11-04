@@ -129,12 +129,19 @@ namespace MoleHunt.Prototype.Core
             Message = won ? "덫 굴로 몰아넣었어요!" : "두더지가 다른 굴로 빠져나갔어요.";
             inputs.Clear(); movementInputs.Clear();
         }
+        public float LightRange => rules.LightRange;
+        public float LightDistance(PlayerPose pose)
+        {
+            if (Simulation == null || !Simulation.Surfaced || Simulation.CurrentHole == Simulation.TrapHole || !pose.Tracked) return float.PositiveInfinity;
+            var ground = Simulation.Navigation.Holes[Simulation.CurrentHole];
+            return Vector3.Distance(new Vector3(ground.x, 0, ground.y), pose.Position);
+        }
+        public bool IsLightInRange(PlayerPose pose) => LightDistance(pose) <= rules.LightRange;
         public bool CanHitLight(PlayerPose pose)
         {
-            if (Simulation == null || !Simulation.Surfaced || Simulation.CurrentHole == Simulation.TrapHole || !pose.Tracked) return false;
+            if (!IsLightInRange(pose)) return false;
             var ground = Simulation.Navigation.Holes[Simulation.CurrentHole];
             Vector3 target = new Vector3(ground.x, 0, ground.y);
-            if (!(Vector3.Distance(target, pose.Position) <= rules.LightRange)) return false;
             Vector3 local = Quaternion.Inverse(pose.Rotation) * (target - pose.Position);
             if (!(local.z > .0001f)) return false;
             Vector4 clip = pose.Projection * new Vector4(local.x, local.y, -local.z, 1);
@@ -155,20 +162,21 @@ namespace MoleHunt.Prototype.Core
                 var sensor = Detection.Add(input.GroundPosition, Simulation.Motion.Position);
                 LastSensorAccepted = true;
                 Events.Record(Simulation.Elapsed, RoundEventKind.SensorPlaced, RoundEventSource.System, sensor.Id, sensor.Position, sensor.Inside ? "inside" : "outside");
-                LastSensorResult = $"센서 #{sensor.Id} 설치{(sensor.Inside ? " · 두더지가 이미 안에 있어 나갔다 들어와야 감지" : "")}";
+                Detection.DetectInitialPresence(sensor, Simulation.Elapsed, Events);
+                LastSensorResult = $"센서 {sensor.DisplayNumber} 설치" + (sensor.Inside ? " · 두더지 감지" : " · 감지 대기");
             }
             else
             {
                 var sensor = Detection.Find(input.InstallationId);
-                if (sensor == null) { LastSensorResult = $"센서 해제 무시: #{input.InstallationId} 없음"; return; }
+                if (sensor == null) { LastSensorResult = "센서 해제 무시: 이미 해제된 센서예요"; return; }
                 Detection.Remove(sensor.Id);
                 Events.Record(Simulation.Elapsed, RoundEventKind.SensorRemoved, RoundEventSource.System, sensor.Id, sensor.Position);
-                LastSensorResult = $"센서 #{sensor.Id} 해제";
+                LastSensorResult = $"센서 {sensor.DisplayNumber} 해제";
             }
         }
         void Flash(PrototypeInput input)
         {
-            if (!LightEnabled) return;
+            if (!LightEnabled || !IsLightInRange(input.Player)) return;
             LightsUsed++; LightsRemaining--;
             bool hit = CanHitLight(input.Player);
             Events.Record(Simulation != null ? Simulation.Elapsed : 0, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, input.GroundPosition, hit ? "hit" : "miss");
@@ -186,7 +194,13 @@ namespace MoleHunt.Prototype.Core
             if (placementOnly) seconds = 0;
             while (inputs.TryRead(out var input))
             {
-                if (placementOnly && (input.Kind != PrototypeInputKind.ObstacleRequested && input.Kind != PrototypeInputKind.SensorRequested || input.Source != PrototypeInputSource.TouchCorrection)) continue;
+                if (placementOnly)
+                {
+                    bool placing = (input.Kind == PrototypeInputKind.ObstacleRequested || input.Kind == PrototypeInputKind.SensorRequested) && input.Source == PrototypeInputSource.TouchCorrection;
+                    bool releasing = (input.Kind == PrototypeInputKind.ObstacleReleaseRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested)
+                        && (input.Source == PrototypeInputSource.PhoneButton || input.Source == PrototypeInputSource.Desktop);
+                    if (!placing && !releasing) continue;
+                }
                 if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) continue;
                 LastInput = input; InputCount++;
                 if (input.Kind == PrototypeInputKind.FlashRequested) Flash(input);

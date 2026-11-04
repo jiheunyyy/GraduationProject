@@ -19,8 +19,8 @@ public static class ApplyInteractiveObjects
     const string Models = "Assets/_Project/Prototype/Models/Objects";
     const string Objects = "Assets/_Project/Prototype/Settings/Objects", Biomes = "Assets/_Project/Prototype/Settings/Biomes";
     const string SettingsPath = "Assets/_Project/Prototype/Settings/PrototypeSettings.asset";
-    // Size rule (2026-10-28): nothing taller than a calf (0.35 m) so the floor and the mole stay visible; small things about half that.
-    const float Tall = .35f, Small = .18f;
+    // Trees stand above the other props; snowman and scarecrow share the same height.
+    const float Tall = .35f, TreeHeight = .65f, Small = .18f;
 
     // roll: rotation about z before fitting, so a standing model (carrot) can be laid on its side; height is then the lying height.
     struct Model { public string folder, file; public float height; public float yaw; public float roll; }
@@ -44,16 +44,16 @@ public static class ApplyInteractiveObjects
         // Device test (2026-10-31): the bell was too small to read as a bell; it gets the full calf height.
         new Obj { asset = "Object Bell", id = "bell", name = "종", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Ring, model = M("Bell", "Bell.fbx", Tall), tags = new string[0], radius = 1 },
         // Spilled food lies on its side (roll 90°) so it reads as dropped, not planted; it is shown for a few seconds only (InteractiveObjectView.FoodVisibleSeconds).
-        new Obj { asset = "Object Basket", id = "basket", name = "채소 바구니", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("VegetableCrate", "FruitCrate_BlenderVoyage.obj", .16f), fruit = M("Carrot", "carrot.fbx", .05f, 0, 90), tags = new string[0], radius = 1.2f },
+        new Obj { asset = "Object Basket", id = "basket", name = "채소 바구니", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("VegetableCrate", "FruitCrate_BlenderVoyage.obj", .144f), fruit = M("Carrot", "carrot.fbx", .05f, 0, 90), tags = new string[0], radius = 1 },
         // Snowman 0.45 m: above the 0.35 m size rule by the user's explicit approval (device test 2026-10-31, "눈사람도 더 키워라").
-        new Obj { asset = "Object Snowman", id = "snowman", name = "눈사람", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Snowman", "Snowman_SeanMorris.obj", .45f), tags = new[] { "biome:snow" }, radius = 1 },
-        new Obj { asset = "Object Pine", id = "pine", name = "소나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("PineTree", "tree_pineDefaultA.fbx", Tall), fruit = M("PineCone", "PineCone_PolyByGoogle.obj", .07f), tags = new[] { "biome:snow" }, radius = 1.2f },
-        new Obj { asset = "Object Beehive", id = "beehive", name = "벌통", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Jump, model = M("Beehive", "Beehive_DaisukeTakeoka.obj", Small), tags = new[] { "biome:flower" }, radius = 1 },
-        new Obj { asset = "Object Apple Tree", id = "appletree", name = "사과나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("AppleTree", "tree_default.fbx", Tall), fruit = M("Apple", "apple.fbx", .06f), tags = new[] { "biome:flower" }, radius = 1.2f },
-        new Obj { asset = "Object Frog", id = "frog", name = "개구리", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Jump, model = M("Frog", "Frog_madtroll.obj", .14f), tags = new[] { "biome:swamp" }, radius = 1 },
-        new Obj { asset = "Object Bait Bucket", id = "baitbucket", name = "미끼통", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("BaitBucket", "Bucket_Quaternius.obj", .2f), fruit = M("Fish", "fish.fbx", .08f), tags = new[] { "biome:swamp" }, radius = 1.2f },   // the fish model already lies flat (swimming pose)
-        new Obj { asset = "Object Scarecrow", id = "scarecrow", name = "허수아비", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Topple, model = M("Scarecrow", "Scarecrow_PolyByGoogle.obj", Tall), tags = new[] { "biome:leaves" }, radius = 1 },
-        new Obj { asset = "Object Oak", id = "oak", name = "참나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("OakTree", "tree_oak.fbx", Tall), fruit = M("Acorn", "Acorn_PolyByGoogle.obj", .05f), tags = new[] { "biome:leaves" }, radius = 1.2f },
+        new Obj { asset = "Object Snowman", id = "snowman", name = "눈사람", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Wobble, model = M("Snowman", "Snowman_SeanMorris.obj", Tall), tags = new[] { "biome:snow" }, radius = 1 },
+        new Obj { asset = "Object Pine", id = "pine", name = "소나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("PineTree", "tree_pineDefaultA.fbx", TreeHeight), fruit = M("PineCone", "PineCone_PolyByGoogle.obj", .07f), tags = new[] { "biome:snow" }, radius = 1 },
+        new Obj { asset = "Object Beehive", id = "beehive", name = "벌통", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Wobble, model = M("Beehive", "Beehive_DaisukeTakeoka.obj", Tall), tags = new[] { "biome:flower" }, radius = 1 },
+        new Obj { asset = "Object Apple Tree", id = "appletree", name = "사과나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("AppleTree", "tree_default.fbx", TreeHeight), fruit = M("Apple", "apple.fbx", .06f), tags = new[] { "biome:flower" }, radius = 1 },
+        new Obj { asset = "Object Frog", id = "frog", name = "개구리", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Jump, model = M("Frog", "Frog_madtroll.obj", .119f), tags = new[] { "biome:swamp" }, radius = 1 },
+        new Obj { asset = "Object Bait Bucket", id = "baitbucket", name = "미끼통", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.SpillFood, model = M("BaitBucket", "Bucket_Quaternius.obj", .2f), fruit = M("Fish", "fish.fbx", .05f, 0, 90), tags = new[] { "biome:swamp" }, radius = 1 },   // dropped fish rests on its side, not balanced upright on its fins
+        new Obj { asset = "Object Scarecrow", id = "scarecrow", name = "허수아비", effect = InteractiveEffect.Scare, animation = InteractiveAnimation.Wobble, model = M("Scarecrow", "Scarecrow_PolyByGoogle.obj", Tall), tags = new[] { "biome:leaves" }, radius = 1 },
+        new Obj { asset = "Object Oak", id = "oak", name = "참나무", effect = InteractiveEffect.Lure, animation = InteractiveAnimation.DropFruit, model = M("OakTree", "tree_oak.fbx", TreeHeight), fruit = M("Acorn", "Acorn_PolyByGoogle.obj", .05f), tags = new[] { "biome:leaves" }, radius = 1 },
     };
     // Edge decorations (Kenney Nature Kit, CC0), 10–15 cm tall (device test 2026-10-31: 3–7 cm looked like litter; fewer and bigger),
     // one every DecorationSpacing edge cells: snow stones, meadow flowers, swamp mushrooms and lilies, autumn mushrooms and logs.
@@ -61,12 +61,12 @@ public static class ApplyInteractiveObjects
     struct Decor { public string asset; public Model[] models; }
     static readonly Decor[] DecorCatalogue =
     {
-        // Wide, flat models (stones, lily, log) are a little lower so their footprint stays under ~2 cells (stone .1 → 19 cm wide, log .07 → 29 cm long).
-        new Decor { asset = "Biome Snow", models = new[] { M("Decor/stone_smallA", "stone_smallA.fbx", .1f), M("Decor/stone_smallB", "stone_smallB.fbx", .09f) } },
+        // Stones and log enlarged 20%; lily reduced 10% after the same-scale visual review.
+        new Decor { asset = "Biome Snow", models = new[] { M("Decor/stone_smallA", "stone_smallA.fbx", .12f), M("Decor/stone_smallB", "stone_smallB.fbx", .108f) } },
         new Decor { asset = "Biome Flower", models = new[] { M("Decor/flower_purpleA", "flower_purpleA.fbx", .12f), M("Decor/flower_redA", "flower_redA.fbx", .12f), M("Decor/flower_yellowA", "flower_yellowA.fbx", .12f) } },
         // Swamp: lilies and grey stones only; the tan mushroom read as a yellow stone and the grass tuft as a prop stuck in the floor (device test 2026-10-31).
-        new Decor { asset = "Biome Swamp", models = new[] { M("Decor/lily_small", "lily_small.fbx", .045f), M("Decor/stone_smallA", "stone_smallA.fbx", .1f), M("Decor/stone_smallB", "stone_smallB.fbx", .09f) } },
-        new Decor { asset = "Biome Leaves", models = new[] { M("Decor/mushroom_red", "mushroom_red.fbx", .12f), M("Decor/log", "log.fbx", .07f) } },
+        new Decor { asset = "Biome Swamp", models = new[] { M("Decor/lily_small", "lily_small.fbx", .0405f), M("Decor/stone_smallA", "stone_smallA.fbx", .12f), M("Decor/stone_smallB", "stone_smallB.fbx", .108f) } },
+        new Decor { asset = "Biome Leaves", models = new[] { M("Decor/mushroom_red", "mushroom_red.fbx", .12f), M("Decor/log", "log.fbx", .084f) } },
     };
     struct Biome { public string asset, id, name; public Color tile, edge; public float speed; }
     // Plan table (2026-10-25): snow bright / meadow mid / swamp dark / leaves dark; speeds 0.8 / 1.0 / 0.6 / 1.2. Textures and loops come later.
@@ -119,6 +119,27 @@ public static class ApplyInteractiveObjects
             var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(path);
             if (!d) { d = ScriptableObject.CreateInstance<InteractiveObjectDefinition>(); AssetDatabase.CreateAsset(d, path); }
             d.id = o.id; d.displayName = o.name; d.effect = o.effect; d.animation = o.animation; d.floorTags = o.tags; d.radius = o.radius;
+            d.motionTarget = o.id == "bell" ? "Bell_01" : null;
+            d.foodScale = o.id == "basket" ? 1.8f : o.id == "baitbucket" ? .6f : 1;
+            d.containerFillHeight = o.id == "basket" ? .13f : o.id == "baitbucket" ? .11f : 0;
+            d.containerInteriorSize = o.id == "basket" ? new Vector2(.28f, .175f) : new Vector2(.105f, .105f);
+            d.roundContainer = o.id == "baitbucket";
+            d.containerYaw = o.id == "basket" ? -20 : 0;
+            d.stockPositions = o.id == "baitbucket" ? new[] {
+                new Vector3(-.020420888f,.10258356f,-.003912693f), new Vector3(.035240747f,.08287179f,-.012471631f), new Vector3(-.02712821f,.09125864f,-.026190735f) } : o.id == "basket" ? new[] {
+                new Vector3(-.10720658f,.105912454f,-.063700095f), new Vector3(-.052326303f,.10187292f,.014255691f), new Vector3(.035598297f,.10156834f,-.00093626976f) } : null;
+            d.stockEulerAngles = o.id == "baitbucket" ? new[] {
+                new Vector3(72.131f,179.74168f,185.32816f), new Vector3(89.49033f,246.30113f,325.72647f), new Vector3(72.67193f,123.12718f,93.194244f) } : o.id == "basket" ? new[] {
+                new Vector3(23.918602f,331.1313f,264.5423f), new Vector3(14.950773f,350.415f,274.1246f), new Vector3(22.987053f,335.25708f,267.83038f) } : null;
+            d.stockBaseHeight = o.id == "basket" ? .075f : .092f;
+            d.stockSpacing = o.id == "basket" ? new Vector3(0, 0, .04f) : new Vector3(.016f, 0, 0);
+            if (o.id == "basket")
+            {
+                const float crateScale = .9f;
+                d.foodScale *= crateScale; d.containerFillHeight *= crateScale; d.containerInteriorSize *= crateScale;
+                d.stockBaseHeight *= crateScale; d.stockSpacing *= crateScale;
+                for(int i=0;i<d.stockPositions.Length;i++) d.stockPositions[i] *= crateScale;
+            }
             d.height = o.model.height; d.prefab = Prefab(o.model); d.fruitPrefab = o.fruit.HasValue ? Prefab(o.fruit.Value) : null;
             if (d.usesPerRound <= 0) d.usesPerRound = 3;
             if (d.cooldownSeconds <= 0) d.cooldownSeconds = 8;

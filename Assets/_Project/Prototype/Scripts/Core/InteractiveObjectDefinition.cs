@@ -5,7 +5,7 @@ namespace MoleHunt.Prototype.Core
     /// <summary>Scare and Lure are implemented (stage 4). The others reserve their place but need code to work.</summary>
     public enum InteractiveEffect { Scare, Lure, Block, Slow, Reveal }
     /// <summary>Shared touch animations: a model picks one instead of shipping its own clips.</summary>
-    public enum InteractiveAnimation { Topple, Jump, DropFruit, SpillFood, Ring }
+    public enum InteractiveAnimation { Topple, Jump, DropFruit, SpillFood, Ring, Wobble }
 
     /// <summary>
     /// A touchable object kind (plan stage 4). New scare/lure variants are assets + prefabs only; a new effect
@@ -22,6 +22,19 @@ namespace MoleHunt.Prototype.Core
         public GameObject fruitPrefab;
         public InteractiveEffect effect = InteractiveEffect.Scare;
         public InteractiveAnimation animation = InteractiveAnimation.Topple;
+        [Tooltip("흔들 부위의 이름. 종처럼 지지대가 고정된 모델에서만 지정")]
+        public string motionTarget;
+        [Min(.1f)] public float foodScale = 1;
+        [Tooltip("통 안쪽 채움면 높이와 가로·세로 크기(m). 높이 0이면 채움면 없음")]
+        public float containerFillHeight;
+        public Vector2 containerInteriorSize;
+        public bool roundContainer;
+        public float containerYaw;
+        public float stockBaseHeight;
+        public Vector3 stockSpacing;
+        [Tooltip("개별 내용물의 통 내부 위치와 회전. 비어 있으면 일정 간격 배치")]
+        public Vector3[] stockPositions;
+        public Vector3[] stockEulerAngles;
         [Tooltip("효과 반경(m): 이 안의 두더지만 반응")]
         [Min(.1f)] public float radius = 1f;
         [Tooltip("터치 뒤 다시 쓸 수 있을 때까지(초)")]

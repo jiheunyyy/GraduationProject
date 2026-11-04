@@ -38,6 +38,13 @@ namespace MoleHunt.Prototype.Editor
             checks = new List<string>(); var owned = new List<UnityEngine.Object>();
             try
             {
+                var sourceSettings = ScriptableObject.CreateInstance<PrototypeSettings>(); owned.Add(sourceSettings);
+                var restoredSettings = ScriptableObject.CreateInstance<PrototypeSettings>(); owned.Add(restoredSettings);
+                sourceSettings.holeScoreWeights = new HoleScoreWeights { DirectionSpread = 2, RouteVariety = 3, LengthMix = 4, TrapLure = 5, SpaceUse = 6, Extras = 7 };
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(sourceSettings), restoredSettings);
+                var weights = restoredSettings.holeScoreWeights;
+                Check(weights.DirectionSpread == 2 && weights.RouteVariety == 3 && weights.LengthMix == 4 && weights.TrapLure == 5 && weights.SpaceUse == 6 && weights.Extras == 7,
+                    "Custom hole scoring weights survive settings serialization");
                 // 1. Count by area and the spacing rule.
                 var rule = HoleCountRule.Default;
                 Check(rule.CountFor(2.99f) == 0 && rule.CountFor(3) == 3 && rule.CountFor(5.99f) == 3 && rule.CountFor(6) == 4 && rule.CountFor(9) == 5

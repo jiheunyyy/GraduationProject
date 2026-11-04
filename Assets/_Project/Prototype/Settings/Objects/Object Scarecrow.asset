@@ -17,7 +17,17 @@ MonoBehaviour:
   prefab: {fileID: 5320401790084395721, guid: dba839f6552e3d7438e44a07db5112f5, type: 3}
   fruitPrefab: {fileID: 0}
   effect: 0
-  animation: 0
+  animation: 5
+  motionTarget:
+  foodScale: 1
+  containerFillHeight: 0
+  containerInteriorSize: {x: 0, y: 0}
+  roundContainer: 0
+  containerYaw: 0
+  stockBaseHeight: 0
+  stockSpacing: {x: 0, y: 0, z: 0}
+  stockPositions: []
+  stockEulerAngles: []
   radius: 1
   cooldownSeconds: 8
   usesPerRound: 3

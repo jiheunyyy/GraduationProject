@@ -127,7 +127,10 @@ namespace MoleHunt.Prototype
             GUI.DrawTexture(new Rect(bar.x + bar.width * app.settings.exhaustedThreshold, bar.y - 2, 2, bar.height + 4), Texture2D.whiteTexture); GUI.color = previous;
             DemoGui.Label(new Rect(390, 82, Width - 420, 28), round.Phase == RoundPhase.AwaitingLight
                 ? $"빛 만회 남은 시간 {round.Remaining:F1}초" : round.Message, 16);
-            if (sim.State == MoleState.Startled) DemoGui.Label(new Rect(Width * .5f - 30, 122, 100, 65), "!", 46, Color.yellow);
+            reactionFeedback.Observe(round.Events);
+            if (reactionFeedback.Visible(sim.Elapsed) || sim.State == MoleState.Startled)
+                DemoGui.Label(new Rect(Width * .5f - 30, 700 * .36f, 100, 65), "!", 46,
+                    reactionFeedback.Kind == RoundEventKind.LureAccepted && sim.State != MoleState.Startled ? CozyGui.LeafDark : CozyGui.AlertRed);
             if (sim.RecoveryCount > 0) DemoGui.Label(new Rect(Width - 400, 134, 380, 55), $"경로 안전장치 발동 {sim.RecoveryCount}회\n{sim.ActiveSafety}", 18, Color.yellow);
             if (app.boardView.DebugVisible)
             {

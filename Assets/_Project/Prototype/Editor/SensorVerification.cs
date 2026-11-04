@@ -71,10 +71,19 @@ namespace MoleHunt.Prototype.Editor
             Check(c.Id == SensorField.FirstId + 2 && field.Placed == 3 && field.Count == 2, "ids are never reused; Placed counts cumulatively");
             Check(field.PlacementIssue(new Vector2(99, 99), grid) != null, "off the board is refused");
 
+            var presence = new SensorField(SensorRules.Default);
+            var initial = presence.Add(Vector2.zero, Vector2.zero);
+            var presenceEvents = new RoundEventLog();
+            presence.DetectInitialPresence(initial, 2, presenceEvents);
+            Check(initial.Detections == 1 && presence.Detections == 1 && initial.LastDetectionTime == 2, "installation inside range detects immediately once");
+            presence.DetectInitialPresence(initial, 3, presenceEvents);
+            presence.Sync(Vector2.zero);
+            Check(initial.Detections == 1 && presence.Detections == 1, "repeated initialization and sync do not duplicate detection");
+
             // 3. In a round: placing, detecting along the mole's real segments, removing; no effect on the mole.
             var round = Round(out var queue); var sim = round.Simulation;
             var twin = Round(out var twinQueue);     // same seed, no sensors
-            Vector2 ahead = sim.Motion.Position + sim.Motion.Heading * .8f;
+            Vector2 ahead = sim.Motion.Position + sim.Motion.Heading * (round.Detection.Rules.EnterRadius + .3f);
             Place(round, queue, ahead);
             Check(round.Detection.Count == 1 && round.Events.CountOf(RoundEventKind.SensorPlaced) == 1 && round.LastSensorResult.Contains("설치"), "a sensor request during play places a sensor and logs it");
             // Review fix: the phone's placement card waits on SensorInputs / LastSensorPoint / LastSensorAccepted (sensors never touch ObstacleDecisions).
@@ -100,7 +109,7 @@ namespace MoleHunt.Prototype.Editor
             Check(r2.Events.CountOf(RoundEventKind.SensorEntered) == 0, "a resync while the mole is outside records nothing");
             // Same seed, same sensor: one 12 s tick and 240 small ticks ring the same number of times.
             var one = Round(out var qo, 7); var many = Round(out var qm, 7);
-            Vector2 spot = one.Simulation.Motion.Position + one.Simulation.Motion.Heading * .8f;
+            Vector2 spot = one.Simulation.Motion.Position + one.Simulation.Motion.Heading * (one.Detection.Rules.EnterRadius + .3f);
             Place(one, qo, spot); Place(many, qm, spot);
             one.Tick(12); for (int i = 0; i < 240; i++) many.Tick(.05f);
             Check(one.Detection.Detections == many.Detection.Detections && one.Detection.Detections >= 1, $"one tick and many ticks ring the same number of times ({one.Detection.Detections})");
@@ -112,7 +121,7 @@ namespace MoleHunt.Prototype.Editor
             var two = new SensorField(SensorRules.Default); var early = two.Add(new Vector2(.5f, 0), new Vector2(-3, 0)); var late = two.Add(new Vector2(1.5f, 0), new Vector2(-3, 0));
             var orderLog = new RoundEventLog("o"); two.Observe(new[] { new MoveSegment(new Vector2(-1, 0), new Vector2(2, 0), 0, 3) }, orderLog);
             Check(orderLog.Count == 2 && orderLog.Events[0].InstallationId == early.Id && orderLog.Events[1].InstallationId == late.Id && orderLog.Events[0].Time < orderLog.Events[1].Time
-                && Mathf.Abs(orderLog.Events[0].Time - 1) < .001f && Mathf.Abs(orderLog.Events[1].Time - 2) < .001f, "two sensors on one segment ring in passing order at their own times (1 s, 2 s)");
+                && Mathf.Abs(orderLog.Events[0].Time - .5f) < .001f && Mathf.Abs(orderLog.Events[1].Time - 1.5f) < .001f, "two 1 m sensors on one segment ring in passing order at their own times (0.5 s, 1.5 s)");
             // Sensors off: limit 0 refuses.
             var off = Settings.CreateRoundRules(); off.Sensors.Limit = 0;
             var offRound = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), off, new PrototypeInputQueue(), 1);

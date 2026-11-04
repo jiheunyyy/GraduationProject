@@ -62,10 +62,10 @@ namespace MoleHunt.Prototype.Editor
             Check(RoundScore.Compute(set, rerouted, true).Total == 700 && RoundScore.Compute(set, rerouted, true).Total == 700, "computing twice from the same log gives the same total (no double pay)");
             Check(RoundScore.Compute(null, rerouted, true).Total == 500, "no quests: capture only");
 
-            // 3. Selection: capabilities decide the pool, seeds reproduce, two distinct quests, biome ids from the field.
+            // 3. Selection: capabilities decide the pool, seeds reproduce, three distinct quests, biome ids from the field.
             var full = new QuestCapabilities { ObjectsUsable = true, ObstaclesAllowed = true, SensorsAllowed = true, BiomeIds = new[] { "snow", "swamp", "leaves" } };
             var a = QuestSet.Select(full, 5); var b = QuestSet.Select(full, 5);
-            Check(a.Quests.Length == 2 && a.Quests[0].Kind != a.Quests[1].Kind && a.Quests[0].Kind == b.Quests[0].Kind && a.Quests[1].Kind == b.Quests[1].Kind, "two distinct quests, reproducible per seed");
+            Check(a.Quests.Length == 3 && a.Quests[2].Kind != a.Quests[0].Kind && a.Quests[2].Kind != a.Quests[1].Kind && a.Quests[2].Kind == b.Quests[2].Kind && a.Quests[0].Kind != a.Quests[1].Kind && a.Quests[0].Kind == b.Quests[0].Kind && a.Quests[1].Kind == b.Quests[1].Kind, "three distinct quests, reproducible per seed");
             bool sawSensor = false, sawClever = false, sawBiome = false;
             for (int seed = 0; seed < 40; seed++) { var q = QuestSet.Select(full, seed); if (q.Has(QuestKind.TrustedMyGut)) sawSensor = true; if (q.Has(QuestKind.CleverHunter)) sawClever = true; if (q.Has(QuestKind.AllAsPlanned)) sawBiome = true; }
             Check(sawSensor && sawClever && sawBiome, "every kind can be selected when the field allows it");

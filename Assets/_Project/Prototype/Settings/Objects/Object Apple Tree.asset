@@ -18,7 +18,17 @@ MonoBehaviour:
   fruitPrefab: {fileID: 7869898400342952218, guid: c4ad995b5a86a3645a3d2f2844d095ee, type: 3}
   effect: 1
   animation: 2
-  radius: 1.2
+  motionTarget:
+  foodScale: 1
+  containerFillHeight: 0
+  containerInteriorSize: {x: 0, y: 0}
+  roundContainer: 0
+  containerYaw: 0
+  stockBaseHeight: 0
+  stockSpacing: {x: 0, y: 0, z: 0}
+  stockPositions: []
+  stockEulerAngles: []
+  radius: 1
   cooldownSeconds: 8
   usesPerRound: 3
   lureDurationSeconds: 0
@@ -28,4 +38,4 @@ MonoBehaviour:
   floorTags:
   - biome:flower
   weight: 1
-  height: 0.35
+  height: 0.65

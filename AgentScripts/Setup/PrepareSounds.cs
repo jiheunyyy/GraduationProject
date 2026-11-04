@@ -55,7 +55,7 @@ public static class PrepareSounds
         L("biome_flower", "IMadeIt_bee/bee.wav"),
         L("biome_swamp", "rubberduck_mud/mud_01.ogg", "rubberduck_mud/mud_02.ogg", "rubberduck_mud/mud_03.ogg", "rubberduck_mud/mud_04.ogg", "rubberduck_mud/mud_05.ogg", "rubberduck_mud/mud_06.ogg"),
         L("biome_leaves", "TinyWorlds_steps/leaves01.ogg", "TinyWorlds_steps/leaves02.ogg", "TinyWorlds_steps/leaves01.ogg", "TinyWorlds_steps/leaves02.ogg"),
-        O("cue_lure", 1.5f, "Kenney_Interface/pluck_001.ogg"), O("cue_sensor", 1.5f, "Kenney_Interface/bong_001.ogg"),
+        O("cue_lure", 1.5f, "Kenney_Interface/pluck_001.ogg"),
     };
     // Which prepared clip each definition plays: touch (the object itself) and effect (what it causes), both at the touch.
     static readonly (string asset, string touch, string effect)[] ObjectClips =
@@ -151,7 +151,9 @@ public static class PrepareSounds
             d.movementLoop = Clip(loop); EditorUtility.SetDirty(d);
         }
         var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
-        settings.lureCueClip = Clip("cue_lure"); settings.sensorClip = Clip("cue_sensor");
+        settings.lureCueClip = Clip("cue_lure");
+        settings.sensorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Prototype/Audio/Objects/cue_sensor_notification.mp3");
+        if (!settings.sensorClip) throw new InvalidOperationException("sensor notification clip missing");
         EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
         report.Append("linked: 10 object definitions, 4 biome loops, lure and sensor cues");
     }

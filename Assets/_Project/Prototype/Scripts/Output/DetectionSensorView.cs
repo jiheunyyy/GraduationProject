@@ -7,7 +7,7 @@ namespace MoleHunt.Prototype
 {
     /// <summary>
     /// Sensor markers (stage 4): the registered object's outline drawn exactly like an obstacle's, in blue; it turns
-    /// yellow for 0.6 s (blinking) when the mole enters the sensor. Keyed by sensor id. The detection radius is not drawn.
+    /// yellow repeatedly while the mole stays inside the sensor. Keyed by sensor id. The detection radius is not drawn.
     /// </summary>
     public sealed class DetectionSensorView : MonoBehaviour
     {
@@ -36,7 +36,9 @@ namespace MoleHunt.Prototype
                 }
                 // The outline may be measured after registration (or never, on the PC): refresh it like the obstacles do.
                 PrototypeBoardView.SetObjectOutline(m.Line, sensor.Position, outlineAt?.Invoke(sensor.Position));
-                bool blink = now - sensor.LastDetectionTime < .6f && ((int)((now - sensor.LastDetectionTime) * 10) % 2 == 0);
+                // Use the simulation clock so pausing freezes the blink as well as movement.
+                // Occupancy also covers a sensor resynced after tracking resumes.
+                bool blink = sensor.Inside && Mathf.Repeat(now, .2f) < .1f;
                 m.Line.sharedMaterial = blink ? blinkMaterial : sensorMaterial;
             }
             foreach (var id in new List<int>(markers.Keys)) if (!keep.Contains(id)) { if (markers[id].Root) Destroy(markers[id].Root); markers.Remove(id); }

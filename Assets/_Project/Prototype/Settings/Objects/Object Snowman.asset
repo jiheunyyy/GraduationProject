@@ -17,7 +17,17 @@ MonoBehaviour:
   prefab: {fileID: 6050846886120320511, guid: 2fed8c9c8b800064e8e40caa66483c21, type: 3}
   fruitPrefab: {fileID: 0}
   effect: 0
-  animation: 0
+  animation: 5
+  motionTarget:
+  foodScale: 1
+  containerFillHeight: 0
+  containerInteriorSize: {x: 0, y: 0}
+  roundContainer: 0
+  containerYaw: 0
+  stockBaseHeight: 0
+  stockSpacing: {x: 0, y: 0, z: 0}
+  stockPositions: []
+  stockEulerAngles: []
   radius: 1
   cooldownSeconds: 8
   usesPerRound: 3
@@ -28,4 +38,4 @@ MonoBehaviour:
   floorTags:
   - biome:snow
   weight: 1
-  height: 0.45
+  height: 0.35

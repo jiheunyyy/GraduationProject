@@ -13,7 +13,7 @@ namespace MoleHunt.Prototype
     {
         public bool Open { get; private set; }
         int tab;              // 0 = recent, 1‥5 = 3‥7 burrows
-        RoundRecord selected; float scroll;
+        RoundRecord selected; float scroll; Vector2 detailScroll; float detailHeight = 1200;
         bool dragging; float dragMoved;           // a finger drag scrolls the list; a tap (little movement) opens a row
         const float TapSlop = 14;
         public void Show(int holeCountTab = 0) { Open = true; tab = holeCountTab >= HoleCountRule.FirstCount ? holeCountTab - HoleCountRule.FirstCount + 1 : 0; selected = null; scroll = 0; }
@@ -44,7 +44,7 @@ namespace MoleHunt.Prototype
             }
             else
             {
-                const float rowH = 96, gap = CozyGui.Gap;
+                const float rowH = 168, gap = CozyGui.Gap;
                 float viewH = h - y - CozyGui.SafeBottom - 96, contentH = rows.Count * (rowH + gap), maxScroll = Mathf.Max(0, contentH - viewH);
                 var view = new Rect(0, y, w, viewH); var e = Event.current;
                 // Wheel on the PC; on the phone a finger drag over the list (read here, before the row buttons see the event).
@@ -63,9 +63,9 @@ namespace MoleHunt.Prototype
                     string rank = tab == 0 ? (r.won ? "성공" : "실패") : $"{i + 1}위";
                     // Line 1: outcome / rank, score and time. Line 2: when, burrow count, "방금" for the round just played.
                     CozyGui.Text(new Rect(row.x + CozyGui.Padding, row.y + CozyGui.Padding, 80, 36), rank, CozyGui.BodySize, tab == 0 ? (r.won ? CozyGui.LeafDark : CozyGui.PeachDark) : CozyGui.Ink, TextAnchor.MiddleLeft, true);
-                    CozyGui.Text(new Rect(row.x + 98, row.y + CozyGui.Padding, row.width - 116, 36), $"{r.total}점 · {(r.won ? "포획 " : "플레이 ")}{RoundRecord.Clock(r.playSeconds)}", CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
-                    CozyGui.Text(new Rect(row.x + CozyGui.Padding, row.y + CozyGui.Padding + 36 + CozyGui.Gap, row.width - CozyGui.Padding * 2, 30), r.EndedText + $" · 굴 {r.holeCount}개" + (mine ? " · 방금" : ""), CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
-                    if (GUI.Button(row, GUIContent.none, GUIStyle.none) && dragMoved < TapSlop) selected = r;
+                    CozyGui.Text(new Rect(row.x + 98, row.y + CozyGui.Padding, row.width - 116, 64), $"{r.total}점\n{(r.won ? "포획 " : "플레이 ")}{RoundRecord.Clock(r.playSeconds)}", CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                    CozyGui.Text(new Rect(row.x + CozyGui.Padding, row.y + CozyGui.Padding + 64 + CozyGui.Gap, row.width - CozyGui.Padding * 2, 64), r.EndedText + $"\n굴 {r.holeCount}개" + (mine ? " (방금)" : ""), CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+                    if (GUI.Button(row, GUIContent.none, GUIStyle.none) && dragMoved < TapSlop)  { selected = r; detailScroll = Vector2.zero; }
                 }
                 if (maxScroll > 0)
                 {
@@ -84,9 +84,11 @@ namespace MoleHunt.Prototype
         {
             var card = new Rect(CozyGui.Margin, y, w - CozyGui.Margin * 2, h - y - CozyGui.SafeBottom);
             CozyGui.Card(card);
-            float x = card.x + CozyGui.Padding, cw = card.width - CozyGui.Padding * 2; y = card.y + CozyGui.Padding;
+            var viewport = new Rect(card.x + CozyGui.Padding, card.y + CozyGui.Padding, card.width - CozyGui.Padding * 2, card.height - CozyGui.Padding * 2);
+            float x = 0, cw = viewport.width - 20; y = 0;
+            detailScroll = GUI.BeginScrollView(viewport, detailScroll, new Rect(0, 0, cw, detailHeight));
             CozyGui.Title(new Rect(x, y, cw, 40), r.won ? "포획 성공" : "몰이 종료", CozyGui.TitleSize, r.won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleLeft, true); y += 40 + CozyGui.Gap;
-            CozyGui.Text(new Rect(x, y, cw, 28), $"{r.EndedDetailText} · 굴 {r.holeCount}개 · {(r.inputMethod == "touch" ? "터치 전용" : "음성")}", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleLeft); y += 28 + CozyGui.Gap;
+            CozyGui.Text(new Rect(x, y, cw, 80), $"{r.EndedDetailText}\n굴 {r.holeCount}개\n{(r.inputMethod == "touch" ? "터치 전용" : "음성")}", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleLeft); y += 80 + CozyGui.Gap;
             Line(x, ref y, cw, r.won ? "기본 포획 점수" : "포획 실패", $"+{r.capture}", CozyGui.Ink);
             foreach (var q in r.quests)
             {
@@ -94,12 +96,15 @@ namespace MoleHunt.Prototype
                 string extra = q.biomeIds != null && q.biomeIds.Length > 0 ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.biomeIds) : "";
                 Line(x, ref y, cw, $"{name} {(q.achieved ? "달성" : "미달성")}{extra}", $"+{q.points}", q.achieved ? CozyGui.LeafDark : CozyGui.InkSoft);
             }
-            y += CozyGui.Gap; Line(x, ref y, cw, $"총점 · {(r.won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(r.playSeconds)}", $"{r.total}점", CozyGui.Ink, 24);
+            y += CozyGui.Gap; Line(x, ref y, cw, $"총점\n{(r.won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(r.playSeconds)}", $"{r.total}점", CozyGui.Ink, 24);
             y += CozyGui.Gap;
             // The stats wrap to two lines on a phone: each gets a two-line box.
-            CozyGui.Text(new Rect(x, y, cw, 48), $"손전등 {r.lights}회 · 음성 {r.voiceScares}회 · 물건 효과 {r.objectScares + r.lures}회 · 자극 합계 {r.stimuli}회", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft); y += 48 + CozyGui.Gap;
-            CozyGui.Text(new Rect(x, y, cw, 48), $"장애물 설치 {r.obstaclesRegistered}·해제 {r.obstaclesRemoved}·길 변경 {r.routeChanges} · 센서 설치 {r.sensorsPlaced}·해제 {r.sensorsRemoved}·감지 {r.detections}", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft); y += 48 + CozyGui.Gap;
-            CozyGui.Text(new Rect(x, y, cw, 26), $"배치 시드 {r.layoutSeed} · 형식 v{r.formatVersion} · 점수 규칙 v{r.scoreRuleVersion}", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            CozyGui.Text(new Rect(x, y, cw, 112), $"손전등 {r.lights}회\n음성 {r.voiceScares}회\n물건 효과 {r.objectScares + r.lures}회\n자극 합계 {r.stimuli}회", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft); y += 112 + CozyGui.Gap;
+            CozyGui.Text(new Rect(x, y, cw * .5f, 88), $"장애물\n설치 {r.obstaclesRegistered}회 / 해제 {r.obstaclesRemoved}회\n길 변경 {r.routeChanges}회", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft);
+            CozyGui.Text(new Rect(x + cw * .5f, y, cw * .5f, 88), $"센서\n설치 {r.sensorsPlaced}회 / 해제 {r.sensorsRemoved}회\n감지 {r.detections}회", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft); y += 88 + CozyGui.Gap;
+            CozyGui.Text(new Rect(x, y, cw, 72), $"배치 시드 {r.layoutSeed}\n형식 v{r.formatVersion}\n점수 규칙 v{r.scoreRuleVersion}", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            detailHeight = y + 80;
+            GUI.EndScrollView();
         }
         static void Line(float x, ref float y, float cw, string left, string right, Color color, int size = 20)
         {

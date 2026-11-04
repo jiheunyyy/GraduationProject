@@ -74,6 +74,15 @@ namespace MoleHunt.Prototype.Editor
             Check(!rescue.CanHitLight(new PlayerPose(hit.Position, hit.Rotation * Quaternion.Euler(0, 180, 0), true)), "Light rejects a hole behind the camera", checks);
             Check(!rescue.CanHitLight(new PlayerPose(hit.Position, hit.Rotation * Quaternion.Euler(0, 45, 0), true)), "Light rejects a nearby off-centre hole", checks);
             Check(!rescue.CanHitLight(new PlayerPose(hit.Position, hit.Rotation, false)), "Untracked camera cannot pass light check", checks);
+            Check(rescue.IsLightInRange(Aim(rescue, Settings.flashRange, 0)) && !rescue.IsLightInRange(Aim(rescue, Settings.flashRange + .01f, 0)),
+                "Light range includes the boundary and includes camera height", checks);
+            var offCentre = new PlayerPose(hit.Position, hit.Rotation * Quaternion.Euler(0, 180, 0), true);
+            Check(rescue.IsLightInRange(offCentre) && !rescue.CanHitLight(offCentre), "In-range button eligibility does not require aim", checks);
+            int eventsBefore = rescue.Events.Count;
+            Send(rescue, queue, PrototypeInputKind.FlashRequested, Aim(rescue, 1.6f, 2));
+            Send(rescue, queue, PrototypeInputKind.FlashRequested, new PlayerPose(hit.Position, hit.Rotation, false));
+            Check(rescue.LightsRemaining == 2 && rescue.LightsUsed == 0 && rescue.Phase == RoundPhase.AwaitingLight && rescue.Events.Count == eventsBefore,
+                "Out-of-range and untracked inputs spend no use and emit no flash event", checks);
             Send(rescue, queue, PrototypeInputKind.FlashRequested, hit);
             Check(rescue.Phase == RoundPhase.Submerging && rescue.LightsUsed == 1 && rescue.LightsRemaining == 1,
                 "Successful light consumes exactly one use and starts submergence", checks);
@@ -95,7 +104,8 @@ namespace MoleHunt.Prototype.Editor
             Check(rescue.Phase == RoundPhase.Lost && rescue.Result.Value.Lights == 2, "Zero-light arrival fails without a new waiting window", checks);
 
             var miss = Create(out queue, 1); Begin(miss); Until(miss, RoundPhase.AwaitingLight);
-            Send(miss, queue, PrototypeInputKind.FlashRequested, new PlayerPose(Vector3.one * 100, Quaternion.identity, true));
+            var nearMiss = Aim(miss);
+            Send(miss, queue, PrototypeInputKind.FlashRequested, new PlayerPose(nearMiss.Position, nearMiss.Rotation * Quaternion.Euler(0, 180, 0), true));
             Check(miss.Phase == RoundPhase.Lost && miss.LightsUsed == 1, "Last missed light is consumed and ends the round", checks);
             var early = Create(out queue); Begin(early);
             Send(early, queue, PrototypeInputKind.FlashRequested, new PlayerPose(Vector3.zero, Quaternion.identity, true));
@@ -178,7 +188,9 @@ namespace MoleHunt.Prototype.Editor
             await Task.Delay(500);
             Check(Time.frameCount > frame && app.Round.Phase == RoundPhase.Confirming && !app.audioOutput.Source.isPlaying,
                 "Live countdown advances frames with silent movement", checks);
-            await Task.Delay(3100);
+            double countdownDeadline = Time.realtimeSinceStartupAsDouble + app.settings.confirmationSeconds + 8;
+            while (app.Round.Phase == RoundPhase.Confirming && Time.realtimeSinceStartupAsDouble < countdownDeadline)
+                await Task.Delay(100);
             Check(app.Round.Phase == RoundPhase.Playing && app.audioOutput.Source.isPlaying, "Countdown starts real movement and audio", checks);
             app.Round.Tick(200); await Task.Delay(100);
             Check(app.Round.Phase == RoundPhase.Lost && !app.audioOutput.Source.isPlaying && app.Round.Result.HasValue,

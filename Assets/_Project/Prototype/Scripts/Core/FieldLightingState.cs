@@ -4,25 +4,28 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype.Core
 {
-    public enum FieldLightingMode { Off, Collecting, Default, DefaultLocked }
-    /// <summary>Measurement only: a scan snapshot never changes scene lighting.</summary>
+    public enum FieldLightingMode { Off, Collecting, Default, DefaultLocked, CalibratedLocked }
+    /// <summary>Collect robust scan estimates; only a locked snapshot may change field lighting.</summary>
     public sealed class FieldLightingState
     {
         public bool Enabled;
         public bool Collecting { get; private set; }
         public bool Locked { get; private set; }
-        public FieldLightingMode Mode => !Enabled ? FieldLightingMode.Off : Locked ? FieldLightingMode.DefaultLocked : Collecting ? FieldLightingMode.Collecting : FieldLightingMode.Default;
+        public FieldLightingMode Mode => !Enabled ? FieldLightingMode.Off : Locked ? (Calibration.Contains(":scan") ? FieldLightingMode.CalibratedLocked : FieldLightingMode.DefaultLocked) : Collecting ? FieldLightingMode.Collecting : FieldLightingMode.Default;
         struct Sample { public double time; public float? brightness; public Color? color; }
         readonly List<Sample> samples = new List<Sample>();
         double interval = .2, next, resumeAt, pausedAt;
         long? lastTimestamp;
         bool paused;
         public int Count => samples.Count;
+        public float BrightnessScale { get; private set; } = 1;
+        public Color Tint { get; private set; } = Color.white;
+        public string Calibration { get; private set; } = "default";
         public string Snapshot { get; private set; } = "not-locked";
         public void Begin() { Clear(); Collecting = true; }
         public void Clear()
-        { samples.Clear(); interval=.2; next=resumeAt=0; lastTimestamp=null; Locked=Collecting=paused=false; Snapshot="not-locked"; }
-        public void Unlock() { if (!Locked) return; Locked=false; Collecting=true; Snapshot="not-locked"; }
+        { samples.Clear(); interval=.2; next=resumeAt=0; lastTimestamp=null; Locked=Collecting=paused=false; Snapshot="not-locked"; BrightnessScale=1; Tint=Color.white; Calibration="default"; }
+        public void Unlock() { if (!Locked) return; Locked=false; Collecting=true; Snapshot="not-locked"; BrightnessScale=1; Tint=Color.white; Calibration="default"; }
         public void Pause(bool value, double now)
         {
             if (Locked)
@@ -67,12 +70,46 @@ namespace MoleHunt.Prototype.Core
             }
             float median=b.Count>0?Quantile(b,.5f):float.NaN;
             float iqr=b.Count>0?Quantile(b,.75f)-Quantile(b,.25f):float.NaN;
-            string br=b.Count<10||bt-bf<2?"insufficient":median<=.0001f?"zero-median":iqr/median>.5f?"high-spread":"usable";
+            string br=b.Count<10||bt-bf<2?"insufficient":median<=.0001f?"zero-median":iqr/median>.35f?"high-spread":"usable";
             float cr=r.Count>0?Quantile(r,.5f):float.NaN,cg=g.Count>0?Quantile(g,.5f):float.NaN,cb=bl.Count>0?Quantile(bl,.5f):float.NaN;
-            string co=r.Count<10||ct-cf<2?"insufficient":Mathf.Max(Mathf.Abs(cr-1),Mathf.Max(Mathf.Abs(cg-1),Mathf.Abs(cb-1)))>.25f?"out-of-neutral-range":"usable";
-            return FormattableString.Invariant($"samples={Count} interval={interval:F2}s brightness[n={b.Count},span={bt-bf:F1}s,median={median:F3},iqr={iqr:F3},{br}] color[n={r.Count},span={ct-cf:F1}s,median={cr:F3}/{cg:F3}/{cb:F3},{co}] applied=neutral measurement-only");
+            string co=r.Count<10||ct-cf<2?"insufficient":Mathf.Max(Mathf.Abs(cr-1),Mathf.Max(Mathf.Abs(cg-1),Mathf.Abs(cb-1)))>.25f?"out-of-neutral-range":
+                (Quantile(r,.75f)-Quantile(r,.25f))/cr>.35f || (Quantile(g,.75f)-Quantile(g,.25f))/cg>.35f || (Quantile(bl,.75f)-Quantile(bl,.25f))/cb>.35f?"high-spread":"usable";
+            return FormattableString.Invariant($"samples={Count} interval={interval:F2}s brightness[n={b.Count},span={bt-bf:F1}s,median={median:F3},iqr={iqr:F3},{br}] color[n={r.Count},span={ct-cf:F1}s,median={cr:F3}/{cg:F3}/{cb:F3},{co}] scale={BrightnessScale:F3} tint={Tint.r:F3}/{Tint.g:F3}/{Tint.b:F3} calibration={Calibration}");
         }
-        public void Lock() { if(Locked)return; Snapshot=Summary();Locked=true;Collecting=false; }
+        public void Lock()
+        {
+            if (Locked) return;
+            var brightness = new List<float>(); var red = new List<float>(); var green = new List<float>(); var blue = new List<float>();
+            double firstB = 0, lastB = 0, firstC = 0, lastC = 0;
+            foreach (var s in samples)
+            {
+                if (s.brightness.HasValue) { if (brightness.Count == 0) firstB = s.time; lastB = s.time; brightness.Add(s.brightness.Value); }
+                if (s.color.HasValue) { if (red.Count == 0) firstC = s.time; lastC = s.time; red.Add(s.color.Value.r); green.Add(s.color.Value.g); blue.Add(s.color.Value.b); }
+            }
+            bool Stable(List<float> values, double span)
+            {
+                if (values.Count < 10 || span < 2) return false;
+                float median = Quantile(values, .5f);
+                return median > .0001f && (Quantile(values, .75f) - Quantile(values, .25f)) / median <= .35f;
+            }
+            bool usableB = Stable(brightness, lastB - firstB);
+            bool usableC = Stable(red, lastC - firstC) && Stable(green, lastC - firstC) && Stable(blue, lastC - firstC);
+            BrightnessScale = usableB ? Mathf.Lerp(.85f, 1.15f, Quantile(brightness, .5f)) : 1;
+            Tint = Color.white;
+            if (usableC)
+            {
+                float r = Quantile(red, .5f), g = Quantile(green, .5f), b = Quantile(blue, .5f);
+                // Reject extreme casts, then normalize away brightness and apply only a small tint.
+                usableC = Mathf.Min(r, Mathf.Min(g, b)) >= .75f && Mathf.Max(r, Mathf.Max(g, b)) <= 1.25f;
+                if (usableC)
+                {
+                    float peak = Mathf.Max(r, Mathf.Max(g, b));
+                    Tint = new Color(Mathf.Clamp(Mathf.Lerp(1, r / peak, .35f), .92f, 1), Mathf.Clamp(Mathf.Lerp(1, g / peak, .35f), .92f, 1), Mathf.Clamp(Mathf.Lerp(1, b / peak, .35f), .92f, 1));
+                }
+            }
+            Calibration = $"brightness:{(usableB ? "scan" : "fallback")},color:{(usableC ? "scan" : "fallback")}";
+            Locked = true; Collecting = false; Snapshot = Summary();
+        }
         public static int CullingMask(int portraitLayer) => ~(1 << portraitLayer);
         public static bool CastsShadow(float surfaceAmount) => surfaceAmount>0;
     }

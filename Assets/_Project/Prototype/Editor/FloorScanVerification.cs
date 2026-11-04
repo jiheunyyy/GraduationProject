@@ -125,7 +125,9 @@ namespace MoleHunt.Prototype.Editor
             // shared with the debug cells, which are built only when the debug view is turned on).
             var sceneView = UnityEngine.Object.FindFirstObjectByType<MoleHunt.Prototype.PrototypeBoardView>(FindObjectsInactive.Include);
             Check(sceneView != null, "setup: the prototype scene's board view is loaded");
-            var copy = UnityEngine.Object.Instantiate(sceneView.gameObject); copy.hideFlags = HideFlags.HideAndDontSave;
+            // Copy configuration only: a playing board already has generated children with the same names.
+            var copy = new GameObject("Floor scan verification") { hideFlags = HideFlags.HideAndDontSave };
+            EditorUtility.CopySerialized(sceneView, copy.AddComponent<MoleHunt.Prototype.PrototypeBoardView>());
             try
             {
                 var view = copy.GetComponent<MoleHunt.Prototype.PrototypeBoardView>();

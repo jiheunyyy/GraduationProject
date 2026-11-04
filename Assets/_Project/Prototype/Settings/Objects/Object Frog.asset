@@ -18,6 +18,16 @@ MonoBehaviour:
   fruitPrefab: {fileID: 0}
   effect: 0
   animation: 1
+  motionTarget:
+  foodScale: 1
+  containerFillHeight: 0
+  containerInteriorSize: {x: 0, y: 0}
+  roundContainer: 0
+  containerYaw: 0
+  stockBaseHeight: 0
+  stockSpacing: {x: 0, y: 0, z: 0}
+  stockPositions: []
+  stockEulerAngles: []
   radius: 1
   cooldownSeconds: 8
   usesPerRound: 3
@@ -28,4 +38,4 @@ MonoBehaviour:
   floorTags:
   - biome:swamp
   weight: 1
-  height: 0.14
+  height: 0.119

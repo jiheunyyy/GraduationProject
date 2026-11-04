@@ -12,13 +12,18 @@ namespace MoleHunt.Prototype
     {
         /// <summary>Editor: draw the phone HUD on the desktop build for previewing.</summary>
         public bool PhonePreview;
-        MoleState lastMoleState;
+        readonly ReactionFeedbackState reactionFeedback = new ReactionFeedbackState();
         const float ResultDelay = 1.5f;
         HuntRound resultRound; float resultShownAt;
         /// <summary>Stage 1: the obstacle release card is open (lists registered obstacles with a 해제 button each).</summary>
         public bool Releasing { get; private set; }
-        bool questsExpanded, installationMenuOpen;
-        float startledAt;
+        bool questsExpanded;
+        bool installationMenuOpen
+        {
+            get => bootstrap && bootstrap.Depth && bootstrap.Depth.ChoosingInstallation;
+            set { if (bootstrap && bootstrap.Depth) bootstrap.Depth.SetInstallationMenu(value); }
+        }
+        void OnDisable() { installationMenuOpen = false; Releasing = false; }
 
         void DrawPhone(PrototypeBootstrap app)
         {
@@ -47,19 +52,19 @@ namespace MoleHunt.Prototype
             CozyGui.Card(card);
             CozyGui.Mole(new Rect(card.x + 20, card.center.y - 42, 84, 84), card);
             CozyGui.Numbers(new Rect(card.x + 130, card.y + 8, 170, 66), Mathf.CeilToInt(round.Remaining).ToString(), 52, CozyGui.LeafDark, TextAnchor.MiddleCenter, true);
-            CozyGui.Text(new Rect(card.x + 112, card.y + 78, 200, 28), "덫 · 시작 굴 확인", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            CozyGui.Text(new Rect(card.x + 112, card.y + 78, 200, 28), "덫과 시작 굴 확인", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             // The round's goals under the timer: the one moment the player has time to read them (they left the preparation card).
             var lines = PrototypeFlowHud.GoalLines(app);
             float gw = w - 80, gx = 40, inner = gw - 40, gh = 20;
             var heights = new float[lines.Count];
-            for (int i = 0; i < lines.Count; i++) { heights[i] = Mathf.Max(28, CozyGui.TextHeight(lines[i], inner, i == 0 ? CozyGui.BodySize : CozyGui.HintSize) + 4); gh += heights[i] + 4; }
+            for (int i = 0; i < lines.Count; i++) { heights[i] = Mathf.Max(28, CozyGui.TextHeight(lines[i], inner, i == 0 ? CozyGui.BodySize : CozyGui.HintSize, i == 0) + 4); gh += heights[i] + 12; }
             var goals = new Rect(gx, card.yMax + 12, gw, gh);
             CozyGui.Card(goals);
             float gy = goals.y + 12;
             for (int i = 0; i < lines.Count; i++)
             {
                 CozyGui.Text(new Rect(goals.x + 20, gy, inner, heights[i]), lines[i], i == 0 ? CozyGui.BodySize : CozyGui.HintSize, i == 0 ? CozyGui.Ink : CozyGui.InkSoft, TextAnchor.MiddleLeft, i == 0);
-                gy += heights[i] + 4;
+                gy += heights[i] + 12;
             }
         }
 
@@ -79,7 +84,7 @@ namespace MoleHunt.Prototype
             {
                 rowsH = 26;
                 foreach (var q in score.Quests) rowsH += QuestResultHeight(q, w - 246);
-                rowsH += 34 + 28 + (app.Records.LastError != null ? 26 : 0);
+                rowsH += 60 + 52 + (app.Records.LastError != null ? 26 : 0);
             }
             float height = 318 + rowsH + 24 + CozyGui.Action + 12 + CozyGui.Touch + 30;
             var card = new Rect(CozyGui.Margin, h * .5f - height * .5f, w - CozyGui.Margin * 2, height);
@@ -123,17 +128,17 @@ namespace MoleHunt.Prototype
                     float t = revealSkipped ? 1 : Mathf.Clamp01((elapsed - (item - 1) * RevealStep) / RevealStep);
                     int lastGain = score.Quests.Length > 0 ? score.Quests[score.Quests.Length - 1].Points : score.Capture;
                     int counted = Mathf.RoundToInt(Mathf.Lerp(Mathf.Max(0, running - lastGain), running, t));
-                    CozyGui.Text(new Rect(x, ly, cw - 120, 30), $"총점 · {(result.Won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(result.Seconds)}", CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                    CozyGui.Text(new Rect(x, ly, cw - 120, 56), $"총점\n{(result.Won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(result.Seconds)}", CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
                     CozyGui.Numbers(new Rect(card.xMax - CozyGui.Padding - 120, ly, 120, 30), $"{counted}점", CozyGui.TitleSize, CozyGui.LeafDark, TextAnchor.MiddleRight, true);
                 }
-                ly += 34;
+                ly += 60;
                 if (shown >= items)
                 {
                     int holes = app.LastRecord?.holeCount ?? 0;
-                    string rank = !result.Won ? "실패한 판은 랭킹에 오르지 않아요" : app.LastPersonalBest ? $"개인 최고 기록! · 굴 {holes}개 랭킹 1위" : app.LastRank > 0 ? $"굴 {holes}개 랭킹 {app.LastRank}위" : $"굴 {holes}개 랭킹 10위 밖";
+                    string rank = !result.Won ? "실패한 판은 랭킹에 오르지 않아요" : app.LastPersonalBest ? $"개인 최고 기록!\n굴 {holes}개 랭킹 1위" : app.LastRank > 0 ? $"굴 {holes}개 랭킹 {app.LastRank}위" : $"굴 {holes}개 랭킹 10위 밖";
                     bool best = app.LastPersonalBest && result.Won;
-                    CozyGui.Text(new Rect(x, ly, cw, 28), rank, CozyGui.SmallSize, best ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft, best);
-                    if (app.Records.LastError != null) CozyGui.Text(new Rect(x, ly + 26, cw, 24), app.Records.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
+                    CozyGui.Text(new Rect(x, ly, cw, 52), rank, CozyGui.SmallSize, best ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft, best);
+                    if (app.Records.LastError != null) CozyGui.Text(new Rect(x, ly + 52, cw, 24), app.Records.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
                 }
             }
             if (shown < items) return;
@@ -156,19 +161,21 @@ namespace MoleHunt.Prototype
 
             float top = CozyGui.SafeTop;
             var bar = CozyGui.HeaderRect(w, top);
+            float alignedWidth = w - CozyGui.Margin * 2;
             // Dismiss before drawing any background button, so the same press cannot activate it or the world.
             float popupBottom = app.boardView.DebugVisible ? h - 28 - Mathf.Min(380, h * .26f) : h - CozyGui.SafeBottom;
+            bool toolsOpen = installationMenuOpen || Releasing || app.Depth.CorrectionArmed;
             Rect? openPopup = null;
             if (installationMenuOpen) openPopup = InstallationPanel(w, popupBottom);
             else if (Releasing) openPopup = ReleasePanel(w, popupBottom, sim, round);
             else if (questsExpanded)
             {
-                openPopup = new Rect(CozyGui.Margin, bar.yMax + CozyGui.Gap, bar.width,
-                    40 + 8 + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, bar.width, h)), h * .32f));
+                openPopup = new Rect(CozyGui.Margin, bar.yMax + CozyGui.Gap, alignedWidth,
+                    40 + 8 + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, alignedWidth, h)), h * .32f));
             }
-            if (openPopup.HasValue && DismissOutside(openPopup.Value, Event.current))
-                installationMenuOpen = Releasing = questsExpanded = false;
-            CozyGui.Card(bar);
+            if (openPopup.HasValue && DismissOutside(openPopup.Value, Event.current) && !toolsOpen)
+                questsExpanded = false;
+            CozyGui.Card(CozyGui.HeaderFrameRect(w, top));
             // Body slot centred on the bar height; only the flapping arms may reach past the card.
             float slot = 52;
             CozyGui.Mole(new Rect(bar.x + 10, bar.center.y - slot * .5f, slot, slot), bar);
@@ -194,21 +201,23 @@ namespace MoleHunt.Prototype
             // The crosshair is the one aiming tool: flashlight, obstacle placement and debug. During the plain
             // chase there is nothing to aim at, so it stays hidden. Flashlight state goes in the note under the bar.
             bool aiming = round.Phase == RoundPhase.AwaitingLight;
-            if (aiming || depth.CorrectionArmed || app.boardView.DebugVisible) CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
+            bool lightInRange = round.IsLightInRange(round.Player);
+            if ((aiming && lightInRange) || depth.CorrectionArmed || Releasing || app.boardView.DebugVisible) CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
             PrototypeFlowHud.DrawCrosshairMaterial(app, w, h * .5f);
-            // Startled: an opaque red alert just above the screen centre, popping in so it is noticed at once.
-            if (sim.State == MoleState.Startled)
+            // Accepted voice/object reactions share the same central alert. Rejected taps never flash.
+            reactionFeedback.Observe(round.Events);
+            if (reactionFeedback.Visible(sim.Elapsed) || sim.State == MoleState.Startled)
             {
-                if (lastMoleState != MoleState.Startled) startledAt = Time.unscaledTime;
-                float age = Time.unscaledTime - startledAt;
+                float age = Mathf.Max(0, sim.Elapsed - reactionFeedback.At);
+                bool lure = reactionFeedback.Kind == RoundEventKind.LureAccepted && sim.State != MoleState.Startled;
+                Color reactionColor = lure ? CozyGui.LeafDark : CozyGui.AlertRed;
                 float pop = age < .25f ? Mathf.SmoothStep(.4f, 1.15f, age / .25f) : 1 + .04f * Mathf.Sin(age * 10);
                 float d = 76 * pop; var c = new Vector2(w * .5f, h * .36f);
-                CozyGui.Circle(new Rect(c.x - d * .5f - 8, c.y - d * .5f, d + 16, d + 16), new Color(.4f, .08f, .05f, .3f));
+                CozyGui.Circle(new Rect(c.x - d * .5f - 8, c.y - d * .5f, d + 16, d + 16), lure ? new Color(.05f, .3f, .1f, .3f) : new Color(.4f, .08f, .05f, .3f));
                 CozyGui.Circle(new Rect(c.x - d * .5f - 8, c.y - d * .5f - 8, d + 16, d + 16), Color.white);
-                CozyGui.Circle(new Rect(c.x - d * .5f, c.y - d * .5f, d, d), CozyGui.AlertRed);
+                CozyGui.Circle(new Rect(c.x - d * .5f, c.y - d * .5f, d, d), reactionColor);
                 CozyIcons.Draw(new Rect(c.x - d * .3f, c.y - d * .3f, d * .6f, d * .6f), CozyIcon.Alert, Color.white);
             }
-            lastMoleState = sim.State;
 
             bool debug = app.boardView.DebugVisible;
             // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
@@ -227,9 +236,12 @@ namespace MoleHunt.Prototype
                 bottom = panel.y - 12;
             }
 
+            // Draw the quest control behind the installation overlay and lock it while a tool panel is open.
+            float notesTop = DrawQuestToggle(app, bar.yMax + CozyGui.Gap, alignedWidth, h, interactive: !toolsOpen);
+
             // Bottom: nothing unless needed. Flashlight while the mole is out, or the confirm button while registering
             // (kept above the debug panel when it is open).
-            if (round.LightEnabled && app.Ready && !app.Sensors.FreezeGame)
+            if (round.LightEnabled && lightInRange && app.Ready && !app.Sensors.FreezeGame)
             {
                 // Large round button raised into the thumb's resting zone; the remaining count is in the top bar.
                 const float light = 168;
@@ -238,14 +250,15 @@ namespace MoleHunt.Prototype
             }
             else if (depth.CorrectionArmed)
             {
-                var panel = new Rect(CozyGui.Margin, bottom - 202, w - CozyGui.Margin * 2, 202);
+                var panel = new Rect(CozyGui.Margin, bottom - 256, w - CozyGui.Margin * 2, 256);
                 if (!depth.RegistrationPending && DismissOutside(panel, Event.current)) { depth.CancelPlacement(); return; }
                 CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                CozyGui.Title(new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32), app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정 · 일시정지" : "장애물 위치 지정 · 일시정지", CozyGui.TitleSize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                CozyGui.Title(new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32), app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정" : "장애물 위치 지정", CozyGui.TitleSize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28), "일시정지 중", CozyGui.HintSize, CozyGui.InkSoft);
                 string instruction = depth.RegistrationPending ? "등록 결과를 확인하고 있어요."
                     : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있어요."
                     : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춰 주세요.";
-                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 52, panel.width - CozyGui.Padding * 2, 56), instruction, CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64), instruction.Replace(" · ", "\n"), CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
                 if (CozyGui.Secondary(new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64), "취소", !depth.RegistrationPending, CozyIcon.Back)) depth.CancelPlacement();
                 if (CozyGui.Primary(new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64), depth.RegistrationPending ? "등록 중" : "이 위치에 등록",
                     depth.CanDeliver && depth.PlacementValid && !depth.RegistrationPending, CozyIcon.Check)) depth.CorrectAtCentre();
@@ -258,56 +271,51 @@ namespace MoleHunt.Prototype
                 CozyGui.Card(panel, radius: CozyGui.ModalRadius);
                 CozyGui.IconTitle(new Rect(panel.x + CozyGui.Padding, panel.y + CozyGui.Padding, panel.width - CozyGui.Padding * 2 - 48, 40), "도구 설치", CozyIcon.Hammer, iconSize: 32);
                 if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge)) installationMenuOpen = false;
+                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 58, panel.width - CozyGui.Padding * 2, 28), "일시정지 중", CozyGui.HintSize, CozyGui.InkSoft);
                 int obstacleLimit = app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count);
                 var detection = round.Detection;
                 int sensorCount = detection?.Count ?? 0, sensorLimit = detection?.Rules.Limit ?? 0;
                 float tileWidth = (panel.width - CozyGui.Padding * 2 - CozyGui.Gap) * .5f;
-                if (ToolChoice(new Rect(panel.x + CozyGui.Padding, panel.y + 64, tileWidth, 144), "장애물", "이동 경로를 막아요", CozyIcon.Obstacle,
+                if (ToolChoice(new Rect(panel.x + CozyGui.Padding, panel.y + 96, tileWidth, 144), "장애물", "이동 경로를 막아요", CozyIcon.Obstacle,
                     sim.Navigation.Obstacles.Count, obstacleLimit, depth.CanDeliver && sim.Navigation.Obstacles.Count < obstacleLimit, CozyGui.Sky))
                 { installationMenuOpen = false; app.BeginInstallation(InstallationKind.Obstacle); }
-                if (ToolChoice(new Rect(panel.x + CozyGui.Padding + CozyGui.Gap + tileWidth, panel.y + 64, tileWidth, 144), "센서", "주변 움직임을 알려줘요", CozyIcon.Sensor,
+                if (ToolChoice(new Rect(panel.x + CozyGui.Padding + CozyGui.Gap + tileWidth, panel.y + 96, tileWidth, 144), "센서", "주변 움직임을 알려줘요", CozyIcon.Sensor,
                     sensorCount, sensorLimit, depth.CanDeliver && sensorCount < sensorLimit, CozyGui.Leaf))
                 { installationMenuOpen = false; app.BeginInstallation(InstallationKind.Sensor); }
             }
             else if (round.Phase == RoundPhase.Playing && Releasing)
             {
-                // Release card (stage 1): registered obstacles nearest first; the player confirms the real thing was moved away.
-                var nav = sim.Navigation; var pose = app.arInput ? app.arInput.Pose : default; var field = round.Detection;
-                int sensorRows = field?.Count ?? 0; int obstacleRowsShown = Mathf.Min(nav.Obstacles.Count, 3), rows = obstacleRowsShown + sensorRows;
-                int more = nav.Obstacles.Count - obstacleRowsShown;
-                // Title, a two-line subtitle, then the rows from y + 100 (64 tall, 72 apart); the close button (64) sits 20 under the last row, 20 above the card's bottom.
-                const float rowsTop = 100;
                 CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-                CozyGui.Box(new Rect(0, 0, w, h), new Color(0, 0, 0, .18f));
+                bool tracked = app.Desktop || app.arInput.Tracking;
+                if (GUIUtility.hotControl == 0) releaseTarget = FindReleaseTarget(app, out releaseSensor, out releaseName);
                 var panel = ReleasePanel(w, bottom, sim, round);
                 CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                CozyGui.IconTitle(new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32), "장애물·센서 치우기", CozyIcon.Close);
-                string subtitle = rows == 0 ? "설치한 물건이 없어요." : "물건을 치운 뒤 해제해 주세요. 두더지는 다음 결정부터 그 길을 써요." + (more > 0 ? $" 가까운 3개만 표시 · 외 {more}개" : "");
-                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 48, panel.width - CozyGui.Padding * 2, 48), subtitle, CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.UpperLeft);
-                var order = new List<int>(); for (int i = 0; i < nav.Obstacles.Count; i++) order.Add(i);
-                order.Sort((a, b) => Vector2.Distance(nav.Obstacles[a], pose.Ground).CompareTo(Vector2.Distance(nav.Obstacles[b], pose.Ground)));
-                int obstacleRows = rows - sensorRows;
-                for (int r = 0; r < obstacleRows; r++)
+                CozyGui.Title(new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
+                    "해제할 도구를 조준하세요", CozyGui.TitleSize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
+                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28), "일시정지 중", CozyGui.HintSize);
+                string hint = !tracked ? "바닥을 비춰 추적을 회복해 주세요."
+                    : releaseTarget < 0 ? "십자선을 설치한 센서나 장애물 밑부분에 맞춰 주세요."
+                    : releaseName + (releaseSensor ? "\n해제할 수 있어요." : "\n실제 물건을 치운 뒤 해제해 주세요.");
+                CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64),
+                    hint, CozyGui.BodySize, releaseTarget >= 0 && tracked ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleLeft);
+                if (CozyGui.Secondary(new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64), "취소", true, CozyIcon.Back)) Releasing = false;
+                if (CozyGui.Primary(new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64), "이 도구 해제",
+                    tracked && releaseTarget >= 0, CozyIcon.Check))
                 {
-                    int i = order[r]; var row = new Rect(panel.x + CozyGui.Padding, panel.y + rowsTop + r * 72, panel.width - CozyGui.Padding * 2, 64);
-                    CozyGui.Text(new Rect(row.x, row.y, row.width - 170, row.height), $"물건 #{nav.ObstacleIds[i]} · {Vector2.Distance(nav.Obstacles[i], pose.Ground):F1}m", CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft);
-                    if (CozyGui.Secondary(new Rect(row.xMax - 160, row.y, 160, row.height), "해제", true, CozyIcon.Check)) app.ReleaseObstacle(nav.ObstacleIds[i]);
+                    bool removed = releaseSensor ? app.ReleaseSensor(releaseTarget) : app.ReleaseObstacle(releaseTarget);
+                    if (removed) { Releasing = false; releaseTarget = -1; }
                 }
-                for (int r = 0; r < sensorRows; r++)
-                {
-                    var sensor = field.Sensors[r]; var row = new Rect(panel.x + CozyGui.Padding, panel.y + rowsTop + (obstacleRows + r) * 72, panel.width - CozyGui.Padding * 2, 64);
-                    CozyGui.Text(new Rect(row.x, row.y, row.width - 170, row.height), $"센서 #{sensor.Id} · {Vector2.Distance(sensor.Position, pose.Ground):F1}m · 감지 {sensor.Detections}회", CozyGui.BodySize, CozyGui.LeafDark, TextAnchor.MiddleLeft);
-                    if (CozyGui.Secondary(new Rect(row.xMax - 160, row.y, 160, row.height), "해제", true, CozyIcon.Check)) app.ReleaseSensor(sensor.Id);
-                }
-                if (CozyGui.Secondary(new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, panel.width - CozyGui.Padding * 2, 64), "닫기", true, CozyIcon.Back)) Releasing = false;
             }
             else if (round.Phase == RoundPhase.Playing)
             {
                 var detection = round.Detection;
-                if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.Touch, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Hammer, CozyGui.Sky, CozyGui.SkyDark,
-                    depth.CanDeliver)) { installationMenuOpen = true; questsExpanded = false; }
-                if (CozyGui.IconButton(new Rect(CozyGui.Margin, bottom - CozyGui.Touch, CozyGui.Touch, CozyGui.Touch), CozyIcon.Close, CozyGui.Peach, CozyGui.PeachDark,
-                    sim.Navigation.Obstacles.Count > 0 || detection != null && detection.Count > 0)) { Releasing = true; questsExpanded = false; }
+                const float toolWidth = 136, toolHeight = 68;
+                // Reserve the entire bottom action strip, including the gaps around the buttons.
+                CozyGui.BlockWorldInput(new Rect(0, bottom - toolHeight - 16, w, h - bottom + toolHeight + 16));
+                if (CozyGui.Button(new Rect(w - CozyGui.Margin - toolWidth, bottom - toolHeight, toolWidth, toolHeight), "설치", CozyGui.Sky, CozyGui.SkyDark,
+                    depth.CanDeliver, icon: CozyIcon.Hammer)) { installationMenuOpen = true; questsExpanded = false; }
+                if (CozyGui.Button(new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight), "해제", CozyGui.Peach, CozyGui.PeachDark,
+                    sim.Navigation.Obstacles.Count > 0 || detection != null && detection.Count > 0, icon: CozyIcon.Close)) { Releasing = true; questsExpanded = false; }
             }
             if (round.Phase != RoundPhase.Playing) Releasing = installationMenuOpen = false;
             // One short note at a time, under the status bar; the voice box, when there is one, goes under the note so nothing moves.
@@ -315,44 +323,50 @@ namespace MoleHunt.Prototype
             var sensors = app.Sensors;
             bool matched = Time.realtimeSinceStartupAsDouble - sensors.LastKeywordAt < .7;
             string voice = Time.realtimeSinceStartupAsDouble < sensors.VoiceFeedbackUntil ? sensors.VoiceFeedback : null;
-            float notesTop = bar.yMax + CozyGui.Gap;
-            var progress = app.QuestProgress;
-            if (progress.Length > 0)
-            {
-                int achieved = 0; foreach (var quest in progress) if (quest.Achieved) achieved++;
-                var toggle = new Rect(CozyGui.Margin, notesTop, bar.width, 40);
-                if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyGui.Cream, CozyGui.CreamEdge, true, 18, CozyIcon.Check)) questsExpanded = !questsExpanded;
-                notesTop = toggle.yMax + 8;
-                if (questsExpanded)
-                {
-                    float contentWidth = QuestContentWidth(app, bar.width, h);
-                    float contentHeight = QuestListHeight(app, contentWidth);
-                    float listHeight = Mathf.Min(contentHeight, h * .32f);
-                    var listRect = new Rect(CozyGui.Margin, notesTop, bar.width, listHeight);
-                    CozyGui.BlockWorldInput(listRect);
-                    questScroll = GUI.BeginScrollView(listRect, questScroll, new Rect(0, 0, contentWidth, contentHeight));
-                    DrawQuestList(app, new Rect(0, 0, contentWidth, contentHeight));
-                    GUI.EndScrollView();
-                    notesTop = listRect.yMax + 8;
-                }
-            }
+
             // One message slot: tracking/placement guidance takes priority over recognition feedback.
-            string message = !string.IsNullOrEmpty(note) ? note : voice;
+            string message = (!string.IsNullOrEmpty(note) ? note : voice)?.Replace(" · ", "\n");
             if (!string.IsNullOrEmpty(message) && !questsExpanded && !installationMenuOpen && !Releasing)
             {
-                float height = Mathf.Max(48, CozyGui.TextHeight(message, bar.width - 40, CozyGui.BodySize) + 16);
-                Note(new Rect(CozyGui.Margin, notesTop, bar.width, height), message, note != null ? accent : CozyGui.Leaf);
+                float height = Mathf.Max(48, CozyGui.TextHeight(message, alignedWidth - 40, CozyGui.BodySize) + 16);
+                Note(new Rect(CozyGui.Margin, notesTop, alignedWidth, height), message, note != null ? accent : CozyGui.Leaf);
             }
         }
 
         Vector2 questScroll;
         Vector2 phoneDebugScroll;
-        static Rect InstallationPanel(float width, float bottom) => new Rect(CozyGui.Margin, bottom - 224, width - CozyGui.Margin * 2, 224);
+        static Rect InstallationPanel(float width, float bottom) => new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
+        int releaseTarget = -1;
+        bool releaseSensor;
+        string releaseName;
         static Rect ReleasePanel(float width, float bottom, HuntSimulation sim, HuntRound round)
+            => new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
+
+        public static int FindReleaseTarget(PrototypeBootstrap app, out bool sensor, out string name)
         {
-            int rows = Mathf.Min(sim.Navigation.Obstacles.Count, 3) + (round.Detection?.Count ?? 0);
-            float height = 176 + rows * 72;
-            return new Rect(CozyGui.Margin, bottom - height, width - CozyGui.Margin * 2, height);
+            sensor = false; name = null;
+            if (app.Simulation == null || (!app.Desktop && !app.arInput.Tracking)) return -1;
+            var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+            if (!camera) return -1;
+            var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f));
+            var plane = new Plane(Vector3.up, app.Frame.Origin);
+            if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange) return -1;
+            var point = app.Frame.GroundPoint(ray.GetPoint(distance));
+            float best = app.settings.obstacleRadius; int target = -1;
+            var nav = app.Simulation.Navigation;
+            for (int i = 0; i < nav.Obstacles.Count; i++)
+            {
+                float d = Vector2.Distance(point, nav.Obstacles[i]);
+                if (d > best) continue;
+                best = d; target = nav.ObstacleIds[i]; name = "장애물 " + target;
+            }
+            if (app.Round.Detection != null) foreach (var item in app.Round.Detection.Sensors)
+            {
+                float d = Vector2.Distance(point, item.Position);
+                if (d > best) continue;
+                best = d; target = item.Id; sensor = true; name = "센서 " + item.DisplayNumber;
+            }
+            return target;
         }
         /// <summary>Consume the down event: dismissal must not also select a background control or touch the field.</summary>
         public static bool DismissOutside(Rect popup, Event input)
@@ -395,6 +409,39 @@ namespace MoleHunt.Prototype
             if (depth.CorrectionArmed) return null;
             if (Time.unscaledTime < feedbackUntil) return sim.ObstacleFeedback;
             return null;
+        }
+
+        // Shared by map review and gameplay: same toggle, cards, scrolling and open state.
+        public float DrawQuestToggle(PrototypeBootstrap app, float notesTop, float width, float h, bool dismissOutside = false, bool interactive = true)
+        {
+            if (!interactive) questsExpanded = false;
+            if (dismissOutside && questsExpanded)
+            {
+                var popup = new Rect(CozyGui.Margin, notesTop, width,
+                    48 + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, width, h)), h * .32f));
+                if (DismissOutside(popup, Event.current)) questsExpanded = false;
+            }
+            var progress = app.QuestProgress;
+            if (progress.Length > 0)
+            {
+                int achieved = 0; foreach (var quest in progress) if (quest.Achieved) achieved++;
+                var toggle = new Rect(CozyGui.Margin, notesTop, width, 40);
+                if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyGui.Cream, CozyGui.CreamEdge, interactive, 18, CozyIcon.Notebook)) questsExpanded = !questsExpanded;
+                notesTop = toggle.yMax + 8;
+                if (questsExpanded)
+                {
+                    float contentWidth = QuestContentWidth(app, width, h);
+                    float contentHeight = QuestListHeight(app, contentWidth);
+                    float listHeight = Mathf.Min(contentHeight, h * .32f);
+                    var listRect = new Rect(CozyGui.Margin, notesTop, width, listHeight);
+                    CozyGui.BlockWorldInput(listRect);
+                    questScroll = GUI.BeginScrollView(listRect, questScroll, new Rect(0, 0, contentWidth, contentHeight));
+                    DrawQuestList(app, new Rect(0, 0, contentWidth, contentHeight));
+                    GUI.EndScrollView();
+                    notesTop = listRect.yMax + 8;
+                }
+            }
+            return notesTop;
         }
 
         static float QuestCardHeight(QuestProgress quest, float width, int stimulusLimit)
@@ -448,9 +495,9 @@ namespace MoleHunt.Prototype
         static string AimHint(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, out bool hit)
         {
             hit = round.CanHitLight(round.Player);
-            var ground = sim.Navigation.Holes[sim.CurrentHole];
-            float distance = Vector3.Distance(round.Player.Position, new Vector3(ground.x, 0, ground.y));
-            return hit ? "지금! 빛 공격!" : distance > app.settings.flashRange ? $"더 가까이 ({distance:F1}m)" : "두더지를 가운데로";
+            return hit ? "지금! 손전등을 비춰 주세요" : !round.IsLightInRange(round.Player)
+                ? $"두더지에게 가까이 가세요\n{round.LightRange:0.#}m 이내"
+                : "두더지가 나온 굴을 화면 가운데로 맞춰 주세요";
         }
     }
 }

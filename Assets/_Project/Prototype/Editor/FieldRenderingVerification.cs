@@ -62,7 +62,7 @@ namespace MoleHunt.Prototype.Editor
             for(int i=1;i<=20;i++)measurement.Observe(i==10?1:.5f,Color.white,i+1,i*.21,true);
             Check(measurement.Summary().Contains("median=0.500") && measurement.Summary().Contains("usable"),"Median tolerates one outlier and sufficient duration");
             measurement.Lock(); string snapshot=measurement.Snapshot;int count=measurement.Count;
-            Check(measurement.Mode==FieldLightingMode.DefaultLocked,"Measurement locks neutral lighting");
+            Check(measurement.Mode==FieldLightingMode.CalibratedLocked,"Measurement locks the calibrated scan snapshot");
             Check(!measurement.Observe(0,Color.red,100,20,true),"Locked scan ignores new estimates");
             measurement.Pause(true,20);measurement.Pause(false,200);measurement.Lock();
             Check(measurement.Snapshot==snapshot && measurement.Count==count,"Locked snapshot survives pause and duplicate confirmation");
@@ -191,11 +191,12 @@ namespace MoleHunt.Prototype.Editor
                     "PC without an AR camera reports fixed lighting rather than collecting");
                 var collect=typeof(FieldLighting).GetMethod("CollectFrame",BindingFlags.Instance|BindingFlags.NonPublic);
                 for(int i=0;i<12;i++) collect.Invoke(lighting,new object[]{new ARCameraFrameEventArgs{timestampNs=i,lightEstimation=new ARLightEstimationData{averageBrightness=.9f,colorCorrection=new Color(1.1f,.95f,1)}},i*.21,true});
-                float fixedIntensity=lighting.AppliedIntensity; Color fixedColor=lighting.AppliedColor;
                 lighting.LockMeasurement();
+                float fixedIntensity=lighting.AppliedIntensity; Color fixedColor=lighting.AppliedColor;
+                Check(Mathf.Abs(fixedIntensity-settings.defaultLightIntensity*1.12f)<.001f && fixedColor.g<1,"Stable scan applies bounded brightness and tint");
                 Check(lighting.State.Locked && lighting.MeasurementSummary.Contains("median=0.900"),"Component confirmation snapshots collected statistics");
                 lighting.State.Observe(0,Color.red,100,100,true); lighting.Enabled=true;
-                Check(lighting.AppliedIntensity==fixedIntensity && lighting.AppliedColor==fixedColor,"Measurement-only lock and later frames cannot alter light output");
+                Check(lighting.AppliedIntensity==fixedIntensity && lighting.AppliedColor==fixedColor,"Locked calibration ignores later camera changes");
                 lighting.ResumeScanMeasurement();Check(lighting.State.Count==12 && !lighting.State.Locked,"Component back-to-scan preserves samples");
                 lighting.BeginScanMeasurement();Check(lighting.State.Count==0,"Component new scan clears evidence");
                 lighting.SetQuality(2);

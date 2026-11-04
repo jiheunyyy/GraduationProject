@@ -11,7 +11,13 @@ public static class RenderFieldSpacing
 {
     public static object Before()=>File.Exists("Logs/ArtReview/field-spacing-before.png") ? (object)"Existing baseline preserved" : Render("before");
     public static object After()=>Render("after");
-    static object Render(string version)
+    public static object Sweep()
+    {
+        var reports = new List<object>();
+        for(int seed=0;seed<30;seed++) reports.Add(Render("verify", seed, false));
+        return new { seeds=30, reports };
+    }
+    static object Render(string version, int seed=317, bool render=true)
     {
         const string folder="Logs/ArtReview";Directory.CreateDirectory(folder);
         var scene=EditorSceneManager.NewPreviewScene();
@@ -28,10 +34,10 @@ public static class RenderFieldSpacing
             for(int c=0;c<map.Length;c++)map[c]=-1;
             var centers=new[]{new Vector2(-1.2f,-1),new Vector2(1.2f,-1),new Vector2(-1.2f,1),new Vector2(1.2f,1)};
             for(int b=0;b<4;b++) {var cells=new List<int>();for(int c=0;c<grid.Count;c++){var p=grid.Centre(c)-centers[b];if(Mathf.Abs(p.x)<.8f && Mathf.Abs(p.y)<.65f){map[c]=b;cells.Add(c);}}patches.Add(new BiomePatch(b,0,cells,cells.Count*.01f,1.5f));}
-            var biomes=new BiomeLayout(map,patches,settings.biomeDefinitions,317,1,1,"Fixed comparison field");
+            var biomes=new BiomeLayout(map,patches,settings.biomeDefinitions,seed,1,1,"Fixed comparison field");
             var holes=new[]{new Vector2(-2.5f,-1.9f),new Vector2(2.5f,-1.9f),new Vector2(-2.5f,1.9f),new Vector2(2.5f,1.9f),Vector2.zero};
             var navigation=new HuntNavigation(grid,holes,.4f,.3f);
-            var layout=InteractiveObjectSpawner.Create(grid,navigation,biomes,settings.objectDefinitions,settings.ObjectRules,718);
+            var layout=InteractiveObjectSpawner.Create(grid,navigation,biomes,settings.objectDefinitions,settings.ObjectRules,seed+401);
             var root=new GameObject("Fixed field");EditorSceneManager.MoveGameObjectToScene(root,scene);
             view=root.AddComponent<BiomeView>();view.Initialize();
             bool Blocked(Vector2 p,float radius) {foreach(var hole in holes)if(VisualFootprint.Overlaps(p,radius,hole,.1f,.12f))return true;for(int i=0;i<layout.Objects.Count;i++)if(VisualFootprint.Overlaps(p,radius,layout.Objects[i].Position,VisualFootprint.ObjectRadius(layout.DefinitionOf(i))))return true;return false;}
@@ -48,6 +54,7 @@ public static class RenderFieldSpacing
                 decorations.Add((point,radius));
             }
             for(int a=0;a<layout.Objects.Count;a++)for(int b=a+1;b<layout.Objects.Count;b++) {if(VisualFootprint.Overlaps(layout.Objects[a].Position,VisualFootprint.ObjectRadius(layout.DefinitionOf(a)),layout.Objects[b].Position,VisualFootprint.ObjectRadius(layout.DefinitionOf(b)),.079f))throw new Exception("Interactive objects overlap");checks++;}
+            if(!render) return new {seed,objects=layout.Objects.Count,decorations=decorations.Count,checks};
             var rotation=new System.Random(layout.Seed^0x4F726965);
             for(int i=0;i<layout.Objects.Count;i++){float yaw=(float)rotation.NextDouble()*360;var d=layout.DefinitionOf(i);if(!d.prefab)continue;var go=(GameObject)PrefabUtility.InstantiatePrefab(d.prefab,scene);go.transform.position=new Vector3(layout.Objects[i].Position.x,.006f,layout.Objects[i].Position.y);go.transform.rotation=Quaternion.Euler(0,yaw,0);}
             var holePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prototype/Models/DirtHole/DirtBurrow.prefab");

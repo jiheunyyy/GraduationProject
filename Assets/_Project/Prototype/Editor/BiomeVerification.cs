@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype.Editor
 {
-    /// <summary>Stage 3 biome generation: regions, exclusions, shape, traverse length, caps, contrast, reproducibility, sound slots.</summary>
+    /// <summary>Stage 3 biome generation: regions, exclusions, shape, traverse length, caps, variety, reproducibility, sound slots.</summary>
     public static class BiomeVerification
     {
         static List<string> checks;
@@ -52,7 +52,7 @@ namespace MoleHunt.Prototype.Editor
                     total += p.Area;
                     Check(p.Area <= s.MaximumPatchArea + .0001f, "patch area within the maximum");
                     Check(p.TraverseLength + .0001f >= RuleBasedBiomeLayoutProvider.RequiredTraverse(s, defs[p.Biome]), $"a route stays inside the patch for at least the minimum traverse at the biome's own speed ({p.TraverseLength:F2}m)");
-                    Check(p.Biome == 0, "only the dark biome contrasts with a bright floor");
+
                     foreach (int c in p.Cells)
                     {
                         var centre = grid.Centre(c);
@@ -110,13 +110,14 @@ namespace MoleHunt.Prototype.Editor
                 var blocked = new HuntNavigation(grid, holes, .4f, .3f, new[] { new Vector2(2, 2) });
                 var withObstacle = provider.Create(grid, blocked, defs, s, 17);
                 foreach (var p in withObstacle.Patches) foreach (int c in p.Cells) Check(Vector2.Distance(grid.Centre(c), new Vector2(2, 2)) >= s.ObstacleRadius, "patches keep clear of obstacles");
-                // Contrast: a dark floor takes the bright biome; a mid-grey floor takes neither.
+                // Floor brightness no longer filters biome candidates.
                 var darkFloor = Floor(40, (x, z) => FloorMaterial.Earth, new Color(.15f, .1f, .08f));
                 var darkLayout = provider.Create(darkFloor, new HuntNavigation(darkFloor, holes, .4f, .3f), defs, s, 17);
-                Check(darkLayout.Patches.Count >= 1 && darkLayout.Patches[0].Biome == 1, "a dark floor takes the bright biome");
+                Check(layout.SameAs(darkLayout), "floor colour does not change biome selection or positions");
+                var selected = new HashSet<int>(); foreach(var patch in layout.Patches) Check(selected.Add(patch.Biome), "unused eligible biomes are selected before repeats");
                 var mid = Floor(40, (x, z) => FloorMaterial.Stone, new Color(.5f, .5f, .5f));
                 var midLayout = provider.Create(mid, new HuntNavigation(mid, holes, .4f, .3f), new List<BiomeDefinition> { Definition("mid", new Color(.55f, .55f, .55f)) }, s, 17);
-                Check(midLayout.Patches.Count == 0 && midLayout.CandidateRegionCount == 1, "no biome without enough contrast: the region stays plain");
+                Check(midLayout.Patches.Count > 0, "similar floor and biome brightness does not prevent placement");
                 // Opening removes a 2-wide strip and keeps a 4×4 block.
                 var strip = new List<int>(); for (int x = 5; x < 25; x++) for (int z = 10; z < 12; z++) strip.Add(z * grid.Width + x);
                 var allowed = new bool[grid.Count]; for (int i = 0; i < allowed.Length; i++) allowed[i] = true;

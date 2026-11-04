@@ -143,7 +143,7 @@ namespace MoleHunt.Prototype
         [Min(.01f)] public float screenFlashSeconds = .12f;
         public bool torchScreenOnly;
         [Header("게임 필드 조명 · 스캔 조명 측정")]
-        [Tooltip("기본 방향광을 사용해요. AR 조명은 측정·기록만 하고 적용하지 않아요.")]
+        [Tooltip("방향은 고정하고, 스캔에서 안정된 밝기·색감을 제한적으로 반영해요. 같은 배치의 다시하기에는 유지돼요.")]
         public bool fieldLightingEnabled = true;
         [Tooltip("고정 방향광 세기")]
         [Min(0)] public float defaultLightIntensity = 1f;
@@ -241,7 +241,7 @@ namespace MoleHunt.Prototype
         public bool sensorsEnabled = true;
         [Range(0, 4)] public int sensorLimit = 2;
         [Tooltip("진입 반경(m): 이 안으로 들어오면 알림")]
-        [Min(.1f)] public float sensorEnterRadius = .5f;
+        [Min(.1f)] public float sensorEnterRadius = 1f;
         [Tooltip("이탈 여유(m): 진입 반경 + 이 값 밖으로 나가야 다시 알릴 수 있음")]
         [Min(0)] public float sensorExitMargin = .2f;
         [Min(0)] public float sensorSpacing = .3f;

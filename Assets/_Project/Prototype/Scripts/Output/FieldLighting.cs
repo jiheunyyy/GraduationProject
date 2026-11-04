@@ -7,7 +7,7 @@ using UnityEngine.XR.ARSubsystems;
 namespace MoleHunt.Prototype
 {
     /// <summary>
-    /// Fixed game-field lighting. Ambient camera estimates are collected only for scan diagnostics.
+    /// Fixed-direction field lighting with bounded brightness/color from the confirmed scan.
     /// Scene ambient light and portrait illumination are never replaced by camera estimates.
     /// Output only: it never reads input or changes game rules. The UI mole portrait keeps its own light.
     /// </summary>
@@ -18,6 +18,7 @@ namespace MoleHunt.Prototype
         ARCameraManager cameraManager;
         Transform boardRoot;
         Light fieldLight;
+        Light previousSun;
         static readonly Quaternion DefaultRotation = Quaternion.Euler(50, -30, 0);
         const LightEstimation MeasurementRequest = LightEstimation.AmbientIntensity | LightEstimation.AmbientColor;
         LightEstimation previousRequest;
@@ -36,7 +37,7 @@ namespace MoleHunt.Prototype
         public string EstimateSource => cameraManager ? cameraManager.currentLightEstimation.ToString() : "PC-no-estimate";
         public bool AmbientSupported => cameraManager && cameraManager.subsystem != null && cameraManager.subsystem.subsystemDescriptor.supportsWorldTrackingAmbientIntensityLightEstimation;
         public Color AppliedColor => fieldLight ? fieldLight.color : Color.white;
-        public string Policy => cameraManager ? "ScanMeasurementOnly" : "Fixed";
+        public string Policy => cameraManager ? "BoundedScanSnapshot" : "Fixed";
         public FieldLightingMode Mode => !cameraManager && State.Enabled ? FieldLightingMode.Default : State.Mode;
         public string MeasurementStatus => !State.Enabled ? "조명 꺼짐" : !cameraManager ? "기본 조명 · 측정 미지원" : $"{Policy}/{Mode}";
         public float AppliedIntensity => fieldLight ? fieldLight.intensity : 0;
@@ -59,12 +60,17 @@ namespace MoleHunt.Prototype
         {
             settings = configuration; cameraManager = manager; boardRoot = board;
             State.Enabled = settings.fieldLightingEnabled;
+            previousSun = RenderSettings.sun;
             fieldLight = new GameObject("Field Light").AddComponent<Light>();
             fieldLight.transform.SetParent(transform, false);
             fieldLight.type = LightType.Directional; fieldLight.shadows = LightShadows.Hard;   // hard: one shadow pass less work on the phone (heat review 2026-10-31)
             fieldLight.cullingMask = FieldLightingState.CullingMask(MolePortrait.Layer);
             fieldLight.transform.rotation = DefaultRotation; fieldLight.color = Color.white;
             fieldLight.intensity = settings.defaultLightIntensity;
+            // Without an explicit sun, Unity can switch to the brighter portrait light when
+            // thermal quality disables field shadows. Additional lights are disabled in our
+            // URP asset, so that switch leaves every field object without direct lighting.
+            RenderSettings.sun = fieldLight;
             var shader = Shader.Find("MoleHunt/ShadowReceiver");
             if (shader)
             {
@@ -97,13 +103,14 @@ namespace MoleHunt.Prototype
             Apply(0);
         }
 
-        public void BeginScanMeasurement() => State.Begin();
-        public void ClearMeasurement() => State.Clear();
-        public void ResumeScanMeasurement() => State.Unlock();
+        public void BeginScanMeasurement() { State.Begin(); Apply(0); }
+        public void ClearMeasurement() { State.Clear(); Apply(0); }
+        public void ResumeScanMeasurement() { State.Unlock(); Apply(0); }
         public void LockMeasurement()
         {
             if (State.Locked) return;
             State.Lock();
+            Apply(0);
             Debug.Log($"[FieldLighting] locked request={MeasurementRequest} current={EstimateSource} supported={AmbientSupported} {MeasurementSummary}");
         }
         void OnFrame(ARCameraFrameEventArgs args)
@@ -122,7 +129,9 @@ namespace MoleHunt.Prototype
             if (!fieldLight) return;
             fieldLight.enabled = isActiveAndEnabled && State.Enabled;
             UpdateReceiverVisibility();
-            // No RenderSettings writes, no estimate-driven colour, intensity or direction changes.
+            fieldLight.intensity = settings.defaultLightIntensity * (State.Locked ? State.BrightnessScale : 1);
+            fieldLight.color = State.Locked ? State.Tint : Color.white;
+            // Keep the scene ambient probe, direction and explicit main-light selection independent of estimates.
         }
         void OnApplicationPause(bool paused) => State.Pause(paused,Time.realtimeSinceStartupAsDouble);
         void OnDisable()
@@ -130,6 +139,7 @@ namespace MoleHunt.Prototype
         void OnEnable() => State.Pause(false,Time.realtimeSinceStartupAsDouble);
         void OnDestroy()
         {
+            if (RenderSettings.sun == fieldLight) RenderSettings.sun = previousSun;
             if (cameraManager)
             {
                 cameraManager.frameReceived -= OnFrame;

@@ -6,18 +6,19 @@ namespace MoleHunt.Prototype.Core
     public struct SensorRules
     {
         public int Limit; public float EnterRadius, ExitRadius, MinimumSpacing;
-        public static SensorRules Default => new SensorRules { Limit = 2, EnterRadius = .5f, ExitRadius = .7f, MinimumSpacing = .3f };
+        public static SensorRules Default => new SensorRules { Limit = 2, EnterRadius = 1f, ExitRadius = 1.2f, MinimumSpacing = .3f };
     }
 
     /// <summary>
     /// A player-placed detection sensor (expansion plan decision 10). It never touches the mole's world: it only
     /// watches the segments the simulation actually moved along and says when the mole came in from outside.
     /// Enter and exit radii differ (hysteresis) so a mole lingering on the edge does not ring it repeatedly, and a
-    /// sensor placed over a mole that is already inside starts "inside" without an event.
+    /// sensor starts with its current occupancy; the round reports initial presence once when installing.
     /// </summary>
     public sealed class DetectionSensor
     {
         public readonly int Id; public readonly Vector2 Position; public readonly float EnterRadius, ExitRadius;
+        public int DisplayNumber => Id - SensorField.FirstId + 1;
         public bool Inside { get; private set; }
         public int Detections { get; private set; }
         public float LastDetectionTime { get; private set; } = float.NegativeInfinity;
@@ -53,6 +54,7 @@ namespace MoleHunt.Prototype.Core
         /// inside, outside the exit radius it is outside; between the two the previous state stands, so a mole that was
         /// detected and is lingering on the edge does not ring again when it drifts back in.
         /// </summary>
+        internal void ArmInitialPresence() { Inside = false; }
         public void Sync(Vector2 molePosition)
         {
             float distance = Vector2.Distance(molePosition, Position);
@@ -84,6 +86,14 @@ namespace MoleHunt.Prototype.Core
         {
             var sensor = new DetectionSensor(nextId++, point, Rules.EnterRadius, Rules.ExitRadius, molePosition);
             sensors.Add(sensor); Placed++; return sensor;
+        }
+        public void DetectInitialPresence(DetectionSensor sensor, float time, RoundEventLog events)
+        {
+            if (!sensor.Inside || sensor.Detections != 0) return;
+            // Reuse the entry calculation so count, timestamp, sound and quest events stay consistent.
+            sensor.ArmInitialPresence();
+            if (sensor.Observe(new MoveSegment(sensor.Position, sensor.Position, time, time), out float entered))
+            { Detections++; events?.Record(entered, RoundEventKind.SensorEntered, RoundEventSource.System, sensor.Id, sensor.Position); }
         }
         public DetectionSensor Find(int id) { foreach (var s in sensors) if (s.Id == id) return s; return null; }
         public bool Remove(int id) { var s = Find(id); if (s == null) return false; sensors.Remove(s); return true; }

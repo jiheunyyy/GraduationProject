@@ -97,12 +97,19 @@ namespace MoleHunt.Prototype
         public IReadOnlyList<Vector3> Elevated => elevated;
         public IReadOnlyList<Vector3> Floor => floor;
         public bool Running = true, CorrectionArmed;
-        public bool PlacementPaused => CorrectionArmed && app && app.Round?.Phase == RoundPhase.Playing;
+        public bool ChoosingInstallation { get; private set; }
+        public bool PlacementPaused => (ChoosingInstallation || CorrectionArmed) && app && app.Round?.Phase == RoundPhase.Playing;
+        public void SetInstallationMenu(bool open)
+        {
+            if (open && (!CanDeliver || CorrectionArmed || RegistrationPending)) return;
+            ChoosingInstallation = open;
+            if (open) app.DiscardInputs("설치 종류 선택 중");
+        }
         public void BeginPlacement()
         {
             if (!CanDeliver || RegistrationPending) return;
             app.Inputs.Clear();
-            Feedback = null; CorrectionArmed = true; RefreshPlacement(true);
+            Feedback = null; CorrectionArmed = true; ChoosingInstallation = false; RefreshPlacement(true);
         }
         /// <summary>
         /// The app dropped the queued inputs (tracking lost, game frozen, screen change): the requests this adapter
@@ -225,7 +232,7 @@ namespace MoleHunt.Prototype
             // Objects placed during the previous round are still on the floor: they become the next round's environment.
             int committed = Heights.CommitEnvironment(Time.realtimeSinceStartupAsDouble);
             if (committed > 0) Debug.Log($"[DepthObstacle] {committed} changed cell(s) from the previous round added to the environment");
-            Running = true; ResetTrial(); CorrectionArmed = false;
+            Running = true; ResetTrial(); CorrectionArmed = ChoosingInstallation = false;
         }
         void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); recentRaised.Clear(); recentColored.Clear(); Reliable = Sampled = 0; }
         void Update()
@@ -416,8 +423,8 @@ namespace MoleHunt.Prototype
             Feedback = feedback; FeedbackUntil = Time.realtimeSinceStartupAsDouble + 3; Delivery = feedback;
             Debug.Log("[DepthObstacle] 수동 등록 " + detail);
         }
-        void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); CorrectionArmed = false; } }
-        void OnDisable() { ClearObservations(); CorrectionArmed = false; }
+        void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); CorrectionArmed = ChoosingInstallation = false; } }
+        void OnDisable() { ClearObservations(); CorrectionArmed = ChoosingInstallation = false; }
         void OnDestroy() { if (cameraManager) cameraManager.frameReceived -= OnFrame; }
     }
 }

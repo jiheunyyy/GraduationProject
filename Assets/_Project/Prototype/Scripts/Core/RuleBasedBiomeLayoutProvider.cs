@@ -9,7 +9,7 @@ namespace MoleHunt.Prototype.Core
     /// Rule-based biome placement (plan stage 3). Every pass walks cells in index order and draws from one seeded
     /// random, so the same inputs give the same layout whatever order the holes or obstacles were listed in.
     /// 1 regions of equal confirmed material → 2 large enough regions → 3 exclusions → 4 route proximity score →
-    /// 5 grow a patch, open it with a 3×3 support, keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by contrast.
+    /// 5 grow a patch, open it with a 3×3 support, keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by least-used weighted random.
     /// </summary>
     public sealed class RuleBasedBiomeLayoutProvider : IBiomeLayoutProvider
     {
@@ -80,7 +80,6 @@ namespace MoleHunt.Prototype.Core
                 int budget = Mathf.Min(s.PatchesPerRegion, Mathf.FloorToInt(regionArea * s.CoverageShare / Mathf.Max(.01f, s.PatchTargetArea)));
                 float used = 0; int placed = 0, attempts = 0;
                 var inRegion = new bool[n]; foreach (int c in cells) inRegion[c] = true;
-                float brightness = 0; foreach (int c in cells) brightness += BiomeDefinition.Luminance(grid[c].Color); brightness /= Mathf.Max(1, cells.Count);
                 while (placed < budget && patches.Count < s.MaximumPatches && attempts++ < budget * 6)
                 {
                     // Candidate centres: in region, allowed, scored; weighted draw.
@@ -104,11 +103,11 @@ namespace MoleHunt.Prototype.Core
                     }
                     // The traverse check above used the base speed; each biome re-checks it with its own speed multiplier
                     // (a fast biome needs a longer patch), so a patch that fits no biome is dropped and another centre tried.
-                    int biome = ChooseBiome(grid, patch, brightness, definitions, s, patches, map, random, traverse);
+                    int biome = ChooseBiome(grid, patch, definitions, s, patches, map, random, traverse);
                     if (biome < 0)
                     {
                         MarkGap(grid, new List<int> { centre }, taken, gapCells);
-                        log.Append($" · region {r}: no biome fits patch at {centre} (contrast ≥ {s.MinimumContrast:F2} vs floor {brightness:F2}, traverse {traverse:F2}m)");
+                        log.Append($" · region {r}: no biome fits patch at {centre} (traverse {traverse:F2}m)");
                         continue;
                     }
                     patch.Sort();
@@ -266,10 +265,10 @@ namespace MoleHunt.Prototype.Core
             }
         }
 
-        /// <summary>Weighted draw among definitions that contrast with the floor and differ from any touching patch.</summary>
+        /// <summary>Weighted draw among the least-used eligible definitions; floor colour never limits variety.</summary>
         /// <summary>Minimum traverse length for a biome: the mole must take MinimumTraverseSeconds to cross it at that biome's speed.</summary>
         public static float RequiredTraverse(BiomeSettings s, BiomeDefinition definition) => s.MoleSpeed * Mathf.Max(.01f, definition ? definition.speedMultiplier : 1) * s.MinimumTraverseSeconds;
-        static int ChooseBiome(FloorGrid grid, List<int> patch, float floorBrightness, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s,
+        static int ChooseBiome(FloorGrid grid, List<int> patch, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s,
             List<BiomePatch> existing, int[] map, System.Random random, float traverse)
         {
             var neighbours = new HashSet<int>();
@@ -279,11 +278,14 @@ namespace MoleHunt.Prototype.Core
                 foreach (int a in patch) { var pa = grid.Centre(a); foreach (int b in other.Cells) if (Vector2.Distance(pa, grid.Centre(b)) < .5f) { near = true; break; } if (near) break; }
                 if (near) neighbours.Add(other.Biome);
             }
-            var options = new List<int>(); float total = 0;
+            var options = new List<int>(); float total = 0; int leastUsed = int.MaxValue;
             for (int i = 0; i < definitions.Count; i++)
             {
                 var d = definitions[i];
-                if (d == null || d.weight <= 0 || neighbours.Contains(i) || Mathf.Abs(d.TileBrightness - floorBrightness) < s.MinimumContrast || traverse + .0001f < RequiredTraverse(s, d)) continue;
+                if (d == null || d.weight <= 0 || neighbours.Contains(i) || traverse + .0001f < RequiredTraverse(s, d)) continue;
+                int used = 0; foreach (var other in existing) if (other.Biome == i) used++;
+                if (used > leastUsed) continue;
+                if (used < leastUsed) { options.Clear(); total = 0; leastUsed = used; }
                 options.Add(i); total += d.weight;
             }
             if (options.Count == 0) return -1;

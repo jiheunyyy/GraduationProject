@@ -96,12 +96,13 @@ namespace MoleHunt.Prototype
         }
         public void Silence()
         {
-            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop(); foreach (var s in objectSources) if (s) s.Stop();
+            StopMovement(); StopSensors(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop(); foreach (var s in objectSources) if (s) s.Stop();
+            ClearSensorSources();
             previousRound = null; lastScare = lastFlash = lastLure = 0; resultPlayed = false; FlashPulse = 0; lastPhase = RoundPhase.Ready;
         }
         public void PauseOutputs()
         {
-            StopMovement(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop();
+            StopMovement(); StopSensors(); if (uiSource) uiSource.Stop(); if (emergeSource) emergeSource.Stop();
             foreach (var s in objectSources) if (s) s.Stop();
             FlashPulse = 0;
             // Keep consumed cue counters so returning from diagnostics does not replay old events.
@@ -173,6 +174,60 @@ namespace MoleHunt.Prototype
             ConfigureSpatializer(source); LastObjectSource = source;
         }
 
+        readonly Dictionary<int, AudioSource> sensorSources = new Dictionary<int, AudioSource>();
+        readonly List<int> removedSensors = new List<int>();
+        SensorField audioSensorField;
+        AudioClip sensorPlaceholder;
+        bool applicationPaused, applicationUnfocused;
+        public AudioSource SensorSource(int id) => sensorSources.TryGetValue(id, out var audio) ? audio : null;
+
+        /// <summary>Occupancy drives audio only; repeating a clip never adds detection or quest events.</summary>
+        public void PresentSensors(BoardFrame frame, SensorField field, bool audible)
+        {
+            if (!ReferenceEquals(audioSensorField, field))
+            {
+                ClearSensorSources(); audioSensorField = field;
+            }
+            if (field == null) return;
+            removedSensors.Clear();
+            foreach (var pair in sensorSources) if (field.Find(pair.Key) == null) removedSensors.Add(pair.Key);
+            foreach (int id in removedSensors)
+            {
+                var audio = sensorSources[id];
+                if (audio) { audio.Stop(); Destroy(audio.gameObject); }
+                sensorSources.Remove(id);
+            }
+            bool enabled = audible && isActiveAndEnabled && !applicationPaused && !applicationUnfocused;
+            foreach (var sensor in field.Sensors)
+            {
+                var audio = SensorSource(sensor.Id);
+                if (!enabled || !sensor.Inside) { if (audio && audio.isPlaying) audio.Stop(); continue; }
+                if (!audio)
+                {
+                    audio = new GameObject("Sensor sound " + sensor.DisplayNumber).AddComponent<AudioSource>();
+                    audio.transform.SetParent(transform, false);
+                    audio.playOnAwake = false; audio.loop = true; audio.dopplerLevel = 0;
+                    audio.spatialBlend = 1; audio.spatialize = true;
+                    audio.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+                    audio.rolloffMode = AudioRolloffMode.Custom; audio.maxDistance = settings.audioFarDistance;
+                    sensorSources.Add(sensor.Id, audio);
+                }
+                audio.transform.position = frame.ToWorld(sensor.Position, .05f);
+                float distance = Listener ? Vector2.Distance(frame.GroundPoint(Listener.position), sensor.Position) : settings.audioFarDistance;
+                audio.volume = settings.sensorVolume * Mathf.Max(settings.audioMinimumGain, GroundGain(distance, settings.audioNearDistance, settings.audioFarDistance, settings.audioFalloffPower));
+                if (!settings.sensorClip && !sensorPlaceholder) sensorPlaceholder = Tone("Sensor loop", 1400, .5f);
+                var clip = settings.sensorClip ? settings.sensorClip : sensorPlaceholder;
+                if (audio.clip != clip) { audio.Stop(); audio.clip = clip; }
+                if (!audio.isPlaying) { audio.Play(); ConfigureSpatializer(audio); LogPlay("sensor loop", clip, "sensor " + sensor.DisplayNumber); }
+            }
+        }
+        void StopSensors() { foreach (var audio in sensorSources.Values) if (audio) audio.Stop(); }
+        void ClearSensorSources()
+        {
+            foreach (var audio in sensorSources.Values) if (audio) { audio.Stop(); Destroy(audio.gameObject); }
+            sensorSources.Clear(); audioSensorField = null;
+        }
+
         public void PresentCues(HuntRound round, BoardFrame frame)
         {
             if (round != previousRound) { previousRound = round; lastScare = lastFlash = lastLure = 0; resultPlayed = false; lastPhase = RoundPhase.Ready; }
@@ -239,11 +294,12 @@ namespace MoleHunt.Prototype
         }
         public void StopMovement()
         { MovementPlaying = false; DistanceGain = 0; for (int i = 0; i < loops.Count; i++) { if (loops[i]) loops[i].Stop(); weights[i] = 0; } }
-        void OnApplicationPause(bool paused) { if (paused) StopMovement(); }
-        void OnApplicationFocus(bool focused) { if (!focused && !Application.isEditor) StopMovement(); }
+        void OnApplicationPause(bool paused) { applicationPaused = paused; if (paused) PauseOutputs(); }
+        void OnApplicationFocus(bool focused) { applicationUnfocused = !focused && !Application.isEditor; if (applicationUnfocused) PauseOutputs(); }
         void OnDisable() => PauseOutputs();
         void OnDestroy()
         {
+            ClearSensorSources(); if (sensorPlaceholder) Destroy(sensorPlaceholder);
             foreach (var clip in placeholders) if (clip) Destroy(clip);
             if (uiPlaceholders != null) foreach (var clip in uiPlaceholders) if (clip) Destroy(clip);
             if (objectPlaceholders != null) foreach (var clip in objectPlaceholders) if (clip) Destroy(clip);

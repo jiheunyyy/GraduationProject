@@ -309,7 +309,8 @@ namespace MoleHunt.Prototype
             renderer.sharedMaterial = material;
             // Markers are debug/UI signals, never scene objects: no shadow may hint at the underground position.
             renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
-            Destroy(go.GetComponent<Collider>());
+            var collider = go.GetComponent<Collider>();
+            if (Application.isPlaying) Destroy(collider); else DestroyImmediate(collider);
             return go;
         }
 

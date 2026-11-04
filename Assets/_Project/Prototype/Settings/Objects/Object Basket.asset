@@ -18,7 +18,23 @@ MonoBehaviour:
   fruitPrefab: {fileID: 2907720350980091353, guid: 9a6a77e2b5e0ba240bca85300cc449f4, type: 3}
   effect: 1
   animation: 3
-  radius: 1.2
+  motionTarget:
+  foodScale: 1.6199999
+  containerFillHeight: 0.11699999
+  containerInteriorSize: {x: 0.252, y: 0.1575}
+  roundContainer: 0
+  containerYaw: -20
+  stockBaseHeight: 0.0675
+  stockSpacing: {x: 0, y: 0, z: 0.036}
+  stockPositions:
+  - {x: -0.09648592, y: 0.09532121, z: -0.057330083}
+  - {x: -0.04709367, y: 0.09168562, z: 0.012830121}
+  - {x: 0.032038465, y: 0.0914115, z: -0.00084264274}
+  stockEulerAngles:
+  - {x: 23.918602, y: 331.1313, z: 264.5423}
+  - {x: 14.950773, y: 350.415, z: 274.1246}
+  - {x: 22.987053, y: 335.25708, z: 267.83038}
+  radius: 1
   cooldownSeconds: 8
   usesPerRound: 3
   lureDurationSeconds: 0
@@ -27,4 +43,4 @@ MonoBehaviour:
   effectClip: {fileID: 8300000, guid: d228e96220f825547ae4d402fb7c397d, type: 3}
   floorTags: []
   weight: 1
-  height: 0.16
+  height: 0.144

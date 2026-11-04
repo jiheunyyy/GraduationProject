@@ -23,6 +23,7 @@ namespace MoleHunt.Prototype.Core
             / Mathf.Max(.0001f, w.DirectionSpread + w.RouteVariety + w.LengthMix + w.TrapLure + w.SpaceUse + w.Extras);
         public override string ToString() => $"spread {DirectionSpread:F2} variety {RouteVariety:F2} mix {LengthMix:F2} trap {TrapLure:F2} space {SpaceUse:F2} extras {Extras:F2}";
     }
+    [System.Serializable]
     public struct HoleScoreWeights
     {
         public float DirectionSpread, RouteVariety, LengthMix, TrapLure, SpaceUse, Extras;
