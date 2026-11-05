@@ -104,6 +104,11 @@ namespace MoleHunt.Prototype
         [Min(.1f)] public float obstacleOutlineSeconds = .5f;
         [Tooltip("실제 손·물건이 굴과 두더지 앞에 오면 가려지게 합니다(AR 깊이 가림).")]
         public bool arOcclusion = true;
+        [Header("손 전경 가림 · 바닥 색상 판정과 독립")]
+        public bool handForeground = true;
+        [Range(128, 640)] public int handImageLongEdge = 320;
+        [Range(.033f, .2f)] public float handFrameInterval = .05f;
+        [Range(.08f, .4f)] public float handMaskMaximumAge = .2f;
         [Tooltip("가림을 켤 때 굴 모델을 실제 바닥보다 이만큼 띄워 바닥 깊이 잡음에 깜빡이지 않게 합니다(m).")]
         [Range(0, .05f)] public float holeOcclusionLift = .015f;
         public UnityEngine.XR.ARSubsystems.EnvironmentDepthMode arOcclusionDepthMode = UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Medium;

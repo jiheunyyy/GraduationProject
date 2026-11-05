@@ -54,6 +54,7 @@ namespace MoleHunt.Prototype
             text.AppendLine($"진동 {bootstrap.Haptics.CurrentStrength:P0} (거리 음량 기준)");
             text.AppendLine($"등록용 Raw: {bootstrap.Depth.RawDepthStatus} · 유효 {bootstrap.Depth.Reliable}/{bootstrap.Depth.Sampled}");
             text.AppendLine($"가림용 깊이: {bootstrap.Depth.OcclusionDepthStatus}");
+            if (bootstrap.HandForeground) text.AppendLine($"손 전경: {bootstrap.HandForeground.Status}");
             text.AppendLine($"음성 시작→인식 {bootstrap.Sensors.RecognitionSeconds:F2}s · 인식 전달→게임 {bootstrap.Sensors.GameResponseMilliseconds:F0}ms (-1: 측정 없음)");
             // Stomps after surfacing never reach the simulation, so the round phase explains them.
             string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "놀래키기 무시: 두더지가 굴 밖에 있음"

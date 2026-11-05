@@ -55,6 +55,7 @@ namespace MoleHunt.Prototype
                 if (GUI.Button(new Rect(28, 357, 190, 38), "신뢰도 − 32")) { depth.Confidence = Mathf.Max(32, depth.Confidence - 32); depth.ResetTrial(); }
                 if (GUI.Button(new Rect(230, 357, 196, 38), "신뢰도 + 32")) { depth.Confidence = Mathf.Min(224, depth.Confidence + 32); depth.ResetTrial(); }
                 if (GUI.Button(new Rect(28, 404, 398, 38), showPoints ? "측정점 숨기기" : "측정점 표시하기")) showPoints = !showPoints;
+                if (app.HandForeground) DemoGui.Label(new Rect(28, 448, 398, 44), app.HandForeground.Status, 16);
                 if (GUI.Button(new Rect(28, 498, 398, 38), depth.CorrectionArmed ? "인식 실패 보정 ON → OFF" : "인식 실패 시 터치 보정 켜기")) depth.CorrectionArmed = !depth.CorrectionArmed;
                 DemoGui.Label(new Rect(28, 547, 398, 57), $"반지름은 항상 {app.settings.obstacleRadius:F1}m예요.", 16);
             }

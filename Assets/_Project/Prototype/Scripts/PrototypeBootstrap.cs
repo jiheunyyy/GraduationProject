@@ -350,6 +350,7 @@ namespace MoleHunt.Prototype
         /// <summary>The ARSession component on the AR Session object; its enabled flag pauses and resumes the ARCore session.</summary>
         UnityEngine.XR.ARFoundation.ARSession ArSession => arSessionComponent ? arSessionComponent : arSessionComponent = arSession.GetComponent<UnityEngine.XR.ARFoundation.ARSession>();
         public bool DiagnosticsOpen { get; private set; }
+        public ArHandForeground HandForeground { get; private set; }
         bool freezeBeforeDiagnostics;
         public PrototypeFlowHud FlowHud { get; private set; }
         int lastInputCount;
@@ -426,6 +427,8 @@ namespace MoleHunt.Prototype
             Haptics.MovementAudio = audioOutput;
             FloorScanner = gameObject.AddComponent<ArFloorScanner>();
             FloorScanner.Initialize(this);
+            HandForeground = gameObject.AddComponent<ArHandForeground>();
+            HandForeground.Initialize(this);
             gameObject.AddComponent<FieldPerformance>().Initialize(this);
             MaterialTrial = gameObject.AddComponent<VirtualMaterialTrial>();
             MaterialTrial.Initialize(this);
