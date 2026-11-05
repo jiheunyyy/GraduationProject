@@ -43,6 +43,12 @@ namespace MoleHunt.Prototype.Core
         float phaseDuration;
         public HuntSimulation Simulation { get; private set; }
         public RoundPhase Phase { get; private set; } = RoundPhase.Ready;
+        public HuntInventory Inventory { get; } = new HuntInventory();
+        public bool TryUseItem(string id)
+        {
+            return Phase == RoundPhase.Playing && Simulation != null && !Simulation.Surfaced
+                && Inventory.TryUse(id, Simulation);
+        }
         public bool CanStart => holes != null;
         public System.Collections.Generic.IReadOnlyList<Vector2> PreparedHoles => holes == null ? null : Array.AsReadOnly(holes);
         public bool Finished => Phase == RoundPhase.Won || Phase == RoundPhase.Lost;
@@ -226,7 +232,7 @@ namespace MoleHunt.Prototype.Core
                 else
                 {
                     float dt = Mathf.Min(seconds, Remaining); seconds -= dt; Remaining -= dt;
-                    if (Phase != RoundPhase.Confirming) Elapsed += dt;
+                    if (Phase != RoundPhase.Confirming) { Elapsed += dt; Simulation.AdvanceItemEffects(dt); }
                     if (Remaining > .000001f) continue;
                     switch (Phase)
                     {

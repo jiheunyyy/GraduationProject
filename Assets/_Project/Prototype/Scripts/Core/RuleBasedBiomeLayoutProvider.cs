@@ -13,6 +13,9 @@ namespace MoleHunt.Prototype.Core
     /// </summary>
     public sealed class RuleBasedBiomeLayoutProvider : IBiomeLayoutProvider
     {
+        public static float TargetArea(float regionArea, BiomeSettings s) =>
+            Mathf.Min(Mathf.Max(s.PatchTargetArea, regionArea * s.PatchAreaShare),
+                s.MaximumPatchArea, regionArea * s.CoverageShare);
         static readonly Vector2Int[] Four = { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
 
         public BiomeLayout Create(FloorGrid grid, HuntNavigation navigation, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s, int seed)
@@ -77,7 +80,9 @@ namespace MoleHunt.Prototype.Core
             {
                 if (patches.Count >= s.MaximumPatches) break;
                 var cells = regionCells[r]; float regionArea = cells.Count * cellArea;
-                int budget = Mathf.Min(s.PatchesPerRegion, Mathf.FloorToInt(regionArea * s.CoverageShare / Mathf.Max(.01f, s.PatchTargetArea)));
+                // A small qualifying region should still fit one smaller patch rather than lose all biomes.
+                float targetArea = TargetArea(regionArea, s);
+                int budget = Mathf.Min(s.PatchesPerRegion, Mathf.FloorToInt(regionArea * s.CoverageShare / Mathf.Max(.01f, targetArea) + .0001f));
                 float used = 0; int placed = 0, attempts = 0;
                 var inRegion = new bool[n]; foreach (int c in cells) inRegion[c] = true;
                 while (placed < budget && patches.Count < s.MaximumPatches && attempts++ < budget * 6)
@@ -88,7 +93,7 @@ namespace MoleHunt.Prototype.Core
                     if (centres.Count == 0) break;
                     double pick = random.NextDouble() * total; int centre = centres[centres.Count - 1];
                     foreach (int c in centres) { pick -= score[c]; if (pick <= 0) { centre = c; break; } }
-                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, score, s.PatchTargetArea / cellArea);
+                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, score, targetArea / cellArea);
                     patch = Open(grid, patch, inRegion, excluded, taken);
                     patch = LargestComponent(grid, patch);
                     float area = patch.Count * cellArea; float traverse = TraverseLength(grid, patch, routes);

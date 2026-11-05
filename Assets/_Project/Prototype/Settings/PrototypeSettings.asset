@@ -25,7 +25,7 @@ MonoBehaviour:
   maximumScanArea: 18
   maximumAreaMargin: 0.3
   requiredRouteCoverage: 0.8
-  materialSmoothingRadius: 0.25
+  materialSmoothingRadius: 0.3
   holeAreaSteps:
   - 3
   - 6
@@ -121,7 +121,7 @@ MonoBehaviour:
   torchScreenOnly: 0
   fieldLightingEnabled: 1
   defaultLightIntensity: 1
-  shadowStrength: 0.6
+  shadowStrength: 0.85
   biomesEnabled: 1
   biomeDefinitions:
   - {fileID: 11400000, guid: 35187d63c6df9d542965fc1fdd5918ac, type: 2}
@@ -136,8 +136,9 @@ MonoBehaviour:
   biomeMaximumPatches: 4
   biomeCoverageShare: 0.35
   biomeMinimumTraverseSeconds: 3
-  biomePatchTargetArea: 0.4
-  biomeMaximumPatchArea: 1
+  biomePatchTargetArea: 0.8
+  biomePatchAreaShare: 0.175
+  biomeMaximumPatchArea: 3
   biomeMinimumContrast: 0.3
   biomeRouteNear: 0.2
   biomeRouteBand: 1
@@ -174,8 +175,8 @@ MonoBehaviour:
   carefulDriveStimulusLimit: 3
   sensorsEnabled: 1
   sensorLimit: 2
-  sensorEnterRadius: 1
-  sensorExitMargin: 0.2
+  sensorEnterRadius: 0.35
+  sensorExitMargin: 0.1
   sensorSpacing: 0.3
   sensorVolume: 0.7
   sensorClip: {fileID: 8300000, guid: b23e72502f75bae4c8f10c7241dbc63d, type: 3}
@@ -209,7 +210,6 @@ MonoBehaviour:
   grayWorldGainMin: 0.6
   grayWorldGainMax: 1.6
   grayWorldUpdateRate: 0.1
-  darkSaturationScale: 0.75
   blownHighlightValue: 0.95
   blownHighlightSaturation: 0.08
   brightnessConfidenceScale: 0.7

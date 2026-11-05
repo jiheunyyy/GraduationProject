@@ -6,7 +6,7 @@ namespace MoleHunt.Prototype.Core
     public struct SensorRules
     {
         public int Limit; public float EnterRadius, ExitRadius, MinimumSpacing;
-        public static SensorRules Default => new SensorRules { Limit = 2, EnterRadius = 1f, ExitRadius = 1.2f, MinimumSpacing = .3f };
+        public static SensorRules Default => new SensorRules { Limit = 2, EnterRadius = .35f, ExitRadius = .45f, MinimumSpacing = .3f };
     }
 
     /// <summary>

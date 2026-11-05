@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Pinned MediaPipe binary distribution (Android, iOS and desktop native libraries).
+Packages/ThirdParty/*.tgz filter=lfs diff=lfs merge=lfs -text

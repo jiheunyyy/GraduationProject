@@ -82,15 +82,16 @@ namespace MoleHunt.Prototype.Editor
             foreach (var rgb in new[] { new Vector3(53, 67, 62), new Vector3(52, 66, 61), new Vector3(60, 75, 67), new Vector3(59, 73, 68) })
                 Check(FloorMaterials.Classify(new Color(rgb.x / 255f, rgb.y / 255f, rgb.z / 255f), phone) == FloorMaterial.Grass,
                     $"Device green remains grass across brightness 0.28: {rgb}");
-            Check(FloorMaterials.Classify(new Color(20 / 255f, 30 / 255f, 25 / 255f), phone) == FloorMaterial.Stone,
-                "Near-black green-tinted noise remains stone");
+            Check(!FloorColorAnalysis.Classify(new Color(20 / 255f, 30 / 255f, 25 / 255f), phone,
+                FloorBrightness.Normal, FloorAnalysisRule.Default).Known,
+                "Near-black green-tinted sample stays unknown after chromatic estimation");
             Check(FloorMaterials.Explain(new Color(53 / 255f, 89 / 255f, 95 / 255f), phone, out _) == FloorMaterial.Grass
                 && FloorMaterials.Explain(new Color(55 / 255f, 86 / 255f, 92 / 255f), phone, out _) == FloorMaterial.Grass,
                 "phone teal-tinted green RGB(53,89,95) is grass, not water");
-            Check(FloorMaterials.Explain(new Color(45 / 255f, 50 / 255f, 60 / 255f), phone, out _) == FloorMaterial.Stone
-                && FloorMaterials.Explain(new Color(27 / 255f, 39 / 255f, 43 / 255f), phone, out _) == FloorMaterial.Stone
-                && FloorMaterials.Explain(new Color(.02f, .14f, .10f), phone, out _) == FloorMaterial.Stone,
-                "near-black (RGB(45,50,60), board mean RGB(27,39,43)) is stone, not water");
+            Check(FloorMaterials.Explain(new Color(45 / 255f, 50 / 255f, 60 / 255f), phone, out _) == FloorMaterial.Water
+                && FloorMaterials.Explain(new Color(27 / 255f, 39 / 255f, 43 / 255f), phone, out _) == FloorMaterial.Grass
+                && !FloorColorAnalysis.Classify(new Color(.02f, .14f, .10f), phone, FloorBrightness.Normal, FloorAnalysisRule.Default).Known,
+                "dark blue and teal retain colour, while an unusably dark sample remains unknown");
             Check(FloorMaterials.Explain(new Color(40 / 255f, 80 / 255f, 180 / 255f), phone, out _) == FloorMaterial.Water
                 && FloorMaterials.Explain(new Color(40 / 255f, 90 / 255f, 115 / 255f), phone, out _) == FloorMaterial.Water
                 && FloorMaterials.Explain(Color.blue, phone, out _) == FloorMaterial.Water, "clearly blue colours stay water");
@@ -138,9 +139,9 @@ namespace MoleHunt.Prototype.Editor
                 Check(floor != null && floor.childCount == 6 && !view.DebugVisible, "Initialize with the debug view off builds the six PC floor meshes and throws nothing");
                 Check(cells != null && cells.childCount == 0 && !cells.gameObject.activeSelf, "…and no debug cell meshes yet");
                 view.SetDebug(true);
-                Check(cells.childCount == 9 && cells.gameObject.activeSelf, "turning the debug view on builds the nine debug cell meshes");
+                Check(cells.childCount == 15 && cells.gameObject.activeSelf, "turning the debug view on builds the direct and interpolated debug cell meshes");
                 view.SetDebug(false);
-                Check(cells.childCount == 9 && !cells.gameObject.activeSelf, "turning it off hides them without rebuilding");
+                Check(cells.childCount == 15 && !cells.gameObject.activeSelf, "turning it off hides them without rebuilding");
             }
             finally { UnityEngine.Object.DestroyImmediate(copy); }
             return new { passed = checks.Count, checks = checks.ToArray() };

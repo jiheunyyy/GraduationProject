@@ -35,6 +35,14 @@ namespace MoleHunt.Prototype.Editor
             checks = new List<string>();
             var provider = new RuleBasedBiomeLayoutProvider();
             var s = BiomeSettings.Default;
+            Check(Mathf.Abs(RuleBasedBiomeLayoutProvider.TargetArea(2, s) - .7f) < .0001f,
+                "small region stays within its total coverage budget");
+            Check(Mathf.Abs(RuleBasedBiomeLayoutProvider.TargetArea(4, s) - .8f) < .0001f
+                && Mathf.Abs(RuleBasedBiomeLayoutProvider.TargetArea(8, s) - 1.4f) < .0001f
+                && Mathf.Abs(RuleBasedBiomeLayoutProvider.TargetArea(16, s) - 2.8f) < .0001f,
+                "patch target grows with the region above the baseline area");
+            Check(Mathf.Abs(RuleBasedBiomeLayoutProvider.TargetArea(40, s) - 3f) < .0001f,
+                "very large regions respect the per-patch maximum");
             var dark = Definition("dark", new Color(.1f, .1f, .1f)); var bright = Definition("bright", new Color(.95f, .95f, .95f));
             var defs = new List<BiomeDefinition> { dark, bright };
             try

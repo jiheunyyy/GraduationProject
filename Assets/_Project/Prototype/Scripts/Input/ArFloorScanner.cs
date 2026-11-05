@@ -84,7 +84,7 @@ namespace MoleHunt.Prototype
         bool grayWorldEnabled, brightnessAdaptation = true;
         /// <summary>Gray-world white balance. Changing it mid-scan drops the material votes so old and new readings never share a window.</summary>
         public bool GrayWorldEnabled { get => grayWorldEnabled; set { if (value == grayWorldEnabled) return; grayWorldEnabled = value; if (!grayWorldEnabled) GrayWorld.Reset(); ResetVotes(); } }
-        /// <summary>Dark-frame saturation relaxation (darkSaturationScale). Same vote reset policy.</summary>
+        /// <summary>Brightness affects confidence only; never changes the chromatic family. Same vote reset policy.</summary>
         public bool BrightnessAdaptation { get => brightnessAdaptation; set { if (value == brightnessAdaptation) return; brightnessAdaptation = value; ResetVotes(); } }
         void ResetVotes() { if (builder == null || Frozen) { pendingNotice = Frozen; return; } builder.ClearVotes(); observationRevision++; }
         bool pendingNotice;

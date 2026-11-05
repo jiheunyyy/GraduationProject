@@ -9,13 +9,11 @@ namespace MoleHunt.Prototype.Core
     {
         /// <summary>In Bright frames a pixel at least this bright and at most this saturated is suspected blown out.</summary>
         public readonly float BlownValue, BlownSaturation;
-        /// <summary>In Dark frames the white/grey saturation threshold is multiplied by this (dark pixels read less saturated).</summary>
-        public readonly float DarkSaturationScale;
         /// <summary>Confidence multiplier when the frame is not Normal.</summary>
         public readonly float OffNormalConfidence;
-        public FloorAnalysisRule(float blownValue, float blownSaturation, float darkSaturationScale, float offNormalConfidence)
-        { BlownValue = blownValue; BlownSaturation = blownSaturation; DarkSaturationScale = darkSaturationScale; OffNormalConfidence = offNormalConfidence; }
-        public static FloorAnalysisRule Default => new FloorAnalysisRule(.95f, .08f, .75f, .7f);
+        public FloorAnalysisRule(float blownValue, float blownSaturation, float offNormalConfidence)
+        { BlownValue = blownValue; BlownSaturation = blownSaturation; OffNormalConfidence = offNormalConfidence; }
+        public static FloorAnalysisRule Default => new FloorAnalysisRule(.95f, .08f, .7f);
     }
 
     /// <summary>Classification plus how sure it is. Material null = cannot classify (blown out, black, unusable).</summary>
@@ -73,7 +71,7 @@ namespace MoleHunt.Prototype.Core
         public static bool IsReference(Color c)
         {
             Color.RGBToHSV(c, out _, out float saturation, out float value);
-            return value >= .2f && value <= .85f && saturation <= .18f;
+            return value >= .2f && value <= .85f && saturation <= .18f && !FloorMaterials.IsFadedWarmColor(c);
         }
         public void UpdateReferences(Vector3 sum, int count, int total)
         {
@@ -100,18 +98,21 @@ namespace MoleHunt.Prototype.Core
         {
             Color.RGBToHSV(color, out float h, out float s, out float v);
             float degrees = h * 360;
+            // Determine chromatic family first; exposure only refines reliability afterwards.
+            var effective = rule;
+            var material = FloorMaterials.Explain(color, effective, out string reason);
             if (v < FloorMaterials.BlackBrightness) return new FloorColorVerdict(null, 0, $"V{v:F2} · 검정 · 판정 불가");
             if (brightness == FloorBrightness.Bright && v >= analysis.BlownValue && s <= analysis.BlownSaturation)
                 return new FloorColorVerdict(null, 0, $"V{v:F2} S{s:F2} · 날아감 의심 · 판정 불가");
-            var effective = brightness == FloorBrightness.Dark ? new PrototypeColorRule(rule.Saturation * analysis.DarkSaturationScale, rule.EarthBrightness) : rule;
-            var material = FloorMaterials.Explain(color, effective, out string reason);
             float confidence;
             switch (material)
             {
+                case FloorMaterial.Wood when s < rule.Saturation && FloorMaterials.IsFadedWarmColor(color):
+                    confidence = .55f + .25f * Mathf.Clamp01((s - .12f) / .08f) + .2f * Mathf.Clamp01(uniformity);
+                    break;
                 case FloorMaterial.Stone:
                     // Achromatic: low saturation is the evidence, not a penalty. Far from black and from blown-out is better.
                     float satMargin = effective.Saturation > 0 ? Mathf.Clamp01((effective.Saturation - s) / effective.Saturation) : 1;
-                    if (v < FloorMaterials.DarkBrightness) satMargin = Mathf.Clamp01((FloorMaterials.DarkSaturation - s) / FloorMaterials.DarkSaturation);
                     float valueMargin = Mathf.Clamp01(Mathf.Min((v - FloorMaterials.BlackBrightness) / .15f, (analysis.BlownValue - v) / .1f + .5f));
                     confidence = .5f * satMargin + .3f * valueMargin + .2f * Mathf.Clamp01(uniformity);
                     break;

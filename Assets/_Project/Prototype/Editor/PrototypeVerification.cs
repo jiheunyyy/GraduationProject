@@ -56,8 +56,8 @@ namespace MoleHunt.Prototype.Editor
                         patch ? FloorMaterial.Wood : dot ? FloorMaterial.Water : FloorMaterial.Stone);
             }
             var smoothed = dotted.Freeze(1, .1f).WithSmoothedMaterials(.25f);
-            Check(smoothed.MaterialAt(new Vector2(.55f, .55f)) == FloorMaterial.Stone && smoothed.MaterialAt(new Vector2(2.5f, 2.5f)) == FloorMaterial.Wood,
-                "Material majority merges polka-dot spots into the floor and keeps a large patch", checks);
+            Check(smoothed.MaterialAt(new Vector2(.55f, .55f)) == FloorMaterial.Water && smoothed.MaterialAt(new Vector2(2.5f, 2.5f)) == FloorMaterial.Wood,
+                "Interpolation preserves both directly measured small spots and large patches", checks);
             var roomy = new FloorGridBuilder(.1f);
             Fill(roomy, -20, -15, 40, 30);
             var before = roomy.Freeze(1, .1f);

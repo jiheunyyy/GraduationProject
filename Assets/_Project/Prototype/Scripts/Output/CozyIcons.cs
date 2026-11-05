@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype
 {
-    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration, Sensor, Hammer, Notebook }
+    public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration, Sensor, Hammer, Notebook, Bag }
 
     /// <summary>
     /// Simple rounded line icons generated at runtime from distance fields (white, tinted with GUI.color),
@@ -45,6 +45,13 @@ namespace MoleHunt.Prototype
             const float line = .11f;
             switch (icon)
             {
+                case CozyIcon.Bag:
+                {
+                    float body = Mathf.Abs(Box(p - new Vector2(0, -.10f), new Vector2(.55f, .56f), .14f)) - .075f;
+                    float handle = Mathf.Abs(Box(p - new Vector2(0, .53f), new Vector2(.24f, .22f), .12f)) - .075f;
+                    float pocket = Mathf.Abs(Box(p - new Vector2(0, -.29f), new Vector2(.30f, .19f), .06f)) - .06f;
+                    return Mathf.Min(body, Mathf.Min(handle, pocket));
+                }
                 case CozyIcon.Sound:
                 {
                     float speaker = Mathf.Min(Box(p - new Vector2(-.48f, 0), new Vector2(.18f, .22f), .02f),

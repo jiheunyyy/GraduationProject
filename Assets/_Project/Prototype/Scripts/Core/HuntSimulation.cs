@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype.Core
         readonly System.Random random;
         readonly List<string> recoveryLog = new List<string>();
         float pauseRemaining, retryRemaining, blockedSeconds;
-        bool tiredEscape, fleeing;
+        bool fleeing;
         ExhaustionCause crossingCause;
         HuntPath escape;
         public HuntNavigation Navigation { get; }
@@ -39,7 +39,11 @@ namespace MoleHunt.Prototype.Core
         public int Destination { get; private set; } = -1;
         public int TrapHole { get; }
         public bool Surfaced { get; private set; }
-        public bool Moving => !Surfaced && State != MoleState.Startled && Motion.Moving;
+        public float FreezeRemaining { get; private set; }
+        public float RevealRemaining { get; private set; }
+        internal void Freeze(float seconds) { FreezeRemaining = Mathf.Max(FreezeRemaining, seconds); }
+        internal void Reveal(float seconds) { RevealRemaining = Mathf.Max(RevealRemaining, seconds); }
+        public bool Moving => FreezeRemaining <= 0 && !Surfaced && State != MoleState.Startled && Motion.Moving;
         /// <summary>Speed at the mole's current position: the rule speed × tired multiplier × the floor's scale (stage 5).</summary>
         public float Speed => SpeedAt(Motion.Position);
         public float BaseSpeed => rules.Speed * (State == MoleState.Exhausted ? rules.ExhaustedMultiplier : 1);
@@ -340,16 +344,14 @@ namespace MoleHunt.Prototype.Core
         {
             float distance = Vector2.Distance(sound, Motion.Position);
             if (Surfaced) { LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "surfaced"); return; }
+            if (State == MoleState.Exhausted) { LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "exhausted"); return; }
             if (State == MoleState.Startled) { LastSoundResult = "소리 무시: 이미 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "startled"); return; }
             if (distance > range) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventLog.DistanceReason); return; }
-            // A tired mole still flees from a sound in range (even right before surfacing) and stays tired.
-            tiredEscape = State == MoleState.Exhausted;
             RecordLureEnd("scared");
             escape = PreviewScare(sound, fromPlayer); Stop();
             float previous = Breath; Breath = Mathf.Max(0, Breath - rules.ScareLoss);
-            if (tiredEscape) Cause = ExhaustionCause.Scare;
-            else if (previous > rules.Threshold && Breath <= rules.Threshold) crossingCause = ExhaustionCause.Scare;
-            LastSoundResult = $"소리 인정: 거리 {distance:F2}m{(tiredEscape ? " · 숨 찬 두더지 도망" : "")}";
+            if (previous > rules.Threshold && Breath <= rules.Threshold) crossingCause = ExhaustionCause.Scare;
+            LastSoundResult = $"소리 인정: 거리 {distance:F2}m";
             State = MoleState.Startled; ScareCount++; pauseRemaining = rules.PauseSeconds;
             Destination = escape?.Hole ?? -1;
             Events.Record(Elapsed, RoundEventKind.ScareAccepted, source, -1, sound, escape == null ? "no-escape" : "hole:" + escape.Hole);
@@ -590,18 +592,17 @@ namespace MoleHunt.Prototype.Core
             // Split at state boundaries, arrivals and retry times so long frames cannot skip breath crossings.
             while (seconds > .000001f && !Surfaced)
             {
+                if (FreezeRemaining > 0)
+                {
+                    float frozen = Mathf.Min(seconds, FreezeRemaining);
+                    Advance(frozen); seconds -= frozen; FreezeRemaining = Mathf.Max(0, FreezeRemaining - frozen);
+                    continue;
+                }
                 if (State == MoleState.Startled)
                 {
                     float dt = Mathf.Min(seconds, pauseRemaining); Advance(dt); seconds -= dt; pauseRemaining -= dt;
                     if (pauseRemaining > .000001f) continue;
-                    if (tiredEscape)
-                    {
-                        // Already tired: run (at the tired speed) to the escape hole chosen at the scare and surface there.
-                        tiredEscape = false; State = MoleState.Exhausted;
-                        if (escape != null) Follow(escape); else { Stop(); TryDestination(); }
-                        escape = null; LastDecision = "숨 찬 상태에서 놀람: 도망 굴로 이동";
-                    }
-                    else if (Breath <= rules.Threshold)
+                    if (Breath <= rules.Threshold)
                     {
                         // The scare itself crossed the threshold: start the escape run, then tire on it (keeps the hole).
                         State = MoleState.Normal; if (escape != null) Flee(escape);
@@ -668,7 +669,8 @@ namespace MoleHunt.Prototype.Core
                 }
             }
         }
-        void Advance(float dt) { Elapsed += dt; }
+        internal void AdvanceItemEffects(float dt) { RevealRemaining = Mathf.Max(0, RevealRemaining - dt); }
+        void Advance(float dt) { Elapsed += dt; AdvanceItemEffects(dt); }
 
         public void ResumeAfterLight(float restoredBreath)
         {
@@ -677,7 +679,7 @@ namespace MoleHunt.Prototype.Core
                 throw new ArgumentOutOfRangeException(nameof(restoredBreath));
             Surfaced = false; Breath = restoredBreath; State = MoleState.Normal;
             Cause = ExhaustionCause.None; crossingCause = ExhaustionCause.None;
-            pauseRemaining = blockedSeconds = 0; escape = null; tiredEscape = false; ClearLure(); Stop();
+            pauseRemaining = blockedSeconds = 0; escape = null; ClearLure(); Stop();
             Events.Record(Elapsed, RoundEventKind.Resumed, RoundEventSource.Light, -1, Motion.Position);
             LastDecision = "빛 만회 성공 · 숨 회복 후 배회"; TryDestination();
         }

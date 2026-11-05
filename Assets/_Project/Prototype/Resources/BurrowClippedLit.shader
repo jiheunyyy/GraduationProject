@@ -93,6 +93,61 @@ Shader "MoleHunt/BurrowClippedLit"
         }
         LOD 300
 
+        // Match the visible cutaway in the shadow map: underground body parts must not cast shadows.
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex BurrowShadowVertex
+            #pragma fragment BurrowShadowFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            float4 _BurrowPlane;
+            float4 _BurrowOpening;
+            float _BurrowRimHeight;
+            struct BurrowShadowVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float2 uv : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            BurrowShadowVaryings BurrowShadowVertex(Attributes input)
+            {
+                BurrowShadowVaryings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = GetShadowPositionHClip(input);
+                output.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
+                return output;
+            }
+            half4 BurrowShadowFragment(BurrowShadowVaryings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                float height = dot(float4(input.positionWS, 1), _BurrowPlane);
+                clip(height);
+                float3 delta = input.positionWS - _BurrowOpening.xyz;
+                float radius = length(delta - dot(delta, _BurrowPlane.xyz) * _BurrowPlane.xyz);
+                clip(max(height - _BurrowRimHeight, _BurrowOpening.w - radius));
+                #if defined(_ALPHATEST_ON)
+                    Alpha(SampleAlbedoAlpha(input.uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap)).a, _BaseColor, _Cutoff);
+                #endif
+                return 0;
+            }
+            ENDHLSL
+        }
+
         // ------------------------------------------------------------------
         //  Forward pass. Shades all light in a single pass. GI + emission + Fog
         Pass

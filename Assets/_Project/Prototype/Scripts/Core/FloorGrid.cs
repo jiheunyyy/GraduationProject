@@ -13,7 +13,7 @@ namespace MoleHunt.Prototype.Core
         Unknown,
         /// <summary>Material equals the cell's own confirmed classification.</summary>
         Direct,
-        /// <summary>Material was changed by, or filled from, the neighbourhood majority.</summary>
+        /// <summary>Material was filled from nearby direct classifications.</summary>
         Interpolated
     }
 
@@ -51,7 +51,7 @@ namespace MoleHunt.Prototype.Core
             Material = material;
             DirectMaterial = observed ? directMaterial : null;
             DirectConfidence = observed && directMaterial.HasValue ? directConfidence : 0;
-            Source = !observed ? MaterialSource.Unknown : source;
+            Source = !observed && !(walkable && source == MaterialSource.Interpolated) ? MaterialSource.Unknown : source;
         }
 
         public FloorCell WithWalkable() => new FloorCell(Observed, true, Color, Height,
@@ -405,43 +405,49 @@ namespace MoleHunt.Prototype.Core
         public FloorMaterial MaterialAt(Vector2 point)
         {
             int index = Index(point);
-            return index >= 0 && cells[index].Observed ? cells[index].Material : FloorMaterial.Earth;
+            return index >= 0 && (cells[index].Observed || cells[index].Source == MaterialSource.Interpolated) ? cells[index].Material : FloorMaterial.Earth;
         }
 
         static readonly int MaterialCount = Enum.GetValues(typeof(FloorMaterial)).Length;
         /// <summary>
-        /// Each observed cell takes the most common confirmed material among observed cells within <paramref name="radius"/>.
-        /// Small spots (polka dots, specks) merge into their surrounding floor; large regions such as a rug stay.
-        /// A cell keeps its own material when it ties for the most common one. Only the gameplay material changes:
-        /// the direct classification is preserved, and a cell whose material was changed, or filled in from
-        /// neighbours, is marked Interpolated. A cell with no direct classification and no classified neighbour stays Unknown.
+        /// Fill only unclassified walkable cells from direct observations within the metric radius.
+        /// Distance and classification confidence weight the vote. Mixed boundaries stay unknown;
+        /// interpolated cells never become evidence, and direct readings always win.
         /// </summary>
         public FloorGrid WithSmoothedMaterials(float radius)
         {
-            int reach = Mathf.FloorToInt(radius / CellSize + .0001f);
-            if (reach <= 0) return this;
+            int reach = Mathf.CeilToInt(radius / CellSize);
+            if (radius <= 0 || reach <= 0) return this;
             var copy = (FloorCell[])cells.Clone();
+            var scores = new float[MaterialCount];
             var counts = new int[MaterialCount];
             for (int z = 0; z < Depth; z++)
             for (int x = 0; x < Width; x++)
             {
-                var c = cells[z * Width + x];
-                if (!c.Observed) continue;
-                Array.Clear(counts, 0, counts.Length); int known = 0;
+                int index = z * Width + x;
+                var c = cells[index];
+                if (c.DirectMaterial.HasValue)
+                { copy[index] = c.WithMaterial(c.DirectMaterial.Value, MaterialSource.Direct); continue; }
+                if (!c.Walkable) continue;
+                copy[index] = c.WithMaterial(FloorMaterial.Earth, MaterialSource.Unknown);
+                Array.Clear(scores, 0, scores.Length); Array.Clear(counts, 0, counts.Length);
+                float total = 0;
                 for (int dz = -reach; dz <= reach; dz++)
                 for (int dx = -reach; dx <= reach; dx++)
                 {
                     int nx = x + dx, nz = z + dz;
-                    if (dx * dx + dz * dz > reach * reach || nx < 0 || nz < 0 || nx >= Width || nz >= Depth) continue;
+                    float distanceSquared = (dx * dx + dz * dz) * CellSize * CellSize;
+                    if (distanceSquared > radius * radius + .000001f || nx < 0 || nz < 0 || nx >= Width || nz >= Depth) continue;
                     var n = cells[nz * Width + nx];
-                    if (n.Observed && n.DirectMaterial.HasValue) { counts[(int)n.DirectMaterial.Value]++; known++; }
+                    if (!n.Observed || !n.DirectMaterial.HasValue || n.DirectConfidence < .3f) continue;
+                    int material = (int)n.DirectMaterial.Value;
+                    float weight = n.DirectConfidence * CellSize * CellSize / Mathf.Max(CellSize * CellSize, distanceSquared);
+                    scores[material] += weight; counts[material]++; total += weight;
                 }
-                if (known == 0) { copy[z * Width + x] = c.DirectMaterial.HasValue ? c : c.WithMaterial(FloorMaterial.Earth, MaterialSource.Unknown); continue; }
-                int best = c.DirectMaterial.HasValue ? (int)c.DirectMaterial.Value : -1;
-                for (int m = 0; m < counts.Length; m++) if (best < 0 || counts[m] > counts[best]) best = m;
-                var material = (FloorMaterial)best;
-                var source = c.DirectMaterial.HasValue && c.DirectMaterial.Value == material ? MaterialSource.Direct : MaterialSource.Interpolated;
-                copy[z * Width + x] = c.WithMaterial(material, source);
+                int best = 0;
+                for (int m = 1; m < scores.Length; m++) if (scores[m] > scores[best]) best = m;
+                if (total > 0 && counts[best] >= 2 && scores[best] / total >= .75f)
+                    copy[index] = c.WithMaterial((FloorMaterial)best, MaterialSource.Interpolated);
             }
             return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
         }

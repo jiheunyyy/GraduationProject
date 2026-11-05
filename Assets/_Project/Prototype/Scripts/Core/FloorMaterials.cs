@@ -14,10 +14,8 @@ namespace MoleHunt.Prototype.Core
 
     public static class FloorMaterials
     {
-        /// <summary>Below this brightness the colour is black (Stone) whatever its hue.</summary>
+        /// <summary>Below this brightness camera colour evidence is unreliable (analysis leaves it unknown).</summary>
         public const float BlackBrightness = .15f;
-        /// <summary>Dark pixels below this brightness count as black unless clearly coloured (dark brown soil is).</summary>
-        public const float DarkBrightness = .28f, DarkSaturation = .45f;
         /// <summary>Teal counts as Water only when blue exceeds green by this factor; otherwise it is camera-tinted green.</summary>
         public const float WaterBlueRatio = 1.15f;
         // Hue bands in degrees (user decision 2026-10-20): red/pink wood, brown/orange/beige wood or dark-brown soil,
@@ -25,6 +23,20 @@ namespace MoleHunt.Prototype.Core
         public const float BrownFrom = 10, YellowFrom = 45, GreenFrom = 70, BlueFrom = 185, PinkFrom = 315;
 
         public static FloorMaterial Classify(Color color, PrototypeColorRule rule) => Explain(color, rule, out _);
+
+        // Sunlit red paving can be desaturated by exposure. Require a real red-channel
+        // lead as well as hue, so a slightly warm grey floor remains achromatic.
+        public static bool IsFadedWarmColor(Color color)
+        {
+            Color.RGBToHSV(color, out float h, out float s, out float v);
+            if (v <= 0) return false;
+            color /= v; // Chromatic ratios stay stable as illumination changes.
+            // Phone sample RGB(140,128,134): weak pink still has a measurable red lead.
+            bool palePink = (h * 360 >= PinkFrom || h * 360 < BrownFrom) && s >= .075f
+                && color.r - color.g >= .06f && color.r - color.b >= .025f;
+            return palePink || s >= .12f && (h * 360 >= PinkFrom || h * 360 < YellowFrom)
+                && color.r - Mathf.Max(color.g, color.b) >= .1f;
+        }
 
         /// <summary>
         /// Colour rule only: hue/saturation/brightness of one camera pixel mapped to a game material.
@@ -35,15 +47,11 @@ namespace MoleHunt.Prototype.Core
             Color.RGBToHSV(color, out float h, out float s, out float v);
             float degrees = h * 360;
             string hsv = $"H{degrees:F0}° S{s:F2} V{v:F2}";
-            // Near-black pixels: sensor noise inflates saturation and pushes the hue towards blue, so hue is meaningless.
-            if (v < BlackBrightness)
-            { reason = $"{hsv} · 검정(매우 어두움) → 돌"; return FloorMaterial.Stone; }
             // Phone cameras render green floors as teal (blue slightly above green); keep those green.
-            if (v >= .20f && degrees >= 85 && degrees <= 200 && s >= .12f && color.g > color.r * 1.08f && color.b < color.g * WaterBlueRatio)
+            if (degrees >= 85 && degrees <= 200 && s >= .12f && color.g > color.r * 1.08f && color.b < color.g * WaterBlueRatio)
             { reason = $"{hsv} · 초록~청록(파랑<초록×{WaterBlueRatio:F2}) → 풀"; return FloorMaterial.Grass; }
-            if (v < DarkBrightness && s < DarkSaturation)
-            { reason = $"{hsv} · 어둡고 색이 불분명함 → 돌"; return FloorMaterial.Stone; }
-            if (s < rule.Saturation) { reason = $"{hsv} · 흰색/회색(S<{rule.Saturation:F2}) → 돌"; return FloorMaterial.Stone; }
+            if (s < rule.Saturation && !IsFadedWarmColor(color))
+            { reason = $"{hsv} · 흰색/회색(S<{rule.Saturation:F2}) → 돌"; return FloorMaterial.Stone; }
             if (degrees >= PinkFrom || degrees < BrownFrom) { reason = $"{hsv} · 빨강/분홍 → 나무"; return FloorMaterial.Wood; }
             if (degrees < YellowFrom)
             {

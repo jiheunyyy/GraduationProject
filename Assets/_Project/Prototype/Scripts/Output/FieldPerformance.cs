@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace MoleHunt.Prototype
 {
-    /// <summary>Owns a runtime pipeline copy; never changes project assets or gameplay timing.</summary>
+    /// <summary>Collects performance diagnostics while keeping the initial graphics quality fixed.</summary>
     public sealed class FieldPerformance : MonoBehaviour
     {
         public readonly FieldQualityState State = new FieldQualityState();
@@ -77,8 +77,9 @@ namespace MoleHunt.Prototype
             }
 #endif
             float ms = frameTotal * 1000 / Mathf.Max(1, frames);
-            if (State.Sample(status, headroom, ms, elapsed)) Apply();
-            Debug.Log($"[FieldPerformance] quality={State.Level} thermal={status} headroom={headroom:F2} frame={ms:F1}ms scan={app.FloorScanner?.ProcessingMs:F1}ms cells={app.FloorScanner?.ObservedCount} light={app.Lighting.Policy}/{app.Lighting.Mode}/{app.Lighting.AppliedIntensity:F3} color={app.Lighting.AppliedColor} estimate={app.Lighting.EstimateSource} supported={app.Lighting.AmbientSupported} stats={app.Lighting.MeasurementSummary} ambient=scene");
+            // Automatic quality reduction is deferred until feature development is complete.
+            // Thermal/frame measurements are diagnostic only: keep shadows, decorations and render scale at their initial quality.
+            Debug.Log($"[FieldPerformance] quality=fixed thermal={status} headroom={headroom:F2} frame={ms:F1}ms scan={app.FloorScanner?.ProcessingMs:F1}ms cells={app.FloorScanner?.ObservedCount} light={app.Lighting.Policy}/{app.Lighting.Mode}/{app.Lighting.AppliedIntensity:F3} color={app.Lighting.AppliedColor} estimate={app.Lighting.EstimateSource} supported={app.Lighting.AmbientSupported} stats={app.Lighting.MeasurementSummary} ambient=scene");
             elapsed = frameTotal = 0; frames = 0;
         }
         static float RenderScaleFor(float baseScale, int level) => Mathf.Clamp(baseScale * (level == 0 ? 1 : level == 1 ? .9f : .8f), Mathf.Min(.5f, baseScale), baseScale);

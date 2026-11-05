@@ -43,6 +43,10 @@ namespace MoleHunt.Prototype
             int cellIndex = bootstrap.Grid.Index(p);
             string rgb = cellIndex >= 0 && bootstrap.Grid[cellIndex].Observed ? FloorMaterials.Rgb(bootstrap.Grid[cellIndex].Color) : "미관측";
             text.AppendLine($"위치 ({p.x:F2}, {p.y:F2})m · 재질 {bootstrap.Grid.MaterialAt(p)} · 칸 {rgb}");
+            string materialSource = cellIndex < 0 ? "미관측 · 소리용 기본 재질"
+                : bootstrap.Grid[cellIndex].Source == MaterialSource.Unknown ? "색 미확정 · 소리용 기본 재질"
+                : bootstrap.Grid[cellIndex].Source == MaterialSource.Interpolated ? "주변 칸에서 보간" : "직접 색 판정";
+            text.AppendLine($"재질 근거: {materialSource}");
             text.AppendLine($"목적지 {Hole(sim.Destination)} · 현재/직전 {Hole(sim.CurrentHole)}/{Hole(sim.PreviousHole)}");
             text.AppendLine($"숨 참 원인: {Cause(sim.Cause)}");
             text.AppendLine($"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 놀래키기 {bootstrap.settings.stompRange:F1}m");
@@ -68,7 +72,7 @@ namespace MoleHunt.Prototype
             text.AppendLine($"현재 경로 회피: {sim.ActiveSafety}");
             if (sim.RecoveryLog.Count > 0) text.AppendLine(sim.RecoveryLog[sim.RecoveryLog.Count - 1]);
             text.AppendLine($"관측 {bootstrap.Grid.ObservedCount}칸 / 이동 {bootstrap.Grid.WalkableCount}칸");
-            text.Append("테두리: 초록 관측 / 파랑 이동만 / 회색 제외\n칸 중심: 파랑 물 / 빨강 나무 / 초록 풀\n갈색 흙 / 흰색 모래 / 회색 돌"); debugText = text.ToString();
+            text.Append("테두리: 초록 관측 / 파랑 이동만 / 회색 제외\n칸 중심: 파랑 물 / 주황갈색 나무 / 초록 풀\n진갈색 흙 / 노랑 모래 / 회색 돌\n진한 중심: 실측 / 연한 중심: 보간 / 빈 중심: 미확정"); debugText = text.ToString();
         }
         void OnGUI()
         {

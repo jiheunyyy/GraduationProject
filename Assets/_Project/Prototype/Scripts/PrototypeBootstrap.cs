@@ -552,7 +552,7 @@ namespace MoleHunt.Prototype
             return true;
         }
 
-        public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused) || (hud && hud.Releasing);
+        public bool GameplayPaused => Sensors.FreezeGame || (Depth && Depth.PlacementPaused) || (hud && (hud.Releasing || hud.InventoryOpen));
         /// <summary>
         /// Whether the microphone should be listening this frame. The diagnostics screen always may; the opening and
         /// the settings screen never (the recogniser stops there and resumes when they close); otherwise enrolment,
@@ -639,7 +639,7 @@ namespace MoleHunt.Prototype
                 roundTicked = true;
                 // Stage 5: the biome under the mole scales its speed; the delegate reads the live layout, so regeneration needs nothing more.
                 if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
-                bool managingTools = Depth.PlacementPaused || (hud && hud.Releasing);
+                bool managingTools = Depth.PlacementPaused || (hud && (hud.Releasing || hud.InventoryOpen));
                 Round.Tick(managingTools ? 0 : Time.deltaTime, managingTools);
                 // The round drained the queue: the touches in it were delivered, unless the placement-only tick skipped them.
                 if (managingTools) RefundTouches("설치 중"); else unconfirmedTouches.Clear();

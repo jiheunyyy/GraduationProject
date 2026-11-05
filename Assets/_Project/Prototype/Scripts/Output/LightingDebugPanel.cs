@@ -53,7 +53,7 @@ namespace MoleHunt.Prototype
                 $"휘도 {(scan != null ? scan.Brightness.Luminance : float.NaN):F2} · 단계 {(scan != null ? scan.Brightness.Level.ToString() : "-")} · Gray-world {(scan != null && scan.GrayWorldEnabled ? "ON" : "OFF")} 배율 {gains}{(scan != null && scan.ColorSettingsPending ? " · 다음 스캔부터 적용" : "")}\n{probe}", 14);
             GUI.enabled = scan != null;
             if (GUI.Button(new Rect(30, 396, leftWidth * .5f - 4, 40), scan != null && scan.GrayWorldEnabled ? "화이트밸런스 ON → OFF" : "화이트밸런스 OFF → ON")) scan.GrayWorldEnabled = !scan.GrayWorldEnabled;
-            if (GUI.Button(new Rect(30 + leftWidth * .5f + 4, 396, leftWidth * .5f - 4, 40), scan != null && scan.BrightnessAdaptation ? "밝기 단계 보정 ON → OFF" : "밝기 단계 보정 OFF → ON")) scan.BrightnessAdaptation = !scan.BrightnessAdaptation;
+            if (GUI.Button(new Rect(30 + leftWidth * .5f + 4, 396, leftWidth * .5f - 4, 40), scan != null && scan.BrightnessAdaptation ? "밝기 신뢰도 보정 ON → OFF" : "밝기 신뢰도 보정 OFF → ON")) scan.BrightnessAdaptation = !scan.BrightnessAdaptation;
             GUI.enabled = true;
 
             // Right column: biome + objects + recorder. Values arrive in stages 3 and 4.

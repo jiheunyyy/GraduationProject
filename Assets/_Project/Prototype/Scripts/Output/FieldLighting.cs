@@ -98,7 +98,10 @@ namespace MoleHunt.Prototype
             if (!receiver) return;
             if (receiverMesh) { Destroy(receiverMesh); receiverMesh = null; }
             if (grid == null) { receiver.SetActive(false); return; }
-            receiverMesh = PrototypeBoardView.BuildCellMesh("Shadow receiver", grid, 0, .003f, 0);
+            // Match the AR objects/contact shadows: the depth camera can otherwise occlude
+            // a receiver only 3 mm above the estimated floor while the lifted objects remain visible.
+            float lift = cameraManager && settings.arOcclusion ? settings.holeOcclusionLift : 0;
+            receiverMesh = PrototypeBoardView.BuildCellMesh("Shadow receiver", grid, 0, lift + .003f, 0);
             receiver.GetComponent<MeshFilter>().sharedMesh = receiverMesh;
             Apply(0);
         }

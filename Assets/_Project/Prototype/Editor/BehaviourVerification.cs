@@ -182,21 +182,23 @@ namespace MoleHunt.Prototype.Editor
             Check(runEscape == 2 && run.TrapHole == 3 && run.State == MoleState.Exhausted && run.Cause == ExhaustionCause.Natural
                 && run.Destination == runEscape && run.LastDecision.Contains("도망 굴 유지"),
                 "Running out of breath while fleeing keeps the escape hole", checks);
-            // User decision 2026-10-15: a tired mole about to surface still flees a stomp (plan said it ignored scares).
+            // Exhaustion commits to surfacing: both object scares and player sounds are ignored.
             var tired = Sim(grid, out var tiredQueue); tired.Tick(30.001f);
             for (int i = 0; i < 400 && tired.Motion.RemainingDistance > .3f; i++) tired.Tick(.02f);
             int entering = tired.Destination; Vector2 tiredAt = tired.Motion.Position;
-            Vector2 holeSide = tiredAt + (tired.Navigation.Holes[entering] - tiredAt).normalized;
-            int expectedEscape2 = tired.PreviewScare(holeSide).Hole;
-            Stomp(tired, tiredQueue, holeSide);
-            Check(tired.State == MoleState.Startled && tired.ScareCount == 1 && tired.Cause == ExhaustionCause.Scare
-                && expectedEscape2 != entering && !tired.Surfaced, "Tired mole about to surface still startles at a stomp", checks);
-            tired.Tick(2.51f);
-            Check(tired.State == MoleState.Exhausted && tired.Destination == expectedEscape2 && !tired.Surfaced,
-                "After the pause the tired mole runs to its escape hole instead of the hole it was entering", checks);
+            float tiredBreath = tired.Breath;
+            Check(tired.State == MoleState.Exhausted && !tired.Surfaced, "Setup: tired mole approaching its exit", checks);
+            tiredQueue.Submit(new PrototypeInput(PrototypeInputKind.ScareAt, PrototypeInputSource.Object, tiredAt,
+                new PlayerPose(Vector3.zero, Quaternion.identity, true), tired.Elapsed, 5, 0));
+            tired.Tick(0);
+            Stomp(tired, tiredQueue, tiredAt);
+            Lure(tired, tiredQueue, tiredAt, 10, 2);
+            Check(tired.State == MoleState.Exhausted && tired.ScareCount == 0 && tired.Destination == entering
+                && tired.Breath == tiredBreath && !tired.LureActive && tired.Motion.Position == tiredAt,
+                "Exhaustion ignores object scares, player sounds and lures without changing breath or route", checks);
             tired.Tick(100);
-            Check(tired.Surfaced && tired.CurrentHole == expectedEscape2, "Tired escape surfaces at the escape hole", checks);
-            Check(tired.LastSoundResult != null && tired.LastSoundResult.StartsWith("소리 인정"), "Accepted sound records a debug reason", checks);
+            Check(tired.Surfaced && tired.CurrentHole == entering, "Tired mole surfaces at its original exit", checks);
+            Check(tired.LastSoundResult.Contains("무시"), "Ignored exhausted sound records a debug reason", checks);
             var far = Sim(grid, out var farQueue); far.Tick(1);
             Stomp(far, farQueue, far.Motion.Position + new Vector2(5, 0));
             Check(far.ScareCount == 0 && far.LastSoundResult.Contains("거리"), "Ignored sound records the distance reason for debug", checks);

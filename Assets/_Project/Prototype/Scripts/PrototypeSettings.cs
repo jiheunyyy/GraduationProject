@@ -35,8 +35,8 @@ namespace MoleHunt.Prototype
         [Min(0)] public float maximumAreaMargin = .3f;
         [Tooltip("결정에 필요한 굴·연결 길 관측 비율. 길은 스캔 안 된 여유 칸(가구 밑 등)을 지날 수 있어 100%는 요구하지 않습니다.")]
         [Range(.5f, 1)] public float requiredRouteCoverage = .8f;
-        [Tooltip("재질 다수결 반경(m). 각 칸은 이 반경 안에서 가장 많은 재질이 됩니다(땡땡이 같은 작은 무늬 제거). 0이면 끔.")]
-        [Min(0)] public float materialSmoothingRadius = .25f;
+        [Tooltip("미확정 칸의 재질 보간 반경(m). 가까운 실측값의 거리·신뢰도를 반영하며 직접 판정과 색 경계는 유지. 0이면 끔.")]
+        [Min(0)] public float materialSmoothingRadius = .3f;
         [Tooltip("굴 개수가 늘어나는 면적(㎡): 첫 값에서 3개, 그다음부터 하나씩 (3/6/9/12/15 → 3~7개). 확장 계획 결정 1")]
         public float[] holeAreaSteps = { 3, 6, 9, 12, 15 };
         [Tooltip("굴 간격 = 계수 × √(면적/개수), 아래 최소·holeSpacing 최대로 제한")]
@@ -148,7 +148,7 @@ namespace MoleHunt.Prototype
         [Tooltip("고정 방향광 세기")]
         [Min(0)] public float defaultLightIntensity = 1f;
         [Tooltip("관측된 바닥 위 그림자 진하기(0 없음 ~ 1 검정)")]
-        [Range(0, 1)] public float shadowStrength = .6f;
+        [Range(0, 1)] public float shadowStrength = .85f;
 
         [Header("바이옴 (3단계) · 같은 재질이 넓게 깔린 곳에 가상 패치")]
         [Tooltip("끄면 패치 표시·바이옴 소리·(5단계) 속도·바이옴 전용 오브젝트가 모두 꺼집니다.")]
@@ -169,9 +169,11 @@ namespace MoleHunt.Prototype
         [Range(0, 1)] public float biomeCoverageShare = .35f;
         [Tooltip("일반 속도로 예상 경로가 패치 안에 연속으로 머무는 최소 시간(초)")]
         [Min(.5f)] public float biomeMinimumTraverseSeconds = 3f;
-        [Tooltip("패치 목표 면적(㎡)")]
-        [Min(.05f)] public float biomePatchTargetArea = .4f;
-        [Min(.05f)] public float biomeMaximumPatchArea = 1f;
+        [Tooltip("패치 기본 면적(㎡). 큰 영역에서는 영역 면적 비율에 따라 증가")]
+        [Min(.05f)] public float biomePatchTargetArea = .8f;
+        [Tooltip("같은 바닥색 영역 면적 대비 패치 하나의 목표 비율")]
+        [Range(0, 1)] public float biomePatchAreaShare = .175f;
+        [Min(.05f)] public float biomeMaximumPatchArea = 3f;
         [Tooltip("타일 밝기와 바닥 밝기의 최소 차이(상대 휘도)")]
         [Range(0, 1)] public float biomeMinimumContrast = .3f;
         [Tooltip("굴 사이 경로에서 이 거리(m) 안은 만점")]
@@ -194,7 +196,7 @@ namespace MoleHunt.Prototype
             HoleExclusionRadius = holeVisualDiameter * .5f + biomeHoleMargin, ObstacleRadius = obstacleRadius, PatchGap = biomePatchGap,
             PatchesPerRegion = biomePatchesPerRegion, MaximumPatches = biomeMaximumPatches, MinimumWidthCells = 3,
             CoverageShare = biomeCoverageShare, MinimumTraverseSeconds = biomeMinimumTraverseSeconds, PatchTargetArea = biomePatchTargetArea,
-            MaximumPatchArea = biomeMaximumPatchArea, MinimumContrast = biomeMinimumContrast, RouteNear = biomeRouteNear, RouteBand = biomeRouteBand,
+            PatchAreaShare = biomePatchAreaShare, MaximumPatchArea = biomeMaximumPatchArea, MinimumContrast = biomeMinimumContrast, RouteNear = biomeRouteNear, RouteBand = biomeRouteBand,
             MoleSpeed = normalSpeed
         };
 
@@ -241,9 +243,9 @@ namespace MoleHunt.Prototype
         public bool sensorsEnabled = true;
         [Range(0, 4)] public int sensorLimit = 2;
         [Tooltip("진입 반경(m): 이 안으로 들어오면 알림")]
-        [Min(.1f)] public float sensorEnterRadius = 1f;
+        [Min(.1f)] public float sensorEnterRadius = .35f;
         [Tooltip("이탈 여유(m): 진입 반경 + 이 값 밖으로 나가야 다시 알릴 수 있음")]
-        [Min(0)] public float sensorExitMargin = .2f;
+        [Min(0)] public float sensorExitMargin = .1f;
         [Min(0)] public float sensorSpacing = .3f;
         [Range(0, 1)] public float sensorVolume = .7f;
         public AudioClip sensorClip;
@@ -294,8 +296,6 @@ namespace MoleHunt.Prototype
         [Range(1, 3)] public float grayWorldGainMax = 1.6f;
         [Tooltip("프레임당 배율 갱신 비율")]
         [Range(.01f, 1)] public float grayWorldUpdateRate = .1f;
-        [Tooltip("Dark 프레임에서 흰색/회색 채도 기준에 곱하는 배율 (어두우면 채도가 낮게 찍힘)")]
-        [Range(.3f, 1)] public float darkSaturationScale = .75f;
         [Tooltip("Bright 프레임에서 V가 이 값 이상이고")]
         [Range(.5f, 1)] public float blownHighlightValue = .95f;
         [Tooltip("S가 이 값 이하이면 날아감 의심 → 판정 불가")]
@@ -315,7 +315,7 @@ namespace MoleHunt.Prototype
         [Tooltip("Dark가 이 시간 이상 이어지면 스캔 화면에 어두움 안내")]
         [Min(.5f)] public float darkWarningSeconds = 3f;
         public FloorAnalysisRule AnalysisRule(bool brightnessAdaptation = true) =>
-            new FloorAnalysisRule(blownHighlightValue, blownHighlightSaturation, brightnessAdaptation ? darkSaturationScale : 1, brightnessConfidenceScale);
+            new FloorAnalysisRule(blownHighlightValue, blownHighlightSaturation, brightnessAdaptation ? brightnessConfidenceScale : 1);
         public MaterialVoteRule VoteRule => new MaterialVoteRule(materialVoteWindow, materialMinimumVotes, materialTopShare, materialMargin, materialMinimumWeight);
 
         [Header("소리 / 진동 패턴")]

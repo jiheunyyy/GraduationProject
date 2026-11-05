@@ -28,6 +28,7 @@ namespace MoleHunt.Prototype
         float characterScale = 1;
         readonly List<Mesh> meshes = new List<Mesh>();
         readonly List<Material> materialColors = new List<Material>();
+        readonly List<Material> interpolatedColors = new List<Material>();
         GameObject gridRoot, marker, requestMarker;
         LineRenderer route;
         GameObject holesRoot, obstacleRoot, surface, stompRing;
@@ -219,9 +220,12 @@ namespace MoleHunt.Prototype
             {
                 var mat = new Material(observedMaterial) { name = "Debug material " + (FloorMaterial)i };
                 mat.color = FloorMaterials.Tint((FloorMaterial)i); materialColors.Add(mat);
+                var pale = new Material(observedMaterial) { name = "Interpolated material " + (FloorMaterial)i };
+                var tint = Color.Lerp(mat.color, Color.white, .55f); tint.a = mat.color.a * .45f;
+                pale.color = tint; interpolatedColors.Add(pale);
             }
         }
-        /// <summary>Remembers the floor; the nine debug cell meshes are (re)built only while the debug view is on (phone scan: every snapshot).</summary>
+        /// <summary>Remembers the floor; the direct and interpolated debug cell meshes are (re)built only while the debug view is on (phone scan: every snapshot).</summary>
         public void SetGrid(FloorGrid grid)
         {
             debugGrid = grid;
@@ -246,8 +250,12 @@ namespace MoleHunt.Prototype
             CreateCellMesh("Excluded cells", grid, 2, outsideMaterial, gridRoot.transform, .012f, .006f);
             EnsureMaterialColors();
             for (int i = 0; i < 6; i++)
+            {
                 CreateCellMesh("Material " + (FloorMaterial)i, grid, -1, materialColors[i], gridRoot.transform,
-                    .016f, grid.CellSize * .22f, i);
+                    .016f, grid.CellSize * .22f, i, MaterialSource.Direct);
+                CreateCellMesh("Interpolated " + (FloorMaterial)i, grid, -1, interpolatedColors[i], gridRoot.transform,
+                    .016f, grid.CellSize * .22f, i, MaterialSource.Interpolated);
+            }
             gridRoot.SetActive(DebugVisible);
         }
 
@@ -256,7 +264,7 @@ namespace MoleHunt.Prototype
         /// 2 excluded, -1 any; materialIndex filters walkable cells by material (-1 any). Shared with the
         /// shadow receiver (FieldLighting) and, later, the biome tiles.
         /// </summary>
-        public static Mesh BuildCellMesh(string name, FloorGrid grid, int category, float y, float inset, int materialIndex = -1)
+        public static Mesh BuildCellMesh(string name, FloorGrid grid, int category, float y, float inset, int materialIndex = -1, MaterialSource? source = null)
         {
             var vertices = new List<Vector3>(); var indices = new List<int>();
             for (int i = 0; i < grid.Count; i++)
@@ -264,7 +272,10 @@ namespace MoleHunt.Prototype
                 var cell = grid[i];
                 int kind = cell.Observed ? 0 : cell.Walkable ? 1 : 2;
                 if (category >= 0 && kind != category) continue;
-                if (materialIndex >= 0 && (!cell.Walkable || (int)cell.Material != materialIndex)) continue;
+                // Movement-only/unknown cells use Earth for gameplay fallback, not as a colour observation.
+                if (materialIndex >= 0 && (cell.Source == MaterialSource.Unknown
+                    || !cell.Walkable || (int)cell.Material != materialIndex)) continue;
+                if (source.HasValue && cell.Source != source.Value) continue;
                 Vector2 p = grid.Centre(i); float half = grid.CellSize * .5f - inset;
                 int n = vertices.Count;
                 vertices.Add(new Vector3(p.x - half, y, p.y - half));
@@ -279,9 +290,9 @@ namespace MoleHunt.Prototype
             return mesh;
         }
 
-        void CreateCellMesh(string name, FloorGrid grid, int category, Material material, Transform parent, float y, float inset, int materialIndex = -1)
+        void CreateCellMesh(string name, FloorGrid grid, int category, Material material, Transform parent, float y, float inset, int materialIndex = -1, MaterialSource? source = null)
         {
-            var mesh = BuildCellMesh(name, grid, category, y, inset, materialIndex);
+            var mesh = BuildCellMesh(name, grid, category, y, inset, materialIndex, source);
             meshes.Add(mesh);
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
@@ -492,7 +503,7 @@ namespace MoleHunt.Prototype
             var motion = simulation.Motion;
             confirming = showAllHoles; undergroundVisible = showUnderground;
             for (int i = 0; i < holeObjects.Count; i++) holeObjects[i].SetActive(tracking);
-            marker.SetActive(DebugVisible && tracking && !simulation.Surfaced && showUnderground);
+            marker.SetActive((DebugVisible || simulation.RevealRemaining > 0) && tracking && !simulation.Surfaced && showUnderground);
             float amount = surfaceAmount < 0 ? (simulation.Surfaced ? 1 : 0) : surfaceAmount;
             surface.SetActive(tracking && amount > 0);
             SetSurfaceShadow(FieldLightingState.CastsShadow(amount));
@@ -576,6 +587,7 @@ namespace MoleHunt.Prototype
             foreach (var material in lineMaterials) if (material) Destroy(material);
             foreach (var mesh in meshes) if (mesh) Destroy(mesh);
             foreach (var material in materialColors) if (material) Destroy(material);
+            foreach (var material in interpolatedColors) if (material) Destroy(material);
         }
     }
 }

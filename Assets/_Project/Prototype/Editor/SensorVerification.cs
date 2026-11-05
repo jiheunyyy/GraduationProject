@@ -29,6 +29,13 @@ namespace MoleHunt.Prototype.Editor
         public static object Run()
         {
             checks = new List<string>();
+            var localRules = Settings.CreateRoundRules().Sensors;
+            Check(Mathf.Abs(localRules.EnterRadius - .35f) < .001f && Mathf.Abs(localRules.ExitRadius - .45f) < .001f,
+                "saved sensor settings detect within 35 cm and release beyond 45 cm");
+            var local = new DetectionSensor(100, Vector2.zero, localRules.EnterRadius, localRules.ExitRadius, Vector2.right);
+            Check(!local.Observe(Vector2.right, new Vector2(.5f, 0), 0)
+                && local.Observe(new Vector2(.5f, 0), new Vector2(.3f, 0), 1),
+                "50 cm away stays silent; 30 cm away detects");
             // 1. The sensor itself: hysteresis, pass-through in one segment, initial inside.
             var s = new DetectionSensor(100, Vector2.zero, .5f, .7f, new Vector2(3, 0));
             Check(!s.Inside && !s.Observe(new Vector2(3, 0), new Vector2(1, 0), 0), "far away: nothing");
@@ -121,7 +128,7 @@ namespace MoleHunt.Prototype.Editor
             var two = new SensorField(SensorRules.Default); var early = two.Add(new Vector2(.5f, 0), new Vector2(-3, 0)); var late = two.Add(new Vector2(1.5f, 0), new Vector2(-3, 0));
             var orderLog = new RoundEventLog("o"); two.Observe(new[] { new MoveSegment(new Vector2(-1, 0), new Vector2(2, 0), 0, 3) }, orderLog);
             Check(orderLog.Count == 2 && orderLog.Events[0].InstallationId == early.Id && orderLog.Events[1].InstallationId == late.Id && orderLog.Events[0].Time < orderLog.Events[1].Time
-                && Mathf.Abs(orderLog.Events[0].Time - .5f) < .001f && Mathf.Abs(orderLog.Events[1].Time - 1.5f) < .001f, "two 1 m sensors on one segment ring in passing order at their own times (0.5 s, 1.5 s)");
+                && Mathf.Abs(orderLog.Events[0].Time - 1.15f) < .001f && Mathf.Abs(orderLog.Events[1].Time - 2.15f) < .001f, "two 35 cm sensors on one segment ring in passing order at their own times (1.15 s, 2.15 s)");
             // Sensors off: limit 0 refuses.
             var off = Settings.CreateRoundRules(); off.Sensors.Limit = 0;
             var offRound = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), off, new PrototypeInputQueue(), 1);

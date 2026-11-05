@@ -10,7 +10,7 @@ namespace MoleHunt.Prototype.Core
         public float RegionMinimumArea, RegionMinimumShare;
         public float HoleExclusionRadius, ObstacleRadius, PatchGap;
         public int PatchesPerRegion, MaximumPatches, MinimumWidthCells;
-        public float CoverageShare, MinimumTraverseSeconds, PatchTargetArea, MaximumPatchArea, MinimumContrast;
+        public float CoverageShare, MinimumTraverseSeconds, PatchTargetArea, PatchAreaShare, MaximumPatchArea, MinimumContrast;
         /// <summary>Route proximity: full score within this distance, zero at RouteBand (cells beyond are not candidates).</summary>
         public float RouteNear, RouteBand;
         public float MoleSpeed;
@@ -18,7 +18,7 @@ namespace MoleHunt.Prototype.Core
         {
             RegionMinimumArea = 2f, RegionMinimumShare = .4f, HoleExclusionRadius = .4f, ObstacleRadius = .3f, PatchGap = .3f,
             PatchesPerRegion = 2, MaximumPatches = 4, MinimumWidthCells = 3, CoverageShare = .35f, MinimumTraverseSeconds = 3,
-            PatchTargetArea = .4f, MaximumPatchArea = 1f, MinimumContrast = .3f, RouteNear = .2f, RouteBand = 1f, MoleSpeed = .1f
+            PatchTargetArea = .8f, PatchAreaShare = .175f, MaximumPatchArea = 3f, MinimumContrast = .3f, RouteNear = .2f, RouteBand = 1f, MoleSpeed = .1f
         };
     }
 

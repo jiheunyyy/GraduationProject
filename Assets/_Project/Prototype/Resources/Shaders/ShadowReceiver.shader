@@ -4,7 +4,7 @@ Shader "MoleHunt/ShadowReceiver"
 {
     Properties
     {
-        _ShadowStrength ("Shadow Strength", Range(0, 1)) = 0.6
+        _ShadowStrength ("Shadow Strength", Range(0, 1)) = 0.85
     }
     SubShader
     {
