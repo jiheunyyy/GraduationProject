@@ -21,7 +21,6 @@ namespace MoleHunt.Prototype
             Action<Vector2, AudioClip, int, float> play, Action<Vector2> showRequest)
         { this.context = context; this.view = view; this.inputs = inputs; this.play = play; this.showRequest = showRequest; }
         public void Clear() { objectStates.Clear(); unconfirmedTouches.Clear(); blockedRevision = -1; }
-        public void ConfirmTouches() => unconfirmedTouches.Clear();
         public void Reset()
         {
             var field = context();
@@ -51,17 +50,22 @@ namespace MoleHunt.Prototype
                 return ShowObjectFeedback(index, "조금 더 가까이 와 주세요", $"{definition.Id}: 너무 멀어요 ({Vector2.Distance(pose.Ground, placement.Position):F1}m)");
             if (!state.Touch(Time.realtimeSinceStartupAsDouble, field.RetapSeconds))
             {
-                play(placement.Position, null, 0, .25f);
+                play(placement.Position, null, 0, definition.presentation.unavailableVolume);
                 string message = state.Status == InteractiveObjectStatus.Cooldown ? $"{Mathf.CeilToInt(state.CooldownRemaining)}초 뒤 사용 가능"
                     : state.Status == InteractiveObjectStatus.Depleted ? "모두 사용했어요" : "지금은 사용할 수 없어요";
                 return ShowObjectFeedback(index, message, $"{definition.Id}: {state.Status}");
             }
             var kind = definition.effect == InteractiveEffect.Lure ? PrototypeInputKind.LureAt : PrototypeInputKind.ScareAt;
-            inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds));
+            inputs.SubmitTracked(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds), result =>
+            {
+                if(!unconfirmedTouches.Remove(state)) return;
+                // A delivered sound spends a use even if the monster ignores it; only cancelled input is refunded.
+                if(result.Outcome == InputOutcome.Cancelled) { state.Refund(); Present(0); }
+            });
             unconfirmedTouches.Add(state);
-            play(placement.Position, definition.touchClip, 0, .6f);
+            play(placement.Position, definition.touchClip, 0, definition.presentation.touchVolume);
             // An omitted secondary sound is intentional (bell/snowman), not a request for a debug tone.
-            if (definition.effectClip) play(placement.Position, definition.effectClip, 1, .6f);
+            if (definition.effectClip) play(placement.Position, definition.effectClip, 1, definition.presentation.effectVolume);
             showRequest(placement.Position);
             return ShowObjectFeedback(index, definition.usesPerRound > 0 ? $"사용했어요 · 남은 횟수 {state.UsesLeft}회" : "사용했어요",
                 $"{definition.Id}: {kind} 반경 {definition.radius:F1}m");
@@ -98,13 +102,6 @@ namespace MoleHunt.Prototype
             for (int i = 0; i < objectStates.Count; i++)
                 if (ObjectActive(i) && field.Layout.Objects[i].Usable && field.Layout.DefinitionOf(i).effect == effect && objectStates[i].Status != InteractiveObjectStatus.Depleted && objectStates[i].Status != InteractiveObjectStatus.Blocked) n++;
             return n;
-        }
-        public void Refund(string reason)
-        {
-            if (unconfirmedTouches.Count == 0) return;
-            foreach (var state in unconfirmedTouches) state.Refund();
-            Debug.Log($"[Object] {unconfirmedTouches.Count} touch(es) refunded · {reason}");
-            unconfirmedTouches.Clear(); Present(0);
         }
         public bool ObjectActive(int index)
         {

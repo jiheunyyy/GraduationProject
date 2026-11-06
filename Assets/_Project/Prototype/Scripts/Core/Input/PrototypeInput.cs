@@ -27,6 +27,11 @@ namespace MoleHunt.Prototype.Core
 
     public readonly struct PrototypeInput
     {
+        internal readonly InputResponse Response;
+        public long RequestId => Response?.Id ?? 0;
+        internal PrototypeInput WithResponse(InputResponse response) => new PrototypeInput(Kind, Source, GroundPosition, Player, Timestamp, Radius, Duration, InstallationId, LureDwell, response);
+        internal void Complete(bool accepted, string message) => Response?.Complete(new PrototypeInputResult(this, accepted ? InputOutcome.Accepted : InputOutcome.Rejected, message));
+        internal void Cancel(string reason) => Response?.Complete(new PrototypeInputResult(this, InputOutcome.Cancelled, reason));
         public readonly PrototypeInputKind Kind;
         public readonly PrototypeInputSource Source;
         public readonly Vector2 GroundPosition;
@@ -48,7 +53,10 @@ namespace MoleHunt.Prototype.Core
             PlayerPose player, double timestamp, float radius, float duration) : this(kind, source, groundPosition, player, timestamp, radius, duration, -1) { }
         public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
             PlayerPose player, double timestamp, float radius, float duration, int installationId, float lureDwell = DefaultLureDwellSeconds)
-        { Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; LureDwell = lureDwell; }
+            : this(kind, source, groundPosition, player, timestamp, radius, duration, installationId, lureDwell, null) { }
+        PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition, PlayerPose player,
+            double timestamp, float radius, float duration, int installationId, float lureDwell, InputResponse response)
+        { Response = response; Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; LureDwell = lureDwell; }
         public static PrototypeInput Release(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
             => new PrototypeInput(PrototypeInputKind.ObstacleReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
         public static PrototypeInput ReleaseSensor(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
@@ -63,11 +71,34 @@ namespace MoleHunt.Prototype.Core
         readonly Queue<PrototypeInput> pending = new Queue<PrototypeInput>();
         public int Count => pending.Count;
         public void Submit(PrototypeInput input) => pending.Enqueue(input);
+        public long SubmitTracked(PrototypeInput input, Action<PrototypeInputResult> completed)
+        {
+            var response = new InputResponse(completed);
+            pending.Enqueue(input.WithResponse(response)); return response.Id;
+        }
         public bool TryRead(out PrototypeInput input)
         {
             if (pending.Count == 0) { input = default; return false; }
             input = pending.Dequeue(); return true;
         }
-        public void Clear() => pending.Clear();
+        public bool Cancel(long requestId, string reason)
+        {
+            if(requestId==0) return false;
+            PrototypeInput? cancelled=null;
+            int count=pending.Count;
+            for(int i=0;i<count;i++)
+            {
+                var input=pending.Dequeue();
+                if(input.RequestId==requestId) cancelled=input; else pending.Enqueue(input);
+            }
+            if(!cancelled.HasValue) return false;
+            cancelled.Value.Cancel(reason); return true;
+        }
+        public void Clear(string reason = "입력 취소")
+        {
+            // Detach first: a completion callback may enqueue new work.
+            var discarded = pending.ToArray(); pending.Clear();
+            foreach (var input in discarded) input.Cancel(reason);
+        }
     }
 }

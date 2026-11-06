@@ -110,7 +110,7 @@ namespace MoleHunt.Prototype.Editor
                 var sensors = app.Sensors; sensors.StartSensors(); sensors.SetKeyword("워이"); sensors.Poll();
                 sensors.SimulateHeard("워이");
                 Check(sensors.LastKeywordAt > 0 && sensors.VoiceFeedback.Contains("인식"), "Recognition has immediate feedback before game delivery");
-                sensors.Poll(); app.Round.Tick(0); sensors.PresentVoiceResult();
+                sensors.Poll(); app.Round.Tick(0);
                 Check(sensors.GameResponseMilliseconds >= 0 && sensors.VoiceFeedback != "등록한 단어를 인식했습니다.", "Game response feedback is separate and timed");
             }
             finally

@@ -12,12 +12,22 @@ namespace MoleHunt.Prototype
     public sealed class RecordsPanel
     {
         public bool Open { get; private set; }
-        int tab;              // 0 = recent, 1‥5 = 3‥7 burrows
+        int tab;              // 0 = recent; otherwise the actual burrow count
+        Vector2 tabScroll; bool revealTab;
+        public int SelectedHoleCount => tab;
         RoundRecord selected; float scroll; Vector2 detailScroll; float detailHeight = 1200;
         bool dragging; float dragMoved;           // a finger drag scrolls the list; a tap (little movement) opens a row
         const float TapSlop = 14;
-        public void Show(int holeCountTab = 0) { Open = true; tab = holeCountTab >= HoleCountRule.FirstCount ? holeCountTab - HoleCountRule.FirstCount + 1 : 0; selected = null; scroll = 0; }
+        public void Show(int holeCountTab = 0) { Open = true; tab = Mathf.Max(0,holeCountTab); selected = null; scroll = 0; tabScroll=Vector2.zero; revealTab=true; dragging=false; dragMoved=0; }
         public void Close() { Open = false; selected = null; }
+
+        public static List<int> HoleCountTabs(HoleCountRule rule, IEnumerable<RoundRecord> records)
+        {
+            var counts=new SortedSet<int>{0};
+            for(int count=HoleCountRule.FirstCount;count<=rule.MaximumCount;count++) counts.Add(count);
+            if(records!=null) foreach(var record in records) if(record!=null && record.holeCount>0) counts.Add(record.holeCount);
+            return new List<int>(counts);
+        }
 
         public void Draw(PrototypeBootstrap app, float w, float h)
         {
@@ -27,16 +37,28 @@ namespace MoleHunt.Prototype
             CozyGui.IconTitle(new Rect(CozyGui.Margin, top, w - CozyGui.Margin * 2 - 48, 56), "내 기록", CozyIcon.Clock);
             if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.ToolSize, top, CozyGui.ToolSize, CozyGui.ToolSize), CozyIcon.Back, CozyGui.Sky, CozyGui.SkyDark, hitPadding: 4)) { if (selected != null) selected = null; else Close(); return; }
             if (selected != null) { DrawDetail(selected, w, h, top + 56 + CozyGui.Gap, app.settings.biomeDefinitions, app.settings.questDatabase); return; }
-            // Tabs: recent, then one per burrow count.
-            int tabs = 1 + HoleCountRule.Default.MaximumCount - HoleCountRule.FirstCount + 1;
-            float tabW = (w - CozyGui.Margin * 2 - (tabs - 1) * CozyGui.Gap) / tabs, ty = top + 56 + CozyGui.Gap;
-            for (int i = 0; i < tabs; i++)
+            var counts=HoleCountTabs(app.settings.HoleRule,store.Records);
+            if(!counts.Contains(tab)) {tab=0;scroll=0;}
+            float available=w-CozyGui.Margin*2, ty=top+56+CozyGui.Gap;
+            float tabW=Mathf.Max(96,(available-(counts.Count-1)*CozyGui.Gap)/counts.Count);
+            float contentWidth=counts.Count*(tabW+CozyGui.Gap)-CozyGui.Gap;
+            float tabHeight=CozyGui.TouchSmall+(contentWidth>available ? 22 : 0);
+            if(revealTab)
             {
-                string label = i == 0 ? "최근" : $"굴 {HoleCountRule.FirstCount + i - 1}";
-                if (CozyGui.Button(new Rect(CozyGui.Margin + i * (tabW + CozyGui.Gap), ty, tabW, CozyGui.TouchSmall), label, tab == i ? CozyGui.Leaf : CozyGui.Sky, tab == i ? CozyGui.LeafDark : CozyGui.SkyDark, true, CozyGui.HintSize)) { tab = i; scroll = 0; }
+                tabScroll.x=Mathf.Clamp(counts.IndexOf(tab)*(tabW+CozyGui.Gap),0,Mathf.Max(0,contentWidth-available));
+                revealTab=false;
             }
-            float y = ty + CozyGui.TouchSmall + CozyGui.Gap;
-            List<RoundRecord> rows = tab == 0 ? RecordRanking.Recent(store.Records) : RecordRanking.Ranking(store.Records, HoleCountRule.FirstCount + tab - 1);
+            tabScroll=GUI.BeginScrollView(new Rect(CozyGui.Margin,ty,available,tabHeight),tabScroll,new Rect(0,0,contentWidth,CozyGui.TouchSmall));
+            for (int i = 0; i < counts.Count; i++)
+            {
+                int count=counts[i];string label=count==0 ? "최근" : $"굴 {count}";
+                if (CozyGui.Button(new Rect(i*(tabW+CozyGui.Gap),0,tabW,CozyGui.TouchSmall),label,
+                    tab==count ? CozyGui.Leaf : CozyGui.Sky,tab==count ? CozyGui.LeafDark : CozyGui.SkyDark,true,CozyGui.HintSize))
+                {tab=count;scroll=0;dragging=false;dragMoved=0;}
+            }
+            GUI.EndScrollView();
+            float y = ty + tabHeight + CozyGui.Gap;
+            List<RoundRecord> rows = tab == 0 ? RecordRanking.Recent(store.Records) : RecordRanking.Ranking(store.Records, tab);
             if (tab > 0 && rows.Count > RecordRanking.TopCount) rows = rows.GetRange(0, RecordRanking.TopCount);
             if (rows.Count == 0)
             {

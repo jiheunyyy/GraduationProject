@@ -48,6 +48,7 @@ public static class VerifySharedEncounters
     {
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
+        bool phonePreview=app.hud.PhonePreview;
         var originalStore=app.Records;var target=app.settings.huntTarget;var alternative=target.CreateRuntimeCopy();alternative.id="other-species";
         var records=typeof(PrototypeBootstrap).GetProperty("Records");
         int completions=0;void Completed(BattleCompletion value){completions++;}
@@ -94,7 +95,7 @@ public static class VerifySharedEncounters
         }
         finally
         {
-            app.settings.huntTarget=target;app.Boss.Completed-=Completed;
+            app.settings.huntTarget=target;app.Boss.Completed-=Completed;app.hud.PhonePreview=phonePreview;
             if(app.BossActive)app.Boss.Exit();app.ReturnToOpening();records.SetValue(app,originalStore);alternative.ReleaseRuntimeCopy();
         }
     }

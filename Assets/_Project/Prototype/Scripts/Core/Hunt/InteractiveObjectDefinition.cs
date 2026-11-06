@@ -51,7 +51,12 @@ namespace MoleHunt.Prototype.Core
         [Tooltip("배치 가능한 바닥 태그. 비어 있으면 바이옴 밖 어디든.")]
         public string[] floorTags;
         [Min(0)] public float weight = 1;
-        [Tooltip("모델 높이(m). 임시 도형과 콜라이더 크기에 쓴다.")]
+        [Header("터치 영역 (오브젝트 루트 기준 m)")]
+        public bool automaticTouchBounds = true;
+        [Min(0)] public float touchPadding = .025f;
+        public Vector3 touchCenter = new Vector3(0,.1f,0);
+        public Vector3 touchSize = new Vector3(.2f,.2f,.2f);
+        [Tooltip("모델 높이(m). 임시 도형과 연출 크기에 쓴다.")]
         [Min(.05f)] public float height = .2f;
 
         public string Id => string.IsNullOrEmpty(id) ? name : id;

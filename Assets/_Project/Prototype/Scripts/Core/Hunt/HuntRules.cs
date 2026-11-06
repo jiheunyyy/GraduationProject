@@ -8,6 +8,7 @@ namespace MoleHunt.Prototype.Core
         public float HoleRadius, ObstacleRadius, DirectionOverlap, EscapeSampleLength;
         public float EscapeTieDegrees = 5;
         public float MinimumEscapeDistance;
+        public float UnderfootDistance=.4f, PlayerPassMargin=.05f;
         // Scared escape: among holes whose route starts within this angle of "away from the sound" (and not past the
         // player), flee to the best-aligned one; within EscapeTieDegrees the one farther from the sound.
         public float EscapeConeDegrees = 90;
@@ -26,6 +27,8 @@ namespace MoleHunt.Prototype.Core
                 ExhaustedMultiplier, BreathSeconds, PauseSeconds, RetrySeconds, RecoverySeconds, StompRange })
                 if (float.IsNaN(value) || float.IsInfinity(value) || value <= 0)
                     throw new ArgumentException("Hunt rules require finite positive distances, speeds and times.");
+            if (!(UnderfootDistance>=0) || float.IsInfinity(UnderfootDistance) || !(PlayerPassMargin>=0) || float.IsInfinity(PlayerPassMargin))
+                throw new ArgumentException("Invalid player escape distances.");
             if (!(Threshold > 0 && Threshold < 1) || !(ScareLoss >= 0 && ScareLoss <= 1)
                 || !(DirectionOverlap >= 0 && DirectionOverlap <= 180)
                 || !(EscapeTieDegrees >= 0 && EscapeTieDegrees <= 180)

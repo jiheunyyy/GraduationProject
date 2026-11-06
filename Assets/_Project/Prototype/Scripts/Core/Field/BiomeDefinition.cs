@@ -5,8 +5,6 @@ namespace MoleHunt.Prototype.Core
     /// <summary>
     /// One virtual biome (plan stage 3): what it sounds like, how its tile looks, and (stage 5) how fast the mole moves
     /// in it. Real content (snow, meadow, swamp, leaves) is added as assets later; the system never names a biome.
-    /// Tile brightness is derived from the texture (or the placeholder colour) so the contrast rule and the art use
-    /// the same number.
     /// </summary>
     [CreateAssetMenu(menuName = "Mole Hunt/Biome Definition")]
     public sealed class BiomeDefinition : ScriptableObject
@@ -36,29 +34,5 @@ namespace MoleHunt.Prototype.Core
         [Min(.1f)] public float speedMultiplier = 1;
 
         public string Id => string.IsNullOrEmpty(id) ? name : id;
-        float? cachedBrightness; Texture2D cachedFor;
-
-        /// <summary>Relative luminance (0~1) of the tile as the camera would see it: texture average, else the colour.</summary>
-        public float TileBrightness
-        {
-            get
-            {
-                if (cachedBrightness.HasValue && cachedFor == tileTexture) return cachedBrightness.Value;
-                float value = Luminance(tileColor);
-                if (tileTexture && tileTexture.isReadable)
-                {
-                    try
-                    {
-                        var pixels = tileTexture.GetPixels32(); double sum = 0;
-                        foreach (var p in pixels) sum += Luminance(new Color(p.r / 255f, p.g / 255f, p.b / 255f));
-                        if (pixels.Length > 0) value = (float)(sum / pixels.Length);
-                    }
-                    catch (UnityException) { }
-                }
-                cachedBrightness = value; cachedFor = tileTexture; return value;
-            }
-        }
-        /// <summary>Same formula for tiles and camera colours (plan 3-8): relative luminance.</summary>
-        public static float Luminance(Color c) => .2126f * c.r + .7152f * c.g + .0722f * c.b;
     }
 }

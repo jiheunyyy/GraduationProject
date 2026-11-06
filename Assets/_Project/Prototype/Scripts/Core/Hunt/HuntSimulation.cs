@@ -211,7 +211,7 @@ namespace MoleHunt.Prototype.Core
         // already is runs past the player, so it counts as blocked ("standing on a route closes it").
         bool PassesPlayer(HuntPath path, Vector2 sound)
         {
-            float limit = Vector2.Distance(Motion.Position, sound) - .05f;
+            float limit = Vector2.Distance(Motion.Position, sound) - rules.PlayerPassMargin;
             for (int i = 1; i < path.Points.Count; i++)
                 if (HuntNavigation.DistanceToSegment(sound, path.Points[i - 1], path.Points[i]) < limit) return true;
             return false;
@@ -219,13 +219,12 @@ namespace MoleHunt.Prototype.Core
         // Scared right under the player the mole-to-sound vector is tracking noise, so the mole flees the way the
         // player is facing (the player is pushing it forward) instead. An object's scare has no player behind it:
         // it always flees from the object; at the exact same spot it reverses its heading, or picks a seeded direction.
-        const float UnderfootDistance = .4f;
         Vector2 AwayFrom(Vector2 sound, bool fromPlayer)
         {
             Vector2 offset = Motion.Position - sound;
             if (fromPlayer)
             {
-                if (offset.magnitude >= UnderfootDistance) return offset.normalized;
+                if (offset.magnitude >= rules.UnderfootDistance) return offset.normalized;
                 Vector3 facing = Player.Rotation * Vector3.forward;
                 var ground = new Vector2(facing.x, facing.z);
                 return ground.sqrMagnitude > .01f ? ground.normalized : offset.normalized;
@@ -349,13 +348,13 @@ namespace MoleHunt.Prototype.Core
         /// the player faces when underfoot). Otherwise an object's scare with its own range, always fleeing from the
         /// object. A successful scare cancels a running lure so the mole is not pulled straight back.
         /// </summary>
-        void Scare(Vector2 sound, float range, bool fromPlayer, RoundEventSource source)
+        bool Scare(Vector2 sound, float range, bool fromPlayer, RoundEventSource source)
         {
             float distance = Vector2.Distance(sound, Motion.Position);
-            if (Surfaced) { LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "surfaced"); return; }
-            if (State == MoleState.Exhausted) { LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "exhausted"); return; }
-            if (State == MoleState.Startled) { LastSoundResult = "소리 무시: 이미 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "startled"); return; }
-            if (distance > range) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventLog.DistanceReason); return; }
+            if (Surfaced) { LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "surfaced"); return false; }
+            if (State == MoleState.Exhausted) { LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "exhausted"); return false; }
+            if (State == MoleState.Startled) { LastSoundResult = "소리 무시: 이미 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "startled"); return false; }
+            if (distance > range) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventLog.DistanceReason); return false; }
             RecordLureEnd("scared");
             escape = PreviewScare(sound, fromPlayer); Stop();
             float previous = Breath; Breath = Mathf.Max(0, Breath - rules.ScareLoss);
@@ -365,6 +364,7 @@ namespace MoleHunt.Prototype.Core
             Destination = escape?.Hole ?? -1;
             Events.Record(Elapsed, RoundEventKind.ScareAccepted, source, -1, sound, escape == null ? "no-escape" : "hole:" + escape.Hole);
             LastDecision = escape == null ? "놀람: 도망갈 굴 없음 · 정지 후 평소 복귀" : $"놀람 순간 도망 굴 {escape.Hole + 1} 결정";
+            return true;
         }
 
         /// <summary>
@@ -373,15 +373,15 @@ namespace MoleHunt.Prototype.Core
         /// seconds it gives up (both timers run only inside Tick, so pauses pause them). A startled or tired mole
         /// ignores it; a newer lure replaces an older one; a spot with no route is ignored.
         /// </summary>
-        void Lure(Vector2 position, float radius, float duration, float dwell)
+        bool Lure(Vector2 position, float radius, float duration, float dwell)
         {
             float distance = Vector2.Distance(position, Motion.Position);
-            if (Surfaced) { LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "surfaced"); return; }
-            if (State == MoleState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "startled"); return; }
-            if (State == MoleState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "exhausted"); return; }
-            if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, RoundEventLog.DistanceReason); return; }
+            if (Surfaced) { LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "surfaced"); return false; }
+            if (State == MoleState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "startled"); return false; }
+            if (State == MoleState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "exhausted"); return false; }
+            if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, RoundEventLog.DistanceReason); return false; }
             var route = Navigation.Find(Motion.Position, position);
-            if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "no-path"); return; }
+            if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "no-path"); return false; }
             // A zero duration follows the object until arrival; slow biomes must not consume the stay.
             RecordLureEnd("replaced");
             LureSourcePosition = position;
@@ -393,6 +393,7 @@ namespace MoleHunt.Prototype.Core
             LastDecision = LastLureResult;
             // Already on the spot: nothing to walk, the stay starts now.
             if (route.Length < .00001f) ArriveAtLure(); else Follow(route);
+            return true;
         }
         const float DwellTolerance = .0005f;   // half a millisecond: below the ±1 ms the event log is compared with
         void ClearLure() { lurePhase = LurePhase.None; }
@@ -592,24 +593,27 @@ namespace MoleHunt.Prototype.Core
                 LastInput = input; InputCount++;
                 if (input.Kind == PrototypeInputKind.Stomp)
                 {
-                    StompInputs++; int before = ScareCount;
-                    if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition, rules.StompRange, true, RoundEventSource.Voice);
-                    if (ScareCount > before) EffectiveStomps++;
+                    StompInputs++;
+                    bool accepted = HuntNavigation.Finite(input.GroundPosition) && Scare(input.GroundPosition, rules.StompRange, true, RoundEventSource.Voice);
+                    if (accepted) EffectiveStomps++;
+                    input.Complete(accepted, HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치");
                 }
                 else if (input.Kind == PrototypeInputKind.ScareAt)
                 {
                     ObjectScareInputs++;
-                    if (HuntNavigation.Finite(input.GroundPosition)) Scare(input.GroundPosition, input.Radius, false, RoundEventSource.Object);
+                    bool accepted = HuntNavigation.Finite(input.GroundPosition) && Scare(input.GroundPosition, input.Radius, false, RoundEventSource.Object);
+                    input.Complete(accepted, HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치");
                 }
                 else if (input.Kind == PrototypeInputKind.LureAt) lures.Add(input);
-                else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; RegisterObstacle(input.GroundPosition); }
-                else if (input.Kind == PrototypeInputKind.ObstacleReleaseRequested) { ReleaseInputs++; RemoveObstacle(input.InstallationId); }
-                else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리해요"; }
+                else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; bool accepted = RegisterObstacle(input.GroundPosition); input.Complete(accepted, ObstacleFeedback); }
+                else if (input.Kind == PrototypeInputKind.ObstacleReleaseRequested) { ReleaseInputs++; bool accepted = RemoveObstacle(input.InstallationId); input.Complete(accepted, accepted ? "장애물 해제" : "이미 해제된 장애물"); }
+                else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리해요"; input.Complete(false, LastDecision); }
             }
             foreach (var lure in lures)
             {
                 LureInputs++;
-                if (HuntNavigation.Finite(lure.GroundPosition)) Lure(lure.GroundPosition, lure.Radius, lure.Duration, lure.LureDwell);
+                bool accepted = HuntNavigation.Finite(lure.GroundPosition) && Lure(lure.GroundPosition, lure.Radius, lure.Duration, lure.LureDwell);
+                lure.Complete(accepted, HuntNavigation.Finite(lure.GroundPosition) ? LastLureResult : "유효하지 않은 위치");
             }
             // Split at state boundaries, arrivals and retry times so long frames cannot skip breath crossings.
             while (seconds > .000001f && !Surfaced)

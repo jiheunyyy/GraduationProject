@@ -132,7 +132,14 @@ MonoBehaviour:
   biomePatchTargetArea: 0.8
   biomePatchAreaShare: 0.175
   biomeMaximumPatchArea: 3
-  biomeMinimumContrast: 0.3
+  biomeMinimumWidthCells: 3
+  biomeStretchMinimum: 1.15
+  biomeStretchMaximum: 1.45
+  biomeNoiseWorldSize: 0.4
+  biomeNoiseStrength: 2.5
+  biomeRouteAttraction: 3
+  biomeSameTypeDistance: 0.5
+  biomeAttemptsPerPatch: 6
   biomeRouteNear: 0.2
   biomeRouteBand: 1
   soundSwitchHoldSeconds: 0.4

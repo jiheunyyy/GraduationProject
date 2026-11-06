@@ -68,16 +68,7 @@ namespace MoleHunt.Prototype.Core
             foreach(var data in database.quests)
             {
                 if(!data.enabledForSelection) continue;
-                if(data.condition==QuestKind.CleverHunter && !c.ObjectsUsable || data.condition==QuestKind.MyWay && !c.ObstaclesAllowed || data.condition==QuestKind.TrustedMyGut && !c.SensorsAllowed) continue;
-                string[] selected=Array.Empty<string>();
-                if(data.condition==QuestKind.AllAsPlanned)
-                {
-                    var ids=new List<string>(new HashSet<string>(c.BiomeIds ?? Array.Empty<string>())); ids.Sort(StringComparer.Ordinal);
-                    if(ids.Count<data.minimumBiomes) continue;
-                    int take=random.Next(data.minimumBiomes,Math.Min(ids.Count,data.maximumBiomes)+1);
-                    for(int i=ids.Count-1;i>0;i--) { int j=random.Next(i+1); var t=ids[i];ids[i]=ids[j];ids[j]=t; }
-                    var chosen=ids.GetRange(0,take); chosen.Sort(StringComparer.Ordinal); selected=chosen.ToArray();
-                }
+                if(!QuestConditions.For(data.condition).TrySelect(data,c,random,out var selected)) continue;
                 pool.Add(new Quest(data.condition,selected,c.BiomeDefinitions,data));
             }
             var picked = new List<Quest>();
@@ -104,55 +95,16 @@ namespace MoleHunt.Prototype.Core
     /// <summary>Pure judgement over the round's events (plan §3 확정표). Every quest pays at most once because it is a function of the log.</summary>
     public static class QuestJudge
     {
-        public static QuestProgress Evaluate(Quest quest, RoundEventLog events, bool captured, int stimulusLimit = 3)
+        public static QuestProgress Evaluate(Quest quest, RoundEventLog events, bool captured)
         {
-            stimulusLimit=quest.StimulusLimit;
-            var p = new QuestProgress { Quest = quest };
-            switch (quest.Kind)
-            {
-                case QuestKind.PerfectHunt:
-                {
-                    int lights = events.CountOf(RoundEventKind.FlashUsed);
-                    p.ConditionMet = lights <= quest.AllowedLightUses; p.Failed = lights > quest.AllowedLightUses; p.Detail = lights == 0 ? "손전등 0회" : $"손전등 {lights}회 사용";
-                    p.Achieved = p.ConditionMet; break;
-                }
-                case QuestKind.CleverHunter:
-                {
-                    int effects = events.CountOf(RoundEventKind.ScareAccepted, RoundEventSource.Object) + events.CountOf(RoundEventKind.LureAccepted);
-                    p.ConditionMet = effects >= quest.RequiredCount; p.Detail = $"물건 효과 {effects}회"; p.Achieved = p.ConditionMet; break;
-                }
-                case QuestKind.CarefulDrive:
-                {
-                    int used = events.StimulusCount();
-                    p.ConditionMet = used <= stimulusLimit; p.Failed = used > stimulusLimit; p.Detail = $"자극 {used}/{stimulusLimit}회";
-                    p.Achieved = p.ConditionMet; break;
-                }
-                case QuestKind.AllAsPlanned:
-                {
-                    var visited = new HashSet<string>();
-                    foreach (var e in events.Events) if (e.Kind == RoundEventKind.BiomeEntered) visited.Add(e.Detail);
-                    int done = 0; var parts = new List<string>();
-                    foreach (var id in quest.BiomeIds) { bool v = visited.Contains(id); if (v) done++; parts.Add((v ? "☑ " : "☐ ") + quest.BiomeName(id)); }
-                    p.ConditionMet = quest.BiomeIds.Length > 0 && done == quest.BiomeIds.Length; p.Achieved = p.ConditionMet; p.Detail = string.Join("  ", parts); break;
-                }
-                case QuestKind.MyWay:
-                {
-                    int changes = 0; foreach (var e in events.Events) if (e.Kind == RoundEventKind.RouteChanged && e.Source == RoundEventSource.Obstacle && e.InstallationId >= 0) changes++;
-                    p.ConditionMet = changes >= quest.RequiredCount; p.Achieved = p.ConditionMet; p.Detail = changes > 0 ? $"길 변경 {changes}회" : "아직 길을 바꾸지 못함"; break;
-                }
-                default:
-                {
-                    int detections = events.CountOf(RoundEventKind.SensorEntered);
-                    p.ConditionMet = detections >= quest.RequiredCount; p.Achieved = p.ConditionMet; p.Detail = detections > 0 ? $"감지 {detections}회" : "아직 감지 없음"; break;
-                }
-            }
+            var p = QuestConditions.For(quest.Kind).Evaluate(quest,events);
             if(quest.RequiresCapture) p.Achieved &= captured;
             return p;
         }
-        public static QuestProgress[] Evaluate(QuestSet set, RoundEventLog events, bool captured, int stimulusLimit = 3)
+        public static QuestProgress[] Evaluate(QuestSet set, RoundEventLog events, bool captured)
         {
             var result = new QuestProgress[set.Quests.Length];
-            for (int i = 0; i < result.Length; i++) result[i] = Evaluate(set.Quests[i], events, captured, stimulusLimit);
+            for (int i = 0; i < result.Length; i++) result[i] = Evaluate(set.Quests[i], events, captured);
             return result;
         }
     }
@@ -170,8 +122,8 @@ namespace MoleHunt.Prototype.Core
             Won = won; Capture = won ? capturePoints : 0; Quests = quests ?? Array.Empty<QuestProgress>();
             Total = Capture; Experience=won ? captureExperience : 0; foreach (var q in Quests) { Total += q.Points; Experience += q.Experience; }
         }
-        public static RoundScore Compute(QuestSet set, RoundEventLog events, bool won, int stimulusLimit = 3, QuestDatabase database = null)
-            => new RoundScore(won, set == null ? Array.Empty<QuestProgress>() : QuestJudge.Evaluate(set, events, won, stimulusLimit), database ? database.capturePoints : 0, database ? database.captureExperience : 0);
+        public static RoundScore Compute(QuestSet set, RoundEventLog events, bool won, QuestDatabase database = null)
+            => new RoundScore(won, set == null ? Array.Empty<QuestProgress>() : QuestJudge.Evaluate(set, events, won), database ? database.capturePoints : 0, database ? database.captureExperience : 0);
         public override string ToString()
         {
             var parts = new List<string> { $"{(Won ? "포획 성공" : "실패")} +{Capture}" };

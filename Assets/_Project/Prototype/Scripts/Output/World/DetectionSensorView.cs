@@ -23,7 +23,7 @@ namespace MoleHunt.Prototype
             blinkMaterial = board.LineMaterial(new Color(1f, .9f, .25f));
             this.outlineAt = outlineAt;
         }
-        public void Present(SensorField field, float now, float lift)
+        public void Present(SensorField field, float now)
         {
             var keep = new HashSet<int>();
             if (field != null) foreach (var sensor in field.Sensors)

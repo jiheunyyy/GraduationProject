@@ -18,6 +18,7 @@ namespace MoleHunt.Prototype
             cameraPosition = camera.transform.position; cameraRotation = camera.transform.rotation;
             depthEnabled = app.Depth.enabled; scannerEnabled = app.FloorScanner.enabled;
             boardActive = app.boardRoot.gameObject.activeSelf;
+            app.DiscardInputs("전투 시작"); app.Tools.Reset();
             app.Pauses.Set(PauseReason.Battle, true);
             app.Sensors.CancelPractice(); app.audioOutput.PauseOutputs();
             app.Torch.Stop("전투"); app.Haptics.Stop("전투");

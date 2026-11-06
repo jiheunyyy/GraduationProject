@@ -8,6 +8,7 @@ namespace MoleHunt.Prototype
         [Header("이동 / 도망")]
         public float overlappingDirectionDegrees=45, escapePathSampleLength=.5f, minimumEscapeDistance=1.5f;
         public float escapeConeDegrees=90, obstacleBlockDegrees=30, escapeDirectionTieDegrees=30;
+        [Min(0)] public float underfootDistance=.4f, playerPassMargin=.05f;
         [Min(.001f)] public float normalSpeed=.1f;
         public float exhaustedSpeedMultiplier=2, destinationRetrySeconds=1;
         [Header("숨 / 자극 / 포획")]

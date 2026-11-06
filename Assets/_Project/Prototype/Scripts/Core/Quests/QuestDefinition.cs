@@ -18,7 +18,7 @@ namespace MoleHunt.Prototype.Core
         public bool enabledForSelection=true;
         public void Validate()
         {
-            if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(displayName)||string.IsNullOrWhiteSpace(description)||!Enum.IsDefined(typeof(QuestKind),condition)||points<0||experience<0||stimulusLimit<0||allowedLightUses<0||requiredCount<1||minimumBiomes<1||maximumBiomes<minimumBiomes)
+            if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(displayName)||string.IsNullOrWhiteSpace(description)||!QuestConditions.Supports(condition)||points<0||experience<0||stimulusLimit<0||allowedLightUses<0||requiredCount<1||minimumBiomes<1||maximumBiomes<minimumBiomes)
                 throw new InvalidOperationException(name+": 퀘스트 설정을 확인하세요.");
         }
     }

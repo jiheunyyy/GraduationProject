@@ -26,6 +26,8 @@ namespace MoleHunt.Prototype.Core
     [Serializable]
     public sealed class BossBattleRules
     {
+        public const float MinimumAttackSeconds=.05f, MinimumTellSeconds=.1f, MinimumResultSeconds=.05f;
+        public static bool ValidDuration(float value,float minimum) => !float.IsNaN(value) && !float.IsInfinity(value) && value>=minimum;
         public bool counterattacks;
         public int bossHealth, playerHealth;
         public int maximumCombo;
@@ -129,7 +131,7 @@ namespace MoleHunt.Prototype.Core
             Message=part==BossPart.Miss ? $"{LastSpell} · MISS" : $"{LastSpell} · {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";
             if(Interrupted) Message+=" · 다음 공격 차단";
             combo.Clear(); Phase=BossHealth==0 ? BattlePhase.Won : BattlePhase.PlayerAttack;
-            Remaining=Math.Max(.05f,rules.attackSeconds); return true;
+            Remaining=Math.Max(BossBattleRules.MinimumAttackSeconds,rules.attackSeconds); return true;
         }
         public void Tick(float delta, DodgeDirection playerDirection)
         {
@@ -140,14 +142,14 @@ namespace MoleHunt.Prototype.Core
             if(Phase==BattlePhase.PlayerAttack)
             {
                 if(!rules.counterattacks) { Turn++; Interrupted=false; Phase=BattlePhase.PlayerTurn; Message="새 콤보를 만들어 주세요"; }
-                else if(Interrupted) { Phase=BattlePhase.BossResult; Remaining=Math.Max(.05f,rules.resultSeconds); Message="부위 타격 성공! 보스가 이번 공격을 못 해요"; }
+                else if(Interrupted) { Phase=BattlePhase.BossResult; Remaining=Math.Max(BossBattleRules.MinimumResultSeconds,rules.resultSeconds); Message="부위 타격 성공! 보스가 이번 공격을 못 해요"; }
                 else
                 {
                     CurrentAttack=SelectAttack();
                     Phase=BattlePhase.BossTell;
                     double pick=random.NextDouble()*(CurrentAttack.leftWeight+CurrentAttack.centreWeight+CurrentAttack.rightWeight);
                     BossDirection=pick<CurrentAttack.leftWeight ? DodgeDirection.Left : pick<CurrentAttack.leftWeight+CurrentAttack.centreWeight ? DodgeDirection.Centre : DodgeDirection.Right;
-                    Remaining=Math.Max(.1f,CurrentAttack.tellSeconds); Message=CurrentAttack.name;
+                    Remaining=Math.Max(BossBattleRules.MinimumTellSeconds,CurrentAttack.tellSeconds); Message=CurrentAttack.name;
                 }
             }
             else if(Phase==BattlePhase.BossTell)
@@ -155,7 +157,7 @@ namespace MoleHunt.Prototype.Core
                 bool hit=playerDirection==BossDirection;
                 if(hit) PlayerHealth=Math.Max(0,PlayerHealth-Math.Max(1,CurrentAttack.damage));
                 Message=hit ? $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · {CurrentAttack.damage} 피해" : $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · 회피 성공!";
-                Phase=PlayerHealth==0 ? BattlePhase.Lost : BattlePhase.BossResult; Remaining=Math.Max(.05f,CurrentAttack.resultSeconds);
+                Phase=PlayerHealth==0 ? BattlePhase.Lost : BattlePhase.BossResult; Remaining=Math.Max(BossBattleRules.MinimumResultSeconds,CurrentAttack.resultSeconds);
             }
             else if(Phase==BattlePhase.BossResult) { Turn++; Interrupted=false; Phase=BattlePhase.PlayerTurn; Message="내 턴! 새 콤보를 만들어 주세요"; }
         }

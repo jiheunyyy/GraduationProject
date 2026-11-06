@@ -22,8 +22,9 @@ namespace MoleHunt.Prototype
             UpdatePose(frame);
         }
 
-        public void Poll(BoardFrame frame, IPrototypeInputSink sink, bool pointerOverHud)
+        public void Poll(BoardFrame frame, bool pointerOverHud, bool allowMovement = true)
         {
+            if(!allowMovement) { ReleasePointer(); UpdatePose(frame); return; }
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame && !pointerOverHud)
@@ -49,10 +50,17 @@ namespace MoleHunt.Prototype
             local.y = settings.desktopEyeHeight;
             playerCamera.transform.SetPositionAndRotation(frame.ToWorld(local), frame.Rotation * Quaternion.Euler(pitch, yaw, 0));
             UpdatePose(frame);
-            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) Emit(PrototypeInputKind.Stomp, Pose.Ground, sink);
-            if (keyboard != null && keyboard.fKey.wasPressedThisFrame) Emit(PrototypeInputKind.FlashRequested, Pose.Ground, sink);
-            if (keyboard != null && keyboard.eKey.wasPressedThisFrame) RequestObstacleAtCentre(frame, sink);
             // Left clicks go through TouchInputRouter (stage 4): UI first, then touchable objects, then the floor.
+        }
+        public void Submit(DesktopCommand command, BoardFrame frame, IPrototypeInputSink sink)
+        {
+            switch(command)
+            {
+                case DesktopCommand.Stomp: Emit(PrototypeInputKind.Stomp,Pose.Ground,sink); break;
+                case DesktopCommand.Flash: Emit(PrototypeInputKind.FlashRequested,Pose.Ground,sink); break;
+                case DesktopCommand.PlaceObstacle: RequestObstacleAtCentre(frame,sink); break;
+                case DesktopCommand.PlaceSensor: RequestSensorAtCentre(frame,sink); break;
+            }
         }
         /// <summary>Right button held: the view turns with the mouse and clicks aim at the screen centre.</summary>
         public bool Looking => looking;

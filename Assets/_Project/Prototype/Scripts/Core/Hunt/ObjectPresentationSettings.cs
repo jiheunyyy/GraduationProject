@@ -6,6 +6,13 @@ namespace MoleHunt.Prototype.Core
     [Serializable]
     public sealed class ObjectPresentationSettings
     {
+        [Header("소리 볼륨")]
+        [Range(0,1)] public float touchVolume=.6f, effectVolume=.6f, unavailableVolume=.25f;
+        [Header("접지 그림자 (오브젝트 루트 기준 m)")]
+        public bool automaticShadowBounds=true;
+        [Min(.01f)] public float shadowScale=1;
+        public Vector2 shadowSize=new Vector2(.2f,.2f);
+        public Vector2 shadowCenter;
         [Header("소진")]
         public Color depletedColor=new Color(.5f,.5f,.5f,1);
         [Header("종 / 흔들기 (속도: rad/s, 각도: 도)")]

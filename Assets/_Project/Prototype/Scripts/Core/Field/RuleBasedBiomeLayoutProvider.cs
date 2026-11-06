@@ -9,7 +9,7 @@ namespace MoleHunt.Prototype.Core
     /// Rule-based biome placement (plan stage 3). Every pass walks cells in index order and draws from one seeded
     /// random, so the same inputs give the same layout whatever order the holes or obstacles were listed in.
     /// 1 regions of equal confirmed material → 2 large enough regions → 3 exclusions → 4 route proximity score →
-    /// 5 grow a patch, open it with a 3×3 support, keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by least-used weighted random.
+    /// 5 grow a patch, open it with the configured square support, keep the main piece → 6 continuous traverse length → 7 caps → 8 biome by least-used weighted random.
     /// </summary>
     public sealed class RuleBasedBiomeLayoutProvider : IBiomeLayoutProvider
     {
@@ -21,6 +21,7 @@ namespace MoleHunt.Prototype.Core
         public BiomeLayout Create(FloorGrid grid, HuntNavigation navigation, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s, int seed)
         {
             if (grid == null) throw new ArgumentNullException(nameof(grid));
+            s.Validate();
             int n = grid.Count; float cellArea = grid.CellSize * grid.CellSize;
             var map = new int[n]; for (int i = 0; i < n; i++) map[i] = -1;
             var patches = new List<BiomePatch>(); var log = new StringBuilder();
@@ -85,7 +86,7 @@ namespace MoleHunt.Prototype.Core
                 int budget = Mathf.Min(s.PatchesPerRegion, Mathf.FloorToInt(regionArea * s.CoverageShare / Mathf.Max(.01f, targetArea) + .0001f));
                 float used = 0; int placed = 0, attempts = 0;
                 var inRegion = new bool[n]; foreach (int c in cells) inRegion[c] = true;
-                while (placed < budget && patches.Count < s.MaximumPatches && attempts++ < budget * 6)
+                while (placed < budget && patches.Count < s.MaximumPatches && attempts++ < budget * s.AttemptsPerPatch)
                 {
                     // Candidate centres: in region, allowed, scored; weighted draw.
                     float total = 0; var centres = new List<int>();
@@ -93,8 +94,8 @@ namespace MoleHunt.Prototype.Core
                     if (centres.Count == 0) break;
                     double pick = random.NextDouble() * total; int centre = centres[centres.Count - 1];
                     foreach (int c in centres) { pick -= score[c]; if (pick <= 0) { centre = c; break; } }
-                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, score, targetArea / cellArea);
-                    patch = Open(grid, patch, inRegion, excluded, taken);
+                    var patch = Grow(grid, centre, inRegion, excluded, taken, noise, score, targetArea / cellArea, s);
+                    patch = Open(grid, patch, inRegion, excluded, taken, s.MinimumWidthCells);
                     patch = LargestComponent(grid, patch);
                     float area = patch.Count * cellArea; float traverse = TraverseLength(grid, patch, routes);
                     bool ok = patch.Count > 0 && area <= s.MaximumPatchArea + .0001f && traverse + .0001f >= minimumTraverse
@@ -148,12 +149,12 @@ namespace MoleHunt.Prototype.Core
         /// Cells near a route are cheaper, so the patch leans towards the route instead of growing away from it and
         /// then failing the traverse check (route score 1 = free, 0 = three cells of extra distance).
         /// </summary>
-        static List<int> Grow(FloorGrid grid, int centre, bool[] inRegion, bool[] excluded, bool[] taken, float[] noise, float[] routeScore, float targetCells)
+        static List<int> Grow(FloorGrid grid, int centre, bool[] inRegion, bool[] excluded, bool[] taken, float[] noise, float[] routeScore, float targetCells, BiomeSettings settings)
         {
             var patch = new List<int>(); var inPatch = new HashSet<int> { centre };
             var frontier = new List<int> { centre }; var c0 = grid.Centre(centre);
             float angle=noise[centre]*Mathf.PI*2, co=Mathf.Cos(angle), si=Mathf.Sin(angle);
-            float stretch=Mathf.Lerp(1.15f,1.45f,noise[(centre+1)%noise.Length]);
+            float stretch=Mathf.Lerp(settings.StretchMinimum,settings.StretchMaximum,noise[(centre+1)%noise.Length]);
             float phase=noise[(centre+2)%noise.Length]*100;
             while (frontier.Count > 0 && patch.Count < targetCells)
             {
@@ -163,9 +164,9 @@ namespace MoleHunt.Prototype.Core
                     int k = frontier[i];
                     Vector2 p=grid.Centre(k)-c0;
                     var rotated=new Vector2((co*p.x-si*p.y)/stretch,(si*p.x+co*p.y)*stretch);
-                    // Coherent 40 cm variation makes broad lobes instead of independent cell-sized teeth.
-                    float variation=Mathf.PerlinNoise(p.x/.4f+phase,p.y/.4f+phase)*2.5f;
-                    float key = rotated.magnitude / grid.CellSize + variation + (1 - routeScore[k]) * 3;
+                    // World-space noise controls the size of coherent lobes.
+                    float variation=Mathf.PerlinNoise(p.x/settings.NoiseWorldSize+phase,p.y/settings.NoiseWorldSize+phase)*settings.NoiseStrength;
+                    float key = rotated.magnitude / grid.CellSize + variation + (1 - routeScore[k]) * settings.RouteAttraction;
                     if (key < bestKey) { bestKey = key; bestIndex = i; }
                 }
                 int c = frontier[bestIndex]; frontier.RemoveAt(bestIndex); patch.Add(c);
@@ -182,11 +183,12 @@ namespace MoleHunt.Prototype.Core
         }
 
         /// <summary>
-        /// Keep only cells supported by a full 3×3 block. A cross would retain one/two-cell-wide spurs.
+        /// Keep only cells covered by a full minimumWidthCells square. Supports odd and even widths.
         /// Opening only removes cells; the view separately chamfers corners for a diagonal outline.
         /// </summary>
-        public static List<int> Open(FloorGrid grid, List<int> patch, bool[] inRegion, bool[] excluded, bool[] taken)
+        public static List<int> Open(FloorGrid grid, List<int> patch, bool[] inRegion, bool[] excluded, bool[] taken, int minimumWidthCells = 3)
         {
+            if(minimumWidthCells<1) throw new ArgumentOutOfRangeException(nameof(minimumWidthCells));
             var set = new HashSet<int>(patch);
             bool Allowed(int k) => inRegion[k] && !excluded[k] && !taken[k];
             bool Has(HashSet<int> s, int x, int z) => x >= 0 && z >= 0 && x < grid.Width && z < grid.Depth && s.Contains(z * grid.Width + x);
@@ -194,14 +196,14 @@ namespace MoleHunt.Prototype.Core
             foreach (int c in set)
             {
                 int cx = c % grid.Width, cz = c / grid.Width; bool full = true;
-                for (int dz = -1; dz <= 1 && full; dz++) for (int dx = -1; dx <= 1; dx++) if (!Has(set, cx + dx, cz + dz)) { full = false; break; }
+                for (int dz = 0; dz < minimumWidthCells && full; dz++) for (int dx = 0; dx < minimumWidthCells; dx++) if (!Has(set, cx + dx, cz + dz)) { full = false; break; }
                 if (full) eroded.Add(c);
             }
             var result = new List<int>();
             foreach (int c in eroded)
             {
                 int cx = c % grid.Width, cz = c / grid.Width;
-                for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                for (int dz = 0; dz < minimumWidthCells; dz++) for (int dx = 0; dx < minimumWidthCells; dx++)
                 {
                     int x = cx + dx, z = cz + dz;
                     if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth) continue;
@@ -270,7 +272,7 @@ namespace MoleHunt.Prototype.Core
             }
         }
 
-        /// <summary>Weighted draw among the least-used eligible definitions; floor colour never limits variety.</summary>
+        /// <summary>Weighted draw among the least-used eligible definitions; floor brightness does not filter candidates.</summary>
         /// <summary>Minimum traverse length for a biome: the mole must take MinimumTraverseSeconds to cross it at that biome's speed.</summary>
         public static float RequiredTraverse(BiomeSettings s, BiomeDefinition definition) => s.MoleSpeed * Mathf.Max(.01f, definition ? definition.speedMultiplier : 1) * s.MinimumTraverseSeconds;
         static int ChooseBiome(FloorGrid grid, List<int> patch, IReadOnlyList<BiomeDefinition> definitions, BiomeSettings s,
@@ -280,7 +282,7 @@ namespace MoleHunt.Prototype.Core
             foreach (var other in existing)
             {
                 bool near = false;
-                foreach (int a in patch) { var pa = grid.Centre(a); foreach (int b in other.Cells) if (Vector2.Distance(pa, grid.Centre(b)) < .5f) { near = true; break; } if (near) break; }
+                foreach (int a in patch) { var pa = grid.Centre(a); foreach (int b in other.Cells) if (Vector2.Distance(pa, grid.Centre(b)) < s.SameBiomeDistance) { near = true; break; } if (near) break; }
                 if (near) neighbours.Add(other.Biome);
             }
             var options = new List<int>(); float total = 0; int leastUsed = int.MaxValue;

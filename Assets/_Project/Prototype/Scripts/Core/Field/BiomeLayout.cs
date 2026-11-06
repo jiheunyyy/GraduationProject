@@ -10,15 +10,27 @@ namespace MoleHunt.Prototype.Core
         public float RegionMinimumArea, RegionMinimumShare;
         public float HoleExclusionRadius, ObstacleRadius, PatchGap;
         public int PatchesPerRegion, MaximumPatches, MinimumWidthCells;
-        public float CoverageShare, MinimumTraverseSeconds, PatchTargetArea, PatchAreaShare, MaximumPatchArea, MinimumContrast;
+        public float CoverageShare, MinimumTraverseSeconds, PatchTargetArea, PatchAreaShare, MaximumPatchArea;
         /// <summary>Route proximity: full score within this distance, zero at RouteBand (cells beyond are not candidates).</summary>
         public float RouteNear, RouteBand;
         public float MoleSpeed;
+        public float StretchMinimum, StretchMaximum, NoiseWorldSize, NoiseStrength, RouteAttraction, SameBiomeDistance;
+        public int AttemptsPerPatch;
+        public void Validate()
+        {
+            if(MinimumWidthCells<1 || AttemptsPerPatch<1
+                || !(StretchMinimum>0) || !(StretchMaximum>=StretchMinimum) || !(NoiseWorldSize>0)
+                || !(NoiseStrength>=0) || !(RouteAttraction>=0) || !(SameBiomeDistance>=0))
+                throw new ArgumentException("Invalid biome shape settings.");
+            foreach(float value in new[]{StretchMinimum,StretchMaximum,NoiseWorldSize,NoiseStrength,RouteAttraction,SameBiomeDistance})
+                if(float.IsInfinity(value)) throw new ArgumentException("Biome settings must be finite.");
+        }
         public static BiomeSettings Default => new BiomeSettings
         {
             RegionMinimumArea = 2f, RegionMinimumShare = .4f, HoleExclusionRadius = .4f, ObstacleRadius = .3f, PatchGap = .3f,
             PatchesPerRegion = 2, MaximumPatches = 4, MinimumWidthCells = 3, CoverageShare = .35f, MinimumTraverseSeconds = 3,
-            PatchTargetArea = .8f, PatchAreaShare = .175f, MaximumPatchArea = 3f, MinimumContrast = .3f, RouteNear = .2f, RouteBand = 1f, MoleSpeed = .1f
+            PatchTargetArea = .8f, PatchAreaShare = .175f, MaximumPatchArea = 3f, RouteNear = .2f, RouteBand = 1f, MoleSpeed = .1f,
+            StretchMinimum=1.15f, StretchMaximum=1.45f, NoiseWorldSize=.4f, NoiseStrength=2.5f, RouteAttraction=3, SameBiomeDistance=.5f, AttemptsPerPatch=6
         };
     }
 

@@ -16,9 +16,6 @@ namespace MoleHunt.Prototype
         readonly List<Vector3> floor = new List<Vector3>(), heightPoints = new List<Vector3>();
         double nextSummary, nextMarks, nextNearLog;
         readonly HashSet<int> pixels = new HashSet<int>();
-        readonly List<(Vector2 point, PrototypeInputSource source, PrototypeInputKind kind)> pending = new List<(Vector2, PrototypeInputSource, PrototypeInputKind)>();
-        readonly List<string> log = new List<string>();
-        int seenDecisions, seenSensorInputs;
         double nextSample, lastFrameAt, lastDepthTimestamp = double.NegativeInfinity;
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
         // Recent raised depth points (board x, height, z) for outlining an object the player registers by hand.
@@ -56,17 +53,16 @@ namespace MoleHunt.Prototype
             return new Color(colorBuffer[i] / 255f, colorBuffer[i + 1] / 255f, colorBuffer[i + 2] / 255f);
         }
         readonly List<(Vector2 centre, Vector2[] outline)> outlines = new List<(Vector2, Vector2[])>();
-        /// <summary>Short player-facing result of the last hand registration attempt (shown under the status bar).</summary>
-        public string Feedback { get; private set; }
-        public double FeedbackUntil { get; private set; }
-        public bool HasPlacementPreview { get; private set; }
-        public bool PlacementValid { get; private set; }
-        public Vector2 PlacementPoint { get; private set; }
-        public Vector2[] PlacementOutline { get; private set; }
-        public string PlacementHint { get; private set; }
-        public bool RegistrationPending => pending.Exists(p => p.source == PrototypeInputSource.TouchCorrection);
-        double nextPlacementCheck;
-        double outlineDepthTimestamp = double.NegativeInfinity; Vector2 outlinePoint;
+        ToolController Tools => app.Tools;
+        public string Feedback => Tools.Feedback;
+        public double FeedbackUntil => Tools.FeedbackUntil;
+        public bool HasPlacementPreview => Tools.HasPlacementPreview;
+        public bool PlacementValid => Tools.PlacementValid;
+        public Vector2 PlacementPoint => Tools.PlacementPoint;
+        public Vector2[] PlacementOutline => Tools.PlacementOutline;
+        public string PlacementHint => Tools.PlacementHint;
+        public bool RegistrationPending => Tools.RegistrationPending;
+        public double DepthTimestamp => lastDepthTimestamp;
         public string RawDepthStatus { get; private set; } = "미수신";
         public string OcclusionDepthStatus { get; private set; } = "미수신";
         double lastOcclusionFrame = double.NegativeInfinity;
@@ -79,8 +75,8 @@ namespace MoleHunt.Prototype
         }
         /// <summary>A released obstacle or sensor takes its outline with it, so a later registration at the same spot shows its own object.</summary>
         public void ForgetOutline(Vector2 point) => outlines.RemoveAll(o => (o.centre - point).sqrMagnitude < .000001f);
-        void RememberOutline(Vector2 point, Vector2[] outline) { ForgetOutline(point); outlines.Add((point, outline)); }
-        Vector2[] MeasureOutline(Vector2 point)
+        public void RememberOutline(Vector2 point, Vector2[] outline) { ForgetOutline(point); outlines.Add((point, outline)); }
+        public Vector2[] MeasureOutline(Vector2 point)
         {
             double now = Time.realtimeSinceStartupAsDouble;
             recentRaised.RemoveAll(r => now - r.time > app.settings.obstacleOutlineSeconds);
@@ -96,52 +92,24 @@ namespace MoleHunt.Prototype
         public readonly DepthHeightMap Heights = new DepthHeightMap();
         public IReadOnlyList<Vector3> Elevated => elevated;
         public IReadOnlyList<Vector3> Floor => floor;
-        public bool Running = true, CorrectionArmed;
-        public bool ChoosingInstallation { get; private set; }
-        public bool PlacementPaused => (ChoosingInstallation || CorrectionArmed) && app && app.Round?.Phase == RoundPhase.Playing;
-        public void SetInstallationMenu(bool open)
-        {
-            if (open && (!CanDeliver || CorrectionArmed || RegistrationPending)) return;
-            ChoosingInstallation = open;
-            if (open) app.DiscardInputs("설치 종류 선택 중");
-        }
-        public void BeginPlacement()
-        {
-            if (!CanDeliver || RegistrationPending) return;
-            app.Inputs.Clear();
-            Feedback = null; CorrectionArmed = true; ChoosingInstallation = false; RefreshPlacement(true);
-        }
-        /// <summary>
-        /// The app dropped the queued inputs (tracking lost, game frozen, screen change): the requests this adapter
-        /// is waiting on will never be judged, so they are forgotten here too. A hand registration that was pending
-        /// keeps its card armed, with a note, so the player can register again once the game runs.
-        /// </summary>
-        public void DiscardRequests(string reason)
-        {
-            if (pending.Count == 0) return;
-            bool manual = RegistrationPending; int dropped = pending.Count;
-            pending.Clear();
-            AddLog($"요청 {dropped}건 폐기 · {reason}");
-            if (manual) Manual("등록 요청이 취소됐어요. 다시 등록해 주세요.", "폐기: " + reason);
-        }
-        public void CancelPlacement()
-        {
-            if (RegistrationPending) return;
-            CorrectionArmed = false; HasPlacementPreview = PlacementValid = false;
-            PlacementOutline = null; Feedback = null;
-            app.boardView.ShowPlacementPreview(PlacementPoint, app.settings.obstacleRadius, false, false);
-        }
+        public bool Running = true;
+        public bool CorrectionArmed { get => Tools.Mode==ToolMode.Placement; set => Tools.SetMode(ToolMode.Placement,value); }
+        public bool ChoosingInstallation => Tools.Mode==ToolMode.Menu;
+        public bool PlacementPaused => Tools.Paused;
+        public void SetInstallationMenu(bool open) => Tools.SetMode(ToolMode.Menu,open);
+        public void BeginPlacement() => Tools.BeginPlacement(Tools.Installation);
+        public void CancelPlacement() => Tools.SetMode(ToolMode.Placement,false);
         public int Confidence { get => app.settings.obstacleDepthConfidence; set => app.settings.obstacleDepthConfidence = value; }
         public int Frames { get; private set; }
         public int Sampled { get; private set; }
         public int Reliable { get; private set; }
-        public int Requests { get; private set; }
+        public int Requests => Tools.Requests;
         public int OutsideFloorSkips { get; private set; }
         public int NearPlayerSkips { get; private set; }
-        public IReadOnlyList<string> Log => log;
+        public IReadOnlyList<string> Log => Tools.Log;
         public double ProcessingMs { get; private set; }
         public string Status { get; private set; } = "바닥에 기준점을 배치해 주세요.";
-        public string Delivery { get; private set; } = "물건은 상자 버튼으로 직접 등록해요.";
+        public string Delivery => Tools.Delivery;
         public string Format { get; private set; } = "아직 깊이 영상 없음";
 
         public void Initialize(PrototypeBootstrap owner)
@@ -173,54 +141,10 @@ namespace MoleHunt.Prototype
         public void ResetTrial()
         {
             Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear();
-            Frames = Sampled = Reliable = Requests = 0;
+            Frames = Sampled = Reliable = 0;
             lastDepthTimestamp = double.NegativeInfinity; lastFrameAt = 0;
-            CorrectionArmed = false;
             OutsideFloorSkips = NearPlayerSkips = 0;
-            pending.Clear(); log.Clear(); seenDecisions = 0; seenSensorInputs = 0; outlines.Clear(); Feedback = null;
-        }
-        // Pairs each game admission result with the request this adapter sent, for the phone test record.
-        // Obstacles are judged by the simulation (ObstacleDecisions), sensors by the round (SensorInputs): each
-        // kind clears its own pending request, so the placement card never waits for a result that cannot come.
-        void RecordDecisions()
-        {
-            var sim = app.Simulation; var round = app.Round;
-            if (sim != null && sim.ObstacleDecisions != seenDecisions)
-            {
-                seenDecisions = sim.ObstacleDecisions;
-                int match = pending.FindIndex(p => p.kind == PrototypeInputKind.ObstacleRequested && (p.point - sim.LastObstaclePoint).sqrMagnitude < .000001f);
-                if (match >= 0)
-                {
-                    var request = pending[match]; pending.RemoveRange(0, match + 1);
-                    if (request.source == PrototypeInputSource.TouchCorrection)
-                    {
-                        bool accepted = sim.LastObstacleAccepted;
-                        CorrectionArmed = !accepted;
-                        Manual(accepted && OutlineAt(request.point) == null ? "등록했어요. 물체 윤곽은 확인되지 않았어요." : sim.ObstacleFeedback, "게임 판정: " + sim.ObstacleDecision);
-                    }
-                    AddLog($"{(request.source == PrototypeInputSource.Depth ? "자동" : "보정")} ({request.point.x:F2}, {request.point.y:F2}) → {sim.ObstacleDecision}");
-                }
-            }
-            if (round != null && round.SensorInputs != seenSensorInputs)
-            {
-                seenSensorInputs = round.SensorInputs;
-                int match = pending.FindIndex(p => p.kind == PrototypeInputKind.SensorRequested && (p.point - round.LastSensorPoint).sqrMagnitude < .000001f);
-                if (match >= 0)
-                {
-                    var request = pending[match]; pending.RemoveRange(0, match + 1);
-                    if (request.source == PrototypeInputSource.TouchCorrection)
-                    {
-                        CorrectionArmed = !round.LastSensorAccepted;
-                        Manual(round.LastSensorResult, "게임 판정: " + round.LastSensorResult);
-                    }
-                    AddLog($"센서 ({request.point.x:F2}, {request.point.y:F2}) → {round.LastSensorResult}");
-                }
-            }
-        }
-        void AddLog(string line)
-        {
-            Debug.Log("[DepthObstacle] " + line);
-            log.Add(line); if (log.Count > 6) log.RemoveAt(0);
+            outlines.Clear();
         }
         /// <summary>Starts a new environment record (new scan or new board origin).</summary>
         public void ClearBaseline() { Heights.Clear(); existingMarks.Clear(); Debug.Log("[DepthObstacle] height map cleared (new scan)"); }
@@ -232,17 +156,13 @@ namespace MoleHunt.Prototype
             // Objects placed during the previous round are still on the floor: they become the next round's environment.
             int committed = Heights.CommitEnvironment(Time.realtimeSinceStartupAsDouble);
             if (committed > 0) Debug.Log($"[DepthObstacle] {committed} changed cell(s) from the previous round added to the environment");
-            Running = true; ResetTrial(); CorrectionArmed = ChoosingInstallation = false;
+            Running = true; ResetTrial();
         }
         void ClearObservations() { Detector.Clear(); elevated.Clear(); floor.Clear(); heightPoints.Clear(); recentRaised.Clear(); recentColored.Clear(); Reliable = Sampled = 0; }
         void Update()
         {
             if (!app) return;
             double now = Time.realtimeSinceStartupAsDouble;
-            RecordDecisions();
-            RefreshPlacement();
-            app.boardView.ShowPlacementPreview(PlacementPoint, app.settings.obstacleRadius,
-                CorrectionArmed && CanDeliver && HasPlacementPreview, PlacementValid && !RegistrationPending, PlacementOutline);
             if (now - lastOcclusionFrame > 1) OcclusionDepthStatus = "새 프레임 대기";
             if (now - lastRawFrame > 1) RawDepthStatus = "새 프레임 대기";
             Detector.Expire(now);
@@ -367,64 +287,11 @@ namespace MoleHunt.Prototype
             foreach (var item in Heights.Environment(app.settings.obstacleMinimumHeight))
                 existingMarks.Add(new Vector3(item.Ground.x, item.Rise, item.Ground.y));
         }
-        public bool CanDeliver => app && (app.Desktop || app.arInput.Tracking) && !app.Sensors.FreezeGame && app.Round?.Phase == RoundPhase.Playing;
-        // The kind is decided by the caller: automatic depth detection registers obstacles only; a hand registration
-        // follows the installation the player chose (PendingInstallation), so a cancelled sensor card cannot leak into it.
-        void Deliver(Vector2 point, PrototypeInputSource source, PrototypeInputKind kind)
-        {
-            if (!CanDeliver) { Delivery = "게임 시작 + 게임 진행 켜기 + AR 추적이 필요해요."; return; }
-            app.Inputs.Submit(new PrototypeInput(kind, source, point, app.Desktop ? app.desktopInput.Pose : app.arInput.Pose, Time.realtimeSinceStartupAsDouble));
-            pending.Add((point, source, kind)); Requests++; Delivery = $"{source} 등록 요청 ({point.x:F2}, {point.y:F2}) · 승인 여부는 게임 판정 확인";
-        }
-        public bool CorrectAtCentre()
-        {
-            if (!CorrectionArmed || !CanDeliver) { Manual("게임 진행 중에만 등록할 수 있어요", $"거부: armed={CorrectionArmed} canDeliver={CanDeliver}"); return false; }
-            if (RegistrationPending) return false;
-            if (HasPlacementPreview)
-            {
-                string issue = app.PendingInstallation == InstallationKind.Sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
-                PlacementValid = issue == null;
-                if (issue != null) PlacementHint = issue;
-            }
-            if (!HasPlacementPreview || !PlacementValid) { Manual(PlacementHint, "거부: " + PlacementHint); return false; }
-            // Keep the selected position; the measured outline is visual evidence, not a new registration centre.
-            if (PlacementOutline != null) RememberOutline(PlacementPoint, PlacementOutline);
-            Deliver(PlacementPoint, PrototypeInputSource.TouchCorrection,
-                app.PendingInstallation == InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested);
-            Manual("등록 확인 중…", $"요청 ({PlacementPoint.x:F2}, {PlacementPoint.y:F2})");
-            return true;
-        }
-        public void RefreshPlacement(bool force = false)
-        {
-            if (!CorrectionArmed || !CanDeliver) { HasPlacementPreview = PlacementValid = false; return; }
-            double now = Time.realtimeSinceStartupAsDouble;
-            if (!force && now < nextPlacementCheck) return;
-            nextPlacementCheck = now + .15;
-            HasPlacementPreview = PlacementValid = false;
-            var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
-            var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f));
-            var plane = new Plane(Vector3.up, app.Frame.Origin);
-            if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange)
-            { PlacementHint = $"+ 를 {app.settings.obstacleScanRange:F0}m 안 바닥에 맞춰 주세요"; return; }
-            PlacementPoint = app.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview = true;
-            bool sensor = app.PendingInstallation == InstallationKind.Sensor;
-            // Both kinds are real objects the player put on the floor (choose the kind, show the object, register):
-            // the outline is measured for sensors too. It is measured again only when new depth samples arrived or
-            // the aim moved (> 5 cm): the cluster search is quadratic in the collected points.
-            if (lastDepthTimestamp != outlineDepthTimestamp || (PlacementPoint - outlinePoint).sqrMagnitude > .0025f)
-            { PlacementOutline = MeasureOutline(PlacementPoint); outlineDepthTimestamp = lastDepthTimestamp; outlinePoint = PlacementPoint; }
-            // The preview follows the installation kind, like the button press: sensors have their own limit and spacing rules.
-            string issue = sensor ? app.Round.SensorPlacementIssue(PlacementPoint) : app.Simulation.ObstaclePlacementIssue(PlacementPoint);
-            PlacementValid = issue == null;
-            PlacementHint = issue ?? (PlacementOutline != null ? "테두리를 확인한 뒤 등록 버튼을 눌러 주세요." : "윤곽을 확인하고 있어요. 물체를 위에서 내려다보듯 비춰 주세요.");
-        }
-        void Manual(string feedback, string detail)
-        {
-            Feedback = feedback; FeedbackUntil = Time.realtimeSinceStartupAsDouble + 3; Delivery = feedback;
-            Debug.Log("[DepthObstacle] 수동 등록 " + detail);
-        }
-        void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); CorrectionArmed = ChoosingInstallation = false; } }
-        void OnDisable() { ClearObservations(); CorrectionArmed = ChoosingInstallation = false; }
+        public bool CanDeliver => Tools.CanDeliver;
+        public bool CorrectAtCentre() => Tools.CorrectAtCentre();
+        public void RefreshPlacement(bool force = false) => Tools.RefreshPlacement(force);
+        void OnApplicationPause(bool paused) { if (paused) { ClearObservations(); } }
+        void OnDisable() { ClearObservations(); }
         void OnDestroy() { if (cameraManager) cameraManager.frameReceived -= OnFrame; }
     }
 }

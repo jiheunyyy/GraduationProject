@@ -30,3 +30,41 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Prototype/Editor/Verification`
 ```powershell
 unity command run_script --file AgentScripts/Verification/VerifySecondArchitecture.cs --entry VerifySecondArchitecture.Runtime --format json
 ```
+
+`VerifyToolArchitecture.Core` / `.Runtime`는 요청별 승인·거절·취소, 확정 필드 재시도, UI/깊이 입력과 독립적인 도구 정지, 입력 환불과 대기 중 설치 취소를 검증한다. Runtime은 Play 모드에서 실행한다.
+
+Runtime은 휴대폰 미리보기를 직접 켜고 새 라운드의 HUD가 실제 그려진 뒤에도 인벤토리와 정지 시간이 유지되는지 확인한다. 미리보기 값은 종료·실패 시 원래 값으로 복구한다. `VerifySharedEncounters.Runtime` 역시 미리보기를 복구하며, 두 검증은 같은 Play 세션에서 순서를 바꾸거나 반복 실행할 수 있다.
+
+```powershell
+unity command run_script --file AgentScripts/Verification/VerifyToolArchitecture.cs --entry VerifyToolArchitecture.Core --format json
+unity command run_script --file AgentScripts/Verification/VerifyToolArchitecture.cs --entry VerifyToolArchitecture.Runtime --format json
+```
+
+`VerifyHandAndModelIsolation.Runtime`는 Play 모드에서 손 가림과 콤보 초기화의 독립성, 초기화 전 비동기 결과·만료된 영상 거부, 두더지 자세 호환성, 프리팹 Animator의 전투 틱 진행·정지를 검증한다.
+
+```powershell
+unity command run_script --file AgentScripts/Verification/VerifyHandAndModelIsolation.cs --entry VerifyHandAndModelIsolation.Runtime --format json
+```
+
+`VerifyRuleConnections`는 밝기와 무관한 바이옴 선택·최소 폭·모양의 실제 생성 반영, 몬스터 도망 수치 연결, 미지원 퀘스트 거부, PC 입력 라우팅을 검증한다. `Regression`은 기존 바이옴·퀘스트·행동·자극·필드 준비 검증을 함께 실행한다. `Runtime`은 Play 모드에서 임시 키보드를 만들어 시작·재시작·진단 전환과 정지 중 차단을 검증하고 제거한다.
+
+```powershell
+unity command run_script --file AgentScripts/Verification/VerifyRuleConnections.cs --entry VerifyRuleConnections.Core --format json
+unity command run_script --file AgentScripts/Verification/VerifyRuleConnections.cs --entry VerifyRuleConnections.Regression --format json
+unity command run_script --file AgentScripts/Verification/VerifyRuleConnections.cs --entry VerifyRuleConnections.Runtime --format json
+```
+
+`VerifyTouchAndParts.Core`는 자동/수동 터치 영역, 회전·크기·모델 피벗, 가장자리 명중·바깥 미스, 몸통 전용 몬스터와 머리 분할·부위 검증을 확인한다. `VerifySensorBlink.Run`은 Play 모드에서 센서 깜빡임·이탈·재진입을 확인한다.
+
+```powershell
+unity command run_script --file AgentScripts/Verification/VerifyTouchAndParts.cs --entry VerifyTouchAndParts.Core --format json
+unity command run_script --file AgentScripts/Verification/VerifySensorBlink.cs --entry VerifySensorBlink.Run --format json
+```
+
+`VerifyRecordsInteraction.Runtime`은 Play 모드에서 임시 기록 저장소와 키보드로 기록 화면의 단축키·이동 차단 및 닫기 후 복귀, 확장된 굴 개수 탭·과거 기록 유지·설정 축소를 검증한다. 종료 시 저장소·굴 개수 설정·입력 장치를 복구하며 같은 세션에서 반복 실행할 수 있다.
+
+```powershell
+unity command run_script --file AgentScripts/Verification/VerifyRecordsInteraction.cs --entry VerifyRecordsInteraction.Runtime --format json
+```
+
+`Verification/VerifyPresentationData.cs` → `VerifyPresentationData.Core`: 전투 시간 경계/비정상값, 실제 턴별 시간 적용, 모델 기반 및 수동 접지 그림자, 기존 오브젝트 볼륨 기본값 검증(32개). `VerifyTouchAndParts.Core`와 함께 실행한다.

@@ -19,7 +19,12 @@ namespace MoleHunt.Prototype
         public event Action<HandSign> GestureRecognized;
         public double ProcessingMilliseconds { get; private set; }
         public bool HasMask => view && view.Visible;
-        public void ResetGestureInput() => Invalidate();
+        public void ResetGestureInput()
+        {
+            gestureGeneration++;
+            gestures?.Reset();
+            LastSign = HandSign.None;
+        }
         readonly ArCameraImageMapping mapping = new ArCameraImageMapping();
         HandGestureInput gestures;
         PrototypeBootstrap app;
@@ -29,13 +34,13 @@ namespace MoleHunt.Prototype
         Worker worker;
         Task<Result> pending;
         bool paused, stopped;
-        int generation, screenWidth, screenHeight;
+        int generation, gestureGeneration, screenWidth, screenHeight;
         double nextFrame, maskTime = double.NegativeInfinity;
         long lastTimestamp = -1;
 
         sealed class Result
         {
-            public byte[] mask; public int width, height, generation;
+            public byte[] mask; public int width, height, generation, gestureGeneration;
             public double capturedAt, milliseconds;
             public string category; public float confidence;
         }
@@ -45,13 +50,13 @@ namespace MoleHunt.Prototype
             MediaPipeGestureDetector detector;
             readonly HandForegroundMask segmentation = new HandForegroundMask();
             public Worker(byte[] bytes) { model = bytes; }
-            public Result Process(byte[] rgb, int width, int height, long timestamp, double time, int generation)
+            public Result Process(byte[] rgb, int width, int height, long timestamp, double time, int generation, int gestureGeneration)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 detector ??= new MediaPipeGestureDetector(model);
                 using var input = new NativeArray<byte>(rgb, Allocator.Persistent);
                 var output = detector.Recognize(input, width, height, 3, timestamp);
-                var result = new Result { width = width, height = height, capturedAt = time, generation = generation };
+                var result = new Result { width = width, height = height, capturedAt = time, generation = generation, gestureGeneration = gestureGeneration };
                 if (output.handLandmarks != null && output.handLandmarks.Count > 0)
                 {
                     var hand = output.handLandmarks[0].landmarks;
@@ -104,18 +109,7 @@ namespace MoleHunt.Prototype
                 var completed = pending; pending = null;
                 try
                 {
-                    var result = completed.GetAwaiter().GetResult();
-                    ProcessingMilliseconds = result.milliseconds;
-                    if (result.generation != generation || !Fresh(result.capturedAt, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge))
-                    { view.Hide(); gestures?.Reset(); Status = "손 결과 지연 · 다음 영상 대기"; }
-                    else
-                    {
-                        LastSign = HandGestureInput.Map(result.category);
-                        var sign = gestures.Observe(result.category, result.confidence, result.capturedAt);
-                        if (sign != HandSign.None) GestureRecognized?.Invoke(sign);
-                        if (result.mask == null) { view.Hide(); Status = "손 없음"; }
-                        else { view.Show(result.mask, result.width, result.height); maskTime = result.capturedAt; Status = $"손 가림 · {LastSign} · {result.milliseconds:F0}ms"; }
-                    }
+                    Consume(completed.GetAwaiter().GetResult(), Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge);
                 }
                 catch (Exception e)
                 {
@@ -129,6 +123,24 @@ namespace MoleHunt.Prototype
 
         public static bool Fresh(double captured, double now, double maximumAge) =>
             !double.IsNaN(captured) && !double.IsNaN(now) && now >= captured && now - captured <= maximumAge;
+
+        void Consume(Result result, double now, double maximumAge)
+        {
+            ProcessingMilliseconds = result.milliseconds;
+            if (result.generation != generation) return;
+            if (!Fresh(result.capturedAt, now, maximumAge))
+            { Invalidate(); Status = "손 결과 지연 · 다음 영상 대기"; return; }
+
+            // A combo reset invalidates gesture history, never a valid camera mask.
+            // Render before notifying listeners, which may reset input or invalidate the camera.
+            maskTime = result.mask == null ? double.NegativeInfinity : result.capturedAt;
+            if (result.mask == null) { view.Hide(); Status = "손 없음"; }
+            else { view.Show(result.mask, result.width, result.height); Status = $"손 가림 · {result.milliseconds:F0}ms"; }
+            if (result.gestureGeneration != gestureGeneration) return;
+            LastSign = HandGestureInput.Map(result.category);
+            var sign = gestures.Observe(result.category, result.confidence, result.capturedAt);
+            if (sign != HandSign.None) GestureRecognized?.Invoke(sign);
+        }
 
         void OnFrame(ARCameraFrameEventArgs args)
         {
@@ -172,8 +184,8 @@ namespace MoleHunt.Prototype
                 var right = mapping.CameraUv(DepthObjectDetector.ImageUv(display, Vector2.right)) - origin;
                 var up = mapping.CameraUv(DepthObjectDetector.ImageUv(display, Vector2.up)) - origin;
                 byte[] rgb = Resample(source, sourceWidth, sourceHeight, width, height, origin, right, up);
-                var activeWorker = worker; int revision = generation;
-                pending = Task.Run(() => activeWorker.Process(rgb, width, height, timestamp, now, revision));
+                var activeWorker = worker; int revision = generation, gestureRevision = gestureGeneration;
+                pending = Task.Run(() => activeWorker.Process(rgb, width, height, timestamp, now, revision, gestureRevision));
             }
         }
 
@@ -190,7 +202,7 @@ namespace MoleHunt.Prototype
             }
             return rgb;
         }
-        void Invalidate() { generation++; maskTime = double.NegativeInfinity; view?.Hide(); gestures?.Reset(); LastSign = HandSign.None; }
+        void Invalidate() { generation++; maskTime = double.NegativeInfinity; view?.Hide(); ResetGestureInput(); }
         void OnApplicationPause(bool value) { paused = value; Invalidate(); }
         void OnDisable() { Invalidate(); }
         void OnDestroy()

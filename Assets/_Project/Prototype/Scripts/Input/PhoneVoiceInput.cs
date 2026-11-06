@@ -27,22 +27,17 @@ namespace MoleHunt.Prototype
         public double GameResponseMilliseconds { get; private set; } = -1;
         public string VoiceFeedback { get; private set; }
         public double VoiceFeedbackUntil { get; private set; }
-        HuntRound voiceRound;
-        int scaresBeforeVoice;
-        double voiceSubmittedAt;
+        int responseGeneration;
         void ShowVoiceFeedback(string message)
         { VoiceFeedback = message; VoiceFeedbackUntil = Time.realtimeSinceStartupAsDouble + 2; }
-        public void PresentVoiceResult()
+        void ReceiveResult(PrototypeInputResult result, HuntRound round, int generation)
         {
-            if (voiceRound == null) return;
-            if (voiceRound != app.Round) { voiceRound = null; return; }
-            GameResponseMilliseconds = (Time.realtimeSinceStartupAsDouble - voiceSubmittedAt) * 1000;
-            var sim = voiceRound.Simulation;
-            ShowVoiceFeedback(sim.ScareCount > scaresBeforeVoice ? "두더지가 놀랐어요."
-                : sim.State == MoleState.Startled ? "단어를 인식했어요. 이미 놀란 상태예요."
-                : "단어를 인식했어요. 두더지에게 가까이 와 주세요.");
-            Debug.Log($"[Voice] game response {GameResponseMilliseconds:F0}ms · {sim.LastSoundResult}");
-            voiceRound = null;
+            if(!this || generation!=responseGeneration || round!=app.Round) return;
+            GameResponseMilliseconds=(Time.realtimeSinceStartupAsDouble-result.Input.Timestamp)*1000;
+            ShowVoiceFeedback(result.Accepted ? app.ActiveHuntMonster.displayName+"가 놀랐어요."
+                : result.Outcome==InputOutcome.Cancelled ? "단어를 인식했어요. 입력이 취소됐어요."
+                : "단어를 인식했어요. "+result.Message);
+            Debug.Log($"[Voice] request #{result.RequestId} {result.Outcome} {GameResponseMilliseconds:F0}ms · {result.Message}");
         }
         string lastLoggedText = "";
         /// <summary>Listening for the phrase the player wants to use (the next recognised utterance becomes the candidate).</summary>
@@ -84,7 +79,7 @@ namespace MoleHunt.Prototype
         public void BeginPractice()
         {
             if (!VoiceReady || Enrolling || app.Opening || app.Round?.Phase == RoundPhase.Playing) return;
-            CancelPractice(); pendingVoice = 0; voiceRound = null;
+            CancelPractice(); pendingVoice = 0; responseGeneration++;
             practiceMatcher = new KeywordSpotter { Similarity = app.settings.voiceSimilarity };
             practiceMatcher.SetKeyword(Keyword.Keyword);
             Practicing = true; PracticeSucceeded = false; PracticeMessage = "말해 보세요";
@@ -267,8 +262,9 @@ namespace MoleHunt.Prototype
                 PlayerPose pose = app.Desktop ? app.desktopInput.Pose : app.arInput.Pose;
                 if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !app.GameplayPaused)
                 {
-                    voiceRound = app.Round; scaresBeforeVoice = app.Simulation.ScareCount; voiceSubmittedAt = now;
-                    app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Voice, pose.Ground, pose, now));
+                    var round = app.Round; int generation=responseGeneration;
+                    app.Inputs.SubmitTracked(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Voice, pose.Ground, pose, now),
+                        result => ReceiveResult(result,round,generation));
                     Delivered++; Delivery = "게임에 음성 놀래키기 전달";
                 }
                 else

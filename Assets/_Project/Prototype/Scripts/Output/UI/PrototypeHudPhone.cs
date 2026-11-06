@@ -16,16 +16,15 @@ namespace MoleHunt.Prototype
         const float ResultDelay = 1.5f;
         HuntRound resultRound; float resultShownAt;
         /// <summary>Stage 1: the obstacle release card is open (lists registered obstacles with a 해제 button each).</summary>
-        public bool Releasing { get; private set; }
-        public bool InventoryOpen { get; private set; }
+        public bool Releasing { get => bootstrap.Tools.Mode==ToolMode.Release; private set => bootstrap.Tools.SetMode(ToolMode.Release,value); }
+        public bool InventoryOpen { get => bootstrap.Tools.Mode==ToolMode.Inventory; private set => bootstrap.Tools.SetMode(ToolMode.Inventory,value); }
         Vector2 inventoryScroll;
         bool questsExpanded;
         bool installationMenuOpen
         {
-            get => bootstrap && bootstrap.Depth && bootstrap.Depth.ChoosingInstallation;
-            set { if (bootstrap && bootstrap.Depth) bootstrap.Depth.SetInstallationMenu(value); }
+            get => bootstrap && bootstrap.Tools.Mode==ToolMode.Menu;
+            set { if (bootstrap) bootstrap.Tools.SetMode(ToolMode.Menu,value); }
         }
-        void OnDisable() { installationMenuOpen = false; Releasing = InventoryOpen = false; }
 
         void DrawPhone(PrototypeBootstrap app)
         {
@@ -154,7 +153,7 @@ namespace MoleHunt.Prototype
             float alignedWidth = w - CozyGui.Margin * 2;
             // Dismiss before drawing any background button, so the same press cannot activate it or the world.
             float popupBottom = app.boardView.DebugVisible ? h - 28 - Mathf.Min(380, h * .26f) : h - CozyGui.SafeBottom;
-            bool toolsOpen = InventoryOpen || installationMenuOpen || Releasing || app.Depth.CorrectionArmed;
+            bool toolsOpen = InventoryOpen || installationMenuOpen || Releasing || app.Tools.Mode==ToolMode.Placement;
             Rect? openPopup = null;
             if (installationMenuOpen) openPopup = InstallationPanel(w, popupBottom);
             else if (Releasing) openPopup = ReleasePanel(w, popupBottom, sim, round);
@@ -183,9 +182,15 @@ namespace MoleHunt.Prototype
             CozyGui.Chip(new Rect(x + (chip + 8) * 2, bar.y + 44, chip, 32), CozyIcon.Obstacle,
                 $"{sim.Navigation.Obstacles.Count}/{app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count)}");
             PrototypeFlowHud.DrawToolColumn(app, w, top, app.FlowHud.OpenSettings);
-            var depth = app.Depth;
+            var depth = app.Tools;
 
-            if (feedbackSimulation != sim) { feedbackSimulation = sim; feedbackDecision = 0; feedbackUntil = 0; trapPasses = 0; trapNoteUntil = 0; questsExpanded = installationMenuOpen = Releasing = InventoryOpen = false; }
+            if (feedbackSimulation != sim)
+            {
+                // Drawing a new round resets visual feedback only. ToolController owns tool lifetime;
+                // the first repaint can occur after a tool was opened and must not resume gameplay.
+                feedbackSimulation = sim; feedbackDecision = 0; feedbackUntil = 0;
+                trapPasses = 0; trapNoteUntil = 0; questsExpanded = false;
+            }
             if (feedbackDecision != sim.ObstacleDecisions) { feedbackDecision = sim.ObstacleDecisions; feedbackUntil = Time.unscaledTime + 3; }
             // The mole crossed the trap with too much breath: teach the rule once, right when it happens.
             if (trapPasses != sim.TrapPasses) { trapPasses = sim.TrapPasses; trapNoteUntil = Time.unscaledTime + 4; }
@@ -193,7 +198,7 @@ namespace MoleHunt.Prototype
             // chase there is nothing to aim at, so it stays hidden. Flashlight state goes in the note under the bar.
             bool aiming = round.Phase == RoundPhase.AwaitingLight;
             bool lightInRange = round.IsLightInRange(round.Player);
-            if ((aiming && lightInRange) || depth.CorrectionArmed || Releasing || app.boardView.DebugVisible) CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
+            if ((aiming && lightInRange) || (depth.Mode==ToolMode.Placement) || Releasing || app.boardView.DebugVisible) CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
             PrototypeFlowHud.DrawCrosshairMaterial(app, w, h * .5f);
             // Accepted voice/object reactions share the same central alert. Rejected taps never flash.
             reactionFeedback.Observe(round.Events);
@@ -239,10 +244,10 @@ namespace MoleHunt.Prototype
                 if (CozyGui.CircleButton(new Rect(w * .5f - light * .5f, bottom - light - 150, light, light), CozyIcon.Flashlight,
                     CozyGui.Leaf, CozyGui.LeafDark)) app.SubmitButton(PrototypeInputKind.FlashRequested);
             }
-            else if (depth.CorrectionArmed)
+            else if ((depth.Mode==ToolMode.Placement))
             {
                 var panel = new Rect(CozyGui.Margin, bottom - 256, w - CozyGui.Margin * 2, 256);
-                if (!depth.RegistrationPending && DismissOutside(panel, Event.current)) { depth.CancelPlacement(); return; }
+                if (!depth.RegistrationPending && DismissOutside(panel, Event.current)) { depth.SetMode(ToolMode.Placement,false); return; }
                 CozyGui.Card(panel, radius: CozyGui.ModalRadius);
                 CozyGui.Title(new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32), app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정" : "장애물 위치 지정", CozyGui.TitleSize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
                 CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28), "일시정지 중", CozyGui.HintSize, CozyGui.InkSoft);
@@ -250,7 +255,7 @@ namespace MoleHunt.Prototype
                     : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있어요."
                     : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춰 주세요.";
                 CozyGui.Text(new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64), instruction.Replace(" · ", "\n"), CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
-                if (CozyGui.Secondary(new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64), "취소", !depth.RegistrationPending, CozyIcon.Back)) depth.CancelPlacement();
+                if (CozyGui.Secondary(new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64), "취소", !depth.RegistrationPending, CozyIcon.Back)) depth.SetMode(ToolMode.Placement,false);
                 if (CozyGui.Primary(new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64), depth.RegistrationPending ? "등록 중" : "이 위치에 등록",
                     depth.CanDeliver && depth.PlacementValid && !depth.RegistrationPending, CozyIcon.Check)) depth.CorrectAtCentre();
             }
@@ -274,7 +279,7 @@ namespace MoleHunt.Prototype
                     if (remaining > 0) label += $" · {remaining:0.0}초 남음";
                     if (CozyGui.Secondary(new Rect(0, index++ * 100, rowWidth, 92), label,
                         app.Ready && !app.Sensors.FreezeGame && remaining <= 0 && round.Inventory.Count(item.Id) > 0))
-                    { if (round.TryUseItem(item.Id)) InventoryOpen = false; }
+                    { app.Tools.UseItem(item.Id); }
                 }
                 GUI.EndScrollView();
             }
@@ -336,7 +341,6 @@ namespace MoleHunt.Prototype
                 if (CozyGui.Button(new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
                     true, icon: CozyIcon.Bag)) { InventoryOpen = true; questsExpanded = false; }
             }
-            if (round.Phase != RoundPhase.Playing) InventoryOpen = Releasing = installationMenuOpen = false;
             // One short note at a time, under the status bar; the voice box, when there is one, goes under the note so nothing moves.
             string note = SelectNote(app, sim, round, depth, aiming, out Color accent);
             var sensors = app.Sensors;
@@ -362,31 +366,7 @@ namespace MoleHunt.Prototype
             => new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
 
         public static int FindReleaseTarget(PrototypeBootstrap app, out bool sensor, out string name)
-        {
-            sensor = false; name = null;
-            if (app.Simulation == null || (!app.Desktop && !app.arInput.Tracking)) return -1;
-            var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
-            if (!camera) return -1;
-            var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f));
-            var plane = new Plane(Vector3.up, app.Frame.Origin);
-            if (!plane.Raycast(ray, out float distance) || distance > app.settings.obstacleScanRange) return -1;
-            var point = app.Frame.GroundPoint(ray.GetPoint(distance));
-            float best = app.settings.obstacleRadius; int target = -1;
-            var nav = app.Simulation.Navigation;
-            for (int i = 0; i < nav.Obstacles.Count; i++)
-            {
-                float d = Vector2.Distance(point, nav.Obstacles[i]);
-                if (d > best) continue;
-                best = d; target = nav.ObstacleIds[i]; name = "장애물 " + target;
-            }
-            if (app.Round.Detection != null) foreach (var item in app.Round.Detection.Sensors)
-            {
-                float d = Vector2.Distance(point, item.Position);
-                if (d > best) continue;
-                best = d; target = item.Id; sensor = true; name = "센서 " + item.DisplayNumber;
-            }
-            return target;
-        }
+            => app.Tools.FindReleaseTarget(out sensor, out name);
         /// <summary>Consume the down event: dismissal must not also select a background control or touch the field.</summary>
         public static bool DismissOutside(Rect popup, Event input)
         {
@@ -415,7 +395,7 @@ namespace MoleHunt.Prototype
         /// hand-registration result → (nothing while the placement card is open) → the obstacle verdict → the quests.
         /// The accent names the kind: green/yellow for the aim, yellow for the lesson, green while placing, sky otherwise.
         /// </summary>
-        string SelectNote(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, PhoneDepthInput depth, bool aiming, out Color accent)
+        string SelectNote(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, ToolController depth, bool aiming, out Color accent)
         {
             accent = CozyGui.Sky;
             if (!app.Desktop && !app.arInput.Tracking) return "방금 비추던 바닥을 천천히 다시 비춰 주세요";
@@ -423,9 +403,9 @@ namespace MoleHunt.Prototype
             if (sim.State == MoleState.Exhausted && !sim.Surfaced && sim.Moving)
             { accent = CozyGui.Sun; return "몰이 대상이 숨이 부족해 위로 올라오려고 해요"; }
             if (Time.unscaledTime < trapNoteUntil) { accent = CozyGui.Sun; return TrapNote; }
-            if (depth.CorrectionArmed) accent = CozyGui.Leaf;
+            if ((depth.Mode==ToolMode.Placement)) accent = CozyGui.Leaf;
             if (depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil) return depth.Feedback;
-            if (depth.CorrectionArmed) return null;
+            if ((depth.Mode==ToolMode.Placement)) return null;
             if (Time.unscaledTime < feedbackUntil) return sim.ObstacleFeedback;
             return null;
         }

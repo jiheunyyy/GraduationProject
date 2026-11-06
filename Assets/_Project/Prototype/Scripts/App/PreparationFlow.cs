@@ -7,6 +7,7 @@ namespace MoleHunt.Prototype
     {
         readonly PrototypeBootstrap app;
         PreparedField shownField;
+        public event System.Action ResetOccurred;
         public bool ShownReady { get; private set; }
         public bool ScanConfirmed { get; private set; }
         public bool FieldShown { get; private set; }
@@ -27,6 +28,7 @@ namespace MoleHunt.Prototype
             InvalidateScan(); VoiceReview = FieldShown = false;
             app.Sensors.CancelPractice();
             if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
+            ResetOccurred?.Invoke();
         }
         public void StepBack(int step)
         {
@@ -41,6 +43,10 @@ namespace MoleHunt.Prototype
             }
         }
         public void ConfirmVoice() { app.Sensors.ConfirmCandidate(); VoiceReview = false; }
+        public void Tick()
+        {
+            if(!app.Desktop && !app.Opening && !app.BossActive && app.Simulation==null && Step==2) ShowReadyField();
+        }
         public void ShowReadyField()
         {
             if (FieldShown) return;

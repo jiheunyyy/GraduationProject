@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Turns the downloaded CC0 ground textures (ModelSources/오브젝트/Textures, kept unchanged) into the biome tiles:
 /// resampled to 256 px, colour-adjusted to the game's pastel tone, saved as PNG in Prototype/Textures/Biomes, imported
-/// as repeating readable textures (BiomeDefinition.TileBrightness reads the pixels) and linked to the four biome
+/// as repeating textures and linked to the four biome
 /// definitions. Run: unity command run_script --file AgentScripts/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
 /// </summary>
 public static class ApplyBiomeTextures
@@ -58,7 +58,7 @@ public static class ApplyBiomeTextures
             importer.SaveAndReimport();
             definition.tileTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             EditorUtility.SetDirty(definition);
-            report.Add(new { biome = definition.Id, texture = path, brightness = definition.TileBrightness.ToString("F2"), source = job.source });
+            report.Add(new { biome = definition.Id, texture = path, source = job.source });
         }
         AssetDatabase.SaveAssets();
         return report;

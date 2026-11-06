@@ -13,7 +13,7 @@ namespace MoleHunt.Prototype.Editor
         static QuestDatabase Database => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).questDatabase;
         static Quest TestQuest(QuestKind kind,string[] ids=null,IEnumerable<BiomeDefinition> definitions=null) => new Quest(kind,ids,definitions,Database.quests.First(q=>q.condition==kind));
         static QuestSet Select(QuestCapabilities c,int seed,int count=-1) => QuestSet.Select(c,seed,count,Database);
-        static RoundScore Compute(QuestSet set,RoundEventLog events,bool won,int limit=3) => RoundScore.Compute(set,events,won,limit,Database);
+        static RoundScore Compute(QuestSet set,RoundEventLog events,bool won,int limit=3) => RoundScore.Compute(set,events,won,Database);
         static List<string> checks;
         static BiomeDefinition[] Definitions => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).biomeDefinitions;
         static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }

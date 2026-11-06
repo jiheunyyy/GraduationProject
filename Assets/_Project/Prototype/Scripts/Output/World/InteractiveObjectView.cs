@@ -8,7 +8,7 @@ namespace MoleHunt.Prototype
 {
     /// <summary>
     /// Draws the touchable objects: the definition's prefab or a placeholder (scare: red cylinder, lure: green sphere),
-    /// a generous sphere collider on the object layer, and the shared touch animations driven by the object's
+    /// a model-sized or authored touch box on the object layer, and the shared touch animations driven by the object's
     /// state (cooldown = toppled / fruit on the ground for a few seconds, depleted = grey at the original size, blocked = hidden).
     /// The dropped fruit/food is not on the object layer: tapping it does nothing, so it never reads as a second object.
     /// </summary>
@@ -91,7 +91,6 @@ namespace MoleHunt.Prototype
                 root.transform.localPosition = new Vector3(placement.Position.x, lift, placement.Position.y);
                 // Rotate the parent: local ringing/toppling animations cannot overwrite this placement direction.
                 root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-                ContactShadow.Attach(root, transform, Mathf.Clamp(definition.height * .8f, .08f, .35f), lift);
                 root.layer = TouchInputRouter.ObjectLayer;
                 root.AddComponent<InteractiveObjectHandle>().Index = i;
                 GameObject model;
@@ -108,9 +107,8 @@ namespace MoleHunt.Prototype
                     model.GetComponent<Renderer>().sharedMaterial = scare ? scareMaterial : lureMaterial;
                 }
                 foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = TouchInputRouter.ObjectLayer;
-                // Generous collider: 1.5× the model so a thumb hits it on a phone.
-                var collider = root.AddComponent<SphereCollider>();
-                collider.center = new Vector3(0, definition.height * .5f, 0); collider.radius = definition.height * .75f;
+                ObjectTouchBounds.Attach(root, model, definition);
+                ContactShadow.AttachModel(root, transform, model, definition.presentation, lift);
                 // The fruit/food is its own model (the prefab is already at its real size, pivot on the ground, lying if the
                 // catalogue says so) or a placeholder sphere. It stays on the default layer so the touch raycast ignores it.
                 GameObject fruit;

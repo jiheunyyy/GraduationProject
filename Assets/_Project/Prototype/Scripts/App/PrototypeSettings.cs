@@ -225,8 +225,12 @@ namespace MoleHunt.Prototype
         [Tooltip("같은 바닥색 영역 면적 대비 패치 하나의 목표 비율")]
         [Range(0, 1)] public float biomePatchAreaShare = .175f;
         [Min(.05f)] public float biomeMaximumPatchArea = 3f;
-        [Tooltip("타일 밝기와 바닥 밝기의 최소 차이(상대 휘도)")]
-        [Range(0, 1)] public float biomeMinimumContrast = .3f;
+        [Min(1)] public int biomeMinimumWidthCells = 3;
+        [Header("바이옴 모양 / 인접 배치")]
+        [Min(.01f)] public float biomeStretchMinimum=1.15f, biomeStretchMaximum=1.45f;
+        [Min(.01f)] public float biomeNoiseWorldSize=.4f;
+        [Min(0)] public float biomeNoiseStrength=2.5f, biomeRouteAttraction=3, biomeSameTypeDistance=.5f;
+        [Min(1)] public int biomeAttemptsPerPatch=6;
         [Tooltip("굴 사이 경로에서 이 거리(m) 안은 만점")]
         [Min(0)] public float biomeRouteNear = .2f;
         [Tooltip("경로에서 이 거리(m) 밖은 후보에서 제외")]
@@ -245,9 +249,12 @@ namespace MoleHunt.Prototype
         {
             RegionMinimumArea = biomeRegionMinimumArea, RegionMinimumShare = biomeRegionMinimumShare,
             HoleExclusionRadius = holeVisualDiameter * .5f + biomeHoleMargin, ObstacleRadius = obstacleRadius, PatchGap = biomePatchGap,
-            PatchesPerRegion = biomePatchesPerRegion, MaximumPatches = biomeMaximumPatches, MinimumWidthCells = 3,
+            PatchesPerRegion = biomePatchesPerRegion, MaximumPatches = biomeMaximumPatches, MinimumWidthCells = biomeMinimumWidthCells,
             CoverageShare = biomeCoverageShare, MinimumTraverseSeconds = biomeMinimumTraverseSeconds, PatchTargetArea = biomePatchTargetArea,
-            PatchAreaShare = biomePatchAreaShare, MaximumPatchArea = biomeMaximumPatchArea, MinimumContrast = biomeMinimumContrast, RouteNear = biomeRouteNear, RouteBand = biomeRouteBand,
+            PatchAreaShare = biomePatchAreaShare, MaximumPatchArea = biomeMaximumPatchArea, RouteNear = biomeRouteNear, RouteBand = biomeRouteBand,
+            StretchMinimum=biomeStretchMinimum, StretchMaximum=biomeStretchMaximum,
+            NoiseWorldSize=biomeNoiseWorldSize, NoiseStrength=biomeNoiseStrength, RouteAttraction=biomeRouteAttraction,
+            SameBiomeDistance=biomeSameTypeDistance, AttemptsPerPatch=biomeAttemptsPerPatch,
             MoleSpeed = normalSpeed
         };
 
@@ -430,6 +437,7 @@ namespace MoleHunt.Prototype
                 HolePlacementExclusionRadius = holePlacementExclusionDiameter * .5f,
                 DirectionOverlap = overlappingDirectionDegrees, EscapeSampleLength = escapePathSampleLength,
                 EscapeTieDegrees = escapeDirectionTieDegrees,
+                UnderfootDistance=HuntTargetSettings.underfootDistance, PlayerPassMargin=HuntTargetSettings.playerPassMargin,
                 MinimumEscapeDistance = minimumEscapeDistance, EscapeConeDegrees = escapeConeDegrees,
                 ObstacleBlockDegrees = obstacleBlockDegrees, TrapCaptureBreath = trapCaptureBreath,
                 Speed = normalSpeed, ExhaustedMultiplier = exhaustedSpeedMultiplier, BreathSeconds = fullBreathSeconds,

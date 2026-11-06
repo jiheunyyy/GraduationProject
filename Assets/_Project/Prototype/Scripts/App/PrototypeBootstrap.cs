@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace MoleHunt.Prototype
 {
@@ -19,14 +18,15 @@ namespace MoleHunt.Prototype
         public PrototypeBoardView boardView;
         public PrototypeHud hud;
         public PrototypeInputQueue Inputs { get; private set; }
-        public HuntRound Round { get; private set; }
+        FieldLifecycle fields;
+        public HuntRound Round => fields?.Round;
         public HuntSimulation Simulation => Round?.Simulation;
-        public FloorGrid Grid { get; private set; }
+        public FloorGrid Grid { get => fields?.Grid; private set => fields.Observe(value); }
         public bool Desktop { get; private set; }
         public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
-        public string SetupMessage { get; private set; }
+        public string SetupMessage => fields?.Message;
         /// <summary>The guaranteed layout (expansion stage 2) and its HolePlacementResult view for older readers.</summary>
-        public FieldPreparer Preparer { get; private set; }
+        public FieldPreparer Preparer => fields?.Preparer;
         public PreparedField Prepared => Preparer?.Prepared;
         public HolePlacementResult Placement => Prepared?.Placement;
         PreparedField appliedField;
@@ -56,7 +56,8 @@ namespace MoleHunt.Prototype
         public InteractiveObjectView ObjectView { get; private set; }
         public TouchInputRouter Touch { get; private set; }
         // Stage 4: which installation the phone placement flow registers next, the sensor markers, and resync bookkeeping.
-        public InstallationKind PendingInstallation { get; private set; } = InstallationKind.Obstacle;
+        public ToolController Tools { get; private set; }
+        public InstallationKind PendingInstallation => Tools.Installation;
         // Stage 5: the field's two quests (chosen once per applied field, kept on a retry), the biome visit tracker per round, the score at the end.
         public QuestSet Quests { get; private set; }
         public BiomeVisitTracker BiomeVisits => Round?.Visits;
@@ -105,7 +106,7 @@ namespace MoleHunt.Prototype
         void RetryRecordSave() => settlement.Retry(Records, Time.unscaledTime);
         public DetectionSensorView SensorView { get; private set; }
         bool wasTracking = true, wasPaused;
-        public void BeginInstallation(InstallationKind kind) { PendingInstallation = kind; Depth.BeginPlacement(); }
+        public void BeginInstallation(InstallationKind kind) => Tools.BeginPlacement(kind);
         /// <summary>Removes a sensor by id (phone card / PC V key); handled by the round like any other input.</summary>
         public bool ReleaseSensor(int id)
         {
@@ -131,9 +132,9 @@ namespace MoleHunt.Prototype
             if (Simulation != null && ((tracking && !wasTracking) || (!paused && wasPaused))) Round.ResyncTrackers();
             wasTracking = tracking; wasPaused = paused;
             audioOutput.PresentSensors(Frame, field, tracking && !paused && !MaterialTrial.Running && !Round.Finished && Round.Phase != RoundPhase.Ready && Round.Phase != RoundPhase.Confirming);
-            if (field == null) { SensorView.Present(null, 0, BiomeLift); return; }
+            if (field == null) { SensorView.Present(null, 0); return; }
             // LastDetectionTime is on the simulation clock (segment times), so the blink compares against the same clock.
-            SensorView.Present(field, Round.Simulation != null ? Round.Simulation.Elapsed : 0, BiomeLift);
+            SensorView.Present(field, Round.Simulation != null ? Round.Simulation.Elapsed : 0);
         }
         bool objectsEnabled; bool roundTicked;
         const int ObjectSeedSalt = 0x0B1EC7;
@@ -300,7 +301,7 @@ namespace MoleHunt.Prototype
             settings.ValidateFoundation();
             settings = settings.CreateHuntSessionCopy();
             activeHuntMonster = settings.HuntTarget;
-            Pauses = new GamePauseState(() => (Depth && Depth.PlacementPaused) || (hud && (hud.Releasing || hud.InventoryOpen)));
+            Pauses = new GamePauseState(() => Tools?.Paused ?? false);
             Pauses.Set(PauseReason.Manual, true);
             Preparation = new PreparationFlow(this);
             // Platform selects adapters only; both use the same Core assembly.
@@ -313,6 +314,7 @@ namespace MoleHunt.Prototype
             // Initialize coroutine; the static ARSession.state then stays CheckingAvailability and the next enable
             // makes ARSession disable itself (pausing the ARCore session right after the camera opened).
             Inputs = new PrototypeInputQueue();
+            fields = new FieldLifecycle(settings, Inputs);
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
             if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
@@ -338,7 +340,6 @@ namespace MoleHunt.Prototype
                 (point, clip, channel, volume) => audioOutput.PlayAt(Frame, point, clip, channel, volume), boardView.ShowRequest);
 
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
-            Preparer = new FieldPreparer(settings);
             Records = new RecordStore(); Records.Load();
             if (Records.LastError != null) Debug.LogWarning("[Record] " + Records.LastError);
             SensorView = new GameObject("Detection sensors").AddComponent<DetectionSensorView>();
@@ -352,6 +353,11 @@ namespace MoleHunt.Prototype
             Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
             Depth = gameObject.AddComponent<PhoneDepthInput>();
             Depth.Initialize(this);
+            Tools = new ToolController(
+                () => new ToolContext(Round, Desktop ? desktopInput.Pose : arInput.Pose,
+                    Desktop ? desktopInput.playerCamera : arInput.playerCamera, Frame,
+                    !Opening && !BossActive && (Desktop || arInput.Tracking) && !Pauses.Suspended, settings.obstacleScanRange, settings.obstacleRadius),
+                Inputs, Depth.MeasureOutline, Depth.RememberOutline, () => Depth.DepthTimestamp, DiscardInputs);
             boardView.ObstacleOutline = Depth.OutlineAt;
             Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
             Haptics.Initialize(settings);
@@ -381,6 +387,8 @@ namespace MoleHunt.Prototype
             UpdateHudVisibility();
         }
 
+        void OnApplicationPause(bool paused)
+        { if(paused && Tools!=null) { DiscardInputs("앱 일시정지"); Tools.Reset(); } }
         void Start() { if (!Opening) BeginScanning(); }
         /// <summary>Settings "게임 종료": drop the current field and round and go back to the opening screen.</summary>
         public void ReturnToOpening()
@@ -407,7 +415,7 @@ namespace MoleHunt.Prototype
             Pauses.Set(PauseReason.Diagnostics, open);
             Pauses.Set(PauseReason.HapticTest, false);
             if (Desktop) desktopInput.ReleasePointer();
-            DiagnosticsOpen = open; DiscardInputs("시험 화면 전환"); MaterialTrial.Stop(); Haptics.Stop("시험 화면 전환");
+            DiagnosticsOpen = open; DiscardInputs("시험 화면 전환"); if(open) Tools.Reset(); MaterialTrial.Stop(); Haptics.Stop("시험 화면 전환");
             Torch.Stop("시험 화면 전환"); audioOutput.PauseOutputs();
             var testHud = GetComponent<PhoneTestHud>();
             if (!testHud) { testHud = gameObject.AddComponent<PhoneTestHud>(); testHud.app = this; testHud.scanTab = true; }
@@ -436,45 +444,23 @@ namespace MoleHunt.Prototype
             // Rebuilding scan candidates also calls Restart; only an actual round restart exits debug.
             if (Simulation != null) boardView.SetDebug(false);
             // A confirmed scan owns a fixed layout; a new round must not require unseen floor.
-            var confirmedHoles = !Desktop && FloorScanner.Frozen ? Round?.PreparedHoles : null;
+            bool keptConfirmedHoles = !Desktop && FloorScanner.Frozen && Round?.PreparedHoles != null;
             if (MaterialTrial) MaterialTrial.Stop();
             if (Torch) Torch.Stop("새 판 준비");
+            Tools.Reset();
             if (Depth) Depth.NewRound();
             if (Haptics) Haptics.Stop("새 판 준비");
             DiscardInputs("새 판 준비"); lastInputCount = 0; LastInputLabel = "아직 수신한 입력이 없어요.";
-            Round = null;
             // The sensor markers belong to the round that just ended; TickSensors does not run before the next one starts.
             if (SensorView) SensorView.Clear();
             boardView.ClearRound(); audioOutput.Silence();
-            if (!Desktop && (!arInput.BoardPlaced || Grid == null))
-            {
-                Preparer.Reset(); FloorScanner.EvaluatePlayArea(null, null);
-                ClearLayers();
-                SetupMessage = "바닥을 더 넓게 스캔해 주세요"; return;
-            }
-            int count = settings.HoleCountForArea(Grid.ObservedArea);
-            // PC: the whole search at once on the desktop floor, kept across retries like a confirmed phone field (quests stay);
-            // N re-rolls it. The phone keeps whatever the scan has prepared.
-            if (confirmedHoles == null && Desktop && (Prepared == null || !ReferenceEquals(Prepared.Grid, Grid))) Preparer.RunNow(Grid, LayoutSeed);
-            var holes = Placement?.Holes;
-            string placement = Placement?.Diagnostic ?? Preparer.LastFailure ?? "배치 없음";
-            if (confirmedHoles != null)
-            {
-                holes = new Vector2[confirmedHoles.Count];
-                for (int i = 0; i < holes.Length; i++) holes[i] = confirmedHoles[i];
-                placement = "확정한 굴 배치 유지";
-            }
-            if (holes != null) count = holes.Length;
-            Debug.Log($"[BoardSetup] area={Grid.ObservedArea:F2}, {placement}");
-            SetupMessage = count == 0 ? $"최소 {settings.minimumArea:F1}㎡가 필요해요. 바닥을 더 넓게 스캔해 주세요" :
-                holes == null ? placement + " · 빈 부분을 이어서 비춰 주세요" :
-                $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있어요";
-            Round = new HuntRound(Grid, holes, Rules(count), settings.CreateRoundRules(), Inputs,
-                Seed + roundNumber, SetupMessage);
+            if (!fields.Restart(Desktop, arInput.BoardPlaced, FloorScanner.Frozen, LayoutSeed, Seed+roundNumber))
+            { FloorScanner.EvaluatePlayArea(null,null); ClearLayers(); return; }
+            var holes = Round.PreparedHoles == null ? null : new List<Vector2>(Round.PreparedHoles).ToArray();
             FloorScanner.EvaluatePlayArea(Grid, holes);
             // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
             if (Desktop) ApplyPrepared(Prepared);
-            else if (confirmedHoles == null) { ApplyPrepared(null); }
+            else if (!keptConfirmedHoles) { ApplyPrepared(null); }
             if (rerollBiomes && Prepared != null && Placement != null)
             {
                 int retrySeed = LayoutSeed + ++biomeShuffle * 31;
@@ -525,20 +511,41 @@ namespace MoleHunt.Prototype
         /// </summary>
         public void DiscardInputs(string reason)
         {
-            Inputs.Clear();
-            if (Depth) Depth.DiscardRequests(reason);
-            objectRuntime.Refund(reason);
+            Inputs.Clear(reason);
+        }
+        void DispatchDesktopCommands()
+        {
+            var context=new DesktopCommandContext(Opening,BossActive,DiagnosticsOpen,GameplayPaused,Round!=null && Round.Phase==RoundPhase.Playing,FlowHud.RecordsOpen);
+            foreach(var command in DesktopCommands.Poll(context))
+            {
+                switch(command)
+                {
+                    case DesktopCommand.BeginScan: BeginScanning(); break;
+                    case DesktopCommand.ReleaseObstacle: ReleaseNearestObstacle(); break;
+                    case DesktopCommand.ReleaseSensor: ReleaseNearestSensor(); break;
+                    case DesktopCommand.ToggleDiagnostics: SetDiagnostics(!DiagnosticsOpen); break;
+                    case DesktopCommand.ToggleDebug: ToggleDebug(); break;
+                    case DesktopCommand.Restart: Restart(); break;
+                    case DesktopCommand.Shuffle: Restart(); ShuffleLayout(); break;
+                    case DesktopCommand.StartRound: StartRound(); break;
+                    default: desktopInput.Submit(command,Frame,Inputs); break;
+                }
+            }
         }
         void Update()
         {
             RetryRecordSave();
             UpdateHudVisibility();
+            Tools.Tick();
+            boardView.ShowPlacementPreview(Tools.PlacementPoint, settings.obstacleRadius,
+                Tools.Mode==ToolMode.Placement && Tools.CanDeliver && Tools.HasPlacementPreview,
+                Tools.PlacementValid && !Tools.RegistrationPending, Tools.PlacementOutline);
             if (BossActive) { DiscardInputs("보스전"); if (!Desktop) Sensors.SetDemand(false); return; }
             if (!Desktop) Sensors.SetDemand(ShouldListen());
             if (Opening)
             {
                 DiscardInputs("첫 화면");
-                if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginScanning();
+                DispatchDesktopCommands();
                 return;
             }
             // Field preparation runs here, once per frame: a snapshot the flow HUD asked for is applied first (it steps the preparer itself).
@@ -549,19 +556,9 @@ namespace MoleHunt.Prototype
             }
             if (Desktop)
             {
-                desktopInput.Poll(Frame, Inputs, DiagnosticsOpen || hud.PointerOverPanel);
+                desktopInput.Poll(Frame, DiagnosticsOpen || hud.PointerOverPanel, !DiagnosticsOpen && !GameplayPaused && !FlowHud.RecordsOpen);
                 if (Round != null) Round.Player = desktopInput.Pose;
-                if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) ReleaseNearestObstacle();
-                if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen && Round != null && Round.Phase == RoundPhase.Playing) desktopInput.RequestSensorAtCentre(Frame, Inputs);
-                if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) ReleaseNearestSensor();
-                if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame)
-                {
-                    SetDiagnostics(!DiagnosticsOpen);
-                }
-                if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) ToggleDebug();
-                if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) Restart();
-                if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame && !Opening && !DiagnosticsOpen) { Restart(); ShuffleLayout(); }
-                if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) StartRound();
+                DispatchDesktopCommands();
             }
             else
             {
@@ -573,6 +570,7 @@ namespace MoleHunt.Prototype
 
                 if (Round != null) Round.Player = arInput.Pose;
             }
+            Preparation.Tick();
             Sensors.Poll();
             bool torchTracking = Desktop || UnityEngine.XR.ARFoundation.ARSession.state == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
             if (Round == null) { Torch.Present(null, torchTracking); Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble); DiscardInputs("판 없음"); return; }
@@ -584,13 +582,12 @@ namespace MoleHunt.Prototype
                 roundTicked = true;
                 // Stage 5: the biome under the mole scales its speed; the delegate reads the live layout, so regeneration needs nothing more.
                 if (Simulation != null && Simulation.SpeedScale == null) Simulation.SpeedScale = BiomeSpeedScale;
-                bool managingTools = Depth.PlacementPaused || (hud && (hud.Releasing || hud.InventoryOpen));
+                bool managingTools = Tools.Paused;
                 Round.Tick(managingTools ? 0 : Time.deltaTime, managingTools);
-                // The round drained the queue: the touches in it were delivered, unless the placement-only tick skipped them.
-                if (managingTools) objectRuntime.Refund("설치 중"); else objectRuntime.ConfirmTouches();
+                roundTicked = !managingTools;
+                // Each input reports completion or cancellation to its own sender.
             }
             else DiscardInputs(MaterialTrial.Running ? "재질 시험 중" : "게임 정지");
-            Sensors.PresentVoiceResult();
             Torch.Present(Round, torchTracking);
             if (Simulation == null) return;
             if (Round.InputCount != lastInputCount)
@@ -662,26 +659,15 @@ namespace MoleHunt.Prototype
         }
         void StepPreparerCore(double budgetMs)
         {
-            var before = Prepared;
-            // On a confirmed (frozen) field only a reshuffle may finish; the count never grows there.
-            Preparer.Update(Grid, LayoutSeed, budgetMs, allowGrow: !FloorScanner.Frozen);
-            SetupMessage = Preparer.Status;
-            // The round lives on the prepared field's grid: it is rebuilt only when that field changes (or none exists yet on this floor).
-            var roundGrid = Prepared?.Grid ?? Grid;
-            bool roundStale = RoundStale(Round?.Grid, roundGrid, before, Prepared);
-            if (roundStale)
-            {
-                Round = new HuntRound(roundGrid, Prepared?.Holes, Rules(Prepared?.HoleCount ?? 0), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
-                Round.SetBiomes(biomesEnabled ? Prepared?.Biomes : null);
-            }
+            bool changed = fields.Step(LayoutSeed, Seed+roundNumber, budgetMs, FloorScanner.Frozen, biomesEnabled);
             // Coverage of the prepared routes on the latest floor: once per (latest floor, field).
             if (!ReferenceEquals(coverageGrid, Grid) || !ReferenceEquals(coverageField, Prepared))
             { coverageGrid = Grid; coverageField = Prepared; FloorScanner.EvaluatePlayArea(Grid, Prepared?.Holes); }
             // While scanning the burrows stay hidden (decision 4); a confirmed field shows every change at once.
-            if (!ReferenceEquals(before, Prepared) && FloorScanner.Frozen && Preparation.FieldShown) ShowPrepared();
+            if (changed && FloorScanner.Frozen && Preparation.FieldShown) ShowPrepared();
         }
         /// <summary>A scan-time round is rebuilt only when the field it stands on changed, never because the latest floor grew (review fix 4).</summary>
-        public static bool RoundStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now) => roundGrid == null || !ReferenceEquals(roundGrid, fieldGrid) || !ReferenceEquals(before, now);
+        public static bool RoundStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now) => FieldLifecycle.IsStale(roundGrid,fieldGrid,before,now);
         FloorGrid coverageGrid; PreparedField coverageField;
         readonly System.Diagnostics.Stopwatch preparerClock = new System.Diagnostics.Stopwatch();
         double pendingViewMs;
@@ -716,12 +702,10 @@ namespace MoleHunt.Prototype
             if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.ObservedArea + .0001f < settings.minimumArea) return false;
             // The game board is the snapshot the layout was made on (decision 5): burrows, biomes, speed, sound and
             // visits all read one grid. Newer floor is only used again by the next re-validation or re-placement.
-            Grid = shown.Grid;
+            fields.Confirm(shown,Seed+roundNumber,biomesEnabled);
             boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
             Lighting.LockMeasurement();
             FloorScanner.FreezeSnapshot(Grid);
-            Round = new HuntRound(Grid, shown.Holes, Rules(shown.HoleCount), settings.CreateRoundRules(), Inputs, Seed + roundNumber, SetupMessage);
-            Round.SetBiomes(biomesEnabled ? shown.Biomes : null);
             // The field itself stays off the floor through the word step; the start card shows it (ShowPrepared).
             boardView.ClearRound(); ApplyPrepared(null);
             return true;
@@ -730,7 +714,7 @@ namespace MoleHunt.Prototype
         {
             if (Desktop) return;
             boardView.SetDebug(false);
-            FlowHud.ResetConfirmation();
+            Preparation.Reset();
             // Keep the established AR map and floor origin: a new scan only discards game observations.
             arInput.HidePlanes();
             boardView.ClearScanProgress();

@@ -30,11 +30,12 @@ namespace MoleHunt.Prototype
         {
             var e = Event.current;
             if (!app || e == null || e.type != EventType.MouseDown || e.button != 0) return;
+            if (app.FlowHud && app.FlowHud.RecordsOpen) { LastTap = "기록 화면"; return; }
             if (GUIUtility.hotControl != 0) return;                       // a button owns this pointer
             if (CozyGui.Covers(e.mousePosition)) { LastTap = "UI 영역"; return; }
             if (app.Desktop && app.hud && app.hud.enabled && app.hud.PointerOverPanel) { LastTap = "PC 패널"; return; }
             if (!WorldTapAllowed(app.Opening, app.FlowHud && app.FlowHud.SettingsOpen, app.DiagnosticsOpen, app.GameplayPaused,
-                app.Depth && app.Depth.CorrectionArmed, app.Round?.Phase ?? RoundPhase.Ready, app.Ready)) { LastTap = "월드 탭 조건 아님"; return; }
+                app.Tools.Mode==ToolMode.Placement, app.Round?.Phase ?? RoundPhase.Ready, app.Ready)) { LastTap = "월드 탭 조건 아님"; return; }
             var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
             if (!camera) return;
             // PC look mode (right button held) aims with the screen centre, as the obstacle click did before.

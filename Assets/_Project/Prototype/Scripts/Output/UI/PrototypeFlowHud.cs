@@ -34,9 +34,11 @@ namespace MoleHunt.Prototype
 
         void Start()
         {
+            app.Preparation.ResetOccurred += ResetPresentation;
             SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1; HapticsOn = PlayerPrefs.GetInt(HapticsKey, 1) == 1;
             ApplyOutputSettings();
         }
+        void OnDestroy() { if(app) app.Preparation.ResetOccurred -= ResetPresentation; }
         void ApplyOutputSettings()
         {
             AudioListener.volume = SoundOn ? 1 : 0;
@@ -174,11 +176,10 @@ namespace MoleHunt.Prototype
         /// <summary>Preparation card: the microphone listens so the registered word can be tested before the round.</summary>
         public bool VoiceTesting => app && app.Sensors && app.Sensors.Practicing;
         int lastPreparedCount; float unlockAt = -100; int unlockedCount;
-        public void ResetConfirmation()
+        void ResetPresentation()
         {
             shownHint = pendingHint = null;
             checkedCells = -1; resetScanRequested = false;
-            app.Preparation.Reset();
         }
         // Ready step "이전" shows the voice step again even though a word is already registered.
         /// <summary>"이전" button: ready → voice, voice → scan (the scan resumes with its observations and layout kept).</summary>
@@ -186,7 +187,7 @@ namespace MoleHunt.Prototype
         // Whether the start card has put the prepared field on the floor (it goes away again on "이전").
         public bool FieldShown => app.Preparation.FieldShown;
         void StepBack(int step)
-        { app.Preparation.StepBack(step); if (step == 1) ResetConfirmation(); }
+        { app.Preparation.StepBack(step); }
         /// <summary>True while the editor previews the phone preparation screens.</summary>
         public bool Previewing
         {
@@ -488,7 +489,6 @@ namespace MoleHunt.Prototype
         {
             var sensors = app.Sensors; var field = app.Prepared; var preparer = app.Preparer;
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
-            if (!Previewing) app.Preparation.ShowReadyField();
             string blocked = !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요" : preparer.Searching ? "배치를 확인하는 중이에요" : null;
             string help = blocked ?? (sensors.PracticeSucceeded ? "단어 칸을 누르면 다시 시험해요" : sensors.PracticeMessage) ?? "단어 칸을 누르면 5초 동안 시험해요";
             float helpHeight = Mathf.Max(24, CozyGui.TextHeight(help, w - CozyGui.Margin * 2 - CardPad * 2, CozyGui.HintSize));

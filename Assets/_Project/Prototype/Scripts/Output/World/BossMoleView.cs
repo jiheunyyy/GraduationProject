@@ -12,9 +12,8 @@ namespace MoleHunt.Prototype
         readonly List<Renderer> renderers = new List<Renderer>();
         MaterialPropertyBlock tint;
         MonsterCombatProfile definition;
-        Vector3 home; Quaternion homeRotation;
-        Transform leftArm, rightArm; Quaternion leftRest, rightRest;
-        float motionTime, nextSurface;
+        MonsterModelMotion motion;
+        float nextSurface;
         public Bounds Bounds { get; private set; }
         float flash;
         public void Initialize(MonsterCombatProfile configuration)
@@ -22,20 +21,8 @@ namespace MoleHunt.Prototype
             definition=configuration;
             var prefab=definition.prefab; float height=definition.height;
             tint=new MaterialPropertyBlock();
-            home=transform.position; homeRotation=transform.rotation;
             var model=Instantiate(prefab,transform,false);
-            foreach(var behaviour in model.GetComponentsInChildren<MonoBehaviour>()) behaviour.enabled=false;
-            foreach(var animator in model.GetComponentsInChildren<Animator>()) { animator.Update(0); animator.enabled=false; }
-            var motion=model.GetComponent<BurrowCharacterMotion>();
-            if(definition.movement.useMoleRestPose && motion && motion.useGazeRestPose)
-            {
-                motion.neck.localRotation=motion.gazeNeckRest;
-                motion.head.rotation=model.transform.rotation*motion.gazeHeadRest;
-            }
-            leftArm=string.IsNullOrEmpty(definition.movement.leftArmPath) ? null : model.transform.Find(definition.movement.leftArmPath);
-            rightArm=string.IsNullOrEmpty(definition.movement.rightArmPath) ? null : model.transform.Find(definition.movement.rightArmPath);
-            if(leftArm) leftRest=leftArm.localRotation;
-            if(rightArm) rightRest=rightArm.localRotation;
+            motion=MonsterModelMotion.Create(transform,model,definition.movement);
             foreach(var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>()) skin.updateWhenOffscreen=true;
             foreach(var collider in model.GetComponentsInChildren<Collider>()) collider.enabled=false;
             var rs=model.GetComponentsInChildren<Renderer>();
@@ -58,19 +45,7 @@ namespace MoleHunt.Prototype
             model.transform.position+=new Vector3(transform.position.x-Bounds.center.x,transform.position.y-Bounds.min.y,transform.position.z-Bounds.center.z);
             RefreshSurfaces(true);
         }
-        public void Advance(float delta)
-        {
-            var m=definition.movement;
-            if(!m.enabled) return;
-            motionTime+=Mathf.Max(0,delta);
-            var phase=m.translationSpeed*motionTime;
-            transform.position=home+homeRotation*Vector3.Scale(m.translation,new Vector3(Mathf.Sin(phase.x),1-Mathf.Cos(phase.y),Mathf.Sin(phase.z)));
-            transform.rotation=homeRotation*Quaternion.Euler(Wave(m.rotation,m.rotationSpeed));
-            var arm=Wave(m.armRotation,m.armSpeed);
-            if(leftArm) leftArm.localRotation=leftRest*Quaternion.Euler(arm);
-            if(rightArm) rightArm.localRotation=rightRest*Quaternion.Euler(-arm);
-        }
-        Vector3 Wave(Vector3 amplitude,Vector3 speed) => Vector3.Scale(amplitude,new Vector3(Mathf.Sin(motionTime*speed.x),Mathf.Sin(motionTime*speed.y),Mathf.Sin(motionTime*speed.z)));
+        public void Advance(float delta) => motion.Advance(delta);
 
         void RefreshSurfaces(bool exact)
         {

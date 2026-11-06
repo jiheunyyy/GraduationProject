@@ -78,6 +78,7 @@ namespace MoleHunt.Prototype
         void OnGUI()
         {
             var app = bootstrap; if (!app) return;
+            if (app.FlowHud && app.FlowHud.RecordsOpen) return;
             if (app.FlowHud && app.FlowHud.Previewing) return; // editor preview of the phone screens
             if (!app.Desktop || PhonePreview) { DrawPhone(app); return; }
             DemoGui.Begin(1000, 700); DemoGui.Panel(TopPanel);

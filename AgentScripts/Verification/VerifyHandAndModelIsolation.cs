@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading.Tasks;
+using MoleHunt.Prototype;
+using MoleHunt.Prototype.Core;
+using UnityEditor.Animations;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+public static class VerifyHandAndModelIsolation
+{
+    public static async Task<object> Runtime()
+    {
+        var checks=new List<string>();
+        void Check(bool ok,string message) { if(!ok) throw new Exception(message); checks.Add(message); }
+        var owned=new List<Object>();
+        GameObject New(string name) { var go=new GameObject(name); owned.Add(go); return go; }
+        try
+        {
+            int frame=Time.frameCount; await Task.Delay(120);
+            Check(Time.frameCount>frame,"Player loop advances");
+            var camera=New("Isolation test camera").AddComponent<Camera>();camera.enabled=false;
+            var view=New("Isolation test hand mask").AddComponent<HandForegroundView>();view.Initialize(camera);
+            var hand=New("Isolation test hand input").AddComponent<ArHandForeground>();
+            var type=typeof(ArHandForeground);const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            type.GetField("view",flags).SetValue(hand,view);
+            type.GetField("gestures",flags).SetValue(hand,new HandGestureInput(.5f,0,0,1));
+            int count=0;hand.GestureRecognized+=sign=>count++;
+            var resultType=type.GetNestedType("Result",BindingFlags.NonPublic);
+            object Result(int cameraRevision,int gestureRevision,double time,bool mask=true)
+            {
+                var r=Activator.CreateInstance(resultType,true);
+                void Set(string name,object value)=>resultType.GetField(name).SetValue(r,value);
+                Set("generation",cameraRevision);Set("gestureGeneration",gestureRevision);Set("capturedAt",time);
+                Set("width",2);Set("height",2);Set("mask",mask ? new byte[]{255,255,255,255} : null);
+                Set("category","Closed_Fist");Set("confidence",1f);return r;
+            }
+            void Consume(object result,double now)=>type.GetMethod("Consume",flags).Invoke(hand,new object[]{result,now,.5});
+            Consume(Result(0,0,10),10);
+            Check(hand.HasMask && count==1,"Valid result renders mask and emits gesture");
+            hand.ResetGestureInput();
+            Check(hand.HasMask && hand.LastSign==HandSign.None,"Combo reset preserves visible mask and clears gesture");
+            Consume(Result(0,0,10.1),10.1);
+            Check(hand.HasMask && count==1 && hand.LastSign==HandSign.None,"Pending pre-reset result refreshes mask without feeding combo");
+            Consume(Result(0,1,10.2),10.2);
+            Check(hand.HasMask && count==2,"Post-reset capture accepts new gesture");
+            hand.GestureRecognized+=sign=>hand.ResetGestureInput();
+            hand.ResetGestureInput();Consume(Result(0,2,10.3),10.3);
+            Check(hand.HasMask && hand.LastSign==HandSign.None && count==3,"Gesture listener can reset combo without hiding mask");
+            type.GetMethod("Invalidate",flags).Invoke(hand,null);
+            Check(!hand.HasMask,"Camera invalidation hides mask");
+            Consume(Result(0,3,10.4),10.4);
+            Check(!hand.HasMask && count==3,"Old camera result cannot restore invalidated mask");
+            Consume(Result(1,4,10.5),10.5);
+            Check(hand.HasMask && count==4,"New camera capture restores rendering and input");
+            Consume(Result(1,5,10.6,false),10.6);
+            Check(!hand.HasMask,"No-hand result clears mask");
+            Consume(Result(1,6,10.7),11.3);
+            Check(!hand.HasMask && count==5,"Expired capture cannot render or emit");
+
+            var root=New("Isolation model root");var model=New("Isolation model");model.transform.SetParent(root.transform,false);
+            var independent=model.AddComponent<HandForegroundView>();
+            var hunt=model.AddComponent<BurrowCharacterMotion>();
+            var neck=New("Neck").transform;neck.SetParent(model.transform,false);
+            var head=New("Head").transform;head.SetParent(neck,false);
+            hunt.neck=neck;hunt.head=head;hunt.useGazeRestPose=true;
+            hunt.gazeNeckRest=Quaternion.Euler(10,0,0);hunt.gazeHeadRest=Quaternion.Euler(0,20,0);
+            var settings=new MonsterMotion();
+            var motion=MonsterModelMotion.Create(root.transform,model,settings);
+            Check(!hunt.enabled && independent.enabled && Quaternion.Angle(neck.localRotation,hunt.gazeNeckRest)<.01f,"Mole adapter applies rest pose and disables only hunt motion");
+            motion.Advance(.4f);Check(root.transform.position.sqrMagnitude>0,"Existing procedural translation still advances");
+            var position=root.transform.position;settings.enabled=false;motion.Advance(1);
+            Check(root.transform.position==position,"Movement setting freezes procedural motion");
+
+            var animated=New("Animated model");var bone=New("Bone");bone.transform.SetParent(animated.transform,false);
+            var animator=animated.AddComponent<Animator>();
+            var clip=new AnimationClip();owned.Add(clip);
+            clip.SetCurve("Bone",typeof(Transform),"m_LocalPosition.x",AnimationCurve.Linear(0,0,1,1));
+            var controller=new AnimatorController();owned.Add(controller);controller.AddLayer("Base Layer");
+            var machine=controller.layers[0].stateMachine;owned.Add(machine);
+            var state=machine.AddState("Move");owned.Add(state);state.motion=clip;machine.defaultState=state;
+            animator.runtimeAnimatorController=controller;
+            var animatedSettings=new MonsterMotion {animation=MonsterModelAnimation.PrefabAnimator};
+            var animation=MonsterModelMotion.Create(animated.transform,animated,animatedSettings);
+            float before=bone.transform.localPosition.x;animation.Advance(.25f);
+            Check(bone.transform.localPosition.x>before+.1f,"Prefab Animator drives authored bones");
+            float held=bone.transform.localPosition.x;await Task.Delay(150);
+            Check(Mathf.Abs(bone.transform.localPosition.x-held)<.001f,"Animator does not advance outside battle tick");
+            animatedSettings.enabled=false;animation.Advance(.2f);
+            Check(Mathf.Abs(bone.transform.localPosition.x-held)<.001f,"Movement setting also freezes authored animation");
+            animation.Advance(0);
+            Check(Mathf.Abs(bone.transform.localPosition.x-held)<.001f,"Zero delta leaves authored pose unchanged");
+            return new {passed=checks.Count,checks};
+        }
+        finally { for(int i=owned.Count-1;i>=0;i--) if(owned[i]) Object.DestroyImmediate(owned[i]); }
+    }
+}

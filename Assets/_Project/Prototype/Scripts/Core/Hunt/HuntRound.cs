@@ -158,15 +158,15 @@ namespace MoleHunt.Prototype.Core
             return Mathf.Abs(viewport.x - .5f) <= rules.CentralViewport.x * .5f
                 && Mathf.Abs(viewport.y - .5f) <= rules.CentralViewport.y * .5f;
         }
-        void HandleSensor(PrototypeInput input)
+        bool HandleSensor(PrototypeInput input)
         {
             SensorInputs++;
             if (input.Kind == PrototypeInputKind.SensorRequested) { LastSensorPoint = input.GroundPosition; LastSensorAccepted = false; }
-            if (Phase != RoundPhase.Playing) { LastSensorResult = "센서: 게임 진행 중에만"; return; }
+            if (Phase != RoundPhase.Playing) { LastSensorResult = "센서: 게임 진행 중에만"; return false; }
             if (input.Kind == PrototypeInputKind.SensorRequested)
             {
                 string issue = Detection.PlacementIssue(input.GroundPosition, grid);
-                if (issue != null) { LastSensorResult = issue; return; }
+                if (issue != null) { LastSensorResult = issue; return false; }
                 var sensor = Detection.Add(input.GroundPosition, Simulation.Motion.Position);
                 LastSensorAccepted = true;
                 Events.Record(Simulation.Elapsed, RoundEventKind.SensorPlaced, RoundEventSource.System, sensor.Id, sensor.Position, sensor.Inside ? "inside" : "outside");
@@ -176,15 +176,16 @@ namespace MoleHunt.Prototype.Core
             else
             {
                 var sensor = Detection.Find(input.InstallationId);
-                if (sensor == null) { LastSensorResult = "센서 해제 무시: 이미 해제된 센서예요"; return; }
+                if (sensor == null) { LastSensorResult = "센서 해제 무시: 이미 해제된 센서예요"; return false; }
                 Detection.Remove(sensor.Id);
                 Events.Record(Simulation.Elapsed, RoundEventKind.SensorRemoved, RoundEventSource.System, sensor.Id, sensor.Position);
                 LastSensorResult = $"센서 {sensor.DisplayNumber} 해제";
             }
+            return true;
         }
-        void Flash(PrototypeInput input)
+        bool Flash(PrototypeInput input)
         {
-            if (!LightEnabled || !IsLightInRange(input.Player)) return;
+            if (!LightEnabled || !IsLightInRange(input.Player)) return false;
             LightsUsed++; LightsRemaining--;
             bool hit = CanHitLight(input.Player);
             Events.Record(Simulation != null ? Simulation.Elapsed : 0, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, input.GroundPosition, hit ? "hit" : "miss");
@@ -195,6 +196,7 @@ namespace MoleHunt.Prototype.Core
                 Message = "빛이 빗나갔어요 · 굴을 화면 중앙에 맞추고 가까이서";
                 if (LightsRemaining == 0) Finish(false);
             }
+            return true;
         }
         public void Tick(float seconds, bool placementOnly = false)
         {
@@ -207,15 +209,21 @@ namespace MoleHunt.Prototype.Core
                     bool placing = (input.Kind == PrototypeInputKind.ObstacleRequested || input.Kind == PrototypeInputKind.SensorRequested) && input.Source == PrototypeInputSource.TouchCorrection;
                     bool releasing = (input.Kind == PrototypeInputKind.ObstacleReleaseRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested)
                         && (input.Source == PrototypeInputSource.PhoneButton || input.Source == PrototypeInputSource.Desktop);
-                    if (!placing && !releasing) continue;
+                    if (!placing && !releasing) { input.Cancel("도구 사용 중"); continue; }
                 }
-                if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) continue;
+                if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) { input.Complete(false, "현재 입력을 처리하는 단계가 아니에요"); continue; }
                 LastInput = input; InputCount++;
-                if (input.Kind == PrototypeInputKind.FlashRequested) Flash(input);
-                else if (input.Kind == PrototypeInputKind.SensorRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested) HandleSensor(input);
+                if (input.Kind == PrototypeInputKind.FlashRequested)
+                { bool accepted = Flash(input); input.Complete(accepted, accepted ? Message : "빛을 사용할 수 없어요"); }
+                else if (input.Kind == PrototypeInputKind.SensorRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested)
+                {
+                    bool accepted = HandleSensor(input);
+                    input.Complete(accepted, LastSensorResult);
+                }
                 else if (input.Kind == PrototypeInputKind.Stomp)
-                { Stomps++; if (Phase == RoundPhase.Playing) movementInputs.Submit(input); }
+                { Stomps++; if (Phase == RoundPhase.Playing) movementInputs.Submit(input); else input.Complete(false, "현재 몰이 시간이 아니에요"); }
                 else if (Phase == RoundPhase.Playing) movementInputs.Submit(input);
+                else input.Complete(false, "현재 몰이 시간이 아니에요");
             }
             if (Simulation != null) Simulation.Player = Player;
             if (Phase == RoundPhase.Playing) { Simulation.Tick(0); ObserveTrackers(); }
