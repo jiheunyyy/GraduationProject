@@ -74,3 +74,9 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
+
+# Generated output must stay outside Unity Assets
+/Assets/[Bb]uilds/
+/Assets/[Bb]uilds.meta
+/Assets/[Ll]ogs/
+/Assets/[Ll]ogs.meta

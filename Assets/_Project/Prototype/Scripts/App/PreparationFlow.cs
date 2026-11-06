@@ -1,0 +1,50 @@
+using MoleHunt.Prototype.Core;
+
+namespace MoleHunt.Prototype
+{
+    /// <summary>Owns preparation progress independently of the screen that displays it.</summary>
+    public sealed class PreparationFlow
+    {
+        readonly PrototypeBootstrap app;
+        PreparedField shownField;
+        public bool ShownReady { get; private set; }
+        public bool ScanConfirmed { get; private set; }
+        public bool FieldShown { get; private set; }
+        public bool VoiceReview { get; private set; }
+        public PreparationFlow(PrototypeBootstrap app) { this.app = app; }
+        public int Step => !ScanConfirmed ? 0 : !app.Sensors.VoiceReady || VoiceReview ? 1 : 2;
+        public bool ScanDone => app.arInput.BoardPlaced && app.Prepared != null
+            && app.FloorScanner.Area >= app.settings.minimumArea && app.arInput.Tracking && app.FloorScanner.PlayAreaReady;
+        public void ObserveShownField() { shownField = app.Prepared; ShownReady = ScanDone; }
+        public bool ConfirmScan()
+        {
+            if (ScanConfirmed || app.FloorScanner.Frozen || !ShownReady) return false;
+            return ScanConfirmed = app.ConfirmShownBoard(shownField);
+        }
+        public void InvalidateScan() { ScanConfirmed = false; ShownReady = false; shownField = null; }
+        public void Reset()
+        {
+            InvalidateScan(); VoiceReview = FieldShown = false;
+            app.Sensors.CancelPractice();
+            if (app.Sensors.Enrolling) app.Sensors.CancelEnrollment();
+        }
+        public void StepBack(int step)
+        {
+            if (step == 2)
+            {
+                app.Sensors.CancelPractice(); VoiceReview = true;
+                if (FieldShown) { app.HideBoardForScan(); FieldShown = false; }
+            }
+            else if (step == 1)
+            {
+                app.FloorScanner.Unfreeze(); Reset(); app.HideBoardForScan();
+            }
+        }
+        public void ConfirmVoice() { app.Sensors.ConfirmCandidate(); VoiceReview = false; }
+        public void ShowReadyField()
+        {
+            if (FieldShown) return;
+            app.ShowPrepared(); FieldShown = true;
+        }
+    }
+}

@@ -6,13 +6,13 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Turns the downloaded originals in 효과음/ (kept unchanged) into game-ready WAVs in Prototype/Audio:
+/// Turns the downloaded originals in ModelSources/Audio/OriginalEffects/ (kept unchanged) into game-ready WAVs in Prototype/Audio:
 /// mono, silence trimmed, movement loops crossfaded at the seam and loudness-matched, one-shots faded and levelled.
 /// Then links them in PrototypeSettings. Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
 /// </summary>
 public static class PrepareSounds
 {
-    const string Source = "효과음", Temp = "Assets/_SoundSource", Output = "Assets/_Project/Prototype/Audio";
+    const string Source = "ModelSources/Audio/OriginalEffects", Temp = "Assets/_SoundSource", Output = "Assets/_Project/Prototype/Audio";
     // Movement loops share one loudness so no floor is quieter than another; one-shots sit a little above them.
     const float LoopRmsDb = -24, CueRmsDb = -20, PeakLimit = .9f;
     const float LoopMaxSeconds = 5, LoopCrossfadeSeconds = .3f;

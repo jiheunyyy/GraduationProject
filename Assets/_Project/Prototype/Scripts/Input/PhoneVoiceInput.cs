@@ -205,7 +205,8 @@ namespace MoleHunt.Prototype
         int simulatedSessions;
         public int Accepted { get; private set; }
         public int Delivered { get; private set; }
-        public bool FreezeGame { get; set; } = true;
+        // Compatibility for development controls: setting this changes only Manual.
+        public bool FreezeGame { get => app.Pauses.Suspended; set => app.Pauses.Set(PauseReason.Manual, value); }
         public string Status { get; private set; } = "음성 인식 시작 전";
         public string Delivery { get; private set; } = "게임 전달 전";
         public bool Running => running;
