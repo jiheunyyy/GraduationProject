@@ -134,7 +134,7 @@ namespace MoleHunt.Prototype
         }
         // Three steps again (device test 2026-10-31: the merged "게임 준비" card was too much at once): scan → word → start.
         static readonly string[] StepNames = { "필드 스캔", "음성 등록", "몰이 시작" };
-        public string GameTitle => app.settings.huntTarget.displayName+" 몰이";
+        public string GameTitle => app.ActiveHuntMonster.displayName+" 몰이";
         /// <summary>How to play, one line per numbered step on the opening screen.</summary>
         public static readonly string[] HowToPlay =
         {

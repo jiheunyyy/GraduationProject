@@ -83,7 +83,7 @@ namespace MoleHunt.Prototype
             DemoGui.Begin(1000, 700); DemoGui.Panel(TopPanel);
             var sim = app.Simulation;
             var round = app.Round;
-            DemoGui.Label(new Rect(28, 18, 670, 30), $"소리로 찾는 {bootstrap.settings.huntTarget.displayName} · 한 판 플레이", 23, new Color(.3f, .95f, .8f));
+            DemoGui.Label(new Rect(28, 18, 670, 30), $"소리로 찾는 {bootstrap.ActiveHuntMonster.displayName} · 한 판 플레이", 23, new Color(.3f, .95f, .8f));
             if (sim == null)
             {
                 DemoGui.Label(new Rect(28, 54, Width - 56, 60), app.SetupMessage ?? "준비 중", 18);

@@ -22,7 +22,24 @@ namespace MoleHunt.Prototype
         [Header("보스전 시스템 테스트")]
         public MonsterDefinition testBoss;
         public MonsterDefinition huntTarget;
-        public HuntCreatureSettings HuntTargetSettings => huntTarget && huntTarget.hunt!=null ? huntTarget.hunt : throw new InvalidOperationException("Hunt Target을 지정하세요.");
+        [NonSerialized] MonsterDefinition runtimeHuntTarget;
+        public MonsterDefinition HuntTarget => runtimeHuntTarget ? runtimeHuntTarget : huntTarget;
+        /// <summary>One owned snapshot for preparation, models, rules and captured combat throughout this session.</summary>
+        public PrototypeSettings CreateHuntSessionCopy()
+        {
+            var copy = Instantiate(this);
+            copy.hideFlags = HideFlags.HideAndDontSave;
+            copy.runtimeHuntTarget = HuntTarget.CreateRuntimeCopy();
+            copy.huntTarget = copy.runtimeHuntTarget;
+            return copy;
+        }
+        public void ReleaseHuntSessionCopy()
+        {
+            if (hideFlags != HideFlags.HideAndDontSave) return;
+            if (runtimeHuntTarget) runtimeHuntTarget.ReleaseRuntimeCopy();
+            Destroy(this);
+        }
+        public HuntCreatureSettings HuntTargetSettings => HuntTarget && HuntTarget.hunt!=null ? HuntTarget.hunt : throw new InvalidOperationException("Hunt Target을 지정하세요.");
         public PlayerBattleSettings playerBattle = new PlayerBattleSettings();
         public AttackSpellDatabase attackSpells;
         public ItemLoadout itemLoadout;

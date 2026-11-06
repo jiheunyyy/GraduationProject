@@ -18,6 +18,18 @@ namespace MoleHunt.Prototype
         readonly DepthTestPanel depthPanel = new DepthTestPanel();
         readonly LightingDebugPanel lightingPanel = new LightingDebugPanel();
         public LightingDebugPanel Lighting => lightingPanel;
+        public void RecordFloorProbe(ArFloorScanner scan)
+        {
+            if (!Lighting.Log.Recording) return;
+            Color.RGBToHSV(scan.ProbeCorrected, out float h, out float sat, out float v);
+            var cell = scan.Collected.TopVotes(scan.ProbeKey);
+            var raw = scan.ProbeColor; var corrected = scan.ProbeCorrected;
+            Lighting.Log.Write(scan.GrayWorldEnabled, scan.Brightness.Level.ToString(),
+                raw.r, raw.g, raw.b, corrected.r, corrected.g, corrected.b, h * 360, sat, v,
+                scan.ProbeVerdict.Material?.ToString() ?? "Unknown", scan.ProbeVerdict.Confidence, scan.ProbeLegacy.ToString(),
+                cell.first?.ToString() ?? "", cell.firstShare, "", "", "", "", 0, $"votes={cell.votes}");
+        }
+        void OnDestroy() { if(app && app.FloorScanner) app.FloorScanner.ProbeObserved -= RecordFloorProbe; }
         void DrawTorch()
         {
             var torch = app.Torch;

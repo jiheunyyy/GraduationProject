@@ -38,7 +38,11 @@
 - `GamePauseState`: 수동·설정·진단·전투·재질/진동 시험의 정지 사유. 해제는 해당 사유만 제거한다. 설치·철거·인벤토리는 현재 도구 상태를 읽어 시간 정지 여부를 판단하되 설치 요청 처리는 허용한다.
 - `PreparationFlow`: 스캔 확정, 보여 준 필드, 준비 단계 뒤로 이동, 음성 재확인. UI를 숨겨도 진행 상태를 보관한다.
 - `RoundSettlement`: 퀘스트 정산·기록·경험치 이벤트·저장 재시도. Bootstrap은 전투 분기보다 먼저 재시도를 호출한다.
-- `FieldObjectRuntime`: 오브젝트 사용 횟수·쿨다운·장애물 가림·미전달 터치 환불.
+- `FieldObjectRuntime`: 오브젝트 사용 횟수·쿨다운·장애물 가림·미전달 터치 환불. `FieldObjectContext`로 현재 필드·라운드·플레이어 위치·필요 수치만 받고, 입력 큐·표시·음향 콜백은 초기화 시 연결한다. Bootstrap 참조를 보관하지 않는다.
+- `PrototypeSettings.CreateHuntSessionCopy`: 실행 세션의 설정과 몰이 몬스터 프로필 복사본. 준비 경로·몰이 규칙·모델·제목·포획 전투가 같은 대상에서 파생된다. 원본 에셋이나 선택 필드를 바꿔도 이미 시작한 세션의 대상을 교체하지 않는다. 원본 변경은 다음 실행부터 적용한다.
+- `PrototypeBoardView`: 몰이 모델·굴·덫·디버그 위치와 하위 표시 클래스 연결. `ScanProgressView`는 스캔 점·외곽선, `BoardFloorView`는 PC 바닥·실측/보간 격자, `BoardPlacementView`는 장애물·설치 미리보기를 담당하며 생성한 메시·재질도 각각 해제한다.
+- `ArFloorScanner`: AR 영상·깊이 프레임 획득과 관측 처리 연결. `FloorObservationProcessor`는 색상 통계·픽셀 주변 편차·셀별 연속 프레임 근거, `FloorHeightCorrection`은 깊이 높이 안정성·지연 보정·비동기 앵커 이동을 담당한다. 보정 취소/재스캔은 오래된 앵커 요청을 무효화한다. 진단 UI는 `ProbeObserved`를 구독해 기록하며 스캐너가 UI를 찾지 않는다.
+- `HuntSimulation`: 놀람 종료와 굴 도착/포획 전환을 공통 메서드에서 처리한다. 경로와 도망 여부를 함께 갱신하며, 유인 상태는 없음·이동·머무름 중 하나만 갖는다. 시간 경계 분할·난수 선택 순서·이벤트 순서는 유지한다.
 - `BossBattleController`: 일반몹과 보스의 공통 전투 진행 연결.
 - `BattleHud` / `BattleDesktopInput` / `SpellEffects`: 전투 화면·PC 입력·마법 광선과 소리.
 - `BattleEnvironmentScope`: 전투 중 몰이 환경 정지 및 기존 스캐너·보드·카메라 상태 복구.

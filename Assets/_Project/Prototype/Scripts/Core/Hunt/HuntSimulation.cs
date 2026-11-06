@@ -78,11 +78,12 @@ namespace MoleHunt.Prototype.Core
         // for the dwell time, then roams again. Not there within the lure's duration → it gives up and roams.
         // The stay ends at a deadline on the simulation clock, not by subtracting each tick: fifty 50 ms ticks do not
         // sum to exactly 2.5 s in float, and the dwell-done event then depended on the tick size (EventVerification 2026-11-01).
-        Vector2 lurePosition; float lureUntil, lureDwellSeconds, lureDwellUntil; bool lureActive, lureArrived;
+        Vector2 lurePosition; float lureUntil, lureDwellSeconds, lureDwellUntil; LurePhase lurePhase;
+        enum LurePhase { None, Travelling, Dwelling }
         public int LureCount { get; private set; }
         public int LureInputs { get; private set; }
         public int ObjectScareInputs { get; private set; }
-        public bool LureActive => lureActive;
+        public bool LureActive => lurePhase != LurePhase.None;
         /// <summary>A lure no longer targets a hole (the mole walks to the object itself); kept for debug readers, always -1.</summary>
         public int LureHole => -1;
         /// <summary>The spot a running lure pulls the mole to (undefined when no lure is active).</summary>
@@ -90,9 +91,9 @@ namespace MoleHunt.Prototype.Core
         /// <summary>Original object position, before navigation snaps the destination to walkable ground.</summary>
         public Vector2 LureSourcePosition { get; private set; }
         /// <summary>On the way to the lure spot (the give-up timer is running).</summary>
-        public bool LureTravelling => lureActive && !lureArrived;
+        public bool LureTravelling => lurePhase == LurePhase.Travelling;
         /// <summary>Standing at the lure spot for the dwell time.</summary>
-        public bool LureDwelling => lureActive && lureArrived;
+        public bool LureDwelling => lurePhase == LurePhase.Dwelling;
         /// <summary>Seconds of mole time left before a travelling lure is given up; 0 once there or without a lure.</summary>
         public float LureRemaining => LureTravelling ? Mathf.Max(0, lureUntil - Elapsed) : 0;
         /// <summary>Seconds of mole time the mole still stays at the lure spot; 0 unless dwelling.</summary>
@@ -263,12 +264,11 @@ namespace MoleHunt.Prototype.Core
             return best;
         }
 
-        void Follow(HuntPath path)
+        void Follow(HuntPath path, bool escaping = false)
         {
-            Destination = path.Hole; ActiveSafety = path.Safety; fleeing = false;
+            Destination = path.Hole; ActiveSafety = path.Safety; fleeing = escaping;
             Motion.Follow(path.Points); blockedSeconds = 0; retryRemaining = rules.RetrySeconds;
         }
-        void Flee(HuntPath path) { Follow(path); fleeing = true; }
         void Stop() { Motion.Follow(Array.Empty<Vector2>()); Destination = -1; fleeing = false; }
         bool TryDestination()
         {
@@ -310,6 +310,15 @@ namespace MoleHunt.Prototype.Core
             if (choice == null) return false;
             Follow(choice); return true;
         }
+        /// <summary>One exit from the startled pause; exhaustion keeps the chosen escape hole.</summary>
+        void FinishStartle()
+        {
+            State = MoleState.Normal;
+            if (escape != null) Follow(escape, true);
+            if (Breath <= rules.Threshold) { Exhaust(); return; }
+            if (escape == null) { Stop(); TryDestination(); }
+            escape = null;
+        }
         void Exhaust()
         {
             int target = Destination;
@@ -328,7 +337,7 @@ namespace MoleHunt.Prototype.Core
                 var keep = Navigation.Find(Motion.Position, target);
                 if (keep != null)
                 {
-                    Follow(keep); fleeing = fleeingRun;
+                    Follow(keep, fleeingRun);
                     LastDecision = fleeingRun ? "도망 중 숨 참: 도망 굴 유지" : "덫으로 가던 중 숨 참: 덫 유지"; return;
                 }
             }
@@ -378,7 +387,7 @@ namespace MoleHunt.Prototype.Core
             LureSourcePosition = position;
             lurePosition = route.Target; lureUntil = duration > 0 ? Elapsed + duration : float.PositiveInfinity;
             lureDwellSeconds = Mathf.Max(0, dwell);
-            lureActive = true; lureArrived = false; LureCount++;
+            lurePhase = LurePhase.Travelling; LureCount++;
             Events.Record(Elapsed, RoundEventKind.LureAccepted, RoundEventSource.Object, -1, position, $"route:{route.Length:F2}");
             LastLureResult = $"끌기 인정: 거리 {distance:F2}m · 유인 지점으로 ({(duration > 0 ? $"제한 {duration:F1}초" : "도착까지")} · 머무름 {dwell:F1}초)";
             LastDecision = LastLureResult;
@@ -386,18 +395,18 @@ namespace MoleHunt.Prototype.Core
             if (route.Length < .00001f) ArriveAtLure(); else Follow(route);
         }
         const float DwellTolerance = .0005f;   // half a millisecond: below the ±1 ms the event log is compared with
-        void ClearLure() { lureActive = false; lureArrived = false; }
+        void ClearLure() { lurePhase = LurePhase.None; }
         /// <summary>The mole reached the lure spot: it stands there for the dwell time (the give-up timer no longer matters).</summary>
         void ArriveAtLure()
         {
-            Stop(); lureArrived = true;
+            Stop(); lurePhase = LurePhase.Dwelling;
             lureDwellUntil = Elapsed + lureDwellSeconds;
             LastDecision = lureDwellSeconds > .000001f ? "유인 지점 도착: 머무름" : "유인 지점 도착";
         }
         /// <summary>End an active lure once without choosing a destination or consuming randomness.</summary>
         void RecordLureEnd(string detail)
         {
-            if (!lureActive) return;
+            if (!LureActive) return;
             ClearLure(); Events.Record(Elapsed, RoundEventKind.LureExpired, RoundEventSource.Object, -1, lurePosition, detail);
         }
         void EndLure(string detail)
@@ -487,7 +496,7 @@ namespace MoleHunt.Prototype.Core
                 // letting it skirt the object. Out of stomp range this is silent: no "!", pause or breath loss.
                 bool blocked = RouteTouches(point) || Shadowed(Destination);
                 var path = blocked ? null : Navigation.Find(Motion.Position, Destination);
-                if (path != null) { bool wasFleeing = fleeing; Follow(path); fleeing = wasFleeing; }
+                if (path != null) Follow(path, fleeing);
                 else
                 {
                     Stop(); blockedSeconds = 0;
@@ -534,11 +543,24 @@ namespace MoleHunt.Prototype.Core
             }
             return false;
         }
-        void Capture()
+        void ArriveAtHole(int hole, bool captured = false)
         {
-            PreviousHole = CurrentHole; CurrentHole = TrapHole; Stop(); Surfaced = true;
-            LastDecision = "덫 굴 반경 진입: 포획";
-            Events.Record(Elapsed, RoundEventKind.Captured, RoundEventSource.System, -1, Navigation.Holes[TrapHole], "hole:" + TrapHole);
+            PreviousHole = CurrentHole; CurrentHole = hole; Stop();
+            if (captured)
+            {
+                Surfaced = true;
+                LastDecision = "덫 굴 반경 진입: 포획";
+                Events.Record(Elapsed, RoundEventKind.Captured, RoundEventSource.System, -1, Navigation.Holes[hole], "hole:" + hole);
+                return;
+            }
+            if (hole == TrapHole && State == MoleState.Normal)
+            { TrapPasses++; LastDecision = $"덫 통과: 숨 {Breath:P0} > {rules.TrapCaptureBreath:P0}"; }
+            if (State == MoleState.Exhausted)
+            {
+                Surfaced = true; LastDecision = "굴 도착";
+                Events.Record(Elapsed, RoundEventKind.Emerged, RoundEventSource.System, -1, Navigation.Holes[hole], "hole:" + hole);
+            }
+            else TryDestination();
         }
 
         /// <summary>
@@ -602,13 +624,7 @@ namespace MoleHunt.Prototype.Core
                 {
                     float dt = Mathf.Min(seconds, pauseRemaining); Advance(dt); seconds -= dt; pauseRemaining -= dt;
                     if (pauseRemaining > .000001f) continue;
-                    if (Breath <= rules.Threshold)
-                    {
-                        // The scare itself crossed the threshold: start the escape run, then tire on it (keeps the hole).
-                        State = MoleState.Normal; if (escape != null) Flee(escape);
-                        Exhaust();
-                    }
-                    else { State = MoleState.Normal; if (escape != null) Flee(escape); else { Stop(); TryDestination(); } escape = null; }
+                    FinishStartle();
                     continue;
                 }
                 if (State == MoleState.Normal && Breath <= rules.Threshold + .0000001f) { Exhaust(); continue; }
@@ -654,18 +670,13 @@ namespace MoleHunt.Prototype.Core
                 else Breath = Mathf.Max(0, Breath - step / rules.BreathSeconds);
                 // The trap becomes a destination only through the player's scares; entering its radius tired enough wins.
                 if (towardTrap && Motion.RemainingDistance <= rules.HoleRadius + .00001f && Breath <= rules.TrapCaptureBreath + .0000001f)
-                { Capture(); continue; }
+                { ArriveAtHole(TrapHole, true); continue; }
                 if (Motion.RemainingDistance < .00001f)
                 {
                     { Vector2 f = Motion.Position; Motion.Tick(.0001f, Speed); if ((Motion.Position - f).sqrMagnitude > 0) segments.Add(new MoveSegment(f, Motion.Position, Elapsed, Elapsed)); }
                     // The end of a lure route is the object, not a hole: the stay begins, the hole bookkeeping is untouched.
                     if (LureTravelling && Destination < 0) { ArriveAtLure(); continue; }
-                    int arrived = Destination;
-                    PreviousHole = CurrentHole; CurrentHole = arrived; Stop();
-                    // Reached the trap but still had too much breath to be caught: it runs on through.
-                    if (arrived == TrapHole && State == MoleState.Normal) { TrapPasses++; LastDecision = $"덫 통과: 숨 {Breath:P0} > {rules.TrapCaptureBreath:P0}"; }
-                    if (State == MoleState.Exhausted) { Surfaced = true; LastDecision = "굴 도착"; Events.Record(Elapsed, RoundEventKind.Emerged, RoundEventSource.System, -1, Navigation.Holes[arrived], "hole:" + arrived); }
-                    else TryDestination();
+                    ArriveAtHole(Destination);
                 }
             }
         }

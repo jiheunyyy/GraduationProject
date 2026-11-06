@@ -33,18 +33,11 @@ namespace MoleHunt.Prototype.Editor
             Check(balance.Gains.x >= .9f && balance.Gains.z <= 1.1f, "Correction is bounded");
             balance.UpdateReferences(Vector3.one, 1, 500);
             Check(balance.Gains == Vector3.one, "Insufficient references recover neutral gains");
-            var scannerRoot = new GameObject("Depth stability verification");
-            try
-            {
-                var scanner = scannerRoot.AddComponent<ArFloorScanner>();
-                var observe = typeof(ArFloorScanner).GetMethod("ObserveDepthHeight", BindingFlags.Instance | BindingFlags.NonPublic);
-                var frames = typeof(ArFloorScanner).GetField("depthFloorFrames", BindingFlags.Instance | BindingFlags.NonPublic);
-                for (int i = 0; i < 20; i++) observe.Invoke(scanner, new object[] { .2f + .02f * i });
-                Check((int)frames.GetValue(scanner) < 10, "Slow cumulative drift cannot pass relocation stability");
-                for (int i = 0; i < 12; i++) observe.Invoke(scanner, new object[] { .8f + (i % 2) * .01f });
-                Check((int)frames.GetValue(scanner) >= 10, "Settled floor with small jitter recovers stability after a jump");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(scannerRoot); }
+            var correction = new FloorHeightCorrection(null, () => false, () => true, () => 0, () => 0, _ => {}, _ => {});
+            for (int i = 0; i < 20; i++) correction.ObserveDepthHeight(.2f + .02f * i);
+            Check(correction.DepthFrames < 10, "Slow cumulative drift cannot pass relocation stability");
+            for (int i = 0; i < 12; i++) correction.ObserveDepthHeight(.8f + (i % 2) * .01f);
+            Check(correction.DepthFrames >= 10, "Settled floor with small jitter recovers stability after a jump");
             var scaleFor = typeof(FieldPerformance).GetMethod("RenderScaleFor", BindingFlags.Static | BindingFlags.NonPublic);
             foreach (float baseline in new[] { .3f, .5f, 1f })
                 for (int level = 0; level < 3; level++)

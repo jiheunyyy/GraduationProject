@@ -267,7 +267,7 @@ namespace MoleHunt.Prototype
             capturedBattleRound=Round;return true;
         }
         void OnDestroy()
-        { if(activeHuntMonster)activeHuntMonster.ReleaseRuntimeCopy();if(capturedMonster)capturedMonster.ReleaseRuntimeCopy(); }
+        { if(capturedMonster) capturedMonster.ReleaseRuntimeCopy(); if(settings) settings.ReleaseHuntSessionCopy(); }
         public bool BossActive => Boss && Boss.Active;
         public GamePauseState Pauses { get; private set; }
         public PreparationFlow Preparation { get; private set; }
@@ -298,10 +298,11 @@ namespace MoleHunt.Prototype
         void Awake()
         {
             settings.ValidateFoundation();
+            settings = settings.CreateHuntSessionCopy();
+            activeHuntMonster = settings.HuntTarget;
             Pauses = new GamePauseState(() => (Depth && Depth.PlacementPaused) || (hud && (hud.Releasing || hud.InventoryOpen)));
             Pauses.Set(PauseReason.Manual, true);
             Preparation = new PreparationFlow(this);
-            objectRuntime = new FieldObjectRuntime(this);
             // Platform selects adapters only; both use the same Core assembly.
             Desktop = Application.isEditor || Application.platform != RuntimePlatform.Android;
             if (!Desktop) Application.targetFrameRate = settings.mobileFrameRate;
@@ -317,7 +318,6 @@ namespace MoleHunt.Prototype
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
-            activeHuntMonster=settings.huntTarget.CreateRuntimeCopy();
             boardView.ConfigureTarget(activeHuntMonster);
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
             gameObject.AddComponent<MolePortrait>().Initialize(activeHuntMonster.Portrait);
@@ -331,6 +331,12 @@ namespace MoleHunt.Prototype
             ObjectView.transform.SetParent(boardRoot, false); ObjectView.Initialize();
             ObjectView.SetFeedbackCamera(Desktop ? desktopInput.playerCamera : arInput.playerCamera);
             objectsEnabled = settings.objectsEnabled;
+            objectRuntime = new FieldObjectRuntime(
+                () => new FieldObjectContext(Objects, Round, Desktop ? desktopInput.Pose : arInput.Pose,
+                    BiomesEnabled, settings.objectTouchRange, settings.objectRetapSeconds, settings.objectObstacleMargin),
+                ObjectView, Inputs,
+                (point, clip, channel, volume) => audioOutput.PlayAt(Frame, point, clip, channel, volume), boardView.ShowRequest);
+
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
             Preparer = new FieldPreparer(settings);
             Records = new RecordStore(); Records.Load();
@@ -364,6 +370,7 @@ namespace MoleHunt.Prototype
                 Screen.orientation = ScreenOrientation.Portrait;
                 hud.enabled = false;
                 var phoneHud = gameObject.AddComponent<PhoneTestHud>(); phoneHud.app = this; phoneHud.scanTab = true; phoneHud.enabled = false;
+                FloorScanner.ProbeObserved += phoneHud.RecordFloorProbe;
             }
             Opening = !settings.skipOpening;
             // The opening is opaque and needs no tracking: the AR session (camera + tracking) waits for the scan.
@@ -604,7 +611,7 @@ namespace MoleHunt.Prototype
             audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch ? MoleSoundResolver.PitchFor(Simulation.ScaleAt(Simulation.Motion.Position), settings.biomePitchMinimum, settings.biomePitchMaximum) : 1;
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
-            objectRuntime.Tick(roundTicked); TickSensors(); TickQuests();
+            objectRuntime.Tick(roundTicked && !GameplayPaused ? Time.deltaTime : 0); TickSensors(); TickQuests();
             if(TryBeginCapturedBattle())return;
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
@@ -718,17 +725,6 @@ namespace MoleHunt.Prototype
             // The field itself stays off the floor through the word step; the start card shows it (ShowPrepared).
             boardView.ClearRound(); ApplyPrepared(null);
             return true;
-        }
-        /// <summary>
-        /// The board moved vertically (floor correction): the observations' x/z stay valid, so they are kept; only the
-        /// per-frame evidence, the floor estimator and the depth height map start over (device test 2026-10-31: two
-        /// height corrections after a tracking loss each threw 6 m² of scan away).
-        /// </summary>
-        public void RebaseScanHeight(float heightDelta = 0)
-        {
-            if (Desktop) return;
-            FloorScanner.RebaseAfterShift(heightDelta); Depth.ClearBaseline();
-            Debug.Log("[FloorScan] board height changed; observations kept, evidence and height map restarted");
         }
         public void NewScan()
         {
