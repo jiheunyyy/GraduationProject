@@ -16,6 +16,13 @@ MonoBehaviour:
   displayName: "\uB450\uB354\uC9C0"
   prefab: {fileID: 1063378499580928093, guid: 701cf40d6d3a8c746a7e0455031dadc0, type: 3}
   portraitPrefab: {fileID: 1063378499580928093, guid: 701cf40d6d3a8c746a7e0455031dadc0, type: 3}
+  portrait:
+    customFraming: 0
+    anchorPath: 
+    localOffset: {x: 0, y: 0, z: 0}
+    cameraEuler: {x: 0, y: 180, z: 0}
+    halfHeight: 0.2
+    distance: 2
   huntProfile: {fileID: 11400000, guid: ca5fa0221795b2440b22653daf0ab424, type: 2}
   combatProfile: {fileID: 11400000, guid: a41bcb88a3599c04a83331dda6c5c671, type: 2}
   experienceReward: 0

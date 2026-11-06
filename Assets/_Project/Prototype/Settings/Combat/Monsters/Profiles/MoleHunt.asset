@@ -19,6 +19,8 @@ MonoBehaviour:
     escapeConeDegrees: 90
     obstacleBlockDegrees: 30
     escapeDirectionTieDegrees: 30
+    underfootDistance: 0.4
+    playerPassMargin: 0.05
     normalSpeed: 0.1
     exhaustedSpeedMultiplier: 2
     destinationRetrySeconds: 1
@@ -40,7 +42,7 @@ MonoBehaviour:
     hiddenHeight: -0.84
     surfaceHeight: -0.505
     emergenceStretch: {x: 0.08, y: -0.05, z: 0.08}
-    moleVisualDiameter: 0.14
+    contactShadowDiameter: 0.16800001
     clipToBurrow: 1
     emergeClip: {fileID: 8300000, guid: ddf686c730c2c784db41ef0aa8712e01, type: 3}
     emergeVolume: 0.6

@@ -121,8 +121,8 @@ namespace MoleHunt.Prototype.Editor
                 var app = root.AddComponent<PrototypeBootstrap>(); app.settings = settings;
                 var scanner = root.AddComponent<ArFloorScanner>();
                 const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                typeof(ArFloorScanner).GetField("app", fields).SetValue(scanner, app);
-                scanner.ResetScan();
+                typeof(PrototypeBootstrap).GetProperty("Desktop").SetValue(app, true);
+                scanner.Initialize(app);
                 var builder = (FloorGridBuilder)typeof(ArFloorScanner).GetField("builder", fields).GetValue(scanner);
                 var revision = typeof(ArFloorScanner).GetField("observationRevision", fields);
                 for (int x = 0; x < 15; x++) for (int z = 0; z < 20; z++)
@@ -190,7 +190,7 @@ namespace MoleHunt.Prototype.Editor
             const int compactLayoutSeed = 17; // Reproducible verification, independent of runtime settings.
             Check(HoleLayout.TryCreate(compactGrid, 3, settings.holeEdgeMargin,
                 settings.HoleSpacingForArea(compactGrid.ObservedArea), settings.otherHoleAvoidanceRadius,
-                settings.obstacleRadius, compactLayoutSeed, settings.placementAttempts) != null,
+                settings.obstacleRadius, compactLayoutSeed, settings.holeSampleAttempts) != null,
                 "Three connected holes fit in a 1.5 by 2 metre observed floor", checks);
 
             var builder = new FloorGridBuilder(.1f);

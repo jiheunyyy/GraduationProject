@@ -33,10 +33,11 @@ namespace MoleHunt.Prototype
         public void Initialize() { lit = Shader.Find("MoleHunt/BiomeGround"); }
 
         /// <param name="blocked">Tests the final jittered centre and visual radius against objects and burrows.</param>
-        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float edgeWidth = .02f, Func<Vector2, float, bool> blocked = null)
+        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float featherWidth = .02f, Func<Vector2, float, bool> blocked = null, BiomeDecorationSettings decorationSettings = null)
         {
             Clear(); Visible = visible;
             if (grid == null || layout == null || layout.Definitions == null || !visible) return;
+            decorationSettings ??= new BiomeDecorationSettings(); decorationSettings.Validate();
             DrawnPatches = layout.Patches.Count;
             var cells = layout.CopyCells();
             for (int b = 0; b < layout.Definitions.Count; b++)
@@ -51,25 +52,27 @@ namespace MoleHunt.Prototype
                 tile.SetColor("_BaseColor", definition.tileTexture ? Color.white : definition.tileColor);
                 if (definition.tileTexture) { tile.SetTexture("_BaseMap", definition.tileTexture); tile.SetTextureScale("_BaseMap", Vector2.one / Mathf.Max(.05f, definition.textureWorldSize)); }
                 tile.SetFloat("_Smoothness", definition.smoothness);
-                tile.SetFloat("_Feather", Mathf.Clamp(edgeWidth / grid.CellSize, .05f, .45f));
+                tile.SetFloat("_Feather", Mathf.Clamp(featherWidth / grid.CellSize, .05f, .45f));
                 materials.Add(tile);
                 if (fill) fill.GetComponent<MeshRenderer>().sharedMaterial = tile;
-                Decorate(grid, definition, b, layout.Seed, Outside, lift, blocked);
+                Decorate(grid, definition, b, layout.Seed, Outside, lift, blocked, decorationSettings);
             }
         }
 
         /// <summary>One decoration on every decorationSpacing-th edge cell of the biome's patches, inset a little from the cell centre.</summary>
-        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, float, bool> blocked)
+        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, float, bool> blocked, BiomeDecorationSettings settings)
         {
+            if(!float.IsFinite(definition.decorationsPerSquareMetre) || definition.decorationsPerSquareMetre<0 || definition.maximumDecorations<0)
+                throw new ArgumentException("바이옴 장식 밀도·최대 개수를 확인하세요.");
             if (definition.decorations == null || definition.decorations.Length == 0) return;
             var random = new System.Random(seed * 31 + biome); int edgeIndex = 0, spacing = Mathf.Max(1, definition.decorationSpacing);
             int cells = 0, placed = 0;
             for (int i = 0; i < grid.Count; i++) if (!outside(i % grid.Width, i / grid.Width)) cells++;
-            int limit = Mathf.Clamp(Mathf.CeilToInt(cells * grid.CellSize * grid.CellSize * 4), 1, 12);
+            int limit = Mathf.Min(Mathf.CeilToInt(cells * grid.CellSize * grid.CellSize * definition.decorationsPerSquareMetre), definition.maximumDecorations);
             var sizes = new Dictionary<GameObject, float>();
             for (int i = 0; i < grid.Count; i++)
             {
-                if (placed >= limit || decorations.Count >= 40) break;
+                if (placed >= limit || decorations.Count >= settings.maximumTotal) break;
                 int x = i % grid.Width, z = i / grid.Width;
                 if (outside(x, z)) continue;
                 if (!(outside(x - 1, z) || outside(x + 1, z) || outside(x, z - 1) || outside(x, z + 1))) continue;
@@ -92,7 +95,7 @@ namespace MoleHunt.Prototype
                 if (blocked != null && blocked(p, radius)) continue;
                 bool overlap = false;
                 foreach (var other in footprints)
-                    if (Vector2.Distance(p, other.point) < Mathf.Max(.3f, radius + other.radius + .12f)) { overlap = true; break; }
+                    if (Vector2.Distance(p, other.point) < Mathf.Max(settings.minimumSpacing, radius + other.radius + settings.footprintGap)) { overlap = true; break; }
                 if (overlap) continue;
                 var deco = Instantiate(prefab, transform, false);
                 deco.name = "Decoration " + definition.Id;

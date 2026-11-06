@@ -19,10 +19,11 @@ MonoBehaviour:
   textureWorldSize: 0.75
   smoothness: 0.08
   tileColor: {r: 0.42, g: 0.22, b: 0.08, a: 1}
-  edgeColor: {r: 0.6, g: 0.35, b: 0.1, a: 1}
   decorations:
   - {fileID: 43812234890716071, guid: 9863582becb0c7a4e873831ee0d32619, type: 3}
   - {fileID: 2526767416682822675, guid: 00ea694625dcc2f4ca6d9e043bc7aa06, type: 3}
   decorationSpacing: 6
+  decorationsPerSquareMetre: 4
+  maximumDecorations: 12
   weight: 1
   speedMultiplier: 1.2

@@ -23,7 +23,10 @@ namespace MoleHunt.Prototype
         public Vector3 modelEuler;
         public float hiddenHeight=-.84f, surfaceHeight=-.505f;
         public Vector3 emergenceStretch=new Vector3(.08f,-.05f,.08f);
-        [Min(.01f)] public float moleVisualDiameter=.14f;
+        [Header("접지 그림자 (m)")]
+        [Tooltip("접지 그림자의 실제 지름. 모델 크기는 modelReferenceDiameter와 modelScaleMultiplier로 조절합니다.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("moleVisualDiameter")]
+        [Min(.01f)] public float contactShadowDiameter=.168f;
         public bool clipToBurrow=true;
         [Header("지상 등장 소리")]
         public AudioClip emergeClip;

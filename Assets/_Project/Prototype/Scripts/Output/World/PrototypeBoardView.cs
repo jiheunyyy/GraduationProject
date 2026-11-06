@@ -24,12 +24,14 @@ namespace MoleHunt.Prototype
         }
         public GameObject burrowPrefab;
         public GameObject trapPrefab;
+        public TrapPresentationSettings trapPresentation = new TrapPresentationSettings();
         /// <summary>Height above the anchored floor for burrow visuals (AR depth occlusion margin).</summary>
         [System.NonSerialized] public float HoleLift;
         public float moleHiddenHeight => creature.hiddenHeight;
         public float moleSurfaceHeight => creature.surfaceHeight;
         Transform viewer;
         BurrowCharacterMotion characterMotion;
+        Transform facingRoot;
         BurrowMoleClip moleClip;
         readonly List<BurrowSoilMotion> soils = new List<BurrowSoilMotion>();
         float characterScale = 1;
@@ -50,17 +52,25 @@ namespace MoleHunt.Prototype
         public void ClearScanProgress() => Scan.ClearScanProgress();
         public void ShowScanProgress(ArFloorScanner scanner, bool visible) => Scan.ShowScanProgress(scanner, visible);
 
-        public void Initialize(FloorGrid grid, bool debugVisible, float moleDiameter = .14f)
+        public void Initialize(FloorGrid grid, bool debugVisible, float contactShadowDiameter = .168f)
         {
             floorView = new BoardFloorView(transform, observedMaterial, walkableMaterial, outsideMaterial);
             floorView.Initialize(grid);
             marker = MakeMarker("Debug underground position", signalMaterial, .13f);
             surface = molePrefab ? Instantiate(molePrefab, transform, false)
-                : MakeMarker("Surfaced mole - placeholder", floorMaterial, moleDiameter);
+                : MakeMarker("Surfaced mole - placeholder", floorMaterial, .14f);
             characterMotion = surface.GetComponent<BurrowCharacterMotion>();
+            if (molePrefab)
+            {
+                facingRoot = new GameObject("Hunt target facing").transform;
+                facingRoot.SetParent(transform, false);
+                surface.transform.SetParent(facingRoot, false);
+                surface.transform.localRotation = Quaternion.Euler(creature.modelEuler);
+                if (characterMotion) characterMotion.SetFacingRoot(facingRoot);
+            }
             if (molePrefab && creature.clipToBurrow) moleClip = surface.AddComponent<BurrowMoleClip>();
             surface.SetActive(false);
-            ContactShadow.Attach(surface, transform, moleDiameter * 1.2f, HoleLift + .004f);
+            ContactShadow.Attach(surface, transform, contactShadowDiameter, HoleLift + .004f);
             SetSurfaceShadow(false);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
@@ -137,6 +147,7 @@ namespace MoleHunt.Prototype
             holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
             Placement.Reset();
             holeObjects.Clear(); soils.Clear(); trap = trapHole;
+            if (facingRoot) facingRoot.localRotation = Quaternion.identity;
             characterScale = radius * 2 / creature.modelReferenceDiameter * creature.modelScaleMultiplier;
             for (int i = 0; i < holes.Count; i++)
             {
@@ -164,14 +175,14 @@ namespace MoleHunt.Prototype
                 {
                     var holder = new GameObject("Preinstalled wooden trap").transform;
                     holder.SetParent(hole.transform, false);
-                    // Trap proportions and offsets were tuned on a 0.75m burrow model.
-                    holder.localScale = Vector3.one / .75f;
+                    trapPresentation.Validate();
+                    holder.localScale = Vector3.one / trapPresentation.referenceBurrowDiameter;
                     var visual = Instantiate(trapPrefab, holder, false).transform;
-                    visual.localPosition = new Vector3(.12f, 0, .12f);
+                    visual.localPosition = trapPresentation.localOffset;
                     Vector3 towardViewer = viewer ? viewer.position - holder.position : -transform.forward;
                     towardViewer.y = 0;
                     if (towardViewer.sqrMagnitude < .0001f) towardViewer = -transform.forward;
-                    holder.rotation = Quaternion.LookRotation(towardViewer) * Quaternion.Euler(0, 135, 0);
+                    holder.rotation = Quaternion.LookRotation(towardViewer) * Quaternion.Euler(trapPresentation.eulerOffset);
                 }
             }
             surface.SetActive(false); SetDebug(DebugVisible);
@@ -229,8 +240,9 @@ namespace MoleHunt.Prototype
                 Vector2 holeCenter = simulation.Navigation.Holes[simulation.CurrentHole];
                 if (moleClip) moleClip.SetOpening(transform, holeCenter, HoleLift, characterScale * creature.modelReferenceDiameter / creature.modelScaleMultiplier);
                 surface.transform.localScale = (Vector3.one + creature.emergenceStretch * emergence) * characterScale;
-                surface.transform.localPosition = new Vector3(holeCenter.x,
-                    Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence) * characterScale, holeCenter.y);
+                facingRoot.localPosition = new Vector3(holeCenter.x, 0, holeCenter.y);
+                surface.transform.localPosition = new Vector3(0,
+                    Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence) * characterScale, 0);
                 float animationPhase = phase == RoundPhase.Emerging ? .12f : phase == RoundPhase.Submerging
                     || phase == RoundPhase.Confirming && amount < 1 ? .88f : .5f;
                 surface.transform.localRotation=Quaternion.Euler(creature.modelEuler);

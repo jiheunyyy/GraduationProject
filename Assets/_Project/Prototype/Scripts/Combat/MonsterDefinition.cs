@@ -11,6 +11,7 @@ namespace MoleHunt.Prototype
         public string id, displayName;
         public GameObject prefab;
         public GameObject portraitPrefab;
+        public MonsterPortraitSettings portrait = new MonsterPortraitSettings();
         public MonsterHuntProfile huntProfile;
         public MonsterCombatProfile combatProfile;
         [Min(0)] public int experienceReward;
@@ -27,7 +28,7 @@ namespace MoleHunt.Prototype
         public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured=false)
         {
             var errors=new List<string>(ValidationErrors());
-            if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
+            if(errors.Count>0)throw new InvalidOperationException(displayName+": "+string.Join("\n",errors));
             return combatProfile.BuildRules(player,captured);
         }
         public MonsterDefinition CreateRuntimeCopy()

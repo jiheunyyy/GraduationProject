@@ -74,3 +74,13 @@ unity command run_script --file AgentScripts/Verification/VerifyRecordsInteracti
 `VerifyToolArchitecture.Core`는 설치 재열기 캐시 회귀 검증 9개를 포함해 21개를 검증한다(장애물/센서 재열기, 미측정과 null 결과 구분, 동일 프레임 재사용, 깊이 갱신 후 복구). Runtime 검증은 19개.
 
 `Verification/VerifyVoiceLifecycle.cs`: `Runtime`은 반복 비활성화/재활성화·GameObject 재활성화·백그라운드 복귀 23개, `Regression`은 기존 음성 규칙 12개와 실시간 시뮬레이션 14개를 실행한다. Regression은 저장된 음성 문구 설정을 복원한다. Android 실제 마이크/권한 창은 실기기 검증 대상이다.
+
+`VerifyBiomeDataConnections.Run`: 장식 밀도/상한/간격/모델 간 여유 변경이 실제 생성 결과에 반영되는지와 페이드 셰이더·배치 시도 설정 연결 검증 11개. `Regression`: 기본 규칙 41개 + 시각 배치 525개. `Serialize`: 에디터 API로 바이옴/설정 에셋을 재직렬화한다. `VerifyHandAndModelIsolation.Runtime`은 가림 옵션을 끈 상태의 제스처 입력과 재활성화를 포함해 21개를 검증한다.
+
+`Verification/VerifyHuntFacing.cs` → `VerifyHuntFacing.Runtime`: 실제 BoardView 갱신 중 회전 누적, 기본/비영점 modelEuler 보정 보존, 지하 숨김/재등장/배치 초기화 검증 11개. `VerifyHuntTarget.Runtime`(5개)와 `VerifyHandAndModelIsolation.Runtime`(21개)로 모델 교체 및 전투 애니메이션 회귀를 함께 확인한다.
+
+`VerifyHuntPresentation.Runtime`: Play 모드에서 그림자 실제 지름과 모델 크기의 독립성, 덫 기준 크기·위치·회전, 유인 소리 볼륨 적용 검증 12개. `Migrate`는 기존 `moleVisualDiameter` 저장값에 종전 배율 1.2를 적용해 실제 그림자 지름으로 이관한다. 재실행 시 이관 완료 에셋은 다시 곱하지 않는다.
+
+`VerifyPortraitAndMonsterValidation.Run`: 얼굴 구도·기준점 추적·원래 스케일·설정 복사, 움직임/공격 수치 검증 및 큰 방향 가중치 추첨 31개. `Runtime`: 잘못된 설정으로 진입 실패 시 상태 보존, 정상 시작·재시작·종료 6개(연속 실행 가능). `Serialize`: MonsterDefinition에 초상화 기본 설정을 에디터 API로 직렬화한다. `VerifyMonsterAssets.Core` 12개와 `Runtime` 8개로 기존 데이터 연결을 회귀 검증한다.
+
+`VerifyHitAndMesh.Run`: 0/반올림 0/정상 피해의 명중 표시와 공격 차단, 빗나감, 거부된 공격의 결과 보존, 일반/스킨 모델의 누락·빈 메시·삼각형 없는 메시·정상 메시 검증 24개. `Runtime`: 잘못된 메시의 전투 진입 상태 보존과 정상 시작·재시작·종료 4개. 동일 Play 세션에서 반복 실행 가능하다.

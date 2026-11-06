@@ -124,7 +124,6 @@ namespace MoleHunt.Prototype
 
         public float recoveryDelaySeconds { get => HuntTargetSettings.recoveryDelaySeconds; set => HuntTargetSettings.recoveryDelaySeconds=value; }
         [Header("굴 배치 / 디버그")]
-        [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
 
         [Header("음성 놀래키기")]
@@ -146,6 +145,7 @@ namespace MoleHunt.Prototype
         [Tooltip("실제 손·물건이 굴과 두더지 앞에 오면 가려지게 합니다(AR 깊이 가림).")]
         public bool arOcclusion = true;
         [Header("손 전경 가림 · 바닥 색상 판정과 독립")]
+        [Tooltip("손 전경 가림 표시만 제어합니다. 꺼도 가위바위보 입력 인식은 계속합니다.")]
         public bool handForeground = true;
         [Range(128, 640)] public int handImageLongEdge = 320;
         [Range(.033f, .2f)] public float handFrameInterval = .05f;
@@ -237,8 +237,10 @@ namespace MoleHunt.Prototype
         [Min(.1f)] public float biomeRouteBand = 1f;
         [Tooltip("새 소리 슬롯이 이 시간 이상 유지돼야 전환 (칸 경계 왕복 방지). 숨 찬 속도의 최소 통과 시간보다 짧아야 합니다.")]
         [Min(0)] public float soundSwitchHoldSeconds = .4f;
-        [Tooltip("패치 경계선 폭(m). 0이면 선 없음. 색은 바이옴 에셋의 edgeColor")]
-        [Range(0, .05f)] public float biomeEdgeWidth = .02f;
+        [Tooltip("패치 가장자리 페이드 폭(m). 셀 크기의 5~45% 범위로 적용합니다.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("biomeEdgeWidth")]
+        [Range(0, .05f)] public float biomeFeatherWidth = .02f;
+        public BiomeDecorationSettings biomeDecorations = new BiomeDecorationSettings();
         [Tooltip("5단계: 바이옴 속도 배율을 이동 소리 피치에도 반영")]
         public bool biomeSpeedAffectsPitch = true;
         [Tooltip("속도 0.5배일 때 피치")]
@@ -286,6 +288,7 @@ namespace MoleHunt.Prototype
         [Min(0)] public float objectRetapSeconds = .25f;
         [Tooltip("끌렸을 때 두더지 위치에서 나는 소리. 비어 있으면 임시 톤")]
         public AudioClip lureCueClip;
+        [Range(0,1)] public float lureCueVolume=.5f;
         public InteractiveObjectSettings ObjectRules => new InteractiveObjectSettings
         {
             AreaPerObject = objectAreaPerObject, Maximum = objectMaximum, DoublePatchArea = objectDoublePatchArea, HoleMargin = objectHoleMargin,
@@ -404,7 +407,7 @@ namespace MoleHunt.Prototype
         [Header("굴 / 두더지 표시 크기 (m, 경로 회피 반경과 별도)")]
         [Min(.01f)] public float holeVisualDiameter = .2f;
 
-        public float moleVisualDiameter { get => HuntTargetSettings.moleVisualDiameter; set => HuntTargetSettings.moleVisualDiameter=value; }
+        public float contactShadowDiameter { get => HuntTargetSettings.contactShadowDiameter; set => HuntTargetSettings.contactShadowDiameter=value; }
         public bool debugInitiallyVisible;
 
         public float HoleSpacingForArea(float area) => area < 4 ? Mathf.Min(holeSpacing, 1f) : holeSpacing;

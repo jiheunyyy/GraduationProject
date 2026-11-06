@@ -69,8 +69,35 @@ namespace MoleHunt.Prototype
             if(seen.Count==0) yield return "피해를 판정할 부위 설정이 필요합니다.";
             if(counterattacks && (attacks==null || attacks.Length==0)) yield return "반격 패턴이 필요합니다.";
             foreach(var a in attacks ?? Array.Empty<MonsterAttackRule>())
-                if(a==null || a.kind!=MonsterAttackKind.CameraDirection || string.IsNullOrWhiteSpace(a.name) || a.damage<1 || a.weight<=0 || !BossBattleRules.ValidDuration(a.tellSeconds,BossBattleRules.MinimumTellSeconds) || !BossBattleRules.ValidDuration(a.resultSeconds,BossBattleRules.MinimumResultSeconds) || a.dodgeAngle<1 || a.dodgeAngle>=180 || a.leftWeight<0 || a.centreWeight<0 || a.rightWeight<0 || a.leftWeight+a.centreWeight+a.rightWeight<=0)
-                    yield return "공격 패턴의 방식·피해·시간·각도·가중치를 확인하세요.";
+            {
+                if(a==null) { yield return "빈 공격 패턴입니다."; continue; }
+                string label="공격 패턴 '"+a.name+"': ";
+                if(a.kind!=MonsterAttackKind.CameraDirection || string.IsNullOrWhiteSpace(a.name) || a.damage<1)
+                    yield return label+"kind/name/damage를 확인하세요.";
+                if(!BossBattleRules.ValidDuration(a.tellSeconds,BossBattleRules.MinimumTellSeconds) || !BossBattleRules.ValidDuration(a.resultSeconds,BossBattleRules.MinimumResultSeconds))
+                    yield return label+"tellSeconds/resultSeconds를 확인하세요.";
+                if(!float.IsFinite(a.dodgeAngle) || a.dodgeAngle<1 || a.dodgeAngle>=180)
+                    yield return label+"dodgeAngle은 유한한 1 이상 180 미만 값이어야 합니다.";
+                if(!float.IsFinite(a.weight) || a.weight<=0) yield return label+"weight는 유한한 양수여야 합니다.";
+                if(!float.IsFinite(a.leftWeight) || !float.IsFinite(a.centreWeight) || !float.IsFinite(a.rightWeight)
+                    || a.leftWeight<0 || a.centreWeight<0 || a.rightWeight<0 || (double)a.leftWeight+a.centreWeight+a.rightWeight<=0)
+                    yield return label+"leftWeight/centreWeight/rightWeight는 유한한 음이 아닌 값이며 합계가 양수여야 합니다.";
+            }
+            if(movement==null) yield return "movement 설정이 필요합니다.";
+            else
+            {
+                if(!Enum.IsDefined(typeof(MonsterModelAnimation),movement.animation)) yield return "movement.animation이 올바르지 않습니다.";
+                if(movement.animation!=MonsterModelAnimation.PrefabAnimator)
+                {
+                    if(!Finite(movement.translation) || !Finite(movement.translationSpeed) || !Finite(movement.rotation)
+                        || !Finite(movement.rotationSpeed) || !Finite(movement.armRotation) || !Finite(movement.armSpeed))
+                        yield return "movement의 위치·회전·속도는 유한한 값이어야 합니다.";
+                    if(!string.IsNullOrEmpty(movement.leftArmPath) && (!prefab || !prefab.transform.Find(movement.leftArmPath)))
+                        yield return "movement.leftArmPath를 찾을 수 없습니다: "+movement.leftArmPath;
+                    if(!string.IsNullOrEmpty(movement.rightArmPath) && (!prefab || !prefab.transform.Find(movement.rightArmPath)))
+                        yield return "movement.rightArmPath를 찾을 수 없습니다: "+movement.rightArmPath;
+                }
+            }
             var paths=new HashSet<string>();
             if(surfaces==null || surfaces.Length==0) yield return "피격 표면 설정이 필요합니다.";
             foreach(var s in surfaces ?? Array.Empty<MonsterSurface>())
@@ -84,9 +111,18 @@ namespace MoleHunt.Prototype
             {
                 string path=RelativePath(r.transform,prefab.transform);
                 if(!paths.Contains(path)) yield return "부위가 지정되지 않은 Renderer: "+path;
-                if(!(r is SkinnedMeshRenderer) && !r.GetComponent<MeshFilter>()) yield return "메시가 없는 Renderer: "+path;
+                var mesh = r is SkinnedMeshRenderer skin ? skin.sharedMesh : r is MeshRenderer ? r.GetComponent<MeshFilter>()?.sharedMesh : null;
+                if(!HasHitTriangles(mesh)) yield return "피격 표면에 삼각형 메시가 필요합니다: "+(string.IsNullOrEmpty(path) ? "<root>" : path);
             }
         }
+        static bool HasHitTriangles(Mesh mesh)
+        {
+            if(!mesh || mesh.vertexCount<3) return false;
+            for(int i=0;i<mesh.subMeshCount;i++)
+                if(mesh.GetTopology(i)==MeshTopology.Triangles && mesh.GetIndexCount(i)>=3) return true;
+            return false;
+        }
+        static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
         public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured=false)
         {
             if(player==null || !BossBattleRules.ValidDuration(player.attackSeconds,BossBattleRules.MinimumAttackSeconds)) throw new ArgumentException("플레이어 공격 시간의 최소값을 확인하세요.");

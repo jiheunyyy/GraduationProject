@@ -14,6 +14,7 @@ public static class VerifyHandAndModelIsolation
     {
         var checks=new List<string>();
         void Check(bool ok,string message) { if(!ok) throw new Exception(message); checks.Add(message); }
+        var app=Object.FindAnyObjectByType<PrototypeBootstrap>(); bool oldMask=app.settings.handForeground; app.settings.handForeground=true;
         var owned=new List<Object>();
         GameObject New(string name) { var go=new GameObject(name); owned.Add(go); return go; }
         try
@@ -24,6 +25,7 @@ public static class VerifyHandAndModelIsolation
             var view=New("Isolation test hand mask").AddComponent<HandForegroundView>();view.Initialize(camera);
             var hand=New("Isolation test hand input").AddComponent<ArHandForeground>();
             var type=typeof(ArHandForeground);const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            type.GetField("app",flags).SetValue(hand,app);
             type.GetField("view",flags).SetValue(hand,view);
             type.GetField("gestures",flags).SetValue(hand,new HandGestureInput(.5f,0,0,1));
             int count=0;hand.GestureRecognized+=sign=>count++;
@@ -59,6 +61,19 @@ public static class VerifyHandAndModelIsolation
             Consume(Result(1,6,10.7),11.3);
             Check(!hand.HasMask && count==5,"Expired capture cannot render or emit");
 
+            int prior=count;
+            app.settings.handForeground=false;hand.ResetGestureInput();
+            int revision=(int)type.GetField("generation",flags).GetValue(hand);
+            int gestureRevision=(int)type.GetField("gestureGeneration",flags).GetValue(hand);
+            Consume(Result(revision,gestureRevision,20),20);
+            Check(!hand.HasMask && count==prior+1,"Mask disabled still accepts gesture and hides a pending mask");
+            hand.ResetGestureInput();gestureRevision=(int)type.GetField("gestureGeneration",flags).GetValue(hand);
+            Consume(Result(revision,gestureRevision,20.1,false),20.1);
+            Check(!hand.HasMask && count==prior+2,"Gesture-only worker result is accepted without a mask");
+            app.settings.handForeground=true;hand.ResetGestureInput();gestureRevision=(int)type.GetField("gestureGeneration",flags).GetValue(hand);
+            Consume(Result(revision,gestureRevision,20.2),20.2);
+            Check(hand.HasMask && count==prior+3,"Re-enabling mask restores rendering without losing input");
+
             var root=New("Isolation model root");var model=New("Isolation model");model.transform.SetParent(root.transform,false);
             var independent=model.AddComponent<HandForegroundView>();
             var hunt=model.AddComponent<BurrowCharacterMotion>();
@@ -93,6 +108,6 @@ public static class VerifyHandAndModelIsolation
             Check(Mathf.Abs(bone.transform.localPosition.x-held)<.001f,"Zero delta leaves authored pose unchanged");
             return new {passed=checks.Count,checks};
         }
-        finally { for(int i=owned.Count-1;i>=0;i--) if(owned[i]) Object.DestroyImmediate(owned[i]); }
+        finally { app.settings.handForeground=oldMask; for(int i=owned.Count-1;i>=0;i--) if(owned[i]) Object.DestroyImmediate(owned[i]); }
     }
 }

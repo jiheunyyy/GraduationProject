@@ -44,7 +44,7 @@ public static class VerifyHuntTarget
             target.hunt.modelScaleMultiplier=2;target.hunt.surfaceHeight=.3f;target.hunt.emergenceStretch=Vector3.zero;
             var view=owner.AddComponent<PrototypeBoardView>();
             foreach(var field in typeof(PrototypeBoardView).GetFields()) if(field.FieldType==typeof(Material))field.SetValue(view,field.GetValue(app.boardView));
-            view.ConfigureTarget(target);view.Initialize(app.Grid,false,target.hunt.moleVisualDiameter);
+            view.ConfigureTarget(target);view.Initialize(app.Grid,false,target.hunt.contactShadowDiameter);
             view.SetHoles(app.Simulation.Navigation.Holes,0,.1f);
             view.Present(app.Simulation,true,app.settings.obstacleRadius,1,true,false,RoundPhase.Confirming);
             var model=(GameObject)typeof(PrototypeBoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);

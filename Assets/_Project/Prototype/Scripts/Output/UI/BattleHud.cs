@@ -39,12 +39,13 @@ namespace MoleHunt.Prototype
             else
             {
                 string result=controller.Battle.Phase==BattlePhase.PlayerAttack
-                    ? (controller.Battle.LastDamage==0 ? "MISS" : $"{controller.Battle.LastDamage} 피해")
+                    ? AttackResultText(controller.Battle)
                     : controller.Battle.Interrupted ? "공격 차단" : controller.Battle.Message;
                 AimText(w,h*.5f-60,result,18);
             }
             CozyGui.End();
         }
+        public static string AttackResultText(BossBattle battle) => battle.LastHitPart==BossPart.Miss ? "MISS" : $"{battle.LastDamage} 피해";
         static void AimText(float width,float y,string text,int size)
         {
             var rect=new Rect(16,y,width-32,26);

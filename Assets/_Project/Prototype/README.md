@@ -84,3 +84,19 @@
 설치 윤곽선 캐시는 측정 여부를 별도로 보관한다. 도구를 닫으면 윤곽선과 캐시를 함께 초기화하여 같은 위치·깊이 프레임으로 다시 열어도 측정한다. 측정 결과가 null인 경우도 유효한 측정으로 취급하며 새 깊이 프레임/위치 변화 전까지 반복 계산하지 않는다.
 
 음성 입력 컴포넌트 비활성화는 `StopSensors()`로 상위 실행 상태·인식기·대기 입력을 함께 정지한다. 다시 활성화한 뒤 새 수요가 있으면 시작하며, 비활성화/앱 일시정지 중 직접 시작 요청과 권한 콜백으로 인식기를 재시작하지 않는다.
+
+손 가림 표시와 게임 입력: `handForeground`는 전경 마스크 표시/생성만 제어한다. Android 카메라의 손동작 인식은 이 옵션과 독립적으로 계속되며, 꺼짐 직전에 완료된 마스크도 표시하지 않는다. 다시 켜면 새 영상 결과부터 가림을 복원한다.
+
+바이옴 장식: 바이옴 에셋의 `decorationsPerSquareMetre`(기본 4), `maximumDecorations`(기본 12)로 밀도와 개수를 지정한다. 공통 `biomeDecorations.maximumTotal`(40), `minimumSpacing`(0.3m), `footprintGap`(0.12m)은 실제 장식 배치에 적용한다. 밀도/개수 0은 장식을 생성하지 않는다. `biomeFeatherWidth`는 경계 페이드 폭이며 기존 `biomeEdgeWidth` 저장값을 승계한다. 사용하지 않는 `edgeColor`와 `placementAttempts`는 제거했고, 배치 시도 설정은 `holeSampleAttempts`를 사용한다.
+
+몰이 모델 방향: `PrototypeBoardView`는 별도의 `Hunt target facing` 부모를 만들고, 모델 자식에 `modelEuler` 보정을 적용한다. `BurrowCharacterMotion`은 부모의 바라보기 회전을 누적하며 모델 보정값을 덮어쓰지 않는다. 새 굴 배치에서 부모 방향을 한 번 초기화한다. 부모를 지정하지 않는 초상화 등 기존 사용처는 원래 동작을 유지한다.
+
+몰이 접지 그림자: `MonsterHuntProfile.settings.contactShadowDiameter`는 실제 그림자 지름(m)이다. 기존 `moleVisualDiameter=0.14`는 종전 배율을 반영한 0.168m로 이관했다. 모델 크기는 기존 `modelReferenceDiameter`와 `modelScaleMultiplier`로 조절한다. 유인 소리 볼륨은 `PrototypeSettings.lureCueVolume`(기본 0.5)을 사용한다.
+
+덫 모델 보정: BoardView의 `trapPresentation.referenceBurrowDiameter`(기본 0.75m), `localOffset`(0.12, 0, 0.12), `eulerOffset`(0, 135, 0)을 사용한다. 실제 굴 크기에 비례하여 스케일을 적용하며, 카메라를 향한 방향에 회전 보정값을 더한다.
+
+몬스터별 초상화: MonsterDefinition의 `portrait.customFraming`을 켜고 `anchorPath`에 초상화 프리팹 기준 얼굴/머리 본 경로를 지정한다(빈 값은 루트). `localOffset`은 그 본의 로컬 중심 보정, `cameraEuler`는 카메라 각도, `halfHeight`는 화면 세로 범위의 절반(m), `distance`는 카메라 거리(m)다. 직교 카메라이므로 확대는 distance가 아니라 halfHeight로 조절한다. 얼굴 구도에서는 UI 추가 확대를 하지 않는다. 기존 몬스터는 customFraming=false로 종전 자동 구도를 유지한다. 초상화 모델의 원래 스케일을 보존하며 설정은 초기화 시 복사한다.
+
+전투 프로필 검증: movement 누락·잘못된 animation·절차형 움직임의 비정상 벡터·존재하지 않는 팔 경로를 전투 진입 전에 거부한다. 빈 팔 경로는 허용하며 PrefabAnimator 모드에서는 절차형 팔 설정을 검사하지 않는다. 공격 각도와 모든 가중치는 유한한 값이어야 하며 오류에 패턴명과 필드명을 표시한다. 방향 가중치 합계와 비교에는 double을 사용해 큰 유한값의 float 합산 오버플로를 방지한다.
+
+전투 명중 결과는 `BossBattle.LastHitPart`로 피해량과 별도로 보관한다. HUD는 Miss 부위에만 MISS를 표시하며, 배율 0 또는 반올림으로 피해가 0인 명중은 0 피해로 표시한다. 피해와 무관하게 부위의 공격 차단 규칙을 유지한다. 전투 프로필은 일반/스킨 Renderer의 실제 sharedMesh와 삼각형 존재 여부를 검사하고, 누락·빈 메시를 몬스터 이름 및 표면 경로가 포함된 오류로 진입 전에 차단한다.

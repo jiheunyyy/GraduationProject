@@ -68,14 +68,14 @@ public static class ApplyInteractiveObjects
         new Decor { asset = "Biome Swamp", models = new[] { M("Decor/lily_small", "lily_small.fbx", .0405f), M("Decor/stone_smallA", "stone_smallA.fbx", .12f), M("Decor/stone_smallB", "stone_smallB.fbx", .108f) } },
         new Decor { asset = "Biome Leaves", models = new[] { M("Decor/mushroom_red", "mushroom_red.fbx", .12f), M("Decor/log", "log.fbx", .084f) } },
     };
-    struct Biome { public string asset, id, name; public Color tile, edge; public float speed; }
+    struct Biome { public string asset, id, name; public Color tile; public float speed; }
     // Plan table (2026-10-25): snow bright / meadow mid / swamp dark / leaves dark; speeds 0.8 / 1.0 / 0.6 / 1.2. Textures and loops come later.
     static readonly Biome[] BiomeCatalogue =
     {
-        new Biome { asset = "Biome Snow", id = "snow", name = "눈밭", tile = new Color(.93f, .95f, .98f), edge = new Color(.7f, .78f, .88f), speed = .8f },
-        new Biome { asset = "Biome Flower", id = "flower", name = "꽃밭", tile = new Color(.72f, .5f, .62f), edge = new Color(.35f, .55f, .3f), speed = 1f },
-        new Biome { asset = "Biome Swamp", id = "swamp", name = "늪", tile = new Color(.14f, .2f, .13f), edge = new Color(.3f, .33f, .2f), speed = .6f },
-        new Biome { asset = "Biome Leaves", id = "leaves", name = "낙엽", tile = new Color(.42f, .22f, .08f), edge = new Color(.6f, .35f, .1f), speed = 1.2f },
+        new Biome { asset = "Biome Snow", id = "snow", name = "눈밭", tile = new Color(.93f, .95f, .98f), speed = .8f },
+        new Biome { asset = "Biome Flower", id = "flower", name = "꽃밭", tile = new Color(.72f, .5f, .62f), speed = 1f },
+        new Biome { asset = "Biome Swamp", id = "swamp", name = "늪", tile = new Color(.14f, .2f, .13f), speed = .6f },
+        new Biome { asset = "Biome Leaves", id = "leaves", name = "낙엽", tile = new Color(.42f, .22f, .08f), speed = 1.2f },
     };
 
     // The Sketchfab bell's base colour is a muted, grainy photo texture; the other models are flat pastel colours.
@@ -151,7 +151,7 @@ public static class ApplyInteractiveObjects
             string path = $"{Biomes}/{b.asset}.asset";
             var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(path);
             if (!d) { d = ScriptableObject.CreateInstance<BiomeDefinition>(); AssetDatabase.CreateAsset(d, path); }
-            d.id = b.id; d.displayName = b.name; d.tileColor = b.tile; d.edgeColor = b.edge; d.speedMultiplier = b.speed; d.weight = 1; d.decorationSpacing = DecorationSpacing;
+            d.id = b.id; d.displayName = b.name; d.tileColor = b.tile; d.speedMultiplier = b.speed; d.weight = 1; d.decorationSpacing = DecorationSpacing;
             foreach (var decor in DecorCatalogue)
                 if (decor.asset == b.asset) { var list = new List<GameObject>(); foreach (var m in decor.models) list.Add(Prefab(m)); d.decorations = list.ToArray(); }
             EditorUtility.SetDirty(d); biomes.Add(d);

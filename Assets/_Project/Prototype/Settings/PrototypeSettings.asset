@@ -66,7 +66,6 @@ MonoBehaviour:
   confirmationSeconds: 10
   mobileFrameRate: 30
   idleDepthInterval: 0.5
-  placementAttempts: 120
   debugRefreshSeconds: 0.25
   voiceSimilarity: 0.6
   obstacleRadius: 0.3
@@ -143,7 +142,11 @@ MonoBehaviour:
   biomeRouteNear: 0.2
   biomeRouteBand: 1
   soundSwitchHoldSeconds: 0.4
-  biomeEdgeWidth: 0.02
+  biomeFeatherWidth: 0.02
+  biomeDecorations:
+    maximumTotal: 40
+    minimumSpacing: 0.3
+    footprintGap: 0.12
   biomeSpeedAffectsPitch: 1
   biomePitchMinimum: 0.85
   biomePitchMaximum: 1.2
@@ -171,6 +174,7 @@ MonoBehaviour:
   objectTouchRange: 0
   objectRetapSeconds: 0.25
   lureCueClip: {fileID: 8300000, guid: b1bb17050ca3bb648804a7ae2bca1cbc, type: 3}
+  lureCueVolume: 0.5
   questsEnabled: 1
   sensorsEnabled: 1
   sensorLimit: 2

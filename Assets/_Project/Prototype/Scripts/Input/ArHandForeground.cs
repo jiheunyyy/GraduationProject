@@ -50,7 +50,7 @@ namespace MoleHunt.Prototype
             MediaPipeGestureDetector detector;
             readonly HandForegroundMask segmentation = new HandForegroundMask();
             public Worker(byte[] bytes) { model = bytes; }
-            public Result Process(byte[] rgb, int width, int height, long timestamp, double time, int generation, int gestureGeneration)
+            public Result Process(byte[] rgb, int width, int height, long timestamp, double time, int generation, int gestureGeneration, bool makeMask)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 detector ??= new MediaPipeGestureDetector(model);
@@ -62,7 +62,7 @@ namespace MoleHunt.Prototype
                     var hand = output.handLandmarks[0].landmarks;
                     var points = new Vector2[hand.Count];
                     for (int i = 0; i < points.Length; i++) points[i] = new Vector2(hand[i].x, hand[i].y);
-                    result.mask = segmentation.Build(rgb, width, height, points);
+                    if(makeMask) result.mask = segmentation.Build(rgb, width, height, points);
                     if (output.gestures != null && output.gestures.Count > 0 && output.gestures[0].categories.Count > 0)
                     {
                         var category = output.gestures[0].categories[0];
@@ -79,7 +79,7 @@ namespace MoleHunt.Prototype
         {
             app = owner;
             gestures=app.settings.handRecognition ? app.settings.handRecognition.CreateInput() : throw new InvalidOperationException("Hand Recognition 설정이 필요합니다.");
-            if (app.Desktop || !app.settings.handForeground) { enabled = false; Status = "손 가림 비활성"; return; }
+            if (app.Desktop) { enabled = false; Status = "손 가림 비활성"; return; }
             // Current game and CPU image mapping are Android-only. Do not silently use a wrong iOS transform.
             if (Application.platform != RuntimePlatform.Android) { enabled = false; Status = "현재 Android 전용"; return; }
             manager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
@@ -95,7 +95,7 @@ namespace MoleHunt.Prototype
             Status = "손 영상 대기";
         }
 
-        bool CanProcess => app && app.settings.handForeground && !paused && !stopped && isActiveAndEnabled
+        bool CanProcess => app && !paused && !stopped && isActiveAndEnabled
             && !app.Opening && ARSession.state == ARSessionState.SessionTracking;
 
         void Update()
@@ -104,6 +104,7 @@ namespace MoleHunt.Prototype
             if (screenWidth != Screen.width || screenHeight != Screen.height)
             { screenWidth = Screen.width; screenHeight = Screen.height; Invalidate(); }
             if (!CanProcess) { Invalidate(); return; }
+            if(!app.settings.handForeground) view.Hide();
             if (pending != null && pending.IsCompleted)
             {
                 var completed = pending; pending = null;
@@ -134,7 +135,8 @@ namespace MoleHunt.Prototype
             // A combo reset invalidates gesture history, never a valid camera mask.
             // Render before notifying listeners, which may reset input or invalidate the camera.
             maskTime = result.mask == null ? double.NegativeInfinity : result.capturedAt;
-            if (result.mask == null) { view.Hide(); Status = "손 없음"; }
+            if(!app.settings.handForeground) { view.Hide(); Status = "손동작 인식 · 가림 표시 꺼짐"; }
+            else if (result.mask == null) { view.Hide(); Status = "손 없음"; }
             else { view.Show(result.mask, result.width, result.height); Status = $"손 가림 · {result.milliseconds:F0}ms"; }
             if (result.gestureGeneration != gestureGeneration) return;
             LastSign = HandGestureInput.Map(result.category);
@@ -185,7 +187,8 @@ namespace MoleHunt.Prototype
                 var up = mapping.CameraUv(DepthObjectDetector.ImageUv(display, Vector2.up)) - origin;
                 byte[] rgb = Resample(source, sourceWidth, sourceHeight, width, height, origin, right, up);
                 var activeWorker = worker; int revision = generation, gestureRevision = gestureGeneration;
-                pending = Task.Run(() => activeWorker.Process(rgb, width, height, timestamp, now, revision, gestureRevision));
+                bool makeMask=app.settings.handForeground;
+                pending = Task.Run(() => activeWorker.Process(rgb, width, height, timestamp, now, revision, gestureRevision, makeMask));
             }
         }
 

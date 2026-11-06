@@ -33,8 +33,15 @@ namespace MoleHunt.Prototype
         int lastUsedFrame = -1000;
         const int PortraitFrameStep = 3;
 
-        public void Initialize(GameObject prefab)
+        MonsterPortraitSettings framing;
+        Transform faceAnchor;
+        Vector3 originalScale;
+        public float DisplaySpread => framing != null && framing.customFraming ? 1 : Spread;
+
+        public void Initialize(GameObject prefab, MonsterPortraitSettings configuration = null)
         {
+            framing = configuration == null ? new MonsterPortraitSettings() : configuration.Copy();
+            framing.Validate(prefab);
             Instance = this;
             if (!prefab) return;
             root = new GameObject("UI mole portrait").transform;
@@ -42,6 +49,8 @@ namespace MoleHunt.Prototype
             root.position = new Vector3(0, -500, 0);
             model = Instantiate(prefab, root, false).transform;
             model.localPosition = Vector3.zero; model.localRotation = Quaternion.identity;
+            originalScale = model.localScale;
+            faceAnchor = string.IsNullOrEmpty(framing.anchorPath) ? model : model.Find(framing.anchorPath);
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             motion = model.GetComponent<BurrowCharacterMotion>();
             animator = model.GetComponentInChildren<Animator>();
@@ -86,6 +95,15 @@ namespace MoleHunt.Prototype
         }
         void Fit()
         {
+            if (framing.customFraming)
+            {
+                var faceCentre = faceAnchor.TransformPoint(framing.localOffset);
+                var rotation = Quaternion.Euler(framing.cameraEuler);
+                portraitCamera.orthographicSize = framing.halfHeight;
+                portraitCamera.transform.SetPositionAndRotation(faceCentre - rotation * Vector3.forward * framing.distance, rotation);
+                portraitCamera.farClipPlane = Mathf.Max(50, framing.distance + BodyHalf * 4);
+                return;
+            }
             portraitCamera.orthographicSize = BodyHalf * Spread;
             // Preparation can switch from the animated pose after the first bounds sample.
             // Re-centre the current pose while retaining a fixed size, including after breathing/rig updates.
@@ -134,7 +152,7 @@ namespace MoleHunt.Prototype
                 if (!calm) animator.speed = current == PortraitMood.Caught ? .35f : current == PortraitMood.Escaped ? 1.6f : 1;
             }
             float time = Time.unscaledTime;
-            model.localScale = calm && !frozen ? new Vector3(1, 1 + .008f * Mathf.Sin(time * 2.4f), 1) : Vector3.one;
+            model.localScale = Vector3.Scale(originalScale, calm && !frozen ? new Vector3(1, 1 + .008f * Mathf.Sin(time * 2.4f), 1) : Vector3.one);
             model.localRotation = calm && !frozen ? Quaternion.Euler(0, 1.5f * Mathf.Sin(time * 1.3f), .7f * Mathf.Sin(time * 1.7f)) : Quaternion.identity;
             model.localPosition = Vector3.zero;
             // Small amplitudes: with the arms' own reach (1.76 body half-sizes) everything stays inside the 1.85 framing.

@@ -97,6 +97,7 @@ namespace MoleHunt.Prototype.Core
         public float DodgeAngle => CurrentAttack?.dodgeAngle ?? (rules.counterattacks ? rules.attacks[0].dodgeAngle : 15);
         public string AttackName => CurrentAttack?.name ?? (rules.counterattacks ? rules.attacks[0].name : "");
         public int LastDamage { get; private set; }
+        public BossPart LastHitPart { get; private set; } = BossPart.Miss;
         public string Message { get; private set; } = "손동작을 보여 주세요";
         public string LastSpell { get; private set; }
         public AttackSpell Spell => spells.Find(combo);
@@ -124,6 +125,7 @@ namespace MoleHunt.Prototype.Core
         public bool Attack(BossPart part)
         {
             if(!CanAttack) return false;
+            LastHitPart=part;
             LastSpell=SpellName;
             LastDamage=part==BossPart.Miss ? 0 : Math.Max(0,(int)Math.Round(PreviewDamage*Multiplier(part)));
             BossHealth=Math.Max(0,BossHealth-LastDamage);
@@ -147,8 +149,8 @@ namespace MoleHunt.Prototype.Core
                 {
                     CurrentAttack=SelectAttack();
                     Phase=BattlePhase.BossTell;
-                    double pick=random.NextDouble()*(CurrentAttack.leftWeight+CurrentAttack.centreWeight+CurrentAttack.rightWeight);
-                    BossDirection=pick<CurrentAttack.leftWeight ? DodgeDirection.Left : pick<CurrentAttack.leftWeight+CurrentAttack.centreWeight ? DodgeDirection.Centre : DodgeDirection.Right;
+                    double pick=random.NextDouble()*((double)CurrentAttack.leftWeight+CurrentAttack.centreWeight+CurrentAttack.rightWeight);
+                    BossDirection=pick<CurrentAttack.leftWeight ? DodgeDirection.Left : pick<(double)CurrentAttack.leftWeight+CurrentAttack.centreWeight ? DodgeDirection.Centre : DodgeDirection.Right;
                     Remaining=Math.Max(BossBattleRules.MinimumTellSeconds,CurrentAttack.tellSeconds); Message=CurrentAttack.name;
                 }
             }

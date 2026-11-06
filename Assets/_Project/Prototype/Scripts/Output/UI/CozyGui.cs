@@ -365,7 +365,7 @@ namespace MoleHunt.Prototype
                 {
                     var rect = item.slot;
                     if (item.clip.HasValue) { GUI.BeginClip(item.clip.Value); rect.position -= item.clip.Value.position; }
-                    float s = rect.width * MolePortrait.Spread;
+                    float s = rect.width * portrait.DisplaySpread;
                     GUI.DrawTexture(new Rect(rect.center.x - s * .5f, rect.center.y - s * .5f, s, s), portrait.Use(), ScaleMode.ScaleToFit, true);
                     if (item.clip.HasValue) GUI.EndClip();
                 }

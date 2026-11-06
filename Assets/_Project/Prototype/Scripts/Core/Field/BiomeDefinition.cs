@@ -2,6 +2,18 @@ using UnityEngine;
 
 namespace MoleHunt.Prototype.Core
 {
+    [System.Serializable]
+    public sealed class BiomeDecorationSettings
+    {
+        [Min(0)] public int maximumTotal=40;
+        [Min(0)] public float minimumSpacing=.3f, footprintGap=.12f;
+        public void Validate()
+        {
+            if(maximumTotal<0 || !float.IsFinite(minimumSpacing) || minimumSpacing<0 || !float.IsFinite(footprintGap) || footprintGap<0)
+                throw new System.ArgumentException("바이옴 장식 간격·전체 개수를 확인하세요.");
+        }
+    }
+
     /// <summary>
     /// One virtual biome (plan stage 3): what it sounds like, how its tile looks, and (stage 5) how fast the mole moves
     /// in it. Real content (snow, meadow, swamp, leaves) is added as assets later; the system never names a biome.
@@ -21,12 +33,12 @@ namespace MoleHunt.Prototype.Core
         [Min(.05f)] public float textureWorldSize = .35f;
         [Range(0, 1)] public float smoothness = .12f;
         public Color tileColor = Color.magenta;
-        [Tooltip("가장자리 테두리 칸의 색")]
-        public Color edgeColor = new Color(.12f, .1f, .08f);
         [Tooltip("가장자리에 랜덤 배치할 장식 프리팹 (비어도 됨, 3단계 뒤)")]
         public GameObject[] decorations;
         [Tooltip("가장자리 칸 몇 개마다 장식 하나를 놓는지 (6 = 여섯 칸마다 하나)")]
         [Min(1)] public int decorationSpacing = 6;
+        [Min(0)] public float decorationsPerSquareMetre=4;
+        [Min(0)] public int maximumDecorations=12;
         [Header("생성")]
         [Min(0)] public float weight = 1;
         [Header("5단계")]

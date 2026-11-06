@@ -46,7 +46,7 @@ namespace MoleHunt.Prototype
         public bool BiomesEnabled
         {
             get => biomesEnabled;
-            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked); soundSlot.Reset(); objectRuntime.Present(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations); soundSlot.Reset(); objectRuntime.Present(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
@@ -180,7 +180,7 @@ namespace MoleHunt.Prototype
             Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, database: settings.questDatabase) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
             Biomes = field.Biomes; Objects = field.Objects; objectRuntime.Reset();
-            BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked);
+            BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations);
             ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); objectRuntime.Present(0);
             soundSlot.Reset();
         }
@@ -199,7 +199,7 @@ namespace MoleHunt.Prototype
             // is drawn once the objects exist so its decorations keep out of their touch targets.
             Objects = InteractiveObjectSpawner.Create(grid, navigation, biomesEnabled ? Biomes : null, settings.objectDefinitions, settings.ObjectRules, seed ^ ObjectSeedSalt);
             objectRuntime.Reset();
-            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked);
+            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations);
             Debug.Log($"[Object] seed={Objects.Seed} usable={Objects.Usable} {Objects.Summary}");
             ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); objectRuntime.Present(0);
             soundSlot.Reset();
@@ -321,8 +321,8 @@ namespace MoleHunt.Prototype
             boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             boardView.ConfigureTarget(activeHuntMonster);
-            boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
-            gameObject.AddComponent<MolePortrait>().Initialize(activeHuntMonster.Portrait);
+            boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
+            gameObject.AddComponent<MolePortrait>().Initialize(activeHuntMonster.Portrait, activeHuntMonster.portrait);
             Lighting = gameObject.AddComponent<FieldLighting>();
             Lighting.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(), boardRoot);
             Lighting.SetGrid(Grid);

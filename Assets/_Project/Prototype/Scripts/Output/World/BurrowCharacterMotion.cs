@@ -25,6 +25,9 @@ namespace MoleHunt.Prototype
         public float diggingCyclesPerSecond = 3;
 
         Transform viewer;
+        Transform facingRoot;
+        /// <summary>The board owns model-axis correction; this pivot owns accumulated facing only.</summary>
+        public void SetFacingRoot(Transform root) => facingRoot = root;
         BonePose headPose, neckPose, spinePose;
         ArmPose leftArm, rightArm;
         float gazeYaw, gazePitch, diggingBlend, diggingTime;
@@ -188,8 +191,9 @@ namespace MoleHunt.Prototype
             {
                 Vector3 towardViewer = viewer.position - head.position;
                 Vector3 horizontal = Vector3.ProjectOnPlane(towardViewer, Vector3.up);
+                var facing = facingRoot ? facingRoot : transform;
                 if (horizontal.sqrMagnitude > 0.0001f)
-                    transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                    facing.rotation = Quaternion.RotateTowards(facing.rotation,
                         Quaternion.LookRotation(horizontal, Vector3.up), bodyTurnSpeed * dt);
 
                 Vector3 local = transform.InverseTransformDirection(towardViewer);

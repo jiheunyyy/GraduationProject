@@ -233,7 +233,7 @@ namespace MoleHunt.Prototype
             if (round != previousRound) { previousRound = round; lastScare = lastFlash = lastLure = 0; resultPlayed = false; lastPhase = RoundPhase.Ready; }
             // Lured: the underground mole sniffs from where it is (the only hint, since it stays hidden).
             if (round.Simulation != null && round.Simulation.LureCount > lastLure)
-            { lastLure = round.Simulation.LureCount; PlayAt(frame, round.Simulation.Motion.Position, settings.lureCueClip, 2, .5f); }
+            { lastLure = round.Simulation.LureCount; PlayAt(frame, round.Simulation.Motion.Position, settings.lureCueClip, 2, settings.lureCueVolume); }
             if (round.Phase == RoundPhase.Emerging && lastPhase != RoundPhase.Emerging && round.Simulation != null) Emerge(frame, round.Simulation.Motion.Position);
             lastPhase = round.Phase;
             FlashPulse = Mathf.Max(0, FlashPulse - Time.deltaTime);
