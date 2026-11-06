@@ -12,13 +12,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
   m_Name: Object Pine
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  presentation:
+    depletedColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    ringSeconds: 1.2
+    ringSpeed: 18.849556
+    ringAngle: 18
+    wobbleSeconds: 0.9
+    wobbleSpeed: 25.132742
+    wobbleAngle: 7
+    swingDamping: 2
+    toppleSeconds: 0.3
+    toppleAngle: 80
+    crouchSeconds: 0.08
+    flightSeconds: 0.36
+    landingSeconds: 0.14
+    jumpHeightRatio: 0.65
+    crouchScale: {x: 0.06, y: -0.12, z: 0.06}
+    foodVisibleSeconds: 3
+    maximumVisibleStock: 3
+    shakeSeconds: 0.4
+    shakeSpeed: 40
+    shakeAngle: 6
+    spillSeconds: 0.65
+    spillArcMinimumHeight: 0.12
+    spillArcHeightRatio: 0.8
+    dropSeconds: 0.55
+    dropStartDistanceRatio: 0.25
+    dropStartHeightRatio: 0.9
   id: pine
   displayName: "\uC18C\uB098\uBB34"
   prefab: {fileID: 8949215210764122139, guid: cd069f0b8dd480d4ab977cd382eb401c, type: 3}
   fruitPrefab: {fileID: 8912493927349123659, guid: 52d28a26307528144932596f7c991249, type: 3}
   effect: 1
   animation: 2
-  motionTarget:
+  motionTarget: 
   foodScale: 1
   containerFillHeight: 0
   containerInteriorSize: {x: 0, y: 0}

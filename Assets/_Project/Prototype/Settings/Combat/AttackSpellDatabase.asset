@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f46f7d072ce0bde48b2a2fdf7974bc96, type: 3}
+  m_Name: AttackSpellDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.AttackSpellDatabase
+  spells:
+  - {fileID: 11400000, guid: 0cbc8e5a7ea629046a5905b51e17f30b, type: 2}
+  - {fileID: 11400000, guid: 6d0c0af8ca5560e4ea900930d41ae0a9, type: 2}
+  - {fileID: 11400000, guid: da28efef4a0b3f5408354acaaeb4efe3, type: 2}
+  - {fileID: 11400000, guid: c07443be8ef74a74d8916e779bc3866a, type: 2}
+  - {fileID: 11400000, guid: 289e51738530f59429f54e1abe9da8dd, type: 2}
+  - {fileID: 11400000, guid: f07dd612ad4b06c4e9c78d64d0969cf1, type: 2}
+  - {fileID: 11400000, guid: 8f2bc127ae2719949b83c6627d79a829, type: 2}
+  - {fileID: 11400000, guid: 56284de6f352f5e4c932a1fe57d26e2f, type: 2}
+  - {fileID: 11400000, guid: bdaf2ff7d7ff8534fb17b78cb45f149f, type: 2}
+  - {fileID: 11400000, guid: bd6d9114b778afb46bb3ca0dcea056e9, type: 2}
+  - {fileID: 11400000, guid: c2516a209e660024fb2e7094fb237f04, type: 2}
+  - {fileID: 11400000, guid: bde6b69df6125174782bd078548fee85, type: 2}
+  - {fileID: 11400000, guid: 74b6eb31608862d47a6c70720e65a961, type: 2}
+  - {fileID: 11400000, guid: b082ebf192018f64490a97e0fe97d345, type: 2}
+  - {fileID: 11400000, guid: 0b17ace901d0b594dbe9bf2564650b3f, type: 2}
+  - {fileID: 11400000, guid: 46354e76fae9df4449173ec94821a615, type: 2}
+  - {fileID: 11400000, guid: 79e623be788bca54fb373d0c65436a15, type: 2}
+  - {fileID: 11400000, guid: d4d22794d8d6b22439197cc3459fe031, type: 2}
+  - {fileID: 11400000, guid: f6ca1a69256a12b4e82d8285d5f0899e, type: 2}
+  - {fileID: 11400000, guid: bdf84b5be104a034399fbc153c0ede4c, type: 2}
+  - {fileID: 11400000, guid: c19c5d2310f97ff46a2b07932a599c66, type: 2}

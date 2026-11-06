@@ -13,6 +13,7 @@ namespace MoleHunt.Prototype.Core
         public Vector2 CentralViewport = new Vector2(.4f, .4f);
         /// <summary>Stage 4 detection sensors; Sensors.Limit 0 turns them off.</summary>
         public SensorRules Sensors = SensorRules.Default;
+        public Func<HuntInventory> InventoryFactory;
         public void Validate(float exhaustionThreshold)
         {
             if (Sensors.Limit < 0 || !(Sensors.EnterRadius > 0) || Sensors.ExitRadius < Sensors.EnterRadius) throw new ArgumentException("Invalid sensor rules.");
@@ -43,7 +44,7 @@ namespace MoleHunt.Prototype.Core
         float phaseDuration;
         public HuntSimulation Simulation { get; private set; }
         public RoundPhase Phase { get; private set; } = RoundPhase.Ready;
-        public HuntInventory Inventory { get; } = new HuntInventory();
+        public HuntInventory Inventory { get; }
         public bool TryUseItem(string id)
         {
             return Phase == RoundPhase.Playing && Simulation != null && !Simulation.Surfaced
@@ -113,6 +114,7 @@ namespace MoleHunt.Prototype.Core
             behaviour.Validate(); rules.Validate(behaviour.Threshold);
             this.grid = grid; holes = preparedHoles == null ? null : (Vector2[])preparedHoles.Clone();
             this.behaviour = behaviour; this.rules = rules; this.inputs = inputs; this.seed = seed;
+            Inventory=rules.InventoryFactory?.Invoke() ?? new HuntInventory();
             LightsRemaining = rules.LightUses;
             Message = holes == null ? unavailableReason ?? "바닥을 더 넓게 스캔해 주세요" : "준비 완료 · 시작 버튼을 눌러 주세요";
         }
@@ -124,7 +126,7 @@ namespace MoleHunt.Prototype.Core
             Simulation = new HuntSimulation(PreparedNavigation, behaviour, movementInputs, 0, seed, Events) { OwnerCommits = true };
             Visits = biomes != null ? new BiomeVisitTracker(grid, biomes, Simulation.Motion.Position) : null;
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
-            Message = "금색 덫과 두더지의 시작 굴을 확인해 주세요"; return true;
+            Message = "금색 덫과 몰이 대상의 시작 굴을 확인해 주세요"; return true;
         }
         void SetPhase(RoundPhase phase, float seconds) { Phase = phase; Remaining = phaseDuration = seconds; }
         void Finish(bool won)
@@ -132,7 +134,7 @@ namespace MoleHunt.Prototype.Core
             Phase = won ? RoundPhase.Won : RoundPhase.Lost; Remaining = 0;
             Events.Record(Simulation.Elapsed, won ? RoundEventKind.RoundWon : RoundEventKind.RoundLost, RoundEventSource.System, -1, Simulation.Motion.Position, $"elapsed:{Elapsed:F2}");
             Result = new RoundResult(won, Elapsed, Simulation.EffectiveStomps, Simulation.Navigation.Obstacles.Count, LightsUsed, Simulation.ObstaclesRegistered);
-            Message = won ? "덫 굴로 몰아넣었어요!" : "두더지가 다른 굴로 빠져나갔어요.";
+            Message = won ? "덫 굴로 몰아넣었어요!" : "몰이 대상이 다른 굴로 빠져나갔어요.";
             inputs.Clear(); movementInputs.Clear();
         }
         public float LightRange => rules.LightRange;
@@ -169,7 +171,7 @@ namespace MoleHunt.Prototype.Core
                 LastSensorAccepted = true;
                 Events.Record(Simulation.Elapsed, RoundEventKind.SensorPlaced, RoundEventSource.System, sensor.Id, sensor.Position, sensor.Inside ? "inside" : "outside");
                 Detection.DetectInitialPresence(sensor, Simulation.Elapsed, Events);
-                LastSensorResult = $"센서 {sensor.DisplayNumber} 설치" + (sensor.Inside ? " · 두더지 감지" : " · 감지 대기");
+                LastSensorResult = $"센서 {sensor.DisplayNumber} 설치" + (sensor.Inside ? " · 대상 감지" : " · 감지 대기");
             }
             else
             {
@@ -227,7 +229,7 @@ namespace MoleHunt.Prototype.Core
                     if (!Simulation.Surfaced) break;
                     bool noLight = LightsRemaining == 0 && Simulation.CurrentHole != Simulation.TrapHole;
                     SetPhase(RoundPhase.Emerging, noLight ? rules.NoLightEmergence : rules.Emergence);
-                    Message = "두더지가 굴에서 나와요";
+                    Message = "몰이 대상이 굴에서 나와요";
                 }
                 else
                 {
@@ -236,7 +238,7 @@ namespace MoleHunt.Prototype.Core
                     if (Remaining > .000001f) continue;
                     switch (Phase)
                     {
-                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 두더지를 찾아 덫으로 몰아 보세요"; break;
+                        case RoundPhase.Confirming: Phase = RoundPhase.Playing; Message = "소리로 몰이 대상을 찾아 덫으로 몰아 보세요"; break;
                         case RoundPhase.Emerging:
                             if (Simulation.CurrentHole == Simulation.TrapHole) Finish(true);
                             else if (LightsRemaining == 0) Finish(false);

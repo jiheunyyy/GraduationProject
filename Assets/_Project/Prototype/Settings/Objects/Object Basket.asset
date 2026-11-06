@@ -12,13 +12,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
   m_Name: Object Basket
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  presentation:
+    depletedColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    ringSeconds: 1.2
+    ringSpeed: 18.849556
+    ringAngle: 18
+    wobbleSeconds: 0.9
+    wobbleSpeed: 25.132742
+    wobbleAngle: 7
+    swingDamping: 2
+    toppleSeconds: 0.3
+    toppleAngle: 80
+    crouchSeconds: 0.08
+    flightSeconds: 0.36
+    landingSeconds: 0.14
+    jumpHeightRatio: 0.65
+    crouchScale: {x: 0.06, y: -0.12, z: 0.06}
+    foodVisibleSeconds: 3
+    maximumVisibleStock: 3
+    shakeSeconds: 0.4
+    shakeSpeed: 40
+    shakeAngle: 6
+    spillSeconds: 0.65
+    spillArcMinimumHeight: 0.12
+    spillArcHeightRatio: 0.8
+    dropSeconds: 0.55
+    dropStartDistanceRatio: 0.25
+    dropStartHeightRatio: 0.9
   id: basket
   displayName: "\uCC44\uC18C \uBC14\uAD6C\uB2C8"
   prefab: {fileID: 164771395292049850, guid: 56850106f36e37741b1c03da6441e502, type: 3}
   fruitPrefab: {fileID: 2907720350980091353, guid: 9a6a77e2b5e0ba240bca85300cc449f4, type: 3}
   effect: 1
   animation: 3
-  motionTarget:
+  motionTarget: 
   foodScale: 1.6199999
   containerFillHeight: 0.11699999
   containerInteriorSize: {x: 0.252, y: 0.1575}

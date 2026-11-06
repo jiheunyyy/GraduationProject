@@ -7,8 +7,10 @@ namespace MoleHunt.Prototype.Core
     /// <summary>One stable hand pose produces one combo token; holding a pose cannot spam spells.</summary>
     public sealed class HandGestureInput
     {
-        public const float MinimumConfidence = .7f;
-        public const double HoldSeconds = .25, ReleaseSeconds = .15, MaximumSampleGap = .3;
+        readonly float MinimumConfidence;
+        readonly double HoldSeconds, ReleaseSeconds, MaximumSampleGap;
+        public HandGestureInput(float confidence, double hold, double release, double gap)
+        { MinimumConfidence=confidence; HoldSeconds=hold; ReleaseSeconds=release; MaximumSampleGap=gap; }
         HandSign candidate, emitted;
         double since, last = double.NaN;
 

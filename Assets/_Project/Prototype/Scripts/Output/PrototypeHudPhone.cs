@@ -55,19 +55,7 @@ namespace MoleHunt.Prototype
             CozyGui.Mole(new Rect(card.x + 20, card.center.y - 42, 84, 84), card);
             CozyGui.Numbers(new Rect(card.x + 130, card.y + 8, 170, 66), Mathf.CeilToInt(round.Remaining).ToString(), 52, CozyGui.LeafDark, TextAnchor.MiddleCenter, true);
             CozyGui.Text(new Rect(card.x + 112, card.y + 78, 200, 28), "덫과 시작 굴 확인", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
-            // The round's goals under the timer: the one moment the player has time to read them (they left the preparation card).
-            var lines = PrototypeFlowHud.GoalLines(app);
-            float gw = w - 80, gx = 40, inner = gw - 40, gh = 20;
-            var heights = new float[lines.Count];
-            for (int i = 0; i < lines.Count; i++) { heights[i] = Mathf.Max(28, CozyGui.TextHeight(lines[i], inner, i == 0 ? CozyGui.BodySize : CozyGui.HintSize, i == 0) + 4); gh += heights[i] + 12; }
-            var goals = new Rect(gx, card.yMax + 12, gw, gh);
-            CozyGui.Card(goals);
-            float gy = goals.y + 12;
-            for (int i = 0; i < lines.Count; i++)
-            {
-                CozyGui.Text(new Rect(goals.x + 20, gy, inner, heights[i]), lines[i], i == 0 ? CozyGui.BodySize : CozyGui.HintSize, i == 0 ? CozyGui.Ink : CozyGui.InkSoft, TextAnchor.MiddleLeft, i == 0);
-                gy += heights[i] + 12;
-            }
+
         }
 
         bool revealSkipped;
@@ -101,7 +89,7 @@ namespace MoleHunt.Prototype
             // The enlarged portrait (slot x Spread) must sit wholly inside the card so moving arms are never cut off.
             CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
             CozyGui.Title(new Rect(x, card.y + 228, cw, 48), result.Won ? "포획 성공" : "몰이 종료", 40, result.Won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleCenter, true);
-            string reason = result.Won ? "두더지를 잡았어요" : "두더지가 탈출했어요";
+            string reason = result.Won ? "몰이 대상을 잡았어요" : "몰이 대상이 탈출했어요";
             CozyGui.Text(new Rect(x, card.y + 278, cw, 36), reason, CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             // Items in order; the running total adds each item as it appears and counts up to it.
             float ly = card.y + 318; int running = 0, item = 1;
@@ -152,7 +140,7 @@ namespace MoleHunt.Prototype
                 new Color32(170, 45, 40, 255), true, CozyGui.BodySize, CozyIcon.Back)) { app.ReturnToOpening(); refreshAt = 0; }
         }
 
-        static string QuestResultText(QuestProgress q) => $"{QuestCatalog.Name(q.Quest.Kind)} {(q.Achieved ? "달성" : "미달성")}" +
+        static string QuestResultText(QuestProgress q) => $"{q.Quest.Name} {(q.Achieved ? "달성" : "미달성")}" +
             (q.Quest.Kind == QuestKind.AllAsPlanned ? "\n" + q.Detail : "");
         static float QuestResultHeight(QuestProgress q, float width) => Mathf.Max(26, CozyGui.TextHeight(QuestResultText(q), width, CozyGui.SmallSize) + 6);
 
@@ -277,11 +265,11 @@ namespace MoleHunt.Prototype
                 CozyGui.Text(new Rect(panel.x + 16, panel.y + 58, panel.width - 32, 28), "일시정지 중 · 아이템을 누르면 사용해요", CozyGui.HintSize);
                 var viewport = new Rect(panel.x + 16, panel.y + 96, panel.width - 32, 208);
                 float rowWidth = viewport.width - 20;
-                inventoryScroll = GUI.BeginScrollView(viewport, inventoryScroll, new Rect(0, 0, rowWidth, HuntItemCatalog.All.Count * 100));
+                inventoryScroll = GUI.BeginScrollView(viewport, inventoryScroll, new Rect(0, 0, rowWidth, round.Inventory.Items.Count * 100));
                 int index = 0;
-                foreach (var item in HuntItemCatalog.All)
+                foreach (var item in round.Inventory.Items)
                 {
-                    float remaining = item.Effect == HuntItemEffect.Freeze ? sim.FreezeRemaining : sim.RevealRemaining;
+                    float remaining = round.Inventory.Remaining(item,sim);
                     string label = $"{item.Name} ×{round.Inventory.Count(item.Id)}\n{item.Description}";
                     if (remaining > 0) label += $" · {remaining:0.0}초 남음";
                     if (CozyGui.Secondary(new Rect(0, index++ * 100, rowWidth, 92), label,
@@ -433,7 +421,7 @@ namespace MoleHunt.Prototype
             if (!app.Desktop && !app.arInput.Tracking) return "방금 비추던 바닥을 천천히 다시 비춰 주세요";
             if (aiming) { string aim = AimHint(app, sim, round, out bool hit); accent = hit ? CozyGui.Leaf : CozyGui.Sun; return aim; }
             if (sim.State == MoleState.Exhausted && !sim.Surfaced && sim.Moving)
-            { accent = CozyGui.Sun; return "두더지가 숨이 부족해 위로 올라오려고 해요"; }
+            { accent = CozyGui.Sun; return "몰이 대상이 숨이 부족해 위로 올라오려고 해요"; }
             if (Time.unscaledTime < trapNoteUntil) { accent = CozyGui.Sun; return TrapNote; }
             if (depth.CorrectionArmed) accent = CozyGui.Leaf;
             if (depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil) return depth.Feedback;
@@ -475,10 +463,10 @@ namespace MoleHunt.Prototype
             return notesTop;
         }
 
-        static float QuestCardHeight(QuestProgress quest, float width, int stimulusLimit)
+        static float QuestCardHeight(QuestProgress quest, float width)
         {
-            return CozyGui.Padding * 2 + Mathf.Max(24, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 64, CozyGui.BodySize, true, true))
-                + CozyGui.Gap + CozyGui.TextHeight(QuestCatalog.Description(quest.Quest.Kind, stimulusLimit), width - 32, CozyGui.SmallSize)
+            return CozyGui.Padding * 2 + Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 64, CozyGui.BodySize, true, true))
+                + CozyGui.Gap + CozyGui.TextHeight(quest.Quest.Description, width - 32, CozyGui.SmallSize)
                 + (quest.Quest.BiomeIds.Length > 0 ? CozyGui.Gap + CozyGui.TextHeight(quest.Detail, width - 32, CozyGui.SmallSize) : 0);
         }
         static float QuestContentWidth(PrototypeBootstrap app, float width, float screenHeight)
@@ -486,7 +474,7 @@ namespace MoleHunt.Prototype
         static float QuestListHeight(PrototypeBootstrap app, float width)
         {
             var progress = app.QuestProgress; float height = Mathf.Max(0, progress.Length - 1) * 8;
-            foreach (var quest in progress) height += QuestCardHeight(quest, width, app.settings.carefulDriveStimulusLimit);
+            foreach (var quest in progress) height += QuestCardHeight(quest, width);
             return height;
         }
         static void DrawQuestList(PrototypeBootstrap app, Rect bounds)
@@ -494,18 +482,18 @@ namespace MoleHunt.Prototype
             float y = bounds.y;
             foreach (var quest in app.QuestProgress)
             {
-                float height = QuestCardHeight(quest, bounds.width, app.settings.carefulDriveStimulusLimit);
+                float height = QuestCardHeight(quest, bounds.width);
                 var card = new Rect(bounds.x, y, bounds.width, height);
                 CozyGui.Card(card, false, face: CozyGui.QuestFace); // The scroll viewport owns input blocking in screen coordinates.
                 float x = card.x + 16, width = card.width - 32;
                 Color accent = quest.Achieved ? CozyGui.LeafDark : quest.Failed ? CozyGui.PeachDark : CozyGui.InkSoft;
-                float titleHeight = Mathf.Max(24, CozyGui.TextHeight(QuestCatalog.Name(quest.Quest.Kind), width - 32, CozyGui.BodySize, true, true));
+                float titleHeight = Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 32, CozyGui.BodySize, true, true));
                 float lineY = card.y + CozyGui.Padding;
                 CozyIcons.Draw(new Rect(x, lineY + 1, 24, 24), CozyIcon.Check,
                     quest.Achieved ? CozyGui.LeafDark : new Color32(150, 154, 150, 255));
-                CozyGui.Title(new Rect(x + 32, lineY, width - 32, titleHeight), QuestCatalog.Name(quest.Quest.Kind), CozyGui.BodySize, CozyGui.Ink, TextAnchor.UpperLeft, true);
+                CozyGui.Title(new Rect(x + 32, lineY, width - 32, titleHeight), quest.Quest.Name, CozyGui.BodySize, CozyGui.Ink, TextAnchor.UpperLeft, true);
                 lineY += titleHeight + CozyGui.Gap;
-                string description = QuestCatalog.Description(quest.Quest.Kind, app.settings.carefulDriveStimulusLimit);
+                string description = quest.Quest.Description;
                 float descriptionHeight = CozyGui.TextHeight(description, width, CozyGui.SmallSize);
                 CozyGui.Text(new Rect(x, lineY, width, descriptionHeight), description, CozyGui.SmallSize, CozyGui.InkSoft);
                 if (quest.Quest.BiomeIds.Length > 0)
@@ -527,8 +515,8 @@ namespace MoleHunt.Prototype
         {
             hit = round.CanHitLight(round.Player);
             return hit ? "지금! 손전등을 비춰 주세요" : !round.IsLightInRange(round.Player)
-                ? $"두더지에게 가까이 가세요\n{round.LightRange:0.#}m 이내"
-                : "두더지가 나온 굴을 화면 가운데로 맞춰 주세요";
+                ? $"몰이 대상에게 가까이 가세요\n{round.LightRange:0.#}m 이내"
+                : "몰이 대상이 나온 굴을 화면 가운데로 맞춰 주세요";
         }
     }
 }

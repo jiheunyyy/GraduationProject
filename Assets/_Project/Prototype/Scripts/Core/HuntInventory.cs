@@ -14,31 +14,26 @@ namespace MoleHunt.Prototype.Core
         { Id = id; Name = name; Description = description; Effect = effect; Duration = duration; }
     }
 
-    public static class HuntItemCatalog
-    {
-        public static readonly IReadOnlyList<HuntItemDefinition> All = Array.AsReadOnly(new[] {
-            new HuntItemDefinition("freeze", "두더지 멈추기", "5초 동안 움직임을 멈춰요", HuntItemEffect.Freeze, 5),
-            new HuntItemDefinition("reveal", "위치 공개", "10초 동안 위치를 보여줘요", HuntItemEffect.Reveal, 10)
-        });
-    }
-
     /// <summary>Per-round prototype supplies; crafting/rewards can grant items through Add.</summary>
     public sealed class HuntInventory
     {
         readonly Dictionary<string, int> counts = new Dictionary<string, int>();
-        public HuntInventory() { foreach (var item in HuntItemCatalog.All) Add(item.Id, 1); }
+        public IReadOnlyList<HuntItemDefinition> Items { get; }
+        public HuntInventory(IEnumerable<HuntItemDefinition> definitions = null)
+        { Items = new List<HuntItemDefinition>(definitions ?? Array.Empty<HuntItemDefinition>()).AsReadOnly(); }
+        public float Remaining(HuntItemDefinition item, HuntSimulation simulation) => item.Effect switch { HuntItemEffect.Freeze=>simulation.FreezeRemaining, HuntItemEffect.Reveal=>simulation.RevealRemaining, _=>0 };
         public int Count(string id) => id != null && counts.TryGetValue(id, out int count) ? count : 0;
         public void Add(string id, int count)
         {
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
-            foreach (var item in HuntItemCatalog.All)
+            foreach (var item in Items)
                 if (item.Id == id) { counts[id] = checked(Count(id) + count); return; }
             throw new ArgumentException("Unknown item", nameof(id));
         }
         internal bool TryUse(string id, HuntSimulation simulation)
         {
             if (Count(id) == 0) return false;
-            foreach (var item in HuntItemCatalog.All)
+            foreach (var item in Items)
             {
                 if (item.Id != id) continue;
                 switch (item.Effect)

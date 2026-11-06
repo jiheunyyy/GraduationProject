@@ -15,17 +15,17 @@ namespace MoleHunt.Prototype
     public sealed class InteractiveObjectView : MonoBehaviour
     {
         /// <summary>Brief drop display for a touch that did not lure the mole; accepted lures keep food until they end.</summary>
-        public const float FoodVisibleSeconds = 3f;
+
         sealed class Item { public GameObject Root, Model, Fruit; public GameObject[] Stock = Array.Empty<GameObject>(); public Vector3[] StockPositions = Array.Empty<Vector3>(); public Quaternion[] StockRotations = Array.Empty<Quaternion>(); public Quaternion FoodRestRotation; public InteractiveObjectDefinition Definition; public readonly ObjectAnimationClock Clock = new ObjectAnimationClock(); public readonly ObjectFoodVisibility Food = new ObjectFoodVisibility(); public Vector2 Position; public Vector3 BaseScale, BasePosition; public Quaternion BaseRotation; public float FoodLanding; public Transform MotionTarget; public Quaternion TargetRotation; public Renderer[] Renderers; public bool Faded; }
-        public static Vector3 FoodArc(Vector3 start, Vector3 end, float age, float height)
+        public static Vector3 FoodArc(Vector3 start, Vector3 end, float age, float height, ObjectPresentationSettings settings)
         {
-            float t = Mathf.Clamp01(age / .65f);
+            float t = Mathf.Clamp01(age / Mathf.Max(.01f, settings.spillSeconds));
             // Constant horizontal velocity and constant downward acceleration: one continuous parabola.
-            return Vector3.Lerp(start, end, t) + Vector3.up * (4 * Mathf.Max(.12f, height * .8f) * t * (1 - t));
+            return Vector3.Lerp(start, end, t) + Vector3.up * (4 * Mathf.Max(settings.spillArcMinimumHeight, height * settings.spillArcHeightRatio) * t * (1 - t));
         }
         // Every depleted object keeps its silhouette and uses the same neutral grey.
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly Color FadedColor = new Color(.5f, .5f, .5f, 1);
+
         // Created lazily: a Unity object in a field initialiser runs on the loading thread and throws, which left
         // every later field (items!) null (play-mode NullReferenceException 2026-10-31).
         MaterialPropertyBlock fadeBlock;
@@ -38,7 +38,7 @@ namespace MoleHunt.Prototype
             {
                 if (!r) continue;
                 if (!faded) { r.SetPropertyBlock(null); continue; }
-                r.GetPropertyBlock(fadeBlock); fadeBlock.SetColor(BaseColorId, FadedColor); fadeBlock.SetTexture("_BaseMap", Texture2D.whiteTexture); r.SetPropertyBlock(fadeBlock);
+                r.GetPropertyBlock(fadeBlock); fadeBlock.SetColor(BaseColorId, item.Definition.presentation.depletedColor); fadeBlock.SetTexture("_BaseMap", Texture2D.whiteTexture); r.SetPropertyBlock(fadeBlock);
             }
         }
         readonly List<Item> items = new List<Item>();
@@ -148,7 +148,7 @@ namespace MoleHunt.Prototype
                         fill.GetComponent<Renderer>().sharedMaterial = definition.roundContainer ? waterMaterial : soilMaterial;
                         fill.transform.SetParent(model.transform, true);
                     }
-                    int count = definition.usesPerRound > 0 ? Mathf.Min(definition.usesPerRound, 3) : 3;
+                    int count = definition.usesPerRound > 0 ? Mathf.Min(definition.usesPerRound, Mathf.Max(1,definition.presentation.maximumVisibleStock)) : Mathf.Max(1,definition.presentation.maximumVisibleStock);
                     item.Stock = new GameObject[count]; item.StockPositions = new Vector3[count]; item.StockRotations = new Quaternion[count];
                     for (int stock = 0; stock < count; stock++)
                     {
@@ -191,11 +191,12 @@ namespace MoleHunt.Prototype
                 }
                 if (item.MotionTarget) item.MotionTarget.localRotation = item.TargetRotation;
                 SetFaded(item, depleted);
+                var settings=item.Definition.presentation;
                 switch (item.Definition.animation)
                 {
                     case InteractiveAnimation.Ring:
                         // Damped swing around the top of the bell; always returns upright, even on its final use.
-                        float ring = state.Uses > 0 && age < 1.2f ? Mathf.Sin(age * Mathf.PI * 6) * 18 * Mathf.Pow(1 - age / 1.2f, 2) : 0;
+                        float ring = state.Uses > 0 && age < settings.ringSeconds ? ObjectPresentationSettings.Swing(age,settings.ringSeconds,settings.ringSpeed,settings.ringAngle,settings.swingDamping) : 0;
                         if (item.MotionTarget)
                         {
                             // Swing the hanging bell bone, not the wooden frame and its feet.
@@ -210,27 +211,26 @@ namespace MoleHunt.Prototype
                         break;
                     case InteractiveAnimation.Wobble:
                         // Grounded props rock briefly and settle; they neither jump nor remain knocked over.
-                        float wobble = state.Uses > 0 && age < .9f ? Mathf.Sin(age * Mathf.PI * 8) * 7 * Mathf.Pow(1 - age / .9f, 2) : 0;
+                        float wobble = state.Uses > 0 && age < settings.wobbleSeconds ? ObjectPresentationSettings.Swing(age,settings.wobbleSeconds,settings.wobbleSpeed,settings.wobbleAngle,settings.swingDamping) : 0;
                         model.localRotation = Quaternion.Euler(0, 0, wobble) * item.BaseRotation;
                         break;
                     case InteractiveAnimation.Topple:
                         // Falls over in 0.3 s and stays down while cooling; stands up again when ready.
-                        float tilt = resting ? 0 : Mathf.SmoothStep(0, 80, Mathf.Clamp01(age / .3f));
+                        float tilt = resting ? 0 : Mathf.SmoothStep(0, settings.toppleAngle, Mathf.Clamp01(age / Mathf.Max(.01f,settings.toppleSeconds)));
                         model.localRotation = Quaternion.Euler(0, 0, tilt) * item.BaseRotation; break;
                     case InteractiveAnimation.Jump:
                         // A real model's pivot is on the ground (0); the placeholder primitives are centred at mid-height.
-                        float flight = Mathf.Clamp01((age - .08f) / .36f);
-                        float hop = age < .44f ? 4 * flight * (1 - flight) * item.Definition.height * .65f : 0;
-                        float crouch = age < .08f ? Mathf.Sin(age / .08f * Mathf.PI) : age < .58f && age >= .44f ? Mathf.Sin((age - .44f) / .14f * Mathf.PI) : 0;
-                        model.localScale = Vector3.Scale(item.BaseScale, new Vector3(1 + crouch * .06f, 1 - crouch * .12f, 1 + crouch * .06f));
+                        float hop = state.Uses>0 ? settings.JumpHeight(age,item.Definition.height) : 0;
+                        float crouch = state.Uses>0 ? settings.Crouch(age) : 0;
+                        model.localScale = Vector3.Scale(item.BaseScale, Vector3.one + settings.crouchScale*crouch);
                         model.localPosition = item.BasePosition + Vector3.up * hop; break;
                     case InteractiveAnimation.DropFruit:
                     case InteractiveAnimation.SpillFood:
                         // Keep food through travel and dwelling, independent of the object's cooldown or remaining uses.
-                        float shake = age < .4f ? Mathf.Sin(age * 40) * 6 * (1 - age / .4f) : 0;
+                        float shake = state.Uses>0 ? ObjectPresentationSettings.Swing(age,settings.shakeSeconds,settings.shakeSpeed,settings.shakeAngle,1) : 0;
                         model.localRotation = Quaternion.Euler(0, 0, shake) * item.BaseRotation;
                         bool luring = lureSource.HasValue && (lureSource.Value - item.Position).sqrMagnitude < .00000001f;
-                        bool shown = item.Food.Update(state.Uses, age, luring, FoodVisibleSeconds);
+                        bool shown = item.Food.Update(state.Uses, age, luring, settings.foodVisibleSeconds);
                         item.Fruit.SetActive(shown);
                         if (shown)
                         {
@@ -241,13 +241,13 @@ namespace MoleHunt.Prototype
                             {
                                 int launched = Mathf.Clamp(item.Stock.Length - state.UsesLeft - 1, 0, item.Stock.Length - 1);
                                 if (item.Definition.usesPerRound == 0) launched = (state.Uses - 1) % item.Stock.Length;
-                                item.Fruit.transform.localPosition = FoodArc(item.StockPositions[launched], new Vector3(landing, ground, 0), age, item.Definition.height);
-                                item.Fruit.transform.localRotation = Quaternion.Slerp(item.StockRotations[launched], item.FoodRestRotation, Mathf.SmoothStep(0, 1, Mathf.Clamp01(age / .65f)));
+                                item.Fruit.transform.localPosition = FoodArc(item.StockPositions[launched], new Vector3(landing, ground, 0), age, item.Definition.height, settings);
+                                item.Fruit.transform.localRotation = Quaternion.Slerp(item.StockRotations[launched], item.FoodRestRotation, Mathf.SmoothStep(0, 1, Mathf.Clamp01(age / Mathf.Max(.01f,settings.spillSeconds))));
                             }
                             else
                             {
-                                float fall = Mathf.Clamp01(age / .55f);
-                                item.Fruit.transform.localPosition = new Vector3(Mathf.Lerp(landing * .25f, landing, fall), Mathf.Lerp(item.Definition.height * .9f, ground, fall * fall), 0);
+                                float fall = Mathf.Clamp01(age / Mathf.Max(.01f,settings.dropSeconds));
+                                item.Fruit.transform.localPosition = new Vector3(Mathf.Lerp(landing * settings.dropStartDistanceRatio, landing, fall), Mathf.Lerp(item.Definition.height * settings.dropStartHeightRatio, ground, fall * fall), 0);
                             }
                         }
                         break;

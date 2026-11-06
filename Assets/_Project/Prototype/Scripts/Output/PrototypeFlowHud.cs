@@ -138,32 +138,19 @@ namespace MoleHunt.Prototype
         }
         // Three steps again (device test 2026-10-31: the merged "게임 준비" card was too much at once): scan → word → start.
         static readonly string[] StepNames = { "필드 스캔", "음성 등록", "몰이 시작" };
-        /// <summary>The round's goals as lines: the base goal first, then the quests (or "none"). Shown under the countdown.</summary>
-        public static List<string> GoalLines(PrototypeBootstrap app)
-        {
-            var lines = new List<string> { "기본 목표 (+500점)\n두더지를 덫 굴로 몰아 포획하세요" };
-            var quests = app.Quests;
-            if (quests == null || quests.Quests.Length == 0) { lines.Add("추가 퀘스트 없음"); return lines; }
-            foreach (var q in quests.Quests)
-            {
-                string extra = q.BiomeIds.Length > 0 ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.BiomeIds) : "";
-                lines.Add($"{QuestCatalog.Name(q.Kind)} (+100점)\n{QuestCatalog.Description(q.Kind, app.settings.carefulDriveStimulusLimit)}{extra}");
-            }
-            return lines;
-        }
-        public const string GameTitle = "두더지 몰이";
+        public string GameTitle => app.settings.huntTarget.displayName+" 몰이";
         /// <summary>How to play, one line per numbered step on the opening screen.</summary>
         public static readonly string[] HowToPlay =
         {
             "바닥을 스캔하고 놀래킬 말을 등록해요.",
-            "소리가 들리는 방향으로 두더지를 찾아요.",
-            "목소리와 주변 물건으로 두더지를 덫 굴로 몰아요.",
+            "소리가 들리는 방향으로 몰이 대상을 찾아요.",
+            "목소리와 주변 물건으로 몰이 대상을 덫 굴로 몰아요.",
             "다른 굴로 나오면 가까이 가서 손전등을 비춰요."
         };
 
         void Update()
         {
-            if (!app || app.Opening || app.Desktop || app.DiagnosticsOpen || app.FloorScanner.Frozen || !app.arInput.Tracking) return;
+            if (!app || app.BossActive || app.Opening || app.Desktop || app.DiagnosticsOpen || app.FloorScanner.Frozen || !app.arInput.Tracking) return;
             int count = app.FloorScanner.ObservationRevision;
             if (app.FloorScanner.ObservedCount == 0) { checkedCells = -1; ScanConfirmed = false; return; }
             if (count == checkedCells || Time.unscaledTime < nextCheck) return;
@@ -240,7 +227,7 @@ namespace MoleHunt.Prototype
 
         void OnGUI()
         {
-            if (!app) return;
+            if (!app || app.BossActive) return;
             GUI.depth = -100;
             CozyGui.Begin();
             float w = CozyGui.Width, h = CozyGui.Height;
@@ -298,9 +285,12 @@ namespace MoleHunt.Prototype
             var start = new Rect(100, records.y - 12 - CozyGui.Action, w - 200, CozyGui.Action);
             float moleSize = Mathf.Clamp(start.y - textEnd - 24, 110, 190);
             CozyGui.Mole(new Rect(w * .5f - moleSize * .5f, textEnd + (start.y - textEnd - moleSize) * .5f, moleSize, moleSize));
-            if (CozyGui.Primary(start, "게임 시작", true, CozyIcon.Play)
+            var normalStart = new Rect(start.x, start.y, (start.width - 8) * .5f, start.height);
+            var bossStart = new Rect(normalStart.xMax + 8, start.y, normalStart.width, start.height);
+            if (CozyGui.Primary(normalStart, "게임 시작", true, CozyIcon.Play)
                 || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
                 StartGame();
+            if (CozyGui.Secondary(bossStart, "보스전")) app.Boss.Begin();
             if (CozyGui.Secondary(records, "내 기록", true, CozyIcon.Clock)) OpenRecords();
             // Quiet power button in the top-left corner: leaves the app (Android) on a second tap within two seconds.
             bool quitArmed = Time.unscaledTime < quitArmedUntil;

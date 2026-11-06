@@ -26,7 +26,7 @@ namespace MoleHunt.Prototype
             float top = CozyGui.SafeTop;
             CozyGui.IconTitle(new Rect(CozyGui.Margin, top, w - CozyGui.Margin * 2 - 48, 56), "내 기록", CozyIcon.Clock);
             if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - CozyGui.ToolSize, top, CozyGui.ToolSize, CozyGui.ToolSize), CozyIcon.Back, CozyGui.Sky, CozyGui.SkyDark, hitPadding: 4)) { if (selected != null) selected = null; else Close(); return; }
-            if (selected != null) { DrawDetail(selected, w, h, top + 56 + CozyGui.Gap); return; }
+            if (selected != null) { DrawDetail(selected, w, h, top + 56 + CozyGui.Gap, app.settings.biomeDefinitions, app.settings.questDatabase); return; }
             // Tabs: recent, then one per burrow count.
             int tabs = 1 + HoleCountRule.Default.MaximumCount - HoleCountRule.FirstCount + 1;
             float tabW = (w - CozyGui.Margin * 2 - (tabs - 1) * CozyGui.Gap) / tabs, ty = top + 56 + CozyGui.Gap;
@@ -80,7 +80,7 @@ namespace MoleHunt.Prototype
             if (!string.IsNullOrEmpty(store.LastError)) CozyGui.Text(new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 26, w - CozyGui.Margin * 2, 26), store.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleCenter);
         }
 
-        void DrawDetail(RoundRecord r, float w, float h, float y)
+        void DrawDetail(RoundRecord r, float w, float h, float y, IEnumerable<BiomeDefinition> biomes, QuestDatabase quests)
         {
             var card = new Rect(CozyGui.Margin, y, w - CozyGui.Margin * 2, h - y - CozyGui.SafeBottom);
             CozyGui.Card(card);
@@ -92,8 +92,8 @@ namespace MoleHunt.Prototype
             Line(x, ref y, cw, r.won ? "기본 포획 점수" : "포획 실패", $"+{r.capture}", CozyGui.Ink);
             foreach (var q in r.quests)
             {
-                string name = System.Enum.TryParse(q.kind, out QuestKind kind) ? QuestCatalog.Name(kind) : "알 수 없는 퀘스트";
-                string extra = q.biomeIds != null && q.biomeIds.Length > 0 ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.biomeIds) : "";
+                string name = System.Enum.TryParse(q.kind, out QuestKind kind) ? quests ? quests.NameOf(q.id,kind) : "알 수 없는 퀘스트" : "알 수 없는 퀘스트";
+                string extra = q.biomeIds != null && q.biomeIds.Length > 0 ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.biomeIds,biomes) : "";
                 Line(x, ref y, cw, $"{name} {(q.achieved ? "달성" : "미달성")}{extra}", $"+{q.points}", q.achieved ? CozyGui.LeafDark : CozyGui.InkSoft);
             }
             y += CozyGui.Gap; Line(x, ref y, cw, $"총점\n{(r.won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(r.playSeconds)}", $"{r.total}점", CozyGui.Ink, 24);

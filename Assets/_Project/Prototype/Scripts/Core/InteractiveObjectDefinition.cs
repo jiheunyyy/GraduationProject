@@ -14,6 +14,8 @@ namespace MoleHunt.Prototype.Core
     [CreateAssetMenu(menuName = "Mole Hunt/Interactive Object Definition")]
     public sealed class InteractiveObjectDefinition : ScriptableObject
     {
+        [Header("오브젝트별 연출")]
+        public ObjectPresentationSettings presentation = new ObjectPresentationSettings();
         public string id;
         public string displayName;
         [Tooltip("모델 프리팹. 비어 있으면 임시 도형(쫓기: 빨간 원기둥, 끌기: 초록 구)")]

@@ -8,7 +8,7 @@ namespace MoleHunt.Prototype.Core
     [Serializable]
     public sealed class QuestRecord
     {
-        public string kind; public string[] biomeIds; public bool achieved; public int points; public string detail;
+        public string id; public int experience; public string kind; public string[] biomeIds; public bool achieved; public int points; public string detail;
     }
 
     /// <summary>
@@ -26,7 +26,7 @@ namespace MoleHunt.Prototype.Core
         public string endedUtc;
         public int utcOffsetMinutes;
         public bool won;
-        public int total, capture;
+        public int total, capture, experience;
         public QuestRecord[] quests = Array.Empty<QuestRecord>();
         public float playSeconds;
         public int holeCount;
@@ -53,11 +53,11 @@ namespace MoleHunt.Prototype.Core
             var r = new RoundRecord
             {
                 roundId = roundId ?? "", endedUtc = ended.UtcDateTime.ToString("o"), utcOffsetMinutes = (int)ended.Offset.TotalMinutes,
-                won = score.Won, total = score.Total, capture = score.Capture, playSeconds = playSeconds, holeCount = holeCount, inputMethod = inputMethod ?? "voice", layoutSeed = layoutSeed,
+                experience=score.Experience, won = score.Won, total = score.Total, capture = score.Capture, playSeconds = playSeconds, holeCount = holeCount, inputMethod = inputMethod ?? "voice", layoutSeed = layoutSeed,
                 scoreRuleVersion = score.RuleVersion
             };
             var quests = new List<QuestRecord>();
-            foreach (var q in score.Quests) quests.Add(new QuestRecord { kind = q.Quest.Kind.ToString(), biomeIds = q.Quest.BiomeIds, achieved = q.Achieved, points = q.Points, detail = q.Detail });
+            foreach (var q in score.Quests) quests.Add(new QuestRecord { id=q.Quest.Id, experience=q.Experience, kind = q.Quest.Kind.ToString(), biomeIds = q.Quest.BiomeIds, achieved = q.Achieved, points = q.Points, detail = q.Detail });
             r.quests = quests.ToArray();
             if (events != null)
             {

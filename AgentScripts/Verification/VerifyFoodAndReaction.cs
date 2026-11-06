@@ -66,10 +66,10 @@ public static class VerifyFoodAndReaction
                     Check(Quaternion.Angle(food.localRotation,originalRotation)<.01f,id+": launch keeps the stocked orientation");
                     Check(stock.Count(t=>t.gameObject.activeSelf)==state.UsesLeft,id+": one food removed per use");
                     var end=new Vector3(VisualFootprint.FoodLandingDistance(d),0,0);
-                    var p0=InteractiveObjectView.FoodArc(origin,end,0,d.height);
-                    var p1=InteractiveObjectView.FoodArc(origin,end,.1f,d.height);
-                    var p2=InteractiveObjectView.FoodArc(origin,end,.2f,d.height);
-                    var p3=InteractiveObjectView.FoodArc(origin,end,.3f,d.height);
+                    var p0=InteractiveObjectView.FoodArc(origin,end,0,d.height,d.presentation);
+                    var p1=InteractiveObjectView.FoodArc(origin,end,.1f,d.height,d.presentation);
+                    var p2=InteractiveObjectView.FoodArc(origin,end,.2f,d.height,d.presentation);
+                    var p3=InteractiveObjectView.FoodArc(origin,end,.3f,d.height,d.presentation);
                     Check(p1.x>p0.x && p1.y>p0.y,id+": forward motion and ascent happen together");
                     Check(Mathf.Abs((p2.x-p1.x)-(p1.x-p0.x))<.00001f,id+": horizontal speed is constant");
                     Check(Mathf.Abs((p3.y-2*p2.y+p1.y)-(p2.y-2*p1.y+p0.y))<.00001f,id+": vertical acceleration is constant");

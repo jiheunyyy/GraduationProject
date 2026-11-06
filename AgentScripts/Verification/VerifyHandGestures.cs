@@ -15,7 +15,7 @@ public static class VerifyHandGestures
         Check(HandGestureInput.Map("Closed_Fist") == HandSign.Rock && HandGestureInput.Map("Open_Palm") == HandSign.Paper
             && HandGestureInput.Map("Victory") == HandSign.Scissors && HandGestureInput.Map("Thumb_Up") == HandSign.None,
             "RPS mapping");
-        var input = new HandGestureInput();
+        var input = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset").handRecognition.CreateInput();
         Check(input.Observe("Closed_Fist", .9f, 0) == HandSign.None
             && input.Observe("Closed_Fist", .9f, .1) == HandSign.None
             && input.Observe("Closed_Fist", .9f, .26) == HandSign.Rock, "stable pose emits once");

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using MoleHunt.Prototype.Core;
 using UnityEditor;
@@ -9,7 +10,12 @@ namespace MoleHunt.Prototype.Editor
     /// <summary>Expansion stage 5: quest selection, judgement pairs (works / does not), biome visits by segment, the score.</summary>
     public static class QuestVerification
     {
+        static QuestDatabase Database => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).questDatabase;
+        static Quest TestQuest(QuestKind kind,string[] ids=null,IEnumerable<BiomeDefinition> definitions=null) => new Quest(kind,ids,definitions,Database.quests.First(q=>q.condition==kind));
+        static QuestSet Select(QuestCapabilities c,int seed,int count=-1) => QuestSet.Select(c,seed,count,Database);
+        static RoundScore Compute(QuestSet set,RoundEventLog events,bool won,int limit=3) => RoundScore.Compute(set,events,won,limit,Database);
         static List<string> checks;
+        static BiomeDefinition[] Definitions => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).biomeDefinitions;
         static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
         static RoundEventLog Log(params (RoundEventKind kind, RoundEventSource source, int id, string detail)[] events)
         {
@@ -17,7 +23,7 @@ namespace MoleHunt.Prototype.Editor
             float t = 0; foreach (var e in events) log.Record(t += 1, e.kind, e.source, e.id, Vector2.zero, e.detail);
             return log;
         }
-        static QuestProgress Judge(QuestKind kind, RoundEventLog log, bool captured, string[] biomes = null) => QuestJudge.Evaluate(new Quest(kind, biomes), log, captured);
+        static QuestProgress Judge(QuestKind kind, RoundEventLog log, bool captured, string[] biomes = null) => QuestJudge.Evaluate(TestQuest(kind, biomes, Definitions), log, captured);
 
         [MenuItem("Mole Hunt/Prototype/Verify Quests")]
         public static void FromMenu() => Debug.Log(Run());
@@ -44,7 +50,7 @@ namespace MoleHunt.Prototype.Editor
             var visits = Log((RoundEventKind.BiomeEntered, RoundEventSource.System, -1, "swamp"), (RoundEventKind.BiomeEntered, RoundEventSource.System, -1, "snow"), (RoundEventKind.BiomeEntered, RoundEventSource.System, -1, "swamp"));
             Check(Judge(QuestKind.AllAsPlanned, visits, false, new[] { "snow", "swamp" }).Achieved, "모든 건 계획대로: both kinds entered (order free, repeats ignored), no capture needed → achieved");
             Check(!Judge(QuestKind.AllAsPlanned, visits, true, new[] { "snow", "swamp", "leaves" }).Achieved && Judge(QuestKind.AllAsPlanned, visits, true, new[] { "snow", "swamp", "leaves" }).Detail.Contains("☐ 낙엽"), "모든 건 계획대로: a missing kind → not achieved, the detail shows which in Korean");
-            Check(QuestCatalog.BiomeNames(new[] { "snow", "flower", "swamp", "leaves" }) == "눈밭, 꽃밭, 늪, 낙엽", "all quest biome labels are Korean while saved IDs remain stable");
+            Check(QuestCatalog.BiomeNames(new[] { "snow", "flower", "swamp", "leaves" }, Definitions) == "눈밭, 꽃밭, 늪, 낙엽", "all quest biome labels are Korean while saved IDs remain stable");
             var rerouted = Log((RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, 0, ""), (RoundEventKind.RouteChanged, RoundEventSource.Obstacle, 0, "route"));
             Check(Judge(QuestKind.MyWay, rerouted, false).Achieved, "길은 내가 정한다: an obstacle changed the route → achieved at once");
             var registeredOnly = Log((RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, 0, ""), (RoundEventKind.ScareAccepted, RoundEventSource.Obstacle, -1, ""), (RoundEventKind.ObstacleRemoved, RoundEventSource.Obstacle, 0, ""), (RoundEventKind.SensorPlaced, RoundEventSource.System, 100, ""));
@@ -55,23 +61,23 @@ namespace MoleHunt.Prototype.Editor
             Check(!Judge(QuestKind.TrustedMyGut, placedOnly, true).Achieved, "내 감을 믿었지: placing (even over the mole) is not a detection");
 
             // 2. Score: 500 + quests, paid once; failure keeps the immediate ones.
-            var set = new QuestSet(new[] { new Quest(QuestKind.PerfectHunt), new Quest(QuestKind.MyWay) }, 1);
-            var won = RoundScore.Compute(set, rerouted, true); var lost = RoundScore.Compute(set, rerouted, false);
+            var set = new QuestSet(new[] { TestQuest(QuestKind.PerfectHunt), TestQuest(QuestKind.MyWay) }, 1);
+            var won = Compute(set, rerouted, true); var lost = Compute(set, rerouted, false);
             Check(won.Total == 700 && won.Capture == 500, "won with both quests: 700");
             Check(lost.Total == 100 && lost.Capture == 0 && lost.Quests[1].Achieved && !lost.Quests[0].Achieved, "lost: the immediate quest's 100 stays, capture and capture-quests pay nothing");
-            Check(RoundScore.Compute(set, rerouted, true).Total == 700 && RoundScore.Compute(set, rerouted, true).Total == 700, "computing twice from the same log gives the same total (no double pay)");
-            Check(RoundScore.Compute(null, rerouted, true).Total == 500, "no quests: capture only");
+            Check(Compute(set, rerouted, true).Total == 700 && Compute(set, rerouted, true).Total == 700, "computing twice from the same log gives the same total (no double pay)");
+            Check(Compute(null, rerouted, true).Total == 500, "no quests: capture only");
 
             // 3. Selection: capabilities decide the pool, seeds reproduce, three distinct quests, biome ids from the field.
             var full = new QuestCapabilities { ObjectsUsable = true, ObstaclesAllowed = true, SensorsAllowed = true, BiomeIds = new[] { "snow", "swamp", "leaves" } };
-            var a = QuestSet.Select(full, 5); var b = QuestSet.Select(full, 5);
+            var a = Select(full, 5); var b = Select(full, 5);
             Check(a.Quests.Length == 3 && a.Quests[2].Kind != a.Quests[0].Kind && a.Quests[2].Kind != a.Quests[1].Kind && a.Quests[2].Kind == b.Quests[2].Kind && a.Quests[0].Kind != a.Quests[1].Kind && a.Quests[0].Kind == b.Quests[0].Kind && a.Quests[1].Kind == b.Quests[1].Kind, "three distinct quests, reproducible per seed");
             bool sawSensor = false, sawClever = false, sawBiome = false;
-            for (int seed = 0; seed < 40; seed++) { var q = QuestSet.Select(full, seed); if (q.Has(QuestKind.TrustedMyGut)) sawSensor = true; if (q.Has(QuestKind.CleverHunter)) sawClever = true; if (q.Has(QuestKind.AllAsPlanned)) sawBiome = true; }
+            for (int seed = 0; seed < 40; seed++) { var q = Select(full, seed); if (q.Has(QuestKind.TrustedMyGut)) sawSensor = true; if (q.Has(QuestKind.CleverHunter)) sawClever = true; if (q.Has(QuestKind.AllAsPlanned)) sawBiome = true; }
             Check(sawSensor && sawClever && sawBiome, "every kind can be selected when the field allows it");
             var none = new QuestCapabilities { ObjectsUsable = false, ObstaclesAllowed = false, SensorsAllowed = false, BiomeIds = Array.Empty<string>() };
-            for (int seed = 0; seed < 20; seed++) { var q = QuestSet.Select(none, seed); Check(!q.Has(QuestKind.TrustedMyGut) && !q.Has(QuestKind.CleverHunter) && !q.Has(QuestKind.AllAsPlanned) && !q.Has(QuestKind.MyWay) && q.Quests.Length == 2, "with nothing available only the two always-possible quests remain"); }
-            for (int seed = 0; seed < 40; seed++) foreach (var q in QuestSet.Select(full, seed).Quests) if (q.Kind == QuestKind.AllAsPlanned) Check(q.BiomeIds.Length >= 1 && q.BiomeIds.Length <= 3, "the biome quest names 1‥3 of the field's kinds");
+            for (int seed = 0; seed < 20; seed++) { var q = Select(none, seed); Check(!q.Has(QuestKind.TrustedMyGut) && !q.Has(QuestKind.CleverHunter) && !q.Has(QuestKind.AllAsPlanned) && !q.Has(QuestKind.MyWay) && q.Quests.Length == 2, "with nothing available only the two always-possible quests remain"); }
+            for (int seed = 0; seed < 40; seed++) foreach (var q in Select(full, seed).Quests) if (q.Kind == QuestKind.AllAsPlanned) Check(q.BiomeIds.Length >= 1 && q.BiomeIds.Length <= 3, "the biome quest names 1‥3 of the field's kinds");
 
             // 4. Biome visits by segment: a big tick through a patch counts, a bent route is checked piece by piece, repeats add nothing, sync is silent.
             var b2 = new FloorGridBuilder(.1f);

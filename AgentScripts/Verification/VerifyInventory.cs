@@ -34,7 +34,7 @@ public static class VerifyInventory
         round.Tick(4.75f);
         Check(sim.RevealRemaining < .001f, "Reveal expires after ten seconds");
         Check(!round.TryUseItem("unknown"), "Unknown item rejected");
-        Check(new HuntInventory().Count("freeze") == 1, "New round supplies independent");
+        Check(settings.itemLoadout.CreateInventory().Count("freeze") == 1, "New round supplies independent");
         return new { passed = checks };
     }
 }

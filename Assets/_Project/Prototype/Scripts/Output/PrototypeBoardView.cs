@@ -14,13 +14,20 @@ namespace MoleHunt.Prototype
         public Material outsideMaterial;
         public Material signalMaterial;
         public Material requestMaterial;
-        public GameObject molePrefab;
+        public GameObject molePrefab { get; private set; }
+        HuntCreatureSettings creature;
+        public void ConfigureTarget(MonsterDefinition target)
+        {
+            if(!target || !target.prefab || target.hunt==null || !(target.hunt.modelReferenceDiameter>0) || !(target.hunt.modelScaleMultiplier>0))
+                throw new InvalidOperationException("몰이 대상 모델과 크기 설정을 확인하세요.");
+            creature=target.hunt; molePrefab=target.prefab;
+        }
         public GameObject burrowPrefab;
         public GameObject trapPrefab;
         /// <summary>Height above the anchored floor for burrow visuals (AR depth occlusion margin).</summary>
         [System.NonSerialized] public float HoleLift;
-        public float moleHiddenHeight = -.84f;
-        public float moleSurfaceHeight = -.505f;
+        public float moleHiddenHeight => creature.hiddenHeight;
+        public float moleSurfaceHeight => creature.surfaceHeight;
         Transform viewer;
         BurrowCharacterMotion characterMotion;
         BurrowMoleClip moleClip;
@@ -196,7 +203,7 @@ namespace MoleHunt.Prototype
             surface = molePrefab ? Instantiate(molePrefab, transform, false)
                 : MakeMarker("Surfaced mole - placeholder", floorMaterial, moleDiameter);
             characterMotion = surface.GetComponent<BurrowCharacterMotion>();
-            if (molePrefab) moleClip = surface.AddComponent<BurrowMoleClip>();
+            if (molePrefab && creature.clipToBurrow) moleClip = surface.AddComponent<BurrowMoleClip>();
             surface.SetActive(false);
             ContactShadow.Attach(surface, transform, moleDiameter * 1.2f, HoleLift + .004f);
             SetSurfaceShadow(false);
@@ -365,7 +372,7 @@ namespace MoleHunt.Prototype
             holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
             obstacleRoot = new GameObject("Accepted obstacles"); obstacleRoot.transform.SetParent(transform, false);
             holeObjects.Clear(); soils.Clear(); obstacleOutlines.Clear(); obstacleProps.Clear(); shownObstacleRevision = -1; trap = trapHole;
-            characterScale = radius * 2 / .75f;
+            characterScale = radius * 2 / creature.modelReferenceDiameter * creature.modelScaleMultiplier;
             for (int i = 0; i < holes.Count; i++)
             {
                 if (!burrowPrefab)
@@ -508,17 +515,17 @@ namespace MoleHunt.Prototype
             surface.SetActive(tracking && amount > 0);
             SetSurfaceShadow(FieldLightingState.CastsShadow(amount));
             float emergence = Mathf.SmoothStep(0, 1, amount);
-            if (characterMotion)
+            if (molePrefab)
             {
                 Vector2 holeCenter = simulation.Navigation.Holes[simulation.CurrentHole];
-                if (moleClip) moleClip.SetOpening(transform, holeCenter, HoleLift, characterScale * .75f);
-                surface.transform.localScale = new Vector3(1 + .08f * emergence, 1 - .05f * emergence,
-                    1 + .08f * emergence) * characterScale;
+                if (moleClip) moleClip.SetOpening(transform, holeCenter, HoleLift, characterScale * creature.modelReferenceDiameter / creature.modelScaleMultiplier);
+                surface.transform.localScale = (Vector3.one + creature.emergenceStretch * emergence) * characterScale;
                 surface.transform.localPosition = new Vector3(holeCenter.x,
                     Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence) * characterScale, holeCenter.y);
                 float animationPhase = phase == RoundPhase.Emerging ? .12f : phase == RoundPhase.Submerging
                     || phase == RoundPhase.Confirming && amount < 1 ? .88f : .5f;
-                characterMotion.SetState(viewer, animationPhase);
+                surface.transform.localRotation=Quaternion.Euler(creature.modelEuler);
+                if(characterMotion) characterMotion.SetState(viewer, animationPhase);
                 for (int i = 0; i < soils.Count; i++)
                     if (soils[i]) soils[i].Present(tracking && i == simulation.CurrentHole ? amount : 0, animationPhase);
             }

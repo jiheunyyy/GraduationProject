@@ -63,6 +63,8 @@ namespace MoleHunt.Prototype
         public QuestSet Quests { get; private set; }
         public BiomeVisitTracker BiomeVisits => Round?.Visits;
         public RoundScore LastScore { get; private set; }
+        /// <summary>One settled result per round. A future level service can deduplicate by round ID.</summary>
+        public event System.Action<string,int> ExperienceRewardReady;
         // Stage 6: the device's records; the finished round is saved the moment its score is fixed, before any reveal.
         public RecordStore Records { get; private set; }
         public RoundRecord LastRecord { get; private set; }
@@ -79,7 +81,7 @@ namespace MoleHunt.Prototype
                 ObjectsUsable = objectsEnabled && field?.Objects != null && field.Objects.Usable,
                 ObstaclesAllowed = settings.ObstacleLimitForHoles(field?.HoleCount ?? 0) > 0,
                 SensorsAllowed = settings.sensorsEnabled && settings.sensorLimit > 0 && SensorSpotExists(field),
-                BiomeIds = ids.ToArray()
+                BiomeIds = ids.ToArray(), BiomeDefinitions = settings.biomeDefinitions
             };
         }
         /// <summary>A walkable cell on the field lies within the sensor's enter radius of some burrow-to-burrow route (plan §3 선정).</summary>
@@ -99,7 +101,7 @@ namespace MoleHunt.Prototype
         }
         /// <summary>Live progress of the quests for the HUD; the final judgement is LastScore.</summary>
         public QuestProgress[] QuestProgress => Quests == null || Round == null ? System.Array.Empty<QuestProgress>()
-            : QuestJudge.Evaluate(Quests, Round.Events, Round.Phase == RoundPhase.Won, settings.carefulDriveStimulusLimit);
+            : QuestJudge.Evaluate(Quests, Round.Events, Round.Phase == RoundPhase.Won);
         void TickQuests()
         {
             if (Round == null) return;
@@ -107,10 +109,12 @@ namespace MoleHunt.Prototype
             if (Round.Finished && !ReferenceEquals(scoredRound, Round))
             {
                 scoredRound = Round;
-                LastScore = RoundScore.Compute(settings.questsEnabled ? Quests : null, Round.Events, Round.Phase == RoundPhase.Won, settings.carefulDriveStimulusLimit);
+                LastScore = RoundScore.Compute(settings.questsEnabled ? Quests : null, Round.Events, Round.Phase == RoundPhase.Won, database: settings.questDatabase);
+
                 Debug.Log($"[Score] {LastScore}");
                 LastRecord = RoundRecord.From(Round.RoundId, Round.Events, LastScore, Round.Elapsed, Simulation?.Navigation.Holes.Count ?? 0, InputMethodName, Prepared?.Seed ?? 0, System.DateTimeOffset.Now);
                 recordSaved = Records.Add(LastRecord); nextRecordRetry = Time.unscaledTime + 2;
+                try { ExperienceRewardReady?.Invoke(Round.RoundId,LastScore.Experience); } catch(System.Exception error) { Debug.LogException(error); }
                 LastRank = RecordRanking.Rank(Records.Records, LastRecord); LastPersonalBest = RecordRanking.IsPersonalBest(Records.Records, LastRecord);
                 Debug.Log($"[Record] {(recordSaved ? "saved" : "NOT saved: " + Records.LastError)} · {LastRecord.EndedText} · {RoundRecord.Clock(LastRecord.playSeconds)} · rank {LastRank}{(LastPersonalBest ? " (personal best)" : "")} · {Records.Path}");
             }
@@ -198,7 +202,7 @@ namespace MoleHunt.Prototype
             if (field == null) { ClearLayers(); appliedField = null; Quests = null; return; }
             if (ReferenceEquals(appliedField, field)) return;
             appliedField = field; biomesPlacementFor = field.Placement;
-            Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
+            Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, database: settings.questDatabase) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
             Biomes = field.Biomes; Objects = field.Objects; ResetObjectStates();
             BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeEdgeWidth, DecorationBlocked);
@@ -351,6 +355,19 @@ namespace MoleHunt.Prototype
         UnityEngine.XR.ARFoundation.ARSession ArSession => arSessionComponent ? arSessionComponent : arSessionComponent = arSession.GetComponent<UnityEngine.XR.ARFoundation.ARSession>();
         public bool DiagnosticsOpen { get; private set; }
         public ArHandForeground HandForeground { get; private set; }
+        public BossBattleController Boss { get; private set; }
+        MonsterDefinition activeHuntMonster, capturedMonster;
+        HuntRound capturedBattleRound;
+        public MonsterDefinition ActiveHuntMonster => activeHuntMonster;
+        public bool TryBeginCapturedBattle()
+        {
+            if(BossActive || Round==null || Round.Phase!=RoundPhase.Won || ReferenceEquals(capturedBattleRound,Round) || !capturedMonster)return false;
+            if(!Boss.BeginCaptured(capturedMonster,Round.RoundId))return false;
+            capturedBattleRound=Round;return true;
+        }
+        void OnDestroy()
+        { if(activeHuntMonster)activeHuntMonster.ReleaseRuntimeCopy();if(capturedMonster)capturedMonster.ReleaseRuntimeCopy(); }
+        public bool BossActive => Boss && Boss.Active;
         bool freezeBeforeDiagnostics;
         public PrototypeFlowHud FlowHud { get; private set; }
         int lastInputCount;
@@ -394,8 +411,10 @@ namespace MoleHunt.Prototype
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
+            activeHuntMonster=settings.huntTarget.CreateRuntimeCopy();
+            boardView.ConfigureTarget(activeHuntMonster);
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.moleVisualDiameter);
-            gameObject.AddComponent<MolePortrait>().Initialize(boardView.molePrefab);
+            gameObject.AddComponent<MolePortrait>().Initialize(activeHuntMonster.Portrait);
             Lighting = gameObject.AddComponent<FieldLighting>();
             Lighting.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(), boardRoot);
             Lighting.SetGrid(Grid);
@@ -429,6 +448,7 @@ namespace MoleHunt.Prototype
             FloorScanner.Initialize(this);
             HandForeground = gameObject.AddComponent<ArHandForeground>();
             HandForeground.Initialize(this);
+            Boss = gameObject.AddComponent<BossBattleController>(); Boss.Initialize(this);
             gameObject.AddComponent<FieldPerformance>().Initialize(this);
             MaterialTrial = gameObject.AddComponent<VirtualMaterialTrial>();
             MaterialTrial.Initialize(this);
@@ -452,6 +472,7 @@ namespace MoleHunt.Prototype
         /// <summary>Settings "게임 종료": drop the current field and round and go back to the opening screen.</summary>
         public void ReturnToOpening()
         {
+            if (BossActive) { Boss.Exit(); return; }
             if (Opening) return;
             if (DiagnosticsOpen) SetDiagnostics(false);
             boardView.SetDebug(false);
@@ -480,7 +501,7 @@ namespace MoleHunt.Prototype
             testHud.enabled = open; UpdateHudVisibility();
         }
         public void UpdateHudVisibility()
-        { hud.enabled = !Opening && !DiagnosticsOpen && (Desktop || Simulation != null); }
+        { hud.enabled = !BossActive && !Opening && !DiagnosticsOpen && (Desktop || Simulation != null); }
 
         public void Restart()
         {
@@ -533,7 +554,7 @@ namespace MoleHunt.Prototype
                 RebuildLayers(Grid, Placement, retrySeed, true);
                 var field = new PreparedField(Grid, holes, Biomes, Objects, retrySeed, Prepared.Spacing,
                     Prepared.EdgeMargin, Prepared.Coverage, Prepared.Score, Prepared.Total, "Retry biome shuffle");
-                Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), retrySeed ^ 0x9E57)
+                Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), retrySeed ^ 0x9E57, database: settings.questDatabase)
                     : new QuestSet(System.Array.Empty<Quest>(), retrySeed);
             }
             // After the layers: the round judges biome visits against the biomes shown (a rebuilt layout included), not the prepared ones.
@@ -545,6 +566,8 @@ namespace MoleHunt.Prototype
         public bool StartRound()
         {
             if (Opening || (!Desktop && (!arInput.Tracking || !InputReady || !FlowHud.ScanConfirmed || !FloorScanner.PlayAreaReady)) || Round == null || !Round.Start()) return false;
+            if(capturedMonster)capturedMonster.ReleaseRuntimeCopy();
+            capturedMonster=activeHuntMonster.CreateRuntimeCopy();
             roundNumber++;
             if (Preparer.CancelSearch()) Debug.Log("[Field] search cancelled: the round started on the current layout");
             Debug.Log($"[BoardSetup] game started: area={Grid.ObservedArea:F2}, holes={Simulation.Navigation.Holes.Count}");
@@ -591,6 +614,7 @@ namespace MoleHunt.Prototype
         void Update()
         {
             UpdateHudVisibility();
+            if (BossActive) { DiscardInputs("보스전"); if (!Desktop) Sensors.SetDemand(false); return; }
             RetryRecordSave();
             if (!Desktop) Sensors.SetDemand(ShouldListen());
             if (Opening)
@@ -670,6 +694,7 @@ namespace MoleHunt.Prototype
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
             TickObjects(); TickSensors(); TickQuests();
+            if(TryBeginCapturedBattle())return;
             Haptics.Present(Round, Grid, Ready, MaterialTrial.Running || GameplayPaused, Time.realtimeSinceStartupAsDouble);
             boardView.Present(Simulation, Ready, settings.obstacleRadius, Round.SurfaceAmount,
                 Round.Phase == RoundPhase.Confirming, Round.Phase == RoundPhase.Playing, Round.Phase);

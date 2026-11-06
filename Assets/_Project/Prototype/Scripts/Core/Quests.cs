@@ -9,29 +9,16 @@ namespace MoleHunt.Prototype.Core
 
     public static class QuestCatalog
     {
-        public const int QuestPoints = 100, CapturePoints = 500, ScoreRuleVersion = 1;
-        public static string BiomeName(string id) => id switch
+        public const int ScoreRuleVersion = 1;
+        public static string BiomeName(string id, IEnumerable<BiomeDefinition> definitions = null)
         {
-            "snow" => "눈밭", "flower" => "꽃밭", "swamp" => "늪", "leaves" => "낙엽",
-            _ => "알 수 없는 지역"
-        };
-        public static string BiomeNames(string[] ids) => string.Join(", ", Array.ConvertAll(ids, BiomeName));
-        public static string Name(QuestKind k) => k switch
-        {
-            QuestKind.PerfectHunt => "완벽한 사냥", QuestKind.CleverHunter => "똑똑한 사냥꾼", QuestKind.CarefulDrive => "신중한 몰이",
-            QuestKind.AllAsPlanned => "모든 건 계획대로", QuestKind.MyWay => "길은 내가 정한다", _ => "내 감을 믿었지"
-        };
-        public static string Description(QuestKind k, int stimulusLimit = 3) => k switch
-        {
-            QuestKind.PerfectHunt => "손전등 없이 포획하세요",
-            QuestKind.CleverHunter => "터치 물건의 효과를 한 번 이상 쓰고 포획하세요",
-            QuestKind.CarefulDrive => $"놀래키기·끌기를 {stimulusLimit}번 이하로 쓰고 포획하세요",
-            QuestKind.AllAsPlanned => "두더지가 지정된 지역을 모두 지나가게 하세요",
-            QuestKind.MyWay => "등록한 물건으로 두더지의 길을 바꾸세요",
-            _ => "감지 센서를 설치하고 두더지의 접근을 감지하세요"
-        };
-        /// <summary>Capture required (판정 at the capture) or locked in the moment it happens.</summary>
-        public static bool RequiresCapture(QuestKind k) => k == QuestKind.PerfectHunt || k == QuestKind.CleverHunter || k == QuestKind.CarefulDrive;
+            if(definitions!=null) foreach(var definition in definitions)
+                if(definition && definition.Id==id) return string.IsNullOrWhiteSpace(definition.displayName) ? definition.Id : definition.displayName;
+            return "알 수 없는 지역";
+        }
+        public static string BiomeNames(string[] ids, IEnumerable<BiomeDefinition> definitions = null)
+            => string.Join(", ", Array.ConvertAll(ids ?? Array.Empty<string>(), id=>BiomeName(id,definitions)));
+
     }
 
     public sealed class Quest
@@ -39,8 +26,22 @@ namespace MoleHunt.Prototype.Core
         public readonly QuestKind Kind;
         /// <summary>AllAsPlanned: the biome ids to visit (1‥3). Empty for the other kinds.</summary>
         public readonly string[] BiomeIds;
-        public Quest(QuestKind kind, string[] biomeIds = null) { Kind = kind; BiomeIds = biomeIds ?? Array.Empty<string>(); }
-        public override string ToString() => QuestCatalog.Name(Kind) + (BiomeIds.Length > 0 ? " (" + QuestCatalog.BiomeNames(BiomeIds) + ")" : "");
+        public readonly string Id, Name, Description;
+        public readonly int Points, Experience, StimulusLimit, RequiredCount, AllowedLightUses;
+        public readonly bool RequiresCapture;
+        readonly IEnumerable<BiomeDefinition> definitions;
+        public Quest(QuestKind kind, string[] biomeIds = null, IEnumerable<BiomeDefinition> definitions = null, QuestDefinition data = null)
+        {
+            Kind = kind; BiomeIds = biomeIds ?? Array.Empty<string>(); this.definitions=definitions;
+            Id=data ? data.id : kind.ToString(); Name=data ? data.displayName : "알 수 없는 퀘스트";
+            Description=data ? data.description.Replace("{limit}",data.stimulusLimit.ToString()).Replace("{count}",data.requiredCount.ToString()).Replace("{lights}",data.allowedLightUses.ToString()) : "";
+            Points=data ? data.points : 0; Experience=data ? data.experience : 0;
+            RequiredCount=data ? data.requiredCount : 1; AllowedLightUses=data ? data.allowedLightUses : 0;
+            StimulusLimit=data ? data.stimulusLimit : 0; RequiresCapture=data && data.requiresCapture;
+        }
+        public string BiomeName(string id) => QuestCatalog.BiomeName(id,definitions);
+        public string BiomeNames => QuestCatalog.BiomeNames(BiomeIds,definitions);
+        public override string ToString() => Name + (BiomeIds.Length > 0 ? " (" + BiomeNames + ")" : "");
     }
 
     /// <summary>What a field makes possible, for the selection (plan §3 선정).</summary>
@@ -49,6 +50,7 @@ namespace MoleHunt.Prototype.Core
         public bool ObjectsUsable, ObstaclesAllowed, SensorsAllowed;
         /// <summary>Distinct biome ids actually placed on the field.</summary>
         public string[] BiomeIds;
+        public IEnumerable<BiomeDefinition> BiomeDefinitions;
     }
 
     /// <summary>Up to three distinct quests, chosen for the displayed field and re-selected on retry.</summary>
@@ -57,20 +59,26 @@ namespace MoleHunt.Prototype.Core
         public readonly Quest[] Quests;
         public readonly int Seed;
         public QuestSet(Quest[] quests, int seed) { Quests = quests ?? Array.Empty<Quest>(); Seed = seed; }
-        public static QuestSet Select(QuestCapabilities c, int seed, int count = 3)
+        public static QuestSet Select(QuestCapabilities c, int seed, int count = -1, QuestDatabase database = null)
         {
             var random = new System.Random(seed);
-            var pool = new List<Quest> { new Quest(QuestKind.PerfectHunt), new Quest(QuestKind.CarefulDrive) };
-            if (c.ObjectsUsable) pool.Add(new Quest(QuestKind.CleverHunter));
-            if (c.ObstaclesAllowed) pool.Add(new Quest(QuestKind.MyWay));
-            if (c.SensorsAllowed) pool.Add(new Quest(QuestKind.TrustedMyGut));
-            if (c.BiomeIds != null && c.BiomeIds.Length > 0)
+            var pool = new List<Quest>();
+            if(!database) throw new InvalidOperationException("Quest Database를 지정하세요.");
+            database.Validate(); if(count<0) count=database.questsPerRound;
+            foreach(var data in database.quests)
             {
-                var ids = new List<string>(new HashSet<string>(c.BiomeIds)); ids.Sort(StringComparer.Ordinal);
-                int take = Mathf.Min(ids.Count, 1 + random.Next(3));
-                for (int i = ids.Count - 1; i > 0; i--) { int j = random.Next(i + 1); var t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
-                var chosen = ids.GetRange(0, take); chosen.Sort(StringComparer.Ordinal);
-                pool.Add(new Quest(QuestKind.AllAsPlanned, chosen.ToArray()));
+                if(!data.enabledForSelection) continue;
+                if(data.condition==QuestKind.CleverHunter && !c.ObjectsUsable || data.condition==QuestKind.MyWay && !c.ObstaclesAllowed || data.condition==QuestKind.TrustedMyGut && !c.SensorsAllowed) continue;
+                string[] selected=Array.Empty<string>();
+                if(data.condition==QuestKind.AllAsPlanned)
+                {
+                    var ids=new List<string>(new HashSet<string>(c.BiomeIds ?? Array.Empty<string>())); ids.Sort(StringComparer.Ordinal);
+                    if(ids.Count<data.minimumBiomes) continue;
+                    int take=random.Next(data.minimumBiomes,Math.Min(ids.Count,data.maximumBiomes)+1);
+                    for(int i=ids.Count-1;i>0;i--) { int j=random.Next(i+1); var t=ids[i];ids[i]=ids[j];ids[j]=t; }
+                    var chosen=ids.GetRange(0,take); chosen.Sort(StringComparer.Ordinal); selected=chosen.ToArray();
+                }
+                pool.Add(new Quest(data.condition,selected,c.BiomeDefinitions,data));
             }
             var picked = new List<Quest>();
             while (picked.Count < count && pool.Count > 0) { int i = random.Next(pool.Count); picked.Add(pool[i]); pool.RemoveAt(i); }
@@ -89,7 +97,8 @@ namespace MoleHunt.Prototype.Core
         /// <summary>Can no longer be achieved this round (e.g. a light was used).</summary>
         public bool Failed;
         public string Detail;
-        public int Points => Achieved ? QuestCatalog.QuestPoints : 0;
+        public int Experience => Achieved ? Quest.Experience : 0;
+        public int Points => Achieved ? Quest.Points : 0;
     }
 
     /// <summary>Pure judgement over the round's events (plan §3 확정표). Every quest pays at most once because it is a function of the log.</summary>
@@ -97,45 +106,47 @@ namespace MoleHunt.Prototype.Core
     {
         public static QuestProgress Evaluate(Quest quest, RoundEventLog events, bool captured, int stimulusLimit = 3)
         {
+            stimulusLimit=quest.StimulusLimit;
             var p = new QuestProgress { Quest = quest };
             switch (quest.Kind)
             {
                 case QuestKind.PerfectHunt:
                 {
                     int lights = events.CountOf(RoundEventKind.FlashUsed);
-                    p.ConditionMet = lights == 0; p.Failed = lights > 0; p.Detail = lights == 0 ? "손전등 0회" : $"손전등 {lights}회 사용";
-                    p.Achieved = p.ConditionMet && captured; break;
+                    p.ConditionMet = lights <= quest.AllowedLightUses; p.Failed = lights > quest.AllowedLightUses; p.Detail = lights == 0 ? "손전등 0회" : $"손전등 {lights}회 사용";
+                    p.Achieved = p.ConditionMet; break;
                 }
                 case QuestKind.CleverHunter:
                 {
                     int effects = events.CountOf(RoundEventKind.ScareAccepted, RoundEventSource.Object) + events.CountOf(RoundEventKind.LureAccepted);
-                    p.ConditionMet = effects > 0; p.Detail = $"물건 효과 {effects}회"; p.Achieved = p.ConditionMet && captured; break;
+                    p.ConditionMet = effects >= quest.RequiredCount; p.Detail = $"물건 효과 {effects}회"; p.Achieved = p.ConditionMet; break;
                 }
                 case QuestKind.CarefulDrive:
                 {
                     int used = events.StimulusCount();
                     p.ConditionMet = used <= stimulusLimit; p.Failed = used > stimulusLimit; p.Detail = $"자극 {used}/{stimulusLimit}회";
-                    p.Achieved = p.ConditionMet && captured; break;
+                    p.Achieved = p.ConditionMet; break;
                 }
                 case QuestKind.AllAsPlanned:
                 {
                     var visited = new HashSet<string>();
                     foreach (var e in events.Events) if (e.Kind == RoundEventKind.BiomeEntered) visited.Add(e.Detail);
                     int done = 0; var parts = new List<string>();
-                    foreach (var id in quest.BiomeIds) { bool v = visited.Contains(id); if (v) done++; parts.Add((v ? "☑ " : "☐ ") + QuestCatalog.BiomeName(id)); }
+                    foreach (var id in quest.BiomeIds) { bool v = visited.Contains(id); if (v) done++; parts.Add((v ? "☑ " : "☐ ") + quest.BiomeName(id)); }
                     p.ConditionMet = quest.BiomeIds.Length > 0 && done == quest.BiomeIds.Length; p.Achieved = p.ConditionMet; p.Detail = string.Join("  ", parts); break;
                 }
                 case QuestKind.MyWay:
                 {
                     int changes = 0; foreach (var e in events.Events) if (e.Kind == RoundEventKind.RouteChanged && e.Source == RoundEventSource.Obstacle && e.InstallationId >= 0) changes++;
-                    p.ConditionMet = changes > 0; p.Achieved = p.ConditionMet; p.Detail = changes > 0 ? $"길 변경 {changes}회" : "아직 길을 바꾸지 못함"; break;
+                    p.ConditionMet = changes >= quest.RequiredCount; p.Achieved = p.ConditionMet; p.Detail = changes > 0 ? $"길 변경 {changes}회" : "아직 길을 바꾸지 못함"; break;
                 }
                 default:
                 {
                     int detections = events.CountOf(RoundEventKind.SensorEntered);
-                    p.ConditionMet = detections > 0; p.Achieved = p.ConditionMet; p.Detail = detections > 0 ? $"감지 {detections}회" : "아직 감지 없음"; break;
+                    p.ConditionMet = detections >= quest.RequiredCount; p.Achieved = p.ConditionMet; p.Detail = detections > 0 ? $"감지 {detections}회" : "아직 감지 없음"; break;
                 }
             }
+            if(quest.RequiresCapture) p.Achieved &= captured;
             return p;
         }
         public static QuestProgress[] Evaluate(QuestSet set, RoundEventLog events, bool captured, int stimulusLimit = 3)
@@ -152,19 +163,19 @@ namespace MoleHunt.Prototype.Core
         public readonly bool Won;
         public readonly int Capture;
         public readonly QuestProgress[] Quests;
-        public readonly int Total;
+        public readonly int Total, Experience;
         public readonly int RuleVersion = QuestCatalog.ScoreRuleVersion;
-        public RoundScore(bool won, QuestProgress[] quests)
+        public RoundScore(bool won, QuestProgress[] quests, int capturePoints=0, int captureExperience=0)
         {
-            Won = won; Capture = won ? QuestCatalog.CapturePoints : 0; Quests = quests ?? Array.Empty<QuestProgress>();
-            Total = Capture; foreach (var q in Quests) Total += q.Points;
+            Won = won; Capture = won ? capturePoints : 0; Quests = quests ?? Array.Empty<QuestProgress>();
+            Total = Capture; Experience=won ? captureExperience : 0; foreach (var q in Quests) { Total += q.Points; Experience += q.Experience; }
         }
-        public static RoundScore Compute(QuestSet set, RoundEventLog events, bool won, int stimulusLimit = 3)
-            => new RoundScore(won, set == null ? Array.Empty<QuestProgress>() : QuestJudge.Evaluate(set, events, won, stimulusLimit));
+        public static RoundScore Compute(QuestSet set, RoundEventLog events, bool won, int stimulusLimit = 3, QuestDatabase database = null)
+            => new RoundScore(won, set == null ? Array.Empty<QuestProgress>() : QuestJudge.Evaluate(set, events, won, stimulusLimit), database ? database.capturePoints : 0, database ? database.captureExperience : 0);
         public override string ToString()
         {
             var parts = new List<string> { $"{(Won ? "포획 성공" : "실패")} +{Capture}" };
-            foreach (var q in Quests) parts.Add($"{QuestCatalog.Name(q.Quest.Kind)} {(q.Achieved ? "달성" : "미달성")} +{q.Points}");
+            foreach (var q in Quests) parts.Add($"{q.Quest.Name} {(q.Achieved ? "달성" : "미달성")} +{q.Points}");
             parts.Add($"총점 {Total}"); return string.Join(" · ", parts);
         }
     }

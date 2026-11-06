@@ -19,8 +19,9 @@ namespace MoleHunt.Prototype
         public event Action<HandSign> GestureRecognized;
         public double ProcessingMilliseconds { get; private set; }
         public bool HasMask => view && view.Visible;
+        public void ResetGestureInput() => Invalidate();
         readonly ArCameraImageMapping mapping = new ArCameraImageMapping();
-        readonly HandGestureInput gestures = new HandGestureInput();
+        HandGestureInput gestures;
         PrototypeBootstrap app;
         ARCameraManager manager;
         ARSession session;
@@ -72,6 +73,7 @@ namespace MoleHunt.Prototype
         public void Initialize(PrototypeBootstrap owner)
         {
             app = owner;
+            gestures=app.settings.handRecognition ? app.settings.handRecognition.CreateInput() : throw new InvalidOperationException("Hand Recognition 설정이 필요합니다.");
             if (app.Desktop || !app.settings.handForeground) { enabled = false; Status = "손 가림 비활성"; return; }
             // Current game and CPU image mapping are Android-only. Do not silently use a wrong iOS transform.
             if (Application.platform != RuntimePlatform.Android) { enabled = false; Status = "현재 Android 전용"; return; }
@@ -105,7 +107,7 @@ namespace MoleHunt.Prototype
                     var result = completed.GetAwaiter().GetResult();
                     ProcessingMilliseconds = result.milliseconds;
                     if (result.generation != generation || !Fresh(result.capturedAt, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge))
-                    { view.Hide(); gestures.Reset(); Status = "손 결과 지연 · 다음 영상 대기"; }
+                    { view.Hide(); gestures?.Reset(); Status = "손 결과 지연 · 다음 영상 대기"; }
                     else
                     {
                         LastSign = HandGestureInput.Map(result.category);
@@ -188,7 +190,7 @@ namespace MoleHunt.Prototype
             }
             return rgb;
         }
-        void Invalidate() { generation++; maskTime = double.NegativeInfinity; view?.Hide(); gestures.Reset(); LastSign = HandSign.None; }
+        void Invalidate() { generation++; maskTime = double.NegativeInfinity; view?.Hide(); gestures?.Reset(); LastSign = HandSign.None; }
         void OnApplicationPause(bool value) { paused = value; Invalidate(); }
         void OnDisable() { Invalidate(); }
         void OnDestroy()

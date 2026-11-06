@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using MoleHunt.Prototype.Core;
@@ -28,8 +29,9 @@ namespace MoleHunt.Prototype.Editor
             log.Record(3, RoundEventKind.LureAccepted, RoundEventSource.Object); log.Record(4, RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, 0);
             log.Record(4, RoundEventKind.RouteChanged, RoundEventSource.Obstacle, 0, default, "route"); log.Record(5, RoundEventKind.SensorPlaced, RoundEventSource.System, 100);
             log.Record(6, RoundEventKind.SensorEntered, RoundEventSource.System, 100); log.Record(7, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, default, "hit"); log.Record(8, RoundEventKind.Captured);
-            var set = new QuestSet(new[] { new Quest(QuestKind.MyWay), new Quest(QuestKind.PerfectHunt) }, 3);
-            var score = RoundScore.Compute(set, log, true);
+            var db=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).questDatabase;
+            var set = new QuestSet(new[] { new Quest(QuestKind.MyWay,data:db.quests.First(q=>q.condition==QuestKind.MyWay)), new Quest(QuestKind.PerfectHunt,data:db.quests.First(q=>q.condition==QuestKind.PerfectHunt)) }, 3);
+            var score = RoundScore.Compute(set, log, true, database:db);
             var ended = new DateTimeOffset(2026, 10, 25, 20, 42, 7, TimeSpan.FromHours(9));
             var record = RoundRecord.From("r1", log, score, 48.4f, 5, "voice", 77, ended);
             Check(record.won && record.total == 600 && record.capture == 500 && record.quests.Length == 2 && record.quests[0].achieved && !record.quests[1].achieved, "record carries the score and quest outcomes (600: capture + 길은 내가 정한다, light spoiled 완벽한 사냥)");

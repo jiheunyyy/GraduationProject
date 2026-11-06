@@ -57,7 +57,7 @@ namespace MoleHunt.Prototype
             if (bootstrap.HandForeground) text.AppendLine($"손 전경: {bootstrap.HandForeground.Status}");
             text.AppendLine($"음성 시작→인식 {bootstrap.Sensors.RecognitionSeconds:F2}s · 인식 전달→게임 {bootstrap.Sensors.GameResponseMilliseconds:F0}ms (-1: 측정 없음)");
             // Stomps after surfacing never reach the simulation, so the round phase explains them.
-            string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "놀래키기 무시: 두더지가 굴 밖에 있음"
+            string sound = bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0 ? "놀래키기 무시: 몰이 대상이 굴 밖에 있음"
                 : sim.LastSoundResult ?? "아직 소리 없음";
             text.AppendLine(sound);
             text.AppendLine("각 굴까지 경로 거리 (정상 회피 기준)");
@@ -83,7 +83,7 @@ namespace MoleHunt.Prototype
             DemoGui.Begin(1000, 700); DemoGui.Panel(TopPanel);
             var sim = app.Simulation;
             var round = app.Round;
-            DemoGui.Label(new Rect(28, 18, 670, 30), "소리로 찾는 두더지 · 한 판 플레이", 23, new Color(.3f, .95f, .8f));
+            DemoGui.Label(new Rect(28, 18, 670, 30), $"소리로 찾는 {bootstrap.settings.huntTarget.displayName} · 한 판 플레이", 23, new Color(.3f, .95f, .8f));
             if (sim == null)
             {
                 DemoGui.Label(new Rect(28, 54, Width - 56, 60), app.SetupMessage ?? "준비 중", 18);
@@ -180,7 +180,7 @@ namespace MoleHunt.Prototype
             DemoGui.Label(new Rect(760, top + 61, Width - 788, 30), "중앙 + 아래 바닥에 배치", 15);
             if (app.desktopInput.PlacementHint != null)
                 DemoGui.Label(new Rect(Width * .5f - 220, Height * .5f + 26, 440, 30), app.desktopInput.PlacementHint, 18, Color.yellow);
-            DemoGui.Label(new Rect(28, top + 98, Width - 56, 25), "WASD 이동 · 우클릭 시점 · E / 바닥 클릭 물건 등록 · 빛은 두더지가 나왔을 때만 · R 새 판", 15);
+            DemoGui.Label(new Rect(28, top + 98, Width - 56, 25), "WASD 이동 · 우클릭 시점 · E / 바닥 클릭 물건 등록 · 빛은 몰이 대상이 나왔을 때만 · R 새 판", 15);
             if (round.Phase == RoundPhase.AwaitingLight)
             {
                 Vector2 size = app.settings.flashCentralViewportSize;

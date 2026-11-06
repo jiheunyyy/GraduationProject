@@ -19,6 +19,15 @@ namespace MoleHunt.Prototype
     [CreateAssetMenu(menuName = "Mole Hunt/Prototype Settings")]
     public sealed class PrototypeSettings : ScriptableObject
     {
+        [Header("보스전 시스템 테스트")]
+        public MonsterDefinition testBoss;
+        public MonsterDefinition huntTarget;
+        public HuntCreatureSettings HuntTargetSettings => huntTarget && huntTarget.hunt!=null ? huntTarget.hunt : throw new InvalidOperationException("Hunt Target을 지정하세요.");
+        public PlayerBattleSettings playerBattle = new PlayerBattleSettings();
+        public AttackSpellDatabase attackSpells;
+        public ItemLoadout itemLoadout;
+        public QuestDatabase questDatabase;
+        public HandRecognitionSettings handRecognition;
         [Header("게임판 (m / 제곱미터)")]
         [Min(0.01f)] public float cellSize = 0.1f;
         [Min(0)] public float mergeHeightTolerance = 0.05f;
@@ -59,29 +68,44 @@ namespace MoleHunt.Prototype
         [Min(0)] public float otherHoleAvoidanceRadius = 0.4f;
         [Min(.001f)] public float holePlacementExclusionDiameter = .2f;
 
-        [Header("두더지 행동 / 숨")]
+        [Header("공통 준비 / 성능")]
         public float confirmationSeconds = 10;
         [Range(15, 60)] public int mobileFrameRate = 30;
         [Min(.1f)] public float idleDepthInterval = .5f;
-        public float overlappingDirectionDegrees = 45;
-        public float escapePathSampleLength = 0.5f;
-        [Min(0)] public float minimumEscapeDistance = 1.5f;
+
+        public float overlappingDirectionDegrees { get => HuntTargetSettings.overlappingDirectionDegrees; set => HuntTargetSettings.overlappingDirectionDegrees=value; }
+
+        public float escapePathSampleLength { get => HuntTargetSettings.escapePathSampleLength; set => HuntTargetSettings.escapePathSampleLength=value; }
+
+        public float minimumEscapeDistance { get => HuntTargetSettings.minimumEscapeDistance; set => HuntTargetSettings.minimumEscapeDistance=value; }
         [Tooltip("놀랐을 때 첫 이동 방향이 소리 반대 방향 좌우 이 각도 안인 길만 도망 후보입니다. 플레이어(소리 위치) 곁을 지나가는 길은 막힌 길로 보고, 남은 길 중 굴 방향이 소리 반대 방향과 가장 잘 맞는 굴(덫 포함)로 도망갑니다.")]
-        [Range(0, 180)] public float escapeConeDegrees = 90;
+
+        public float escapeConeDegrees { get => HuntTargetSettings.escapeConeDegrees; set => HuntTargetSettings.escapeConeDegrees=value; }
         [Tooltip("두더지에서 볼 때 물건 방향 좌우 이 각도 안에 있고 물건보다 먼 굴은 목적지로 고르지 않습니다(다른 선택지가 없을 때만 허용).")]
-        [Range(0, 180)] public float obstacleBlockDegrees = 30;
+
+        public float obstacleBlockDegrees { get => HuntTargetSettings.obstacleBlockDegrees; set => HuntTargetSettings.obstacleBlockDegrees=value; }
         [Tooltip("놀라서 덫 굴로 향하던 두더지가 덫 반경에 들어갈 때 숨이 이 값 이하이면 성공. 초과면 지나쳐 계속 이동합니다.")]
-        [Range(.01f, 1)] public float trapCaptureBreath = .5f;
+
+        public float trapCaptureBreath { get => HuntTargetSettings.trapCaptureBreath; set => HuntTargetSettings.trapCaptureBreath=value; }
         [Tooltip("도망 굴의 방향 차이가 이 각도 이내면 소리에서 더 먼 굴을 고릅니다. 같은 쪽의 가까운 굴이 그 너머의 덫을 가리지 않게 합니다.")]
-        [Range(0, 180)] public float escapeDirectionTieDegrees = 30;
-        [Min(0.001f)] public float normalSpeed = 0.1f;
-        public float exhaustedSpeedMultiplier = 2;
-        public float fullBreathSeconds = 100;
-        [Range(0, 1)] public float scareBreathLoss = 0.2f;
-        [Range(0, 1)] public float exhaustedThreshold = 0.25f;
-        public float startledPauseSeconds = 2.5f;
-        public float destinationRetrySeconds = 1;
-        public float recoveryDelaySeconds = 3;
+
+        public float escapeDirectionTieDegrees { get => HuntTargetSettings.escapeDirectionTieDegrees; set => HuntTargetSettings.escapeDirectionTieDegrees=value; }
+
+        public float normalSpeed { get => HuntTargetSettings.normalSpeed; set => HuntTargetSettings.normalSpeed=value; }
+
+        public float exhaustedSpeedMultiplier { get => HuntTargetSettings.exhaustedSpeedMultiplier; set => HuntTargetSettings.exhaustedSpeedMultiplier=value; }
+
+        public float fullBreathSeconds { get => HuntTargetSettings.fullBreathSeconds; set => HuntTargetSettings.fullBreathSeconds=value; }
+
+        public float scareBreathLoss { get => HuntTargetSettings.scareBreathLoss; set => HuntTargetSettings.scareBreathLoss=value; }
+
+        public float exhaustedThreshold { get => HuntTargetSettings.exhaustedThreshold; set => HuntTargetSettings.exhaustedThreshold=value; }
+
+        public float startledPauseSeconds { get => HuntTargetSettings.startledPauseSeconds; set => HuntTargetSettings.startledPauseSeconds=value; }
+
+        public float destinationRetrySeconds { get => HuntTargetSettings.destinationRetrySeconds; set => HuntTargetSettings.destinationRetrySeconds=value; }
+
+        public float recoveryDelaySeconds { get => HuntTargetSettings.recoveryDelaySeconds; set => HuntTargetSettings.recoveryDelaySeconds=value; }
         [Header("굴 배치 / 디버그")]
         [Min(1)] public int placementAttempts = 120;
         [Min(.05f)] public float debugRefreshSeconds = .25f;
@@ -89,8 +113,8 @@ namespace MoleHunt.Prototype
         [Header("음성 놀래키기")]
         [Tooltip("등록한 놀래킬 말과 들은 말의 자모 유사도가 이 값 이상이면 인정합니다. 낮을수록 넓게 허용")]
         [Range(.3f, 1)] public float voiceSimilarity = .6f;
-        [Tooltip("두더지가 소리에 놀라는 거리(m). 팔을 뻗은 범위 정도.")]
-        public float stompRange = .8f;
+
+        public float stompRange { get => HuntTargetSettings.stompRange; set => HuntTargetSettings.stompRange=value; }
 
         [Header("장애물 / 빛")]
         public float obstacleRadius = 0.3f;
@@ -132,12 +156,17 @@ namespace MoleHunt.Prototype
         [Tooltip("스캔 때 이 프레임 수 이상 본 칸만 비교합니다. 그 밖의 칸은 기존 환경으로 학습")]
         [Min(1)] public int obstacleReferenceFrames = 3;
         public int flashUses = 2;
-        public float surfaceWaitSeconds = 5;
-        public float noFlashEmergenceSeconds = 1.5f;
+
+        public float surfaceWaitSeconds { get => HuntTargetSettings.surfaceWaitSeconds; set => HuntTargetSettings.surfaceWaitSeconds=value; }
+
+        public float noFlashEmergenceSeconds { get => HuntTargetSettings.noFlashEmergenceSeconds; set => HuntTargetSettings.noFlashEmergenceSeconds=value; }
         public float flashRange = 2;
-        [Min(.01f)] public float emergenceSeconds = .6f;
-        [Min(.01f)] public float submergeSeconds = .5f;
-        [Range(0, 1)] public float recoveredBreath = 0.6f;
+
+        public float emergenceSeconds { get => HuntTargetSettings.emergenceSeconds; set => HuntTargetSettings.emergenceSeconds=value; }
+
+        public float submergeSeconds { get => HuntTargetSettings.submergeSeconds; set => HuntTargetSettings.submergeSeconds=value; }
+
+        public float recoveredBreath { get => HuntTargetSettings.recoveredBreath; set => HuntTargetSettings.recoveredBreath=value; }
         [Tooltip("화면 중앙 판정 사각형의 가로·세로 비율")]
         public Vector2 flashCentralViewportSize = new Vector2(0.4f, 0.4f);
         public bool skipOpening;
@@ -242,8 +271,6 @@ namespace MoleHunt.Prototype
 
         [Header("퀘스트·점수 (확장 5단계)")]
         public bool questsEnabled = true;
-        [Tooltip("신중한 몰이: 음성·터치 물건 자극(수락 + 거리 거절) 합계가 이 값 이하로 포획")]
-        [Range(1, 10)] public int carefulDriveStimulusLimit = 3;
         [Header("감지 센서 (확장 4단계)")]
         public bool sensorsEnabled = true;
         [Range(0, 4)] public int sensorLimit = 2;
@@ -257,9 +284,10 @@ namespace MoleHunt.Prototype
         [Header("2D UI 효과음 (비어 있으면 임시 소리)")]
         public AudioClip scareClip, successClip, failureClip, flashClip;
         [Range(0, 1)] public float uiVolume = .3f;
-        [Header("굴 소리 (3D, 두더지가 굴 밖으로 나올 때)")]
-        public AudioClip emergeClip;
-        [Range(0, 1)] public float emergeVolume = .6f;
+
+        public AudioClip emergeClip { get => HuntTargetSettings.emergeClip; set => HuntTargetSettings.emergeClip=value; }
+
+        public float emergeVolume { get => HuntTargetSettings.emergeVolume; set => HuntTargetSettings.emergeVolume=value; }
 
         [Header("AR 바닥 스캔 / 좌표 진단")]
         [Min(.05f)] public float floorScanInterval = .2f;
@@ -351,7 +379,8 @@ namespace MoleHunt.Prototype
         public float undergroundAudioHeight = -0.08f;
         [Header("굴 / 두더지 표시 크기 (m, 경로 회피 반경과 별도)")]
         [Min(.01f)] public float holeVisualDiameter = .2f;
-        [Min(.01f)] public float moleVisualDiameter = .14f;
+
+        public float moleVisualDiameter { get => HuntTargetSettings.moleVisualDiameter; set => HuntTargetSettings.moleVisualDiameter=value; }
         public bool debugInitiallyVisible;
 
         public float HoleSpacingForArea(float area) => area < 4 ? Mathf.Min(holeSpacing, 1f) : holeSpacing;
@@ -400,6 +429,7 @@ namespace MoleHunt.Prototype
                 Submerge = submergeSeconds, WaitForLight = surfaceWaitSeconds, NoLightEmergence = noFlashEmergenceSeconds,
                 LightUses = flashUses, LightRange = flashRange, RestoredBreath = recoveredBreath,
                 CentralViewport = flashCentralViewportSize,
+                InventoryFactory = itemLoadout ? itemLoadout.CreateInventory : throw new InvalidOperationException("Item Loadout을 지정하세요."),
                 Sensors = new SensorRules { Limit = sensorsEnabled ? sensorLimit : 0, EnterRadius = sensorEnterRadius, ExitRadius = sensorEnterRadius + sensorExitMargin, MinimumSpacing = sensorSpacing } };
             rules.Validate(exhaustedThreshold); return rules;
         }
