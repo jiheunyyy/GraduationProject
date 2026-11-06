@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -10,19 +11,21 @@ public static class DesktopBugSweep
 {
     public static async Task<object> Preview()
     {
+        using var scope = VerificationScope.Runtime();
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.Sensors.FreezeGame = true; app.hud.PhonePreview = true; app.boardView.SetDebug(false);
         app.UpdateHudVisibility();
         UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
         await Task.Delay(500);
-        ScreenCapture.CaptureScreenshot("Builds/Reviews/desktop-bug-sweep.png");
-        await Task.Delay(500);
+        await VerificationScope.Capture("Builds/Reviews/desktop-bug-sweep.png");
         return new { app.hud.enabled, app.Round.Phase, frame = Time.frameCount };
     }
     public static async Task<object> Run()
     {
+        using var scope = Application.isPlaying ? VerificationScope.Runtime() : new VerificationScope();
         var reports = new List<object>();
+        var failures = new List<Exception>();
         var assembly = typeof(MoleHunt.Prototype.Editor.PrototypeVerification).Assembly;
         string[] suites = { "PrototypeVerification.Rules", "BiomeVerification.Run", "BehaviourVerification.Run", "DepthVerification.Run", "EventVerification.Run", "FieldPreparationVerification.Run", "FieldRenderingVerification.Run", "FloorColorVerification.Run", "FloorScanVerification.Run", "HapticVerification.Run", "InstallationVerification.Run", "InteractionVerification.Run", "QuestVerification.Run", "RecordVerification.Run", "RoundVerification.Run", "SensorVerification.Run", "StimulusVerification.Run", "TorchVerification.Run", "VisualSpacingVerification.Run", "VoiceVerification.Run", "PrototypeVerification.Live", "BehaviourVerification.Live", "RoundVerification.Live" };
         foreach (var suite in suites)
@@ -38,8 +41,9 @@ public static class DesktopBugSweep
                 if (result is Task task) { await task; result = task.GetType().GetProperty("Result")?.GetValue(task); }
                 reports.Add(new { suite, ok = true, result });
             }
-            catch (Exception e) { reports.Add(new { suite, ok = false, error = (e.InnerException ?? e).ToString() }); }
+            catch (Exception e) { reports.Add(new { suite, ok = false, error = (e.InnerException ?? e).ToString() }); failures.Add(new Exception(suite,e.InnerException??e)); }
         }
+        if(failures.Count>0)throw new AggregateException("Desktop sweep failed: "+string.Join("; ",failures.Select(e=>e.Message+": "+e.InnerException?.Message)),failures);
         return reports;
     }
 
@@ -47,9 +51,10 @@ public static class DesktopBugSweep
     {
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Sensors.FreezeGame = false;
-        int checks = 0, baseline = 0;
+        int checks = 0;
         for (int round = 0; round < 20; round++)
         {
+            var previousRoots=app.ObjectView.transform.Cast<Transform>().ToArray();
             app.Restart();
             if (!app.StartRound()) throw new Exception("Restart cannot start: " + round);
             if (round == 0)
@@ -60,9 +65,9 @@ public static class DesktopBugSweep
             }
             else app.Round.Tick(app.settings.confirmationSeconds + .01f);
             await Task.Delay(80);
-            int count = app.ObjectView.GetComponentsInChildren<Transform>(true).Count(t => !t.GetComponentInParent<ObjectFeedbackLabel>(true));
-            if (round == 0) baseline = count;
-            if (count != baseline) throw new Exception("Object hierarchy grows on restart: " + baseline + " -> " + count);
+            // Random layouts can contain different models/stock counts. Check actual ownership, not equal hierarchy size.
+            if (previousRoots.Any(t=>t)) throw new Exception("Previous object hierarchy survives restart: "+round);
+            if(app.ObjectView.Count!=app.Objects.Objects.Count)throw new Exception("Object view no longer matches the new layout: "+round);
             foreach (var state in app.ObjectStates) if (state.Uses != 0) throw new Exception("Object uses survive restart");
             for (int i = 0; i < app.ObjectStates.Count; i++) app.TouchObject(i, Vector2.zero);
             app.Sensors.FreezeGame = true;

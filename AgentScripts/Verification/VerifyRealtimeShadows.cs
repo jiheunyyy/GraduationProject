@@ -13,6 +13,7 @@ public static class VerifyRealtimeShadows
         var root = new GameObject("Shadow diagnostic"); root.transform.position = new Vector3(100, 0, 100);
         var settings = ScriptableObject.CreateInstance<PrototypeSettings>();
         var originalSun = RenderSettings.sun;
+        var originalActive = RenderTexture.active;
         var rt = new RenderTexture(256, 256, 24);
         var tex = new Texture2D(256, 256, TextureFormat.RGB24, false);
         var materials = new List<Material>();
@@ -54,6 +55,7 @@ public static class VerifyRealtimeShadows
         }
         finally
         {
+            RenderTexture.active=originalActive;
             Object.DestroyImmediate(root); RenderSettings.sun=originalSun;
             foreach(var mat in materials) Object.DestroyImmediate(mat);
             Object.DestroyImmediate(settings); Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);

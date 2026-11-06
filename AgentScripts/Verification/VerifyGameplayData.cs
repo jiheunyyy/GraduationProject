@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,9 +61,10 @@ public static class VerifyGameplayData
     }
     public static async Task<object> Runtime()
     {
+        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();app.ReturnToOpening();await Task.Delay(100);
         var original=app.settings.attackSpells;
-        var db=Object.Instantiate(original);var spell=Object.Instantiate(original.spells.First(s=>s.sequence.Length==1));
+        var db=scope.Own(Object.Instantiate(original));var spell=scope.Own(Object.Instantiate(original.spells.First(s=>s.sequence.Length==1)));
         db.spells=new[]{spell};spell.presentation.color=Color.magenta;spell.presentation.startWidth=.08f;spell.presentation.endWidth=.12f;spell.presentation.seconds=1;
         try
         {
@@ -74,6 +76,6 @@ public static class VerifyGameplayData
             await Task.Delay(800);if(beam.enabled)throw new Exception("Spell did not expire");
             return new{passed=3,checks=new[]{"Spell color and widths drive renderer","Custom lifetime exceeds old default","Custom lifetime expires"}};
         }
-        finally{app.Boss.Exit();app.settings.attackSpells=original;Object.Destroy(db);Object.Destroy(spell);}
+        finally{app.Boss.Exit();app.settings.attackSpells=original;}
     }
 }

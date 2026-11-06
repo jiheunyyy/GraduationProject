@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -8,11 +9,11 @@ public static class ReviewFlashRange
 {
     public static async Task<object> Run()
     {
-        var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        using var scope = VerificationScope.Runtime(isolateRecords: false);
+        var app = scope.App;
         app.BeginScanning();
         MoleHunt.Prototype.Editor.RoundVerification.PreviewLightWindow();
         app.hud.PhonePreview = true; app.boardView.SetDebug(false); app.UpdateHudVisibility();
-        UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
         var ground = app.Simulation.Navigation.Holes[app.Simulation.CurrentHole];
         var target = new Vector3(ground.x, 0, ground.y);
         try
@@ -26,8 +27,7 @@ public static class ReviewFlashRange
                 typeof(DesktopInputAdapter).GetField("yaw", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(app.desktopInput, rotation.eulerAngles.y);
                 await Task.Delay(300);
                 if (app.Round.IsLightInRange(app.Round.Player) != near) throw new Exception("Live range mismatch");
-                ScreenCapture.CaptureScreenshot("Builds/Reviews/flash-" + (near ? "near" : "far") + ".png");
-                await Task.Delay(300);
+                await VerificationScope.Capture("Builds/Reviews/flash-" + (near ? "near" : "far") + ".png");
             }
             return MoleHunt.Prototype.Editor.RoundVerification.VerifyLiveRescue();
         }

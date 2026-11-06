@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,6 +14,8 @@ public static class VerifyPrototypeModels
 
     public static async Task<object> Live()
     {
+        using var scope = VerificationScope.Runtime();
+        bool wasEnabled=scope.App.enabled;scope.Defer(()=>scope.App.enabled=wasEnabled);
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         Check(Application.isPlaying && app, "Integrated prototype running");
         int firstFrame = Time.frameCount;
@@ -57,9 +60,10 @@ public static class VerifyPrototypeModels
             view.Present(app.Simulation, true, app.settings.obstacleRadius, 1, false, false, RoundPhase.AwaitingLight);
             for (int i = 0; i < 30 && character.DiggingBlend > .02f; i++) await Task.Delay(50);
             Check(character.DiggingBlend < .02f, "Surfaced mole returns to idle");
-            var p = character.transform.localPosition;
+            var p = view.transform.InverseTransformPoint(character.transform.position);
             Check(Vector2.Distance(new Vector2(p.x,p.z), holePosition) < .001f, "Mole is centered on burrow");
-            float expectedY = view.moleSurfaceHeight * app.settings.holeVisualDiameter / .75f;
+            var hunt = app.ActiveHuntMonster.hunt;
+            float expectedY = hunt.surfaceHeight * app.settings.holeVisualDiameter / hunt.modelReferenceDiameter * hunt.modelScaleMultiplier;
             Check(Mathf.Abs(p.y - expectedY) < .001f, "Final adjusted surface height retained");
             Check(character.authoredAnimator.GetCurrentAnimatorClipInfo(0).Any(c => c.clip.name == "Armature|tudo"), "Imported animation plays");
             Capture(camera, "integrated-mole");

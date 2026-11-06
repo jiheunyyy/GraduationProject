@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -9,8 +10,9 @@ public static class VerifyVoiceLifecycle
 {
  public static async Task<object> Runtime()
  {
+  using var scope=new VerificationScope();
   if(!Application.isPlaying)throw new Exception("Play mode required");
-  var app=Object.FindAnyObjectByType<PrototypeBootstrap>();var go=new GameObject("Voice lifecycle verification");
+  var app=Object.FindAnyObjectByType<PrototypeBootstrap>();var go=scope.Own(new GameObject("Voice lifecycle verification"));
   var voice=go.AddComponent<PhoneVoiceInput>();voice.Initialize(app);
   var flags=BindingFlags.NonPublic|BindingFlags.Instance;
   var speech=(AndroidKeywordListener)typeof(PhoneVoiceInput).GetField("speech",flags).GetValue(voice);

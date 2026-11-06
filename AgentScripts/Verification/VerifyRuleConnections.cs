@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -104,6 +105,7 @@ public static class VerifyRuleConnections
     }
     public static async Task<object> Runtime()
     {
+        using var scope = VerificationScope.Runtime();
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         if(!app || !app.Desktop) throw new Exception("Desktop Play mode is required");

@@ -39,11 +39,7 @@ public static class VerifyBiomeDataConnections
   }
   finally{Object.DestroyImmediate(root);Object.DestroyImmediate(prefab);Object.DestroyImmediate(definition);}
  }
- public static object Serialize()
- {
-  var paths=AssetDatabase.FindAssets("t:BiomeDefinition").Select(AssetDatabase.GUIDToAssetPath).ToList();paths.Add("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
-  AssetDatabase.ForceReserializeAssets(paths);return new{assets=paths.Count};
- }
+
  public static object Regression()=>new{foundation=MoleHunt.Prototype.Editor.PrototypeVerification.Rules(),spacing=MoleHunt.Prototype.Editor.VisualSpacingVerification.Run()};
 }
 

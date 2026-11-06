@@ -69,4 +69,24 @@ public static class FitBucketFish
         }
         finally { foreach(var c in colliders)if(c)Object.DestroyImmediate(c.gameObject); Object.DestroyImmediate(mesh); }
     }
+public static object LayFishOnSide()
+    {
+        if(Application.isPlaying)throw new InvalidOperationException("Exit Play before editing assets.");
+        const string path="Assets/_Project/Prototype/Models/Objects/Fish/Fish.prefab";
+        var root=PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var model=root.transform.GetChild(0);
+            model.localPosition=Vector3.zero; model.localRotation=Quaternion.Euler(0,0,90);
+            var b=Bounds(root); model.localPosition-=new Vector3(b.center.x,b.min.y,b.center.z);
+            PrefabUtility.SaveAsPrefabAsset(root,path);
+            return new {size=Bounds(root).size.ToString()};
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+static Bounds Bounds(GameObject go)
+    {
+        var renderers=go.GetComponentsInChildren<Renderer>(true);
+        var b=renderers[0].bounds; foreach(var r in renderers)b.Encapsulate(r.bounds); return b;
+    }
 }

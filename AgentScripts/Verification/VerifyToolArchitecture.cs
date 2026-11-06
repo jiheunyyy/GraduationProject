@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -82,6 +83,7 @@ public static class VerifyToolArchitecture
     }
     public static async Task<object> Runtime()
     {
+        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         bool phonePreview=app.hud.PhonePreview;
         var checks=new List<string>();

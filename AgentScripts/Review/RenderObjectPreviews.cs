@@ -6,82 +6,20 @@ using UnityEngine;
 /// <summary>
 /// Renders every object prefab in Assets/_Project/Prototype/Models/Objects to a PNG (three-quarter view, lit, on a
 /// grey floor) so the models can be checked without Play. Output folder is the "dir" argument or Temp/ObjectPreviews.
-/// Run: unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
+/// Run: unity command run_script --file AgentScripts/Review/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
 /// </summary>
 public static class RenderObjectPreviews
 {
     const string Models = "Assets/_Project/Prototype/Models/Objects";
     public static object Render() => RenderTo("Temp/ObjectPreviews");
-    /// <summary>App icon: the mole prefab in a pose from one of its clips, on the cream card colour, 512 px, saved under Prototype/Textures/Icon and set as the default icon.</summary>
-    const string IconDir = "Assets/_Project/Prototype/Textures/Icon", IconPath = IconDir + "/app_icon.png";
+    /// <summary>App icon: the mole prefab in a pose from one of its clips, on the cream card colour, 512 px, saved to Temp/AppIcon; ApplyAppIcon installs it explicitly.</summary>
     public static string IconClip = "Armature|tudo"; public static float IconTime = 8f; public static Vector3 IconView = new Vector3(.3f, .35f, 1f);   // waving, seen from the front
     public static object RenderIcon()
     {
-        Directory.CreateDirectory(IconDir);
-        RenderMole(IconPath, IconClip, IconTime, IconView, 512);
-        AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(IconPath);
-        importer.textureCompression = TextureImporterCompression.Uncompressed; importer.npotScale = TextureImporterNPOTScale.None; importer.mipmapEnabled = false;
-        importer.SaveAndReimport();
-        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
-        var target = UnityEditor.Build.NamedBuildTarget.Unknown;
-        var sizes = PlayerSettings.GetIconSizes(target, IconKind.Any); var icons = new Texture2D[sizes.Length];
-        for (int i = 0; i < icons.Length; i++) icons[i] = icon;
-        PlayerSettings.SetIcons(target, icons, IconKind.Any);
-        var android = ApplyAndroidIcons(icon);
-        AssetDatabase.SaveAssets();
-        return new { icon = IconPath, clip = IconClip, time = IconTime, slots = sizes.Length, android };
-    }
-    /// <summary>
-    /// Android launchers on 8.0+ show the adaptive icon (background + foreground layers), and Unity fills empty
-    /// adaptive slots with its own cube, so the default icon alone never reaches the home screen (device check
-    /// 2026-10-31). Foreground: the mole inside the 66/108 safe zone on the cream colour; background: plain cream.
-    /// Every Android icon kind (adaptive, round, legacy) gets the same artwork.
-    /// </summary>
-    const string ForegroundPath = IconDir + "/app_icon_foreground.png", BackgroundPath = IconDir + "/app_icon_background.png";
-    static object ApplyAndroidIcons(Texture2D icon)
-    {
-        const int size = 512; const float safe = 66f / 108f;
-        var cream = new Color(1f, .96f, .88f);
-        var foreground = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        var background = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        var fill = new Color[size * size]; for (int i = 0; i < fill.Length; i++) fill[i] = cream;
-        foreground.SetPixels(fill); background.SetPixels(fill);
-        int inner = Mathf.RoundToInt(size * safe), offset = (size - inner) / 2;
-        // The imported icon asset is not CPU-readable; the PNG on disk is.
-        var readable = new Texture2D(2, 2); readable.LoadImage(File.ReadAllBytes(IconPath));
-        var source = readable.GetPixels(); int sw = readable.width, sh = readable.height;
-        for (int y = 0; y < inner; y++) for (int x = 0; x < inner; x++)
-        {
-            int sx = Mathf.Min(sw - 1, x * sw / inner), sy = Mathf.Min(sh - 1, y * sh / inner);
-            foreground.SetPixel(offset + x, offset + y, source[sy * sw + sx]);
-        }
-        Object.DestroyImmediate(readable);
-        foreground.Apply(); background.Apply();
-        File.WriteAllBytes(ForegroundPath, foreground.EncodeToPNG()); File.WriteAllBytes(BackgroundPath, background.EncodeToPNG());
-        Object.DestroyImmediate(foreground); Object.DestroyImmediate(background);
-        foreach (var path in new[] { ForegroundPath, BackgroundPath })
-        {
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.textureCompression = TextureImporterCompression.Uncompressed; importer.npotScale = TextureImporterNPOTScale.None; importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
-        }
-        var fg = AssetDatabase.LoadAssetAtPath<Texture2D>(ForegroundPath); var bg = AssetDatabase.LoadAssetAtPath<Texture2D>(BackgroundPath);
-        var target = UnityEditor.Build.NamedBuildTarget.Android;
-        var report = new List<string>();
-        foreach (var kind in PlayerSettings.GetSupportedIconKinds(target))
-        {
-            var platformIcons = PlayerSettings.GetPlatformIcons(target, kind);
-            foreach (var slot in platformIcons)
-            {
-                // Two layers = adaptive (background, foreground); one layer = round / legacy.
-                if (slot.maxLayerCount >= 2) slot.SetTextures(bg, fg); else slot.SetTextures(icon);
-            }
-            PlayerSettings.SetPlatformIcons(target, kind, platformIcons);
-            report.Add($"{kind}: {platformIcons.Length} slots");
-        }
-        return report;
+        Directory.CreateDirectory("Temp/AppIcon");
+        const string path="Temp/AppIcon/app_icon.png";
+        RenderMole(path,IconClip,IconTime,IconView,512);
+        return new {path,clip=IconClip,time=IconTime};
     }
     /// <summary>Pose and angle candidates for the icon, 256 px each, in Temp/IconCandidates.</summary>
     public static object RenderIconCandidates()

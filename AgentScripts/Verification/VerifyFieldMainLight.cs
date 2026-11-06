@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -11,6 +12,11 @@ public static class VerifyFieldMainLight
 {
     public static async Task<object> Live()
     {
+        using var scope = VerificationScope.Runtime();
+        var fieldLight=(Light)typeof(FieldLighting).GetField("fieldLight",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(scope.App.Lighting);
+        int originalQuality=fieldLight.shadows==LightShadows.None?2:fieldLight.shadowCustomResolution==512?0:1;
+        bool lightingEnabled=scope.App.Lighting.enabled;
+        scope.Defer(()=>{scope.App.Lighting.enabled=lightingEnabled;scope.App.Lighting.SetQuality(originalQuality);});
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         if (!app) throw new Exception("Prototype Play mode required");
         var reports = new List<string>();

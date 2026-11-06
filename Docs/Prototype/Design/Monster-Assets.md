@@ -37,6 +37,6 @@ Inspector에서 누락된 모델·부위·표면 경로·공격 설정 오류를
 
 ## 검증
 
-`AgentScripts/Verification/VerifyMonsterAssets.cs`의 Core와 Runtime에서 설정 변경의 피해·회피·공격 차단 반영, 잘못된 경로 차단, 진행 중 데이터 보존, 모델 크기·거리·움직임, 재도전 시 갱신을 검증한다. Runtime은 Unity Play mode에서 실행한다. 모바일 실기기 검증은 별도로 필요하다.
+`AgentScripts/Verification/VerifyMonsterCombat.cs`의 Core와 Runtime에서 설정 변경의 피해·회피·공격 차단 반영, 잘못된 경로 차단, 진행 중 데이터 보존, 모델 크기·거리·움직임, 재도전 시 갱신을 검증한다. Runtime은 Unity Play mode에서 실행한다. 모바일 실기기 검증은 별도로 필요하다.
 
 2026-11-06: Unity 컴파일 통과. 몬스터 데이터 12개·플레이 적용 8개, 기존 전투 규칙 55개·기술 에셋 18개·플레이 연결 18개·이동/UI 9개 검증 통과. 실제 메시 기준 크기 보정과 손·발 표면 연결을 확인했다. 실기기 테스트와 APK 빌드는 수행하지 않았다.

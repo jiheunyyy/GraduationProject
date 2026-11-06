@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using MoleHunt.Prototype.Core;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace MoleHunt.Prototype.Editor
+{
+    /// <summary>Editor-only ownership for verification tools. Runtime cases end at Opening, not the previous round.</summary>
+    public sealed class VerificationScope : IDisposable
+    {
+        readonly Stack<Action> cleanup = new Stack<Action>();
+        Action stop;
+        bool disposed;
+        public PrototypeBootstrap App { get; private set; }
+        public static PrototypeSettings Settings => AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        public void Defer(Action action) => cleanup.Push(action);
+        public T Own<T>(T value) where T : Object
+        {
+            Defer(() => { if (value) Object.DestroyImmediate(value); });
+            return value;
+        }
+        public MonsterDefinition CopyMonster(MonsterDefinition source)
+        {
+            var copy = Own(source.CreateRuntimeCopy());
+            if (copy.combatProfile) Own(copy.combatProfile);
+            if (copy.huntProfile) Own(copy.huntProfile);
+            return copy;
+        }
+        public static VerificationScope Runtime(bool isolateRecords = true)
+        {
+            var app = Object.FindAnyObjectByType<PrototypeBootstrap>();
+            if (!Application.isPlaying || !app) throw new InvalidOperationException("Play mode with PrototypeBootstrap is required.");
+            var scope = new VerificationScope { App = app };
+            try
+            {
+                bool preview = app.hud.PhonePreview, frozen = app.Sensors.FreezeGame;
+                int previewStep = app.FlowHud.PreviewStep;
+                bool debug = app.boardView.DebugVisible;
+                float timeScale = Time.timeScale;
+                var inputType = typeof(DesktopInputAdapter);
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var yaw = inputType.GetField("yaw", flags).GetValue(app.desktopInput);
+                var pitch = inputType.GetField("pitch", flags).GetValue(app.desktopInput);
+                var boss = app.settings.testBoss;
+                var battleType=typeof(BossBattleController);
+                bool battlePaused=(bool)battleType.GetField("paused",flags).GetValue(app.Boss);
+                bool battleFocused=(bool)battleType.GetField("focused",flags).GetValue(app.Boss);
+                var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+                var position = camera.transform.position; var rotation = camera.transform.rotation;
+                var pauses = ((PauseReason[])Enum.GetValues(typeof(PauseReason))).Where(app.Pauses.Contains).ToArray();
+                var records = app.Records;
+                // Register restoration before any mutation or allocation that may fail.
+                scope.Defer(() =>
+                {
+                    app.settings.testBoss = boss;
+                    battleType.GetField("paused",flags).SetValue(app.Boss,battlePaused);
+                    battleType.GetField("focused",flags).SetValue(app.Boss,battleFocused);
+                    typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app, records);
+                    app.hud.PhonePreview = preview; app.FlowHud.PreviewStep = previewStep;
+                    app.Sensors.FreezeGame = frozen; Time.timeScale = timeScale;
+                    app.boardView.SetDebug(debug);
+                    inputType.GetField("yaw", flags).SetValue(app.desktopInput, yaw);
+                    inputType.GetField("pitch", flags).SetValue(app.desktopInput, pitch);
+                    foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason))) app.Pauses.Set(reason, pauses.Contains(reason));
+                    if (camera && app.Desktop) camera.transform.SetPositionAndRotation(position, rotation);
+                });
+                scope.stop = () => { if (app.BossActive) app.Boss.Exit(); app.Tools.Reset(); app.ReturnToOpening(); app.audioOutput.PauseOutputs(); };
+                scope.stop();
+                app.Sensors.FreezeGame = false; app.FlowHud.PreviewStep = -1;
+                foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason))) app.Pauses.Set(reason, false);
+                var directory = Path.GetFullPath(Path.Combine("Temp", "VerificationRecords", Guid.NewGuid().ToString("N")));
+                if (isolateRecords) typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app, new RecordStore(directory));
+                return scope;
+            }
+            catch { scope.Dispose(); throw; }
+        }
+        public void StartHunt()
+        {
+            App.BeginScanning(); App.Restart();
+            if (!App.StartRound()) throw new InvalidOperationException("Verification round did not start.");
+        }
+        public static async Task Capture(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
+            int frame = Time.frameCount;
+            await Task.Delay(300);
+            if (Time.frameCount <= frame) throw new InvalidOperationException("Player loop stopped before screenshot.");
+            ScreenCapture.CaptureScreenshot(path);
+            await Task.Delay(300);
+        }
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            var failures = new List<Exception>();
+            try { stop?.Invoke(); } catch (Exception e) { failures.Add(e); }
+            while (cleanup.Count > 0)
+                try { cleanup.Pop()(); } catch (Exception e) { failures.Add(e); }
+            if (failures.Count > 0) throw new AggregateException("Verification cleanup failed.", failures);
+        }
+    }
+}

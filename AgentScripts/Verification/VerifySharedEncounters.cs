@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,6 +47,7 @@ public static class VerifySharedEncounters
     }
     public static async Task<object> Runtime()
     {
+        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         bool phonePreview=app.hud.PhonePreview;

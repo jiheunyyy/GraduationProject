@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -10,16 +11,21 @@ public static class VerifyInstallationFlow
 {
     public static async Task<object> Preview()
     {
+        using var scope = VerificationScope.Runtime();
+        checks.Clear();
+        bool initialHudEnabled=scope.App.hud.enabled;scope.Defer(()=>scope.App.hud.enabled=initialHudEnabled);
+        var previousApp=app; scope.Defer(()=>app=previousApp);
         app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.hud.PhonePreview = true; app.boardView.SetDebug(false);
         UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
         await Task.Delay(200);
         Menu(true); await Paused("preview menu");
-        ScreenCapture.CaptureScreenshot("Builds/Reviews/installation-menu-paused.png");
-        await Task.Delay(200);
+        await VerificationScope.Capture("Builds/Reviews/installation-menu-paused.png");
         app.hud.enabled = false;
-        Check(!app.Depth.ChoosingInstallation, "hiding HUD releases selection pause");
+        Check(app.Depth.ChoosingInstallation && app.GameplayPaused, "hiding HUD preserves tool-owned selection pause");
+        Menu(false);
+        Check(!app.Depth.ChoosingInstallation && !app.GameplayPaused, "closing selection releases its own pause");
         return new { passed = checks.Count };
     }
     static PrototypeBootstrap app;
@@ -54,6 +60,10 @@ public static class VerifyInstallationFlow
     }
     public static async Task<object> Run()
     {
+        using var scope = VerificationScope.Runtime();
+        checks.Clear();
+        bool initialHudEnabled=scope.App.hud.enabled;scope.Defer(()=>scope.App.hud.enabled=initialHudEnabled);
+        var previousApp=app; scope.Defer(()=>app=previousApp);
         checks.Clear(); app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.hud.PhonePreview = true; app.Sensors.FreezeGame = false;

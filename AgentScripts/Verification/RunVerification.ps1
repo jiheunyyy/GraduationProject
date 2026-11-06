@@ -1,0 +1,46 @@
+param(
+    [ValidateSet('Core','Runtime','Tooling','StateCleanup')][string]$Suite = 'Core',
+    [ValidateRange(1,10)][int]$Repeat = 1,
+    [switch]$Reverse,
+    [switch]$CompileAll
+)
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$groups = @{
+    Core = @('VerifyCoreRegression.Run', 'VerifyHuntModel.Core', 'VerifyMonsterCombat.Core', 'VerifyPortrait.Run', 'VerifyBiomeDataConnections.Regression')
+    Runtime = @('VerifyHuntModel.Runtime', 'VerifyMonsterCombat.Runtime', 'VerifySensorOutput.Runtime', 'VerifyBiomeDataConnections.Run', 'VerifyAppLifecycle.Runtime', 'VerifyFieldIsolation.Runtime', 'VerifyObjectPresentationData.Motions')
+    Tooling = @('VerifyVerificationTools.Runtime')
+    StateCleanup = @('VerifyInstallationFlow.Preview','VerifyInstallationFlow.Run','VerifyDeviceControls.Run','VerifyBossBattle.Runtime','VerifyBossBattle.MovingUi','VerifyBossBattle.Review','VerifyBiomeRetry.Run','VerifyGameplayData.Runtime','VerifyVoiceLifecycle.Runtime','VerifyAdaptiveLighting.Live','VerifyFieldMainLight.Live','VerifyPrototypeModels.Live','DesktopBugSweep.Preview','DesktopBugSweep.Run','VerifyRuleConnections.Runtime','VerifyToolArchitecture.Runtime','VerifySharedEncounters.Runtime')
+}
+Push-Location $projectRoot
+try {
+    $cases = @($groups[$Suite])
+    if ($Reverse) { [array]::Reverse($cases) }
+    $results = [System.Collections.Generic.List[object]]::new()
+    $logDir = Join-Path $projectRoot 'Logs/Verification'
+    New-Item -ItemType Directory -Force $logDir | Out-Null
+    $logPath = Join-Path $logDir ('run-' + [guid]::NewGuid().ToString('N') + '.json')
+    for ($pass = 1; $pass -le $Repeat; $pass++) {
+        $entries = if ($CompileAll) { Get-ChildItem AgentScripts/Verification,AgentScripts/Review,AgentScripts/Setup -Filter *.cs | Sort-Object FullName } else { $cases }
+        foreach ($entry in $entries) {
+            if ($CompileAll) {
+                $label = $entry.FullName
+                $arguments = @('command','run_script','--file',$entry.FullName,'--dry_run','true','--format','json')
+            } else {
+                $label = $entry
+                $className = $entry.Split('.')[0]
+                $arguments = @('command','run_script','--file',"AgentScripts/Verification/$className.cs",'--entry',$entry,'--format','json')
+            }
+            $raw = & unity @arguments
+            $exitCode = $LASTEXITCODE
+            $response = ($raw -join "`n") | ConvertFrom-Json
+            $results.Add([pscustomobject]@{pass=$pass;entry=$label;response=$response})
+            $results | ConvertTo-Json -Depth 50 | Set-Content -LiteralPath $logPath -Encoding utf8
+            if ($exitCode -ne 0 -or !$response.success -or $response.data.result.success -eq $false) {
+                throw "Verification failed: $label. Details: $logPath"
+            }
+            Write-Host "PASS $pass : $label"
+        }
+    }
+    Write-Host "Completed $($results.Count) entries. Results: $logPath"
+} finally { Pop-Location }

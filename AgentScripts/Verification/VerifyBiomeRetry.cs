@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ public static class VerifyBiomeRetry
 {
     public static async Task<object> Run()
     {
+        using var scope = VerificationScope.Runtime();
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart();
         int checks=0; int frame=Time.frameCount;

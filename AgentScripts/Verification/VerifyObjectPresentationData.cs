@@ -1,3 +1,5 @@
+using UnityEditor;
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -69,5 +71,69 @@ public static class VerifyObjectPresentationData
             return new{passed=checks.Count,checks};
         }
         finally {Object.Destroy(owner);Object.Destroy(a);Object.Destroy(b);Object.Destroy(biome);}
+    }
+public static object Motions()
+    {
+        if (!Application.isPlaying) throw new Exception("Play mode required");
+        int checks=0, count=0;
+        void Check(bool valid,string message) { if(!valid)throw new Exception(message); checks++; }
+        foreach(var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition",new[]{"Assets/_Project/Prototype/Settings/Objects"}))
+        {
+            var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            var owner=new GameObject("Motion verification");
+            try
+            {
+                var view=owner.AddComponent<InteractiveObjectView>(); view.Initialize();
+                view.Show(new InteractiveObjectLayout(new List<InteractiveObjectPlacement>{new InteractiveObjectPlacement(Vector2.zero,0,"real:Wood",true)},new[]{d},1,""),0,true);
+                var root=owner.transform.GetChild(0); root.localRotation=Quaternion.identity;
+                var model=root.GetChild(0); var food=root.GetChild(1);
+                var position=model.localPosition; var rotation=model.localRotation; var scale=model.localScale;
+                var state=new InteractiveObjectState(d); var states=new[]{state};
+                view.Present(states,0); Check(!food.gameObject.activeSelf,d.Id+": unused food hidden");
+                Transform target=model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name==d.motionTarget);
+                Quaternion targetRotation=target ? target.localRotation : Quaternion.identity;
+                for(int use=0;use<d.usesPerRound;use++)
+                {
+                    Check(state.Touch(use*20,0),d.Id+": repeat use accepted");
+                    view.Present(states,0); view.Present(states,.12f);
+                    if(d.animation==InteractiveAnimation.Ring)
+                    {
+                        Check(target && Quaternion.Angle(target.localRotation,targetRotation)>1,"Bell hanging part moves");
+                        Check(model.localPosition==position && Quaternion.Angle(model.localRotation,rotation)<.001f,"Bell frame stays fixed");
+                    }
+                    if(d.animation==InteractiveAnimation.Wobble)
+                        Check(model.localPosition==position && Quaternion.Angle(model.localRotation,rotation)<8,d.Id+": grounded gentle wobble");
+                    var pausedPosition=model.localPosition; var pausedRotation=model.localRotation;
+                    view.Present(states,0);
+                    Check(model.localPosition==pausedPosition && Quaternion.Angle(model.localRotation,pausedRotation)<.001f,d.Id+": pause holds pose");
+                    view.Present(states,1.2f,null,d.effect==InteractiveEffect.Lure ? Vector2.zero : (Vector2?)null);
+                    Check(model.localPosition==position && Quaternion.Angle(model.localRotation,rotation)<.001f && model.localScale==scale,d.Id+": settles upright at original size");
+                    if(d.effect==InteractiveEffect.Lure)
+                    {
+                        var b=Bounds(food.gameObject);
+                        Check(food.gameObject.activeSelf && b.min.y>=-.002f,d.Id+": food rests above floor");
+                        Check(food.localPosition.x>=VisualFootprint.PrefabRadius(d.prefab)+VisualFootprint.FoodRadius(d),d.Id+": food clears object");
+                        Check(VisualFootprint.ObjectRadius(d)+.00001f>=food.localPosition.x+VisualFootprint.FoodRadius(d),d.Id+": placement reserves food space");
+                        view.Present(states,0);
+                        Check(!food.gameObject.activeSelf,d.Id+": lure cancellation hides food");
+                    }
+                    state.Tick(d.cooldownSeconds+1); view.Present(states,d.cooldownSeconds+1);
+                }
+                Check(state.Status==InteractiveObjectStatus.Depleted,d.Id+": final use depleted");
+                state.Reset(); view.ResetClocks(); view.Present(states,0);
+                Check(state.Uses==0 && model.localPosition==position && Quaternion.Angle(model.localRotation,rotation)<.001f && !food.gameObject.activeSelf,d.Id+": restart clears pose and food");
+                if(target)Check(Quaternion.Angle(target.localRotation,targetRotation)<.001f,"Bell bone resets");
+                state.Block(); view.Present(states,0); Check(!root.gameObject.activeSelf,d.Id+": blocked object hidden");
+                state.Unblock(); view.Present(states,0); Check(root.gameObject.activeSelf,d.Id+": unblocked object restored");
+                count++;
+            }
+            finally { Object.DestroyImmediate(owner); }
+        }
+        return new {objects=count,passed=checks};
+    }
+static Bounds Bounds(GameObject go)
+    {
+        var renderers=go.GetComponentsInChildren<Renderer>(true);
+        var b=renderers[0].bounds; foreach(var r in renderers)b.Encapsulate(r.bounds); return b;
     }
 }

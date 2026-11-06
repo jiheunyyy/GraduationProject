@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +9,7 @@ using MoleHunt.Prototype.Core;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-public static class VerifyArchitecture
+public static class VerifyAppLifecycle
 {
     public static object Core()
     {
@@ -33,8 +34,9 @@ public static class VerifyArchitecture
 
     public static async Task<object> Runtime()
     {
+        using var scope = VerificationScope.Runtime();
         if (!Application.isPlaying) throw new Exception("Enter Play first");
-        var app = Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app = scope.App;
         var checks = new List<string>();
         void Check(bool ok, string text) { if (!ok) throw new Exception(text); checks.Add(text); }
         var recordsProperty = typeof(PrototypeBootstrap).GetProperty("Records");
@@ -47,6 +49,7 @@ public static class VerifyArchitecture
         var store = new RecordStore(directory);
         int rewards = 0;
         void OnReward(string id, int xp) { rewards++; }
+        scope.Defer(()=>app.ExperienceRewardReady -= OnReward);
         app.ExperienceRewardReady += OnReward;
         try
         {

@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -7,11 +8,12 @@ using UnityEngine;
 using Unity.Collections;
 using Object = UnityEngine.Object;
 
-public static class VerifySecondArchitecture
+public static class VerifyFieldIsolation
 {
     public static async Task<object> Runtime()
     {
-        var app = Object.FindAnyObjectByType<PrototypeBootstrap>();
+        using var scope = VerificationScope.Runtime();
+        var app = scope.App;
         if (!Application.isPlaying || !app) throw new Exception("Play mode required");
         var checks = new List<string>();
         void Check(bool condition, string label) { if (!condition) throw new Exception(label); checks.Add(label); }
@@ -20,9 +22,10 @@ public static class VerifySecondArchitecture
         await Task.Delay(100);
         Check(Time.frameCount > frame, "Editor is advancing frames");
         var source = app.settings.CreateHuntSessionCopy();
+        scope.Defer(()=>source.ReleaseHuntSessionCopy());
         var snapshot = source.CreateHuntSessionCopy();
-        var owner = new GameObject("Board ownership verification");
-        try
+        scope.Defer(()=>snapshot.ReleaseHuntSessionCopy());
+        var owner = scope.Own(new GameObject("Board ownership verification"));
         {
             float speed = snapshot.normalSpeed;
             source.HuntTarget.hunt.normalSpeed = speed * 2;
@@ -101,12 +104,6 @@ public static class VerifySecondArchitecture
             Check(meshes.TrueForAll(mesh => !mesh), "Destroying board releases generated floor meshes");
             Check(materials.TrueForAll(material => !material), "Destroying board releases generated materials");
             return new { passed=checks.Count, checks };
-        }
-        finally
-        {
-            if(owner) Object.Destroy(owner);
-            source.ReleaseHuntSessionCopy(); snapshot.ReleaseHuntSessionCopy();
-            app.ReturnToOpening();
         }
     }
 }

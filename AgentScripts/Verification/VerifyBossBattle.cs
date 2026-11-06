@@ -1,3 +1,4 @@
+using MoleHunt.Prototype.Editor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,7 @@ public static class VerifyBossBattle
 {
     public static async Task<object> MovingUi()
     {
+        using var scope = VerificationScope.Runtime();
         var checks=new List<string>();
         void Check(bool value,string label) { if(!value) throw new Exception(label); checks.Add(label); }
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
@@ -44,6 +46,7 @@ public static class VerifyBossBattle
     }
     public static async Task<object> Review()
     {
+        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.ReturnToOpening();
         UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
@@ -131,6 +134,7 @@ public static class VerifyBossBattle
     }
     public static async Task<object> Runtime()
     {
+        using var scope = VerificationScope.Runtime();
         if(!Application.isPlaying) throw new Exception("Enter Play mode first");
         var checks=new List<string>();
         void Check(bool yes,string text){if(!yes)throw new Exception(text);checks.Add(text);}
@@ -144,6 +148,8 @@ public static class VerifyBossBattle
         var control=app.Boss; var view=Object.FindAnyObjectByType<BossMoleView>();
         Check(app.BossActive && !app.hud.enabled && !app.boardRoot.gameObject.activeSelf,"Boss mode isolates hunt view and HUD");
         Check(view && view.Bounds.size.y>1,"Boss model larger than one metre");
+        // Refresh the pose once, then pick and fire without yielding to moving animation.
+        view.Pick(control.Camera.ViewportPointToRay(new Vector3(.5f,.5f,0)),out _,true);
         var hits=new Dictionary<BossPart,int>(); Vector3 firstHit=default; float best=100;
         for(int y=0;y<100;y++)for(int x=0;x<100;x++)
         {
@@ -153,7 +159,7 @@ public static class VerifyBossBattle
             if(part==BossPart.Head && score<best) { firstHit=point; best=score; }
         }
         foreach(var part in new[]{BossPart.Head,BossPart.Body,BossPart.Hand,BossPart.Foot,BossPart.Miss}) Check(hits.ContainsKey(part),"Visible silhouette can select "+part);
-        control.Camera.transform.LookAt(firstHit); await Task.Delay(50); control.Battle.Add(HandSign.Scissors);control.Battle.Add(HandSign.Rock);control.Battle.Add(HandSign.Paper);
+        control.Camera.transform.LookAt(firstHit); control.Battle.Add(HandSign.Scissors);control.Battle.Add(HandSign.Rock);control.Battle.Add(HandSign.Paper);
         Check(control.Attack() && control.Battle.LastDamage>0,"Attack button ray hits actual model");
         Check(!control.Attack(),"Controller prevents double attack");
         var gestureEvent=typeof(ArHandForeground).GetField("GestureRecognized",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
