@@ -33,6 +33,7 @@ namespace MoleHunt.Prototype
         int generation;
         double nextPlacementCheck, outlineDepthTimestamp = double.NegativeInfinity;
         Vector2 outlinePoint;
+        bool outlineMeasured;
         public ToolMode Mode { get; private set; }
         public InstallationKind Installation { get; private set; } = InstallationKind.Obstacle;
         public bool Paused => Mode != ToolMode.None && context().Round?.Phase == RoundPhase.Playing;
@@ -61,12 +62,14 @@ namespace MoleHunt.Prototype
         public void BeginPlacement(InstallationKind kind)
         { if(!CanDeliver || RegistrationPending) return; Installation=kind; SetMode(ToolMode.Placement,true); }
         void Close()
-        { Mode=ToolMode.None; HasPlacementPreview=PlacementValid=false; PlacementOutline=null; Feedback=null; }
+        {
+            Mode=ToolMode.None; HasPlacementPreview=PlacementValid=false; PlacementOutline=null; Feedback=null;
+            outlineMeasured=false; outlineDepthTimestamp=double.NegativeInfinity; nextPlacementCheck=0;
+        }
         public void Reset()
         {
             inputs.Cancel(pendingRequest,"도구 초기화");
             generation++; pendingRequest=0; Close(); Requests=0; log.Clear();
-            outlineDepthTimestamp=double.NegativeInfinity; nextPlacementCheck=0;
         }
         public void Tick()
         {
@@ -91,8 +94,9 @@ namespace MoleHunt.Prototype
             if(!plane.Raycast(ray,out float distance) || distance > current.Range)
             { PlacementHint=$"+ 를 {current.Range:F0}m 안 바닥에 맞춰 주세요"; return; }
             PlacementPoint=current.Frame.GroundPoint(ray.GetPoint(distance)); HasPlacementPreview=true;
-            if(depthTimestamp()!=outlineDepthTimestamp || (PlacementPoint-outlinePoint).sqrMagnitude > .0025f)
-            { PlacementOutline=measureOutline(PlacementPoint); outlineDepthTimestamp=depthTimestamp(); outlinePoint=PlacementPoint; }
+            double timestamp=depthTimestamp();
+            if(!outlineMeasured || timestamp!=outlineDepthTimestamp || (PlacementPoint-outlinePoint).sqrMagnitude > .0025f)
+            { PlacementOutline=measureOutline(PlacementPoint); outlineDepthTimestamp=timestamp; outlinePoint=PlacementPoint; outlineMeasured=true; }
             string issue=Issue(current.Round,PlacementPoint);
             PlacementValid=issue==null;
             PlacementHint=issue ?? (PlacementOutline!=null ? "테두리를 확인한 뒤 등록 버튼을 눌러 주세요." : "윤곽을 확인하고 있어요. 물체를 위에서 내려다보듯 비춰 주세요.");

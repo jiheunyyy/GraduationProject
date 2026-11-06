@@ -46,6 +46,36 @@ public static class VerifyToolArchitecture
             "Individual cancellation preserves request identities and remaining delivery");
         results.Clear(); queue.SubmitTracked(input,results.Add); round.Tick(0,true);
         Check(results.Count==1 && results[0].Outcome==InputOutcome.Cancelled,"Placement-only tick explicitly cancels a voice input");
+        var cameraObject=new GameObject("Placement cache verification");
+        try
+        {
+            var camera=cameraObject.AddComponent<Camera>();
+            cameraObject.transform.position=new Vector3(0,1,0);cameraObject.transform.rotation=Quaternion.Euler(90,0,0);
+            int measurements=0;double timestamp=1;
+            Vector2[] measured=new[]{Vector2.zero,Vector2.right,Vector2.one};
+            var tools=new ToolController(()=>new ToolContext(round,new PlayerPose(cameraObject.transform.position,cameraObject.transform.rotation,true),camera,
+                new BoardFrame(Vector3.zero,0),true,10,.2f),queue,p=>{measurements++;return measured;},(p,o)=>{},()=>timestamp,r=>queue.Clear(r));
+            tools.BeginPlacement(InstallationKind.Obstacle);
+            Check(tools.PlacementOutline==measured && measurements==1,"Initial placement measures outline");
+            tools.RefreshPlacement(true);
+            Check(measurements==1,"Unchanged frame and aim reuse a valid cached measurement");
+            tools.SetMode(ToolMode.Placement,false);
+            Check(tools.PlacementOutline==null && !tools.HasPlacementPreview,"Closing clears visible placement state");
+            tools.BeginPlacement(InstallationKind.Obstacle);
+            Check(tools.PlacementOutline==measured && measurements==2,"Reopening at identical aim and timestamp remeasures outline");
+            tools.SetMode(ToolMode.Placement,false);tools.BeginPlacement(InstallationKind.Sensor);
+            Check(tools.PlacementOutline==measured && measurements==3,"Sensor reopening also remeasures outline");
+            tools.Reset();timestamp=double.NegativeInfinity;measured=null;
+            tools.BeginPlacement(InstallationKind.Obstacle);
+            Check(measurements==4 && tools.PlacementOutline==null,"First sample runs even at origin without a depth timestamp");
+            tools.RefreshPlacement(true);
+            Check(measurements==4,"A measured missing outline is cached without repeated work");
+            measured=new[]{Vector2.zero,Vector2.up,Vector2.one};timestamp=2;tools.RefreshPlacement(true);
+            Check(measurements==5 && tools.PlacementOutline==measured,"A new depth frame replaces the missing outline");
+            tools.SetMode(ToolMode.Placement,false);tools.BeginPlacement(InstallationKind.Obstacle);
+            Check(measurements==6 && tools.PlacementOutline==measured,"Repeated close and reopen remains correct");
+        }
+        finally{Object.DestroyImmediate(cameraObject);}
         results.Clear(); queue.SubmitTracked(input,results.Add); fields.Restart(false,false,false,126,126);
         Check(fields.Round==null && fields.Preparer.Prepared==null && results.Count==1 && results[0].Outcome==InputOutcome.Cancelled,"Missing board clears round/layout and cancels old requests");
         return new { passed=checks.Count,checks };

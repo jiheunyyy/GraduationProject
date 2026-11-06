@@ -42,7 +42,7 @@ namespace MoleHunt.Prototype
         {
             if(!app.settings.attackSpells)throw new System.InvalidOperationException("Attack Spell Database를 지정하세요.");
             definition.BuildRules(app.settings.playerBattle,mode==EncounterMode.Captured);
-            var catalog=app.settings.attackSpells.BuildCatalog();
+            var catalog=app.settings.attackSpells.BuildCatalog(app.settings.playerBattle.maximumCombo);
             var next=new MonsterEncounter(definition,mode,roundId);
             var battle=new BossBattle(next.Monster.BuildRules(app.settings.playerBattle,mode==EncounterMode.Captured),System.Environment.TickCount,catalog);
             Encounter?.Dispose();Encounter=next;LastResult=null;

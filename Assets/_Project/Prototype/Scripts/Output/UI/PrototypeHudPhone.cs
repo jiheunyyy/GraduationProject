@@ -18,7 +18,7 @@ namespace MoleHunt.Prototype
         /// <summary>Stage 1: the obstacle release card is open (lists registered obstacles with a 해제 button each).</summary>
         public bool Releasing { get => bootstrap.Tools.Mode==ToolMode.Release; private set => bootstrap.Tools.SetMode(ToolMode.Release,value); }
         public bool InventoryOpen { get => bootstrap.Tools.Mode==ToolMode.Inventory; private set => bootstrap.Tools.SetMode(ToolMode.Inventory,value); }
-        Vector2 inventoryScroll;
+        Vector2 inventoryScroll, resultScroll;
         bool questsExpanded;
         bool installationMenuOpen
         {
@@ -38,7 +38,7 @@ namespace MoleHunt.Prototype
             else if (round.Finished)
             {
                 // Let the catch (or the escape) play out on the AR view first; the result card follows.
-                if (resultRound != round) { resultRound = round; resultShownAt = Time.unscaledTime + ResultDelay; revealSkipped = false; }
+                if (resultRound != round) { resultRound = round; resultShownAt = Time.unscaledTime + ResultDelay; revealSkipped = false; resultScroll = Vector2.zero; resultDragging = false; }
                 if (Time.unscaledTime >= resultShownAt) DrawPhoneResult(app, w, h, round);
             }
             else DrawPhonePlay(app, w, h, sim, round);
@@ -57,7 +57,7 @@ namespace MoleHunt.Prototype
 
         }
 
-        bool revealSkipped;
+        bool revealSkipped, resultDragging;
         const float RevealStep = .7f;
         /// <summary>
         /// Result card (stage 7): the items appear one after another (outcome, capture points, quest 1, quest 2,
@@ -68,20 +68,22 @@ namespace MoleHunt.Prototype
         {
             var result = round.Result.Value; var score = app.LastScore;
             // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
+            float contentWidth = w - CozyGui.Margin * 2 - CozyGui.Padding * 2 - 24;
             float rowsH = 0;
             if (score != null)
             {
                 rowsH = 26;
-                foreach (var q in score.Quests) rowsH += QuestResultHeight(q, w - 246);
+                foreach (var q in score.Quests) rowsH += QuestResultHeight(q, contentWidth - 90);
                 rowsH += 60 + 52 + (app.Records.LastError != null ? 26 : 0);
             }
-            float height = 318 + rowsH + 24 + CozyGui.Action + 12 + CozyGui.Touch + 30;
-            var card = new Rect(CozyGui.Margin, h * .5f - height * .5f, w - CozyGui.Margin * 2, height);
+            var layout = new ResultPanelLayout(w,h,CozyGui.SafeTop,CozyGui.SafeBottom,rowsH);
+            var card = layout.Card;
             CozyGui.Card(card);
             float x = card.x + CozyGui.Padding, cw = card.width - CozyGui.Padding * 2;
             int items = 2 + (score?.Quests.Length ?? 0) + 2;
             float elapsed = Time.unscaledTime - resultShownAt;
             int shown = revealSkipped ? items : Mathf.Min(items, 1 + (int)(elapsed / RevealStep));
+            HandleResultDrag(Event.current,layout.List,rowsH);
             if (!revealSkipped && Event.current.type == EventType.MouseDown && card.Contains(Event.current.mousePosition)) { revealSkipped = true; shown = items; Event.current.Use(); }
             // Caught mole sways dizzily; a mole that got away hops and waves.
             if (MolePortrait.Instance) MolePortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
@@ -91,13 +93,15 @@ namespace MoleHunt.Prototype
             string reason = result.Won ? "몰이 대상을 잡았어요" : "몰이 대상이 탈출했어요";
             CozyGui.Text(new Rect(x, card.y + 278, cw, 36), reason, CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             // Items in order; the running total adds each item as it appears and counts up to it.
-            float ly = card.y + 318; int running = 0, item = 1;
+            resultScroll = GUI.BeginScrollView(layout.List,resultScroll,new Rect(0,0,contentWidth,rowsH));
+            float ly = 0; int running = 0, item = 1;
+            float outerX=x, outerWidth=cw; x=0; cw=contentWidth;
             if (score != null)
             {
                 if (shown > item++)
                 {
                     CozyGui.Text(new Rect(x, ly, cw - 90, 26), result.Won ? "기본 포획 점수" : "포획 실패", CozyGui.SmallSize, CozyGui.Ink, TextAnchor.MiddleLeft);
-                    CozyGui.Numbers(new Rect(card.xMax - CozyGui.Padding - 90, ly, 90, 26), $"+{score.Capture}", CozyGui.SmallSize, CozyGui.Ink, TextAnchor.MiddleRight, true); running += score.Capture;
+                    CozyGui.Numbers(new Rect(cw - 90, ly, 90, 26), $"+{score.Capture}", CozyGui.SmallSize, CozyGui.Ink, TextAnchor.MiddleRight, true); running += score.Capture;
                 }
                 ly += 26;
                 foreach (var q in score.Quests)
@@ -106,7 +110,7 @@ namespace MoleHunt.Prototype
                     if (shown > item++)
                     {
                         CozyGui.Text(new Rect(x, ly, cw - 90, rowHeight - 6), QuestResultText(q), CozyGui.SmallSize, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
-                        CozyGui.Numbers(new Rect(card.xMax - CozyGui.Padding - 90, ly, 90, 26), $"+{q.Points}", CozyGui.SmallSize, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true); running += q.Points;
+                        CozyGui.Numbers(new Rect(cw - 90, ly, 90, 26), $"+{q.Points}", CozyGui.SmallSize, q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true); running += q.Points;
                     }
                     ly += rowHeight;
                 }
@@ -118,7 +122,7 @@ namespace MoleHunt.Prototype
                     int lastGain = score.Quests.Length > 0 ? score.Quests[score.Quests.Length - 1].Points : score.Capture;
                     int counted = Mathf.RoundToInt(Mathf.Lerp(Mathf.Max(0, running - lastGain), running, t));
                     CozyGui.Text(new Rect(x, ly, cw - 120, 56), $"총점\n{(result.Won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(result.Seconds)}", CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft, true);
-                    CozyGui.Numbers(new Rect(card.xMax - CozyGui.Padding - 120, ly, 120, 30), $"{counted}점", CozyGui.TitleSize, CozyGui.LeafDark, TextAnchor.MiddleRight, true);
+                    CozyGui.Numbers(new Rect(cw - 120, ly, 120, 30), $"{counted}점", CozyGui.TitleSize, CozyGui.LeafDark, TextAnchor.MiddleRight, true);
                 }
                 ly += 60;
                 if (shown >= items)
@@ -130,13 +134,24 @@ namespace MoleHunt.Prototype
                     if (app.Records.LastError != null) CozyGui.Text(new Rect(x, ly + 52, cw, 24), app.Records.LastError, CozyGui.SmallSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
                 }
             }
+            GUI.EndScrollView(); x=outerX; cw=outerWidth;
             if (shown < items) return;
             // Same field again on its own row; the records and the opening share the row under it.
-            float half = (cw - 12) * .5f, second = card.yMax - 30 - CozyGui.Touch, first = second - 12 - CozyGui.Action;
+            float half = (cw - 12) * .5f, second = layout.FooterY, first = layout.RetryY;
             if (CozyGui.Primary(new Rect(x, first, cw, CozyGui.Action), "다시 도전", true, CozyIcon.Refresh)) { app.Restart(); refreshAt = 0; }
             if (CozyGui.Secondary(new Rect(x, second, half, CozyGui.Touch), "내 기록", true, CozyIcon.Clock)) app.FlowHud.OpenRecords();
             if (CozyGui.Button(new Rect(x + half + 12, second, half, CozyGui.Touch), "처음으로", CozyGui.AlertRed,
                 new Color32(170, 45, 40, 255), true, CozyGui.BodySize, CozyIcon.Back)) { app.ReturnToOpening(); refreshAt = 0; }
+        }
+
+        void HandleResultDrag(Event e, Rect viewport, float contentHeight)
+        {
+            var dragArea=viewport; dragArea.width=Mathf.Max(0,dragArea.width-24);
+            if(e.type==EventType.MouseDown) resultDragging=dragArea.Contains(e.mousePosition);
+            else if(e.type==EventType.MouseDrag && resultDragging)
+            { resultScroll.y-=e.delta.y; e.Use(); }
+            else if(e.type==EventType.MouseUp || e.type==EventType.Ignore) resultDragging=false;
+            resultScroll.y=Mathf.Clamp(resultScroll.y,0,Mathf.Max(0,contentHeight-viewport.height));
         }
 
         static string QuestResultText(QuestProgress q) => $"{q.Quest.Name} {(q.Achieved ? "달성" : "미달성")}" +

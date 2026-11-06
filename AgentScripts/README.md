@@ -68,3 +68,9 @@ unity command run_script --file AgentScripts/Verification/VerifyRecordsInteracti
 ```
 
 `Verification/VerifyPresentationData.cs` → `VerifyPresentationData.Core`: 전투 시간 경계/비정상값, 실제 턴별 시간 적용, 모델 기반 및 수동 접지 그림자, 기존 오브젝트 볼륨 기본값 검증(32개). `VerifyTouchAndParts.Core`와 함께 실행한다.
+
+`Verification/VerifyResultAndCombo.cs` → `VerifyResultAndCombo.Runtime`: Play 모드에서 긴 결과 목록·드래그·라운드 초기화, 안전 영역 내 버튼 배치, 마법 길이/입력 한도 호환성과 전투 진입 실패 시 상태 보존 검증(20개). 긴 결과 화면 캡처는 `Temp/ResultCombo/long-results.png`.
+
+`VerifyToolArchitecture.Core`는 설치 재열기 캐시 회귀 검증 9개를 포함해 21개를 검증한다(장애물/센서 재열기, 미측정과 null 결과 구분, 동일 프레임 재사용, 깊이 갱신 후 복구). Runtime 검증은 19개.
+
+`Verification/VerifyVoiceLifecycle.cs`: `Runtime`은 반복 비활성화/재활성화·GameObject 재활성화·백그라운드 복귀 23개, `Regression`은 기존 음성 규칙 12개와 실시간 시뮬레이션 14개를 실행한다. Regression은 저장된 음성 문구 설정을 복원한다. Android 실제 마이크/권한 창은 실기기 검증 대상이다.

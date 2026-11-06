@@ -207,7 +207,7 @@ namespace MoleHunt.Prototype
         public bool Running => running;
         public void SetDemand(bool needed)
         {
-            if (paused) return;
+            if (paused || !isActiveAndEnabled) return;
             if (needed && !running) StartSensors();
             else if (!needed && running) StopSensors();
         }
@@ -228,6 +228,7 @@ namespace MoleHunt.Prototype
         }
         public void StartSensors()
         {
+            if (paused || !isActiveAndEnabled) return;
             permissionDenied = false; settingsProblem = null;
             running = true;
             Debug.Log("[Voice] recogniser start");
@@ -238,7 +239,7 @@ namespace MoleHunt.Prototype
                 if (requested) return;
                 requested = true; Status = "마이크 권한을 허용해 주세요";
                 var callbacks = new PermissionCallbacks();
-                callbacks.PermissionGranted += _ => { requested = false; if (this && running && !paused) speech.Start(); };
+                callbacks.PermissionGranted += _ => { requested = false; if (this && isActiveAndEnabled && running && !paused) speech.Start(); };
                 callbacks.PermissionDenied += _ => { requested = false; if (this) { permissionDenied = true; Status = "마이크 권한이 필요해요. 설정에서 허용해 주세요."; } };
                 Permission.RequestUserPermission(Permission.Microphone, callbacks); return;
             }
@@ -247,7 +248,7 @@ namespace MoleHunt.Prototype
         }
         public void Poll()
         {
-            if (!running || paused) return;
+            if (!running || paused || !isActiveAndEnabled) return;
             double now = Time.realtimeSinceStartupAsDouble;
             // Background sessions are stopped in OnApplicationPause; delivery below checks the current pose.
             // A long frame alone must not discard a valid utterance.
@@ -282,7 +283,7 @@ namespace MoleHunt.Prototype
             if (value) { CancelPractice(); speech.Stop(); pendingVoice = 0; }
             else if (app && running) { pendingVoice = 0; StartSensors(); }
         }
-        void OnDisable() { CancelPractice(); speech.Stop(); pendingVoice = 0; }
+        void OnDisable() { CancelPractice(); StopSensors(); }
         void OnDestroy() => speech.Dispose();
     }
 }
