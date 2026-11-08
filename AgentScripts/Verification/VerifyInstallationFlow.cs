@@ -9,9 +9,8 @@ using UnityEngine;
 
 public static class VerifyInstallationFlow
 {
-    public static async Task<object> Preview()
+    public static Task<object> Preview() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         checks.Clear();
         bool initialHudEnabled=scope.App.hud.enabled;scope.Defer(()=>scope.App.hud.enabled=initialHudEnabled);
         var previousApp=app; scope.Defer(()=>app=previousApp);
@@ -27,7 +26,7 @@ public static class VerifyInstallationFlow
         Menu(false);
         Check(!app.Depth.ChoosingInstallation && !app.GameplayPaused, "closing selection releases its own pause");
         return new { passed = checks.Count };
-    }
+    });
     static PrototypeBootstrap app;
     static readonly List<string> checks = new List<string>();
     static void Check(bool ok, string message) { if (!ok) throw new Exception(message); checks.Add(message); }
@@ -58,9 +57,8 @@ public static class VerifyInstallationFlow
         await Task.Delay(250);
         Check(!app.Depth.RegistrationPending && !app.Depth.CorrectionArmed && !app.GameplayPaused, kind + ": accepted registration closes placement and resumes");
     }
-    public static async Task<object> Run()
+    public static Task<object> Run() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         checks.Clear();
         bool initialHudEnabled=scope.App.hud.enabled;scope.Defer(()=>scope.App.hud.enabled=initialHudEnabled);
         var previousApp=app; scope.Defer(()=>app=previousApp);
@@ -97,5 +95,5 @@ public static class VerifyInstallationFlow
         Menu(true); app.Restart();
         Check(!app.Depth.ChoosingInstallation && !app.GameplayPaused && app.SensorView.Count == 0, "restart clears menu pause and sensor markers");
         return new { passed = checks.Count, checks };
-    }
+    });
 }

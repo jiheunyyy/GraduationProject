@@ -9,9 +9,8 @@ using MoleHunt.Prototype;
 
 public static class DesktopBugSweep
 {
-    public static async Task<object> Preview()
+    public static Task<object> Preview() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.Sensors.FreezeGame = true; app.hud.PhonePreview = true; app.boardView.SetDebug(false);
@@ -20,10 +19,9 @@ public static class DesktopBugSweep
         await Task.Delay(500);
         await VerificationScope.Capture("Builds/Reviews/desktop-bug-sweep.png");
         return new { app.hud.enabled, app.Round.Phase, frame = Time.frameCount };
-    }
-    public static async Task<object> Run()
+    });
+    public static Task<object> Run() => VerificationScope.RunAsync(() => Application.isPlaying ? VerificationScope.Runtime() : new VerificationScope(), async scope =>
     {
-        using var scope = Application.isPlaying ? VerificationScope.Runtime() : new VerificationScope();
         var reports = new List<object>();
         var failures = new List<Exception>();
         var assembly = typeof(MoleHunt.Prototype.Editor.PrototypeVerification).Assembly;
@@ -45,7 +43,7 @@ public static class DesktopBugSweep
         }
         if(failures.Count>0)throw new AggregateException("Desktop sweep failed: "+string.Join("; ",failures.Select(e=>e.Message+": "+e.InnerException?.Message)),failures);
         return reports;
-    }
+    });
 
     static async Task<object> RestartStress()
     {

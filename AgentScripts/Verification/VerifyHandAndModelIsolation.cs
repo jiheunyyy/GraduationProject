@@ -59,7 +59,13 @@ public static class VerifyHandAndModelIsolation
             Consume(Result(1,5,10.6,false),10.6);
             Check(!hand.HasMask,"No-hand result clears mask");
             Consume(Result(1,6,10.7),11.3);
-            Check(!hand.HasMask && count==5,"Expired capture cannot render or emit");
+            Check(!hand.HasMask && count==6,"Late capture hides the stale mask but still feeds gesture input");
+            var slow=new HandGestureInput(.5f,.25,0,1);type.GetField("gestures",flags).SetValue(hand,slow);
+            hand.ResetGestureInput();int slowRevision=(int)type.GetField("gestureGeneration",flags).GetValue(hand);
+            int beforeSlow=count;
+            for(int i=0;i<4;i++) Consume(Result(1,slowRevision,12+i*.1,false),12.7+i*.1);   // every result 0.7 s late
+            Check(count==beforeSlow+1,"Consistently late results still accumulate hold time and emit once");
+            type.GetField("gestures",flags).SetValue(hand,new HandGestureInput(.5f,0,0,1));
 
             int prior=count;
             app.settings.handForeground=false;hand.ResetGestureInput();

@@ -354,7 +354,7 @@ namespace MoleHunt.Prototype
                 if (CozyGui.Button(new Rect(w - CozyGui.Margin - toolWidth, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
                     depth.CanDeliver, icon: CozyIcon.Hammer)) { installationMenuOpen = true; questsExpanded = false; }
                 if (CozyGui.Button(new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
-                    true, icon: CozyIcon.Bag)) { InventoryOpen = true; questsExpanded = false; }
+                    depth.CanDeliver, icon: CozyIcon.Bag)) { InventoryOpen = true; questsExpanded = false; }
             }
             // One short note at a time, under the status bar; the voice box, when there is one, goes under the note so nothing moves.
             string note = SelectNote(app, sim, round, depth, aiming, out Color accent);

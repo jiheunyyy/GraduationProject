@@ -10,9 +10,8 @@ using Object = UnityEngine.Object;
 
 public static class VerifyFieldIsolation
 {
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app = scope.App;
         if (!Application.isPlaying || !app) throw new Exception("Play mode required");
         var checks = new List<string>();
@@ -105,7 +104,7 @@ public static class VerifyFieldIsolation
             Check(materials.TrueForAll(material => !material), "Destroying board releases generated materials");
             return new { passed=checks.Count, checks };
         }
-    }
+    });
 }
 
 

@@ -7,9 +7,8 @@ using MoleHunt.Prototype.Core;
 using UnityEngine;
 public static class VerifyDeviceControls
 {
-    public static async Task<object> Run()
+    public static Task<object> Run() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds+.01f);
         app.hud.PhonePreview=true; app.Sensors.FreezeGame=false;
@@ -45,5 +44,5 @@ public static class VerifyDeviceControls
         await Task.Delay(150);
         await VerificationScope.Capture("Builds/Reviews/play-controls-fixed.png");
         return new {initialDetection=true,sensorAudio=true,noDuplicate=true,release=true};
-    }
+    });
 }

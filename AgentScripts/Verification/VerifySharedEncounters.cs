@@ -45,9 +45,8 @@ public static class VerifySharedEncounters
         finally{Object.DestroyImmediate(encounter.Monster.huntProfile);Object.DestroyImmediate(encounter.Monster.combatProfile);Object.DestroyImmediate(encounter.Monster);}
         return new{passed=checks.Count,checks};
     }
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         bool phonePreview=app.hud.PhonePreview;
@@ -100,5 +99,5 @@ public static class VerifySharedEncounters
             app.settings.huntTarget=target;app.Boss.Completed-=Completed;app.hud.PhonePreview=phonePreview;
             if(app.BossActive)app.Boss.Exit();app.ReturnToOpening();records.SetValue(app,originalStore);alternative.ReleaseRuntimeCopy();
         }
-    }
+    });
 }

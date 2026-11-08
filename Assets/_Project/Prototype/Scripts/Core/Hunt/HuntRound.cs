@@ -242,7 +242,8 @@ namespace MoleHunt.Prototype.Core
                 else
                 {
                     float dt = Mathf.Min(seconds, Remaining); seconds -= dt; Remaining -= dt;
-                    if (Phase != RoundPhase.Confirming) { Elapsed += dt; Simulation.AdvanceItemEffects(dt); }
+                    // Item effects run on burrow time only (HuntSimulation.Advance): a surfaced target consumes neither Freeze nor Reveal.
+                    if (Phase != RoundPhase.Confirming) Elapsed += dt;
                     if (Remaining > .000001f) continue;
                     switch (Phase)
                     {

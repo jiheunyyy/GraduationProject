@@ -39,7 +39,20 @@ namespace MoleHunt.Prototype
             if (runtimeHuntTarget) runtimeHuntTarget.ReleaseRuntimeCopy();
             Destroy(this);
         }
-        public HuntCreatureSettings HuntTargetSettings => HuntTarget && HuntTarget.hunt!=null ? HuntTarget.hunt : throw new InvalidOperationException("Hunt Target을 지정하세요.");
+        public HuntCreatureSettings HuntTargetSettings => HuntTarget ? HuntTarget.hunt ?? throw new InvalidOperationException($"Hunt Target '{HuntTarget.name}'에 Hunt Profile이 없습니다.") : throw new InvalidOperationException("Hunt Target을 지정하세요.");
+        /// <summary>Data assets the opening screen, hunt and battles need. Checked once at startup so a missing
+        /// reference fails before play instead of at the first capture or boss button.</summary>
+        public void ValidateDataAssets()
+        {
+            if (!huntTarget) throw new InvalidOperationException("PrototypeSettings: Hunt Target을 지정하세요.");
+            if (!testBoss) throw new InvalidOperationException("PrototypeSettings: Test Boss를 지정하세요.");
+            if (!attackSpells) throw new InvalidOperationException("PrototypeSettings: Attack Spell Database를 지정하세요.");
+            if (!itemLoadout) throw new InvalidOperationException("PrototypeSettings: Item Loadout을 지정하세요.");
+            if (!handRecognition) throw new InvalidOperationException("PrototypeSettings: Hand Recognition 설정을 지정하세요.");
+            if (questsEnabled && !questDatabase) throw new InvalidOperationException("PrototypeSettings: Quest Database를 지정하세요.");
+            var errors = attackSpells.ValidationErrors(playerBattle.maximumCombo);
+            if (errors.Count > 0) throw new InvalidOperationException(attackSpells.name + ":" + System.Environment.NewLine + string.Join(System.Environment.NewLine, errors));
+        }
         public PlayerBattleSettings playerBattle = new PlayerBattleSettings();
         public AttackSpellDatabase attackSpells;
         public ItemLoadout itemLoadout;

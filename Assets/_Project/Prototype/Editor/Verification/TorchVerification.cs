@@ -84,10 +84,5 @@ namespace MoleHunt.Prototype.Editor
             var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>(); ui.app = app; ui.hapticTab = false; ui.torchTab = true; ui.depthTab = false;
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
-        public static object SaveSettings()
-        {
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
-            EditorUtility.SetDirty(settings); AssetDatabase.SaveAssetIfDirty(settings); return "Saved torch defaults";
-        }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using MoleHunt.Prototype.Core;
 using UnityEditor;
@@ -78,6 +79,33 @@ namespace MoleHunt.Prototype.Editor
                 return scope;
             }
             catch { scope.Dispose(); throw; }
+        }
+        /// <summary>
+        /// Common runner: the verification failure and a cleanup failure are reported together. A plain
+        /// <c>using</c> would let a failing Dispose replace the original failure, hiding the actual cause.
+        /// </summary>
+        public static object Run(Func<VerificationScope, object> body) => Run(() => Runtime(), body);
+        public static object Run(Func<VerificationScope> open, Func<VerificationScope, object> body)
+        {
+            var scope = open(); object result = null; Exception failure = null;
+            try { result = body(scope); } catch (Exception e) { failure = e; }
+            return Finish(scope, result, failure);
+        }
+        public static Task<object> RunAsync(Func<VerificationScope, Task<object>> body) => RunAsync(() => Runtime(), body);
+        public static async Task<object> RunAsync(Func<VerificationScope> open, Func<VerificationScope, Task<object>> body)
+        {
+            var scope = open(); object result = null; Exception failure = null;
+            try { result = await body(scope); } catch (Exception e) { failure = e; }
+            return Finish(scope, result, failure);
+        }
+        static object Finish(VerificationScope scope, object result, Exception failure)
+        {
+            Exception cleanup = null;
+            try { scope.Dispose(); } catch (Exception e) { cleanup = e; }
+            if (failure == null && cleanup == null) return result;
+            if (failure != null && cleanup != null)
+                throw new AggregateException("Verification failed and cleanup failed. The first inner exception is the verification failure.", failure, cleanup);
+            ExceptionDispatchInfo.Capture(failure ?? cleanup).Throw(); return null;
         }
         public void StartHunt()
         {

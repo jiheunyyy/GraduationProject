@@ -1,6 +1,6 @@
 # 오브젝트 연출과 바이옴 이름 편집
 
-`Assets/_Project/Prototype/Settings/Objects`의 개별 오브젝트 에셋을 선택하고 Inspector의 **Presentation**을 펼쳐 연출 수치를 조정한다. 기존 10종은 이전 연출과 같은 값으로 저장했다.
+`Assets/_Project/Prototype/Settings/Objects`의 개별 오브젝트 에셋을 선택하고 Inspector의 **Presentation**을 펼쳐 연출 수치를 조정한다. 기존 10종은 이전 연출과 같은 값으로 저장했다. 볼륨·접지 그림자 7개 항목은 처음엔 코드 기본값에 의존했고, 2026-11-09에 같은 값을 에셋에 명시 저장했다.
 
 | 설정 | 내용 |
 |---|---|

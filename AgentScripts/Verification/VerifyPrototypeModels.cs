@@ -1,6 +1,7 @@
 using MoleHunt.Prototype.Editor;
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -9,12 +10,13 @@ using MoleHunt.Prototype.Core;
 
 public static class VerifyPrototypeModels
 {
+    static readonly List<string> checks = new List<string>();
     static void Check(bool value, string text)
-    { if (!value) throw new Exception(text); Debug.Log("MODEL PASS: " + text); }
+    { if (!value) throw new Exception(text); checks.Add(text); }
 
-    public static async Task<object> Live()
+    public static Task<object> Live() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
+        checks.Clear();
         bool wasEnabled=scope.App.enabled;scope.Defer(()=>scope.App.enabled=wasEnabled);
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         Check(Application.isPlaying && app, "Integrated prototype running");
@@ -82,14 +84,14 @@ public static class VerifyPrototypeModels
             await Task.Delay(100);
             Check(!view.transform.Find("Burrow locations") && !character.gameObject.activeSelf, "Restart removes old burrows and trap");
             Check(Time.frameCount > firstFrame, "Runtime frames advance");
-            return new { passed = true, frames = Time.frameCount - firstFrame, captures = ".utmp/integrated-mole.png, .utmp/integrated-trap.png" };
+            return new { passed = checks.Count, checks = checks.ToArray(), frames = Time.frameCount - firstFrame, captures = ".utmp/integrated-mole.png, .utmp/integrated-trap.png" };
         }
         finally
         {
             camera.transform.SetPositionAndRotation(originalCameraPosition,originalCameraRotation);
             app.enabled = true;
         }
-    }
+    });
 
     static void Capture(Camera camera, string name)
     {

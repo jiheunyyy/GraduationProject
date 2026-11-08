@@ -55,9 +55,8 @@ public static class VerifyAdaptiveLighting
         Check(tracking.BrightnessScale == 1 && tracking.Count == 0, "long unlocked app pause discards the old room");
         return new { passed = checks.Count, checks = checks.ToArray() };
     }
-    public static async Task<object> Live()
+    public static Task<object> Live() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var fieldLight=(Light)typeof(FieldLighting).GetField("fieldLight",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(scope.App.Lighting);
         int originalQuality=fieldLight.shadows==LightShadows.None?2:fieldLight.shadowCustomResolution==512?0:1;
         bool lightingEnabled=scope.App.Lighting.enabled;
@@ -89,5 +88,5 @@ public static class VerifyAdaptiveLighting
         Check(app.Lighting.AppliedIntensity == app.settings.defaultLightIntensity && app.Lighting.AppliedColor==Color.white, "new scan restores baseline immediately");
         app.Lighting.SetQuality(0);
         return new { passed=checks.Count, checks=checks.ToArray() };
-    }
+    });
 }

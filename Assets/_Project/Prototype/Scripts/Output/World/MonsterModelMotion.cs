@@ -43,7 +43,8 @@ namespace MoleHunt.Prototype
             public ProceduralMotion(Transform root, GameObject model, MonsterMotion settings)
             {
                 this.root=root; this.settings=settings;
-                home=root.position; homeRotation=root.rotation;
+                // Local to the parent (the battle root): an anchored root may move under the boss without fighting the motion.
+                home=root.localPosition; homeRotation=root.localRotation;
                 leftArm=string.IsNullOrEmpty(settings.leftArmPath) ? null : model.transform.Find(settings.leftArmPath);
                 rightArm=string.IsNullOrEmpty(settings.rightArmPath) ? null : model.transform.Find(settings.rightArmPath);
                 if(leftArm) leftRest=leftArm.localRotation;
@@ -54,8 +55,8 @@ namespace MoleHunt.Prototype
                 if(!settings.enabled) return;
                 time+=Mathf.Max(0,delta);
                 var phase=settings.translationSpeed*time;
-                root.position=home+homeRotation*Vector3.Scale(settings.translation,new Vector3(Mathf.Sin(phase.x),1-Mathf.Cos(phase.y),Mathf.Sin(phase.z)));
-                root.rotation=homeRotation*Quaternion.Euler(Wave(settings.rotation,settings.rotationSpeed));
+                root.localPosition=home+homeRotation*Vector3.Scale(settings.translation,new Vector3(Mathf.Sin(phase.x),1-Mathf.Cos(phase.y),Mathf.Sin(phase.z)));
+                root.localRotation=homeRotation*Quaternion.Euler(Wave(settings.rotation,settings.rotationSpeed));
                 var arm=Wave(settings.armRotation,settings.armSpeed);
                 if(leftArm) leftArm.localRotation=leftRest*Quaternion.Euler(arm);
                 if(rightArm) rightArm.localRotation=rightRest*Quaternion.Euler(-arm);

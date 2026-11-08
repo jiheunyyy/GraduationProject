@@ -43,8 +43,6 @@ namespace MoleHunt.Prototype.Core
         public readonly int Damage;
         public SpellPresentation Presentation { get; }
         public AttackSpell(string id,string name,int damage,SpellPresentation presentation,params HandSign[] sequence) : this(id,name,damage,sequence) { Presentation=presentation.Copy(); }
-        public AttackSpell(string id, string name, HandSign a, HandSign b, HandSign c, int damage)
-            : this(id,name,damage,a,b,c) { }
         public AttackSpell(string id, string name, int damage, params HandSign[] sequence)
         { Id=id; Name=name; Sequence=Array.AsReadOnly((HandSign[])sequence.Clone()); Damage=damage; }
         public bool Matches(IReadOnlyList<HandSign> combo)
@@ -70,7 +68,8 @@ namespace MoleHunt.Prototype.Core
             foreach(var s in All) if(s.Matches(combo)) return s;
             return null;
         }
-        public static string SignName(HandSign sign) => sign==S ? "가위" : sign==R ? "바위" : sign==P ? "보" : "없음";
+        // "주먹" everywhere: the one-pose spell is 펀치 and the test guide says 주먹. 바위 is only the enum's English name.
+        public static string SignName(HandSign sign) => sign==S ? "가위" : sign==R ? "주먹" : sign==P ? "보" : "없음";
         public static string PartName(BossPart part) => part switch { BossPart.Head=>"머리", BossPart.Body=>"몸통", BossPart.Hand=>"손", BossPart.Foot=>"발", _=>"빗나감" };
         public static string DirectionName(DodgeDirection d) => d==DodgeDirection.Left ? "왼쪽" : d==DodgeDirection.Right ? "오른쪽" : "가운데";
     }
@@ -127,7 +126,7 @@ namespace MoleHunt.Prototype.Core
             if(!CanAttack) return false;
             LastHitPart=part;
             LastSpell=SpellName;
-            LastDamage=part==BossPart.Miss ? 0 : Math.Max(0,(int)Math.Round(PreviewDamage*Multiplier(part)));
+            LastDamage=part==BossPart.Miss ? 0 : Math.Max(0,(int)Math.Round(PreviewDamage*Multiplier(part),MidpointRounding.AwayFromZero));
             BossHealth=Math.Max(0,BossHealth-LastDamage);
             Interrupted=rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
             Message=part==BossPart.Miss ? $"{LastSpell} · MISS" : $"{LastSpell} · {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";

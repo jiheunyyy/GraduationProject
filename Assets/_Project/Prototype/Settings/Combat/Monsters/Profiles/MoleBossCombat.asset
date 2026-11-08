@@ -67,6 +67,7 @@ MonoBehaviour:
     rightWeight: 1
   interruptedSeconds: 1.1
   movement:
+    animation: 0
     enabled: 1
     translation: {x: 0.24, y: 0.025, z: 0.07}
     translationSpeed: {x: 1.2, y: 3, z: 0.8}

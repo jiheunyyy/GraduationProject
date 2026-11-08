@@ -32,9 +32,8 @@ public static class VerifyAppLifecycle
         return new { passed = checks.Count, checks };
     }
 
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         if (!Application.isPlaying) throw new Exception("Enter Play first");
         var app = scope.App;
         var checks = new List<string>();
@@ -104,5 +103,5 @@ public static class VerifyAppLifecycle
             app.Depth.enabled = depth; app.FloorScanner.enabled = scanner;
             app.ReturnToOpening(); recordsProperty.SetValue(app, originalStore);
         }
-    }
+    });
 }

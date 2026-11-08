@@ -2,6 +2,7 @@ using System.Linq;
 using MoleHunt.Prototype.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 namespace MoleHunt.Prototype
 {
@@ -10,6 +11,18 @@ namespace MoleHunt.Prototype
         readonly System.Collections.Generic.HashSet<string> capturedRounds=new System.Collections.Generic.HashSet<string>();
         PrototypeBootstrap app;
         BossMoleView boss;
+        // Hierarchy: ARAnchor (device only, when one could be created) → battle root → boss view → model.
+        // The model motion moves the boss view in root-local space, so anchor corrections and motion never fight.
+        Transform battleRoot;
+        ARAnchor anchor;
+        int anchorGeneration;
+        bool anchorPending;
+        double anchorLostSince=-1, nextAnchorRecovery;
+        Vector3 anchorLastPosition, absorb;
+        const float AbsorbLimit=.3f, AbsorbSeconds=.3f;
+        const double AnchorRecoveryDelaySeconds=2, AnchorRecoveryIntervalSeconds=5;
+        public bool Anchored => anchor;
+        public Transform BattleRoot => battleRoot;
         public MonsterEncounter Encounter { get; private set; }
         MonsterDefinition monster => Encounter?.Monster;
         public bool Captured => Encounter?.Mode==EncounterMode.Captured;
@@ -19,9 +32,10 @@ namespace MoleHunt.Prototype
         SpellEffects effects;
         BattleEnvironmentScope environment;
         public string MonsterName => monster ? monster.displayName : "";
-        bool paused, focused=true;
+        bool paused, focused=true, wasAvailable;
+        const float MaximumBattleDelta=.1f;
         float defenceYaw;
-        public string ComboText => Battle == null ? "" : string.Join(" → ",Battle.Combo.Select(s=>s==HandSign.Rock ? "주먹" : AttackSpellCatalog.SignName(s)));
+        public string ComboText => Battle == null ? "" : string.Join(" → ",Battle.Combo.Select(AttackSpellCatalog.SignName));
         public bool Active { get; private set; }
         public BossBattle Battle { get; private set; }
         public Camera Camera => app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
@@ -41,10 +55,15 @@ namespace MoleHunt.Prototype
         BossBattle CreateBattle(MonsterDefinition definition,EncounterMode mode,string roundId=null)
         {
             if(!app.settings.attackSpells)throw new System.InvalidOperationException("Attack Spell Database를 지정하세요.");
-            definition.BuildRules(app.settings.playerBattle,mode==EncounterMode.Captured);
+            bool captured=mode==EncounterMode.Captured;
+            // Validate the source asset and the catalog before any runtime copy exists, so a rejected
+            // configuration allocates nothing. The copy below only re-snapshots the already validated values.
+            definition.BuildRules(app.settings.playerBattle,captured);
             var catalog=app.settings.attackSpells.BuildCatalog(app.settings.playerBattle.maximumCombo);
             var next=new MonsterEncounter(definition,mode,roundId);
-            var battle=new BossBattle(next.Monster.BuildRules(app.settings.playerBattle,mode==EncounterMode.Captured),System.Environment.TickCount,catalog);
+            BossBattle battle;
+            try { battle=new BossBattle(next.Monster.BuildRules(app.settings.playerBattle,captured),System.Environment.TickCount,catalog); }
+            catch { next.Dispose(); throw; }
             Encounter?.Dispose();Encounter=next;LastResult=null;
             return battle;
         }
@@ -60,9 +79,10 @@ namespace MoleHunt.Prototype
         }
         void Begin(MonsterDefinition definition,EncounterMode mode,string roundId)
         {
-            Battle=CreateBattle(definition,mode,roundId);Active=true;
+            Battle=CreateBattle(definition,mode,roundId);
             if(mode==EncounterMode.Boss)app.BeginScanning();
             environment = new BattleEnvironmentScope(app, Camera);
+            Active=true;
             app.HandForeground.ResetGestureInput();app.UpdateHudVisibility();
             if(app.Desktop){app.desktopInput.ReleasePointer();Spawn();}
         }
@@ -81,18 +101,73 @@ namespace MoleHunt.Prototype
             var position=Camera.transform.position+forward*monster.combatProfile.spawnDistance;
             // Test arena needs no floor scan. Feet are placed at the configured eye-height offset.
             position.y=Camera.transform.position.y-monster.combatProfile.cameraHeightOffset;
+            var pose=new Pose(position,Quaternion.LookRotation(-forward));
+            battleRoot=new GameObject("Battle root").transform;
+            battleRoot.SetPositionAndRotation(pose.position,pose.rotation);
             boss=new GameObject(monster.displayName).AddComponent<BossMoleView>();
-            boss.transform.SetPositionAndRotation(position,Quaternion.LookRotation(-forward));
+            boss.transform.SetParent(battleRoot,false);
             boss.Initialize(monster.combatProfile);
             if(app.Desktop) Camera.transform.LookAt(boss.Bounds.center);
             Physics.SyncTransforms();
+            // The boss is visible immediately at a world pose; a free anchor is requested for the same pose so that
+            // ARCore keeps it on the real spot across drift and relocalisation. No floor plane is needed.
+            if(!app.Desktop) RequestAnchor(pose);
+        }
+        async void RequestAnchor(Pose pose)
+        {
+            var anchors=app.arInput.anchors;
+            if(!anchors || anchors.subsystem==null || !anchors.subsystem.running) { Debug.Log("[Battle] anchors unavailable; world placement kept"); return; }
+            int version=++anchorGeneration; var root=battleRoot; anchorPending=true;
+            try
+            {
+                var result=await anchors.TryAddAnchorAsync(pose);
+                bool stale=!this || !Active || version!=anchorGeneration || !root || root!=battleRoot;
+                if(!result.status.IsSuccess() || !result.value) { if(!stale) Debug.LogWarning("[Battle] anchor request failed; world placement kept"); return; }
+                if(stale) { Destroy(result.value.gameObject); return; }
+                AttachTo(result.value);
+            }
+            catch(System.Exception e) { Debug.LogWarning("[Battle] anchor request threw; world placement kept: "+e.Message); }
+            finally { if(this && version==anchorGeneration) anchorPending=false; }
+        }
+        void AttachTo(ARAnchor next)
+        {
+            var old=anchor; anchor=next; anchor.name="Battle anchor";
+            // Only the parent changes; the boss keeps its current world pose. From now on ARCore moves the anchor.
+            battleRoot.SetParent(anchor.transform,true);
+            anchorLastPosition=anchor.transform.position; absorb=Vector3.zero; anchorLostSince=-1;
+            if(old) Destroy(old.gameObject);
+            Physics.SyncTransforms();
+            Debug.Log($"[Battle] boss anchored; state={anchor.trackingState}");
+        }
+        void TrackAnchor()
+        {
+            if(!anchor) return;
+            double now=Time.realtimeSinceStartupAsDouble;
+            // Small corrections glide: the root is pulled back by the correction and eased to zero over AbsorbSeconds.
+            // Large ones (relocalisation) snap; they coincide with tracking loss, during which the boss is hidden.
+            var delta=anchor.transform.position-anchorLastPosition; anchorLastPosition=anchor.transform.position;
+            if(delta.sqrMagnitude>0 && delta.magnitude<AbsorbLimit) absorb-=delta;
+            absorb=Vector3.MoveTowards(absorb,Vector3.zero,Mathf.Max(absorb.magnitude,AbsorbLimit)/AbsorbSeconds*Time.unscaledDeltaTime);
+            battleRoot.localPosition=anchor.transform.InverseTransformVector(absorb);
+            // The anchor alone lost tracking while the session still tracks: replace it after a grace period, as the board does.
+            if(anchor.trackingState==TrackingState.Tracking || !Tracking) { anchorLostSince=-1; return; }
+            if(anchorLostSince<0) anchorLostSince=now;
+            else if(!anchorPending && now-anchorLostSince>AnchorRecoveryDelaySeconds && now>nextAnchorRecovery)
+            { nextAnchorRecovery=now+AnchorRecoveryIntervalSeconds; RequestAnchor(new Pose(battleRoot.position,battleRoot.rotation)); }
+        }
+        void DestroyBoss()
+        {
+            anchorGeneration++; anchorPending=false; anchorLostSince=-1; absorb=Vector3.zero;
+            var top=anchor ? anchor.gameObject : battleRoot ? battleRoot.gameObject : null;
+            if(top) { top.SetActive(false); Destroy(top); }
+            anchor=null; battleRoot=null; boss=null;
         }
         public void Exit(bool returnToOpening=true)
         {
             if(!Active) return;
             PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : Battle.Phase==BattlePhase.Lost ? EncounterOutcome.Lost : EncounterOutcome.Abandoned);
             Active=false; effects.Clear();
-            if(boss) { boss.gameObject.SetActive(false); Destroy(boss.gameObject); } boss=null;
+            DestroyBoss();
             app.HandForeground.ResetGestureInput();
             environment?.Dispose(); environment=null;
             Encounter?.Dispose();Encounter=null;
@@ -103,7 +178,7 @@ namespace MoleHunt.Prototype
             if(!Active || Captured) return;
             PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : EncounterOutcome.Abandoned);
             Battle=CreateBattle(app.settings.testBoss,EncounterMode.Boss);
-            if(boss) { boss.gameObject.SetActive(false); Destroy(boss.gameObject); boss=null; }
+            DestroyBoss();
             effects.Clear();
             app.HandForeground.ResetGestureInput(); Spawn();
         }
@@ -123,14 +198,22 @@ namespace MoleHunt.Prototype
         {
             if(!Active) return;
             if(Tracking && !paused && focused && !boss) Spawn();
-            if(boss) boss.gameObject.SetActive(Tracking);
+            if(battleRoot) battleRoot.gameObject.SetActive(Tracking);
+            if(boss && !app.Desktop) TrackAnchor();
             effects.Tick(Time.unscaledDeltaTime);
-            if(!Available) return;
+            bool available=Available;
+            // Tracking or focus came back mid-tell: the camera may have jumped during relocalisation, so the
+            // dodge reference is the direction the player is actually facing now, not the pre-loss one.
+            if(available && !wasAvailable && Battle.Phase==BattlePhase.BossTell) defenceYaw=Camera.transform.eulerAngles.y;
+            wasAvailable=available;
+            if(!available) return;
             if(!Battle.Finished && !Captured) boss.Advance(Time.unscaledDeltaTime);
             if(app.Desktop) BattleDesktopInput.Poll(this, app.settings.mouseSensitivity);
             AimPart=boss.Pick(Camera.ViewportPointToRay(new Vector3(.5f,.5f,0)),out _);
             var before=Battle.Phase;
-            Battle.Tick(Time.unscaledDeltaTime,PlayerDirection);
+            // Returning from pause, focus loss or tracking loss delivers one large unscaled delta. Clamp it so a
+            // boss tell always keeps a real reaction window (tells are at least 0.1 s by rule).
+            Battle.Tick(Mathf.Min(Time.unscaledDeltaTime,MaximumBattleDelta),PlayerDirection);
             if(Battle.Finished)PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : EncounterOutcome.Lost);
             if(before!=Battle.Phase)
             {
@@ -146,7 +229,7 @@ namespace MoleHunt.Prototype
             Encounter?.Dispose();Encounter=null;
             environment?.Dispose(); environment=null;
             effects?.Dispose();
-            if(boss) Destroy(boss.gameObject);
+            DestroyBoss();
         }
         void OnGUI() => hud.Draw(this);
     }

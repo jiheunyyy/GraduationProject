@@ -53,6 +53,14 @@ public static class VerifyVerificationTools
         try{using var scope=new VerificationScope();scope.Defer(()=>continued=true);scope.Defer(()=>throw new InvalidOperationException("Cleanup probe"));}
         catch(AggregateException){reported=true;}
         Check(continued&&reported,"One failing cleanup cannot skip remaining restoration");
+        AggregateException combined=null;
+        try{VerificationScope.Run(()=>{var probe=new VerificationScope();probe.Defer(()=>throw new InvalidOperationException("Cleanup probe"));return probe;},probe=>throw new InvalidOperationException("Body probe"));}
+        catch(AggregateException e){combined=e;}
+        Check(combined!=null&&combined.InnerExceptions.Count==2&&combined.InnerExceptions[0].Message=="Body probe"&&combined.InnerExceptions[1] is AggregateException,"Runner keeps the verification failure when cleanup also fails");
+        object passthrough=null;
+        try{VerificationScope.Run(()=>new VerificationScope(),probe=>throw new InvalidOperationException("Body only"));}
+        catch(InvalidOperationException e)when(e.Message=="Body only"){passthrough=e;}
+        Check(passthrough!=null,"Runner rethrows a lone verification failure unchanged");
         return new{passed=checks.Count,checks};
     }
     // Deliberately fails through the actual run_script protocol; never included in a passing suite.

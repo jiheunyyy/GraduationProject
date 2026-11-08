@@ -12,29 +12,29 @@ using Object=UnityEngine.Object;
 
 public static class VerifyHuntModel
 {
-    public static object Core()
+    public static object Core() => VerificationScope.Run(() => new VerificationScope(), scope =>
     {
-        using var scope = new VerificationScope();
+        var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         var original=VerificationScope.Settings;
         var settings=scope.Own(Object.Instantiate(original));var target=scope.CopyMonster(original.huntTarget);
 
         settings.huntTarget=target;target.hunt.normalSpeed=.27f;target.hunt.fullBreathSeconds=60;target.hunt.stompRange=1.1f;
         target.hunt.emergenceSeconds=1.2f;target.hunt.recoveredBreath=.8f;
         var rules=settings.CreateHuntRules(4);var round=settings.CreateRoundRules();
-        if(rules.Speed!=.27f||rules.BreathSeconds!=60||rules.StompRange!=1.1f||round.Emergence!=1.2f||round.RestoredBreath!=.8f)throw new Exception("Target settings did not reach gameplay rules");
-        if(original.huntTarget==original.testBoss || original.huntTarget.prefab==original.testBoss.prefab)throw new Exception("Hunt and boss configuration are not independently selected");
-        target.hunt.normalSpeed=.5f;if(rules.Speed!=.27f)throw new Exception("Active rules changed after data edit");
-        return new{passed=3};
+        Check(rules.Speed==.27f&&rules.BreathSeconds==60&&rules.StompRange==1.1f&&round.Emergence==1.2f&&round.RestoredBreath==.8f,"Target settings reach gameplay rules");
+        Check(original.huntTarget!=original.testBoss && original.huntTarget.prefab!=original.testBoss.prefab,"Hunt and boss configuration are independently selected");
+        target.hunt.normalSpeed=.5f;Check(rules.Speed==.27f,"Active rules do not change after data edit");
+        return new{passed=checks.Count,checks};
 
-    }
+    });
 
-    public static async Task<object> Target()
+    public static Task<object> Target() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
+        var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         var app=scope.App;app.hud.PhonePreview=true;
         scope.StartHunt();
-        int frame=Time.frameCount; await Task.Delay(100);if(Time.frameCount<=frame)throw new Exception("Frames not advancing");
-        if(app.boardView.molePrefab!=app.settings.huntTarget.prefab)throw new Exception("Scene model did not use hunt target");
+        int frame=Time.frameCount; await Task.Delay(100);Check(Time.frameCount>frame,"Frames advance");
+        Check(app.boardView.molePrefab==app.settings.huntTarget.prefab,"Scene model uses hunt target");
         app.Sensors.FreezeGame=true;
         await VerificationScope.Capture("Temp/HuntTarget/confirmation.png");
         var target=scope.CopyMonster(app.settings.huntTarget);var prefab=scope.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));prefab.name="Alternative target";
@@ -48,17 +48,16 @@ public static class VerifyHuntModel
         view.SetHoles(app.Simulation.Navigation.Holes,0,.1f);
         view.Present(app.Simulation,true,app.settings.obstacleRadius,1,true,false,RoundPhase.Confirming);
         var model=(GameObject)typeof(PrototypeBoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);
-        if(!model.name.StartsWith("Alternative target")||model.GetComponent<BurrowCharacterMotion>())throw new Exception("Alternative model not used");
-        if(Mathf.Abs(model.transform.localScale.x-.4f)>.001f||Mathf.Abs(model.transform.localPosition.y-.12f)>.001f)throw new Exception("Non-mole model ignores scale or emergence offset");
+        Check(model.name.StartsWith("Alternative target")&&!model.GetComponent<BurrowCharacterMotion>(),"Alternative model used");
+        Check(Mathf.Abs(model.transform.localScale.x-.4f)<=.001f&&Mathf.Abs(model.transform.localPosition.y-.12f)<=.001f,"Non-mole model applies scale and emergence offset");
         view.Present(app.Simulation,true,app.settings.obstacleRadius,0);
-        if(model.activeSelf)throw new Exception("Alternative target did not hide underground");
-        return new{passed=5,capture="Temp/HuntTarget/confirmation.png"};
+        Check(!model.activeSelf,"Alternative target hides underground");
+        return new{passed=checks.Count,checks,capture="Temp/HuntTarget/confirmation.png"};
 
-    }
+    });
 
-    public static async Task<object> Facing()
+    public static Task<object> Facing() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=scope.App;if(!Application.isPlaying || !app)throw new Exception("Play mode required");
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var viewer=scope.Own(new GameObject("Facing verification viewer"));var view=app.boardView;
@@ -92,11 +91,10 @@ public static class VerifyHuntModel
         Check(Quaternion.Angle(pivot.localRotation,Quaternion.identity)<.01f,"New hole layout resets facing once");
         return new{passed=checks.Count,checks};
 
-    }
+    });
 
-    public static object Presentation()
+    public static object Presentation() => VerificationScope.Run(scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=scope.App;if(!Application.isPlaying||!app)throw new Exception("Play required");
         var target=scope.CopyMonster(app.settings.huntTarget);var owned=new List<GameObject>();
         scope.Defer(()=>{foreach(var go in owned)if(go)Object.DestroyImmediate(go);});
@@ -139,6 +137,6 @@ public static class VerifyHuntModel
         var invalid=new TrapPresentationSettings{referenceBurrowDiameter=0};bool rejected=false;try{invalid.Validate();}catch(ArgumentException){rejected=true;}Check(rejected,"Invalid trap reference diameter rejected");
         return new{passed=checks.Count,checks};
 
-    }
+    });
     public static async Task<object> Runtime() => new { target=await Target(), facing=await Facing(), presentation=Presentation() };
 }

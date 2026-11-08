@@ -6,9 +6,8 @@ using MoleHunt.Prototype;
 using UnityEngine;
 public static class VerifyBiomeRetry
 {
-    public static async Task<object> Run()
+    public static Task<object> Run() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.BeginScanning(); app.Restart();
         int checks=0; int frame=Time.frameCount;
@@ -26,5 +25,5 @@ public static class VerifyBiomeRetry
             await Task.Delay(50);
         }
         return new {checks,retries=5,frames=Time.frameCount-frame};
-    }
+    });
 }

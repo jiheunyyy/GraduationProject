@@ -52,12 +52,6 @@ namespace MoleHunt.Prototype.Editor
             }
             catch (Exception e) { Status = "FAILED: " + e; Debug.LogException(e); }
         }
-        public static string SetSkip(bool value)
-        {
-            if (Application.isPlaying) throw new Exception("Stop Play first");
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
-            settings.skipOpening = value; EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets(); return "skipOpening=" + value;
-        }
         public static object CheckSkip()
         {
             var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();

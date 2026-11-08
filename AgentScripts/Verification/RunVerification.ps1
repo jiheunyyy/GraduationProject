@@ -2,7 +2,8 @@ param(
     [ValidateSet('Core','Runtime','Tooling','StateCleanup')][string]$Suite = 'Core',
     [ValidateRange(1,10)][int]$Repeat = 1,
     [switch]$Reverse,
-    [switch]$CompileAll
+    [switch]$CompileAll,
+    [ValidateRange(10000,600000)][int]$TimeoutMs = 120000
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -29,14 +30,18 @@ try {
             } else {
                 $label = $entry
                 $className = $entry.Split('.')[0]
-                $arguments = @('command','run_script','--file',"AgentScripts/Verification/$className.cs",'--entry',$entry,'--format','json')
+                $arguments = @('command','run_script','--file',"AgentScripts/Verification/$className.cs",'--entry',$entry,'--timeout_ms',"$TimeoutMs",'--format','json')
             }
             $raw = & unity @arguments
             $exitCode = $LASTEXITCODE
             $response = ($raw -join "`n") | ConvertFrom-Json
             $results.Add([pscustomobject]@{pass=$pass;entry=$label;response=$response})
-            $results | ConvertTo-Json -Depth 50 | Set-Content -LiteralPath $logPath -Encoding utf8
+            ConvertTo-Json -InputObject @($results) -Depth 50 | Set-Content -LiteralPath $logPath -Encoding utf8
             if ($exitCode -ne 0 -or !$response.success -or $response.data.result.success -eq $false) {
+                $timedOut = @($response.errors | Where-Object { "$($_.code)" -match 'TIMEOUT' }).Count -gt 0
+                if ($timedOut) {
+                    Write-Warning "The entry exceeded $TimeoutMs ms. run_script reports a timeout but the detached task keeps running inside the editor; wait for it or re-enter Play mode before running anything else."
+                }
                 throw "Verification failed: $label. Details: $logPath"
             }
             Write-Host "PASS $pass : $label"

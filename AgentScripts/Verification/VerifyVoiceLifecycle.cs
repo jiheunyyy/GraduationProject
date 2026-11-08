@@ -8,9 +8,8 @@ using UnityEngine;
 using Object=UnityEngine.Object;
 public static class VerifyVoiceLifecycle
 {
- public static async Task<object> Runtime()
+ public static Task<object> Runtime() => VerificationScope.RunAsync(() => new VerificationScope(), async scope =>
  {
-  using var scope=new VerificationScope();
   if(!Application.isPlaying)throw new Exception("Play mode required");
   var app=Object.FindAnyObjectByType<PrototypeBootstrap>();var go=scope.Own(new GameObject("Voice lifecycle verification"));
   var voice=go.AddComponent<PhoneVoiceInput>();voice.Initialize(app);
@@ -43,7 +42,7 @@ public static class VerifyVoiceLifecycle
    return new{passed=checks.Count,checks};
   }
   finally{Object.DestroyImmediate(go);}
- }
+ });
  public static object Regression()
  {
   const string key="MoleHunt.ScarePhrase";bool had=PlayerPrefs.HasKey(key);string saved=PlayerPrefs.GetString(key);

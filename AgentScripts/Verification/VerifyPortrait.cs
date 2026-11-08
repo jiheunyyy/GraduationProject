@@ -12,9 +12,8 @@ using Object=UnityEngine.Object;
 
 public static class VerifyPortrait
 {
-    public static object Run()
+    public static object Run() => VerificationScope.Run(() => new VerificationScope(), scope =>
     {
-        using var scope = new VerificationScope();
         var checks=new List<string>();void Check(bool ok,string label){if(!ok)throw new Exception(label);checks.Add(label);}
         var previous=MolePortrait.Instance;scope.Defer(()=>typeof(MolePortrait).GetProperty("Instance").SetValue(null,previous));var prefab=scope.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));prefab.transform.localScale=new Vector3(2,3,4);
         var anchor=new GameObject("Face");anchor.transform.SetParent(prefab.transform,false);anchor.transform.localPosition=Vector3.up;
@@ -38,6 +37,6 @@ public static class VerifyPortrait
         bool bad=false;try{new MonsterPortraitSettings{customFraming=true,anchorPath="Missing"}.Validate(prefab);}catch(ArgumentException){bad=true;}Check(bad,"Invalid face anchor rejected");
         return new{passed=checks.Count,checks};
 
-    }
+    });
 
 }

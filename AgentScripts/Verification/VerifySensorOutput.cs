@@ -12,9 +12,8 @@ using Object=UnityEngine.Object;
 
 public static class VerifySensorOutput
 {
-    public static async Task<object> Loop()
+    public static Task<object> Loop() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=scope.App;
         var host=scope.Own(new GameObject("Sensor loop verification"));
         var audio=host.AddComponent<PrototypeAudioOutput>(); audio.Initialize(app.settings);
@@ -55,11 +54,10 @@ public static class VerifySensorOutput
         Check(!finalSource.isPlaying,"Disable leaked loop");
         return new {loopWrap=true,exit=true,reentry=true,pauseResume=true,independentSensors=true,removal=true,restart=true,disable=true,noExtraDetections=true};
 
-    }
+    });
 
-    public static object Blink()
+    public static object Blink() => VerificationScope.Run(scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=scope.App;
         var host=scope.Own(new GameObject("Sensor blink verification"));
         var view=host.AddComponent<DetectionSensorView>(); view.Initialize(app.boardView,null);
@@ -81,7 +79,7 @@ public static class VerifySensorOutput
         if(field.Detections!=0) throw new Exception("Presentation changed detection count");
         return new {continuousBlink=true,exitBlue=true,reentry=true,resync=true,noExtraDetections=true};
 
-    }
+    });
     static void Check(bool value,string message) { if(!value) throw new Exception(message); }
     public static async Task<object> Runtime() => new { loop=await Loop(), blink=Blink() };
 }

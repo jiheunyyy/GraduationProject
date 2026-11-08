@@ -10,15 +10,16 @@ using Object=UnityEngine.Object;
 
 public static class VerifyBossBattle
 {
-    public static async Task<object> MovingUi()
+    public static Task<object> MovingUi() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var checks=new List<string>();
         void Check(bool value,string label) { if(!value) throw new Exception(label); checks.Add(label); }
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.ReturnToOpening(); await Task.Delay(100);
         app.Boss.SendMessage("OnApplicationFocus",true); app.Boss.Begin(); await Task.Delay(100);
         var c=app.Boss; var v=Object.FindAnyObjectByType<BossMoleView>();
+        Check(v.transform.parent==c.BattleRoot && c.BattleRoot.name=="Battle root" && v.transform.localPosition.sqrMagnitude<1e-6f,"Boss sits at the origin of its battle root (anchor-ready hierarchy)");
+        Check(!c.Anchored,"Editor has no AR anchors: world placement is kept");
         c.Recognize(HandSign.Rock);c.Recognize(HandSign.Rock);c.Recognize(HandSign.Scissors);
         Check(c.ComboText=="주먹 → 가위","Duplicate observations are silently omitted from displayed combo");
         Check(c.Battle.Combo.Count==2,"Repeated recognition does not duplicate combo token");
@@ -42,11 +43,12 @@ public static class VerifyBossBattle
             for(int y=0;y<100;y++)for(int x=0;x<100;x++)hits.Add(v.Pick(c.Camera.ViewportPointToRay(new Vector3(x/99f,y/99f,0)),out _));
             Check(hits.Contains(BossPart.Head)&&hits.Contains(BossPart.Body)&&hits.Contains(BossPart.Hand)&&hits.Contains(BossPart.Foot),"Moving pose keeps all four hit regions "+frame);
         }
+        var root=c.BattleRoot.gameObject; c.Exit(); await Task.Delay(50);
+        Check(!root && c.BattleRoot==null && !Object.FindAnyObjectByType<BossMoleView>(),"Exit destroys the battle root and boss view");
         return new {passed=checks.Count,checks};
-    }
-    public static async Task<object> Review()
+    });
+    public static Task<object> Review() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         app.ReturnToOpening();
         UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
@@ -63,7 +65,7 @@ public static class VerifyBossBattle
         if(app.Boss.Battle.Phase!=BattlePhase.PlayerTurn) throw new Exception("Real time turn did not return");
         ScreenCapture.CaptureScreenshot("Temp/Boss/next-turn.png"); await Task.Delay(200);
         return new {tell=phase.ToString(),app.Boss.Battle.Turn,app.Boss.Battle.PlayerHealth};
-    }
+    });
     public static object Core()
     {
         var checks=new List<string>();
@@ -89,6 +91,8 @@ public static class VerifyBossBattle
         Check(future.Matches(new[]{HandSign.Scissors,HandSign.Rock,HandSign.Paper,HandSign.Scissors}) && !future.Matches(new[]{HandSign.Scissors,HandSign.Rock,HandSign.Paper}) && !future.Matches(new[]{HandSign.Scissors,HandSign.Rock,HandSign.Paper,HandSign.Rock}),"Future spell matches its entire sequence including length");
         Check(!battle.Add(HandSign.Paper) && battle.Combo.Count==5,"Combo cap enforced");
         Check(battle.Phase==BattlePhase.PlayerTurn,"No automatic cast while building combo");
+        battle.ClearCombo();
+        Check(battle.Combo.Count==0 && battle.Add(HandSign.Rock) && battle.Combo.Count==1,"Reset starts blank: the pose held before the reset re-enters as the first token");
         var keys=new HashSet<string>();
         foreach(var a in new[]{HandSign.Scissors,HandSign.Rock,HandSign.Paper})
         {
@@ -132,9 +136,8 @@ public static class VerifyBossBattle
         Check(directions.Count==3,"Random attacks cover all directions");
         return new {passed=checks.Count,checks};
     }
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         if(!Application.isPlaying) throw new Exception("Enter Play mode first");
         var checks=new List<string>();
         void Check(bool yes,string text){if(!yes)throw new Exception(text);checks.Add(text);}
@@ -182,5 +185,5 @@ public static class VerifyBossBattle
         app.ReturnToOpening(); app.Boss.Begin(); await Task.Delay(100);
         Check(app.Boss.Battle.BossHealth==app.settings.testBoss.combatProfile.health,"Reentry resets health");
         return new {passed=checks.Count,checks,hits=hits.ToDictionary(p=>p.Key.ToString(),p=>p.Value)};
-    }
+    });
 }

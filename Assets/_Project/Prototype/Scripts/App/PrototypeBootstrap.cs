@@ -264,8 +264,11 @@ namespace MoleHunt.Prototype
         public bool TryBeginCapturedBattle()
         {
             if(BossActive || Round==null || Round.Phase!=RoundPhase.Won || ReferenceEquals(capturedBattleRound,Round) || !capturedMonster)return false;
-            if(!Boss.BeginCaptured(capturedMonster,Round.RoundId))return false;
-            capturedBattleRound=Round;return true;
+            // One attempt per captured round. A failed attempt (invalid combat data) is logged once and the
+            // round continues to the ordinary result screen instead of retrying every frame.
+            capturedBattleRound=Round;
+            try { return Boss.BeginCaptured(capturedMonster,Round.RoundId); }
+            catch(System.Exception error) { Debug.LogException(error); return false; }
         }
         void OnDestroy()
         { if(capturedMonster) capturedMonster.ReleaseRuntimeCopy(); if(settings) settings.ReleaseHuntSessionCopy(); }
@@ -298,7 +301,7 @@ namespace MoleHunt.Prototype
 
         void Awake()
         {
-            settings.ValidateFoundation();
+            settings.ValidateFoundation(); settings.ValidateDataAssets();
             settings = settings.CreateHuntSessionCopy();
             activeHuntMonster = settings.HuntTarget;
             Pauses = new GamePauseState(() => Tools?.Paused ?? false);
@@ -387,6 +390,10 @@ namespace MoleHunt.Prototype
             UpdateHudVisibility();
         }
 
+        /// <summary>Device only: a notification shade or system dialog takes focus without pausing the app. The hunt
+        /// stops like audio and haptics already do; battle keeps its own focus flag. The editor loses focus on
+        /// every click outside the Game view, so Desktop ignores it.</summary>
+        void OnApplicationFocus(bool focused) { if (!Desktop && Pauses != null) Pauses.Set(PauseReason.Focus, !focused); }
         void OnApplicationPause(bool paused)
         { if(paused && Tools!=null) { DiscardInputs("앱 일시정지"); Tools.Reset(); } }
         void Start() { if (!Opening) BeginScanning(); }
@@ -398,7 +405,8 @@ namespace MoleHunt.Prototype
             if (DiagnosticsOpen) SetDiagnostics(false);
             boardView.SetDebug(false);
             if (Desktop) Restart(); else { arInput.ReleaseBoard(); NewScan(); }
-            Opening = true; Lighting.ClearMeasurement(); DiscardInputs("처음으로");
+            // The opening screen starts paused (Awake); returning to it restores the same state so BeginScanning releases it again.
+            Opening = true; Pauses.Set(PauseReason.Manual, true); Lighting.ClearMeasurement(); DiscardInputs("처음으로");
             if (!Desktop) { ArSession.enabled = false; Debug.Log("[AR] session paused on the opening screen"); }
             UpdateHudVisibility();
         }

@@ -12,9 +12,8 @@ using Object=UnityEngine.Object;
 
 public static class VerifyMonsterCombat
 {
-    public static object Data()
+    public static object Data() => VerificationScope.Run(() => new VerificationScope(), scope =>
     {
-        using var scope = new VerificationScope();
         var checks=new List<string>();
         void Check(bool value,string label) { if(!value) throw new Exception(label); checks.Add(label); }
         var s=VerificationScope.Settings;
@@ -52,11 +51,10 @@ public static class VerifyMonsterCombat
         Check(!s.testBoss.ValidationErrors().Any() && s.testBoss.combatProfile.health==400,"Tests preserve authored monster asset");
         return new {passed=checks.Count,checks};
 
-    }
+    });
 
-    public static object HitAndMesh()
+    public static object HitAndMesh() => VerificationScope.Run(() => new VerificationScope(), scope =>
     {
-        using var scope = new VerificationScope();
         var settings=VerificationScope.Settings;
         var monster=scope.CopyMonster(settings.testBoss);var owned=new List<Object>();scope.Defer(()=>{for(int i=owned.Count-1;i>=0;i--)if(owned[i])Object.DestroyImmediate(owned[i]);});var checks=new List<string>();
         void Check(bool ok,string label){if(!ok)throw new Exception(label);checks.Add(label);}
@@ -88,11 +86,10 @@ public static class VerifyMonsterCombat
         }
         return new{passed=checks.Count,checks};
 
-    }
+    });
 
-    public static object Validation()
+    public static object Validation() => VerificationScope.Run(() => new VerificationScope(), scope =>
     {
-        using var scope = new VerificationScope();
         var checks=new List<string>();void Check(bool ok,string label){if(!ok)throw new Exception(label);checks.Add(label);}
         var settings=VerificationScope.Settings;
         var monster=scope.CopyMonster(settings.testBoss);var profile=monster.combatProfile;
@@ -115,11 +112,10 @@ public static class VerifyMonsterCombat
         Check(directions.Count==3,"Large direction weight sum does not overflow into fixed direction");
         return new{passed=checks.Count,checks};
 
-    }
+    });
 
-    public static async Task<object> Model()
+    public static Task<object> Model() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var checks=new List<string>();
         void Check(bool value,string label) { if(!value) throw new Exception(label); checks.Add(label); }
         var app=scope.App;
@@ -150,11 +146,10 @@ public static class VerifyMonsterCombat
         Check(Vector3.Distance(position,view.transform.position)>.001f,"Retry applies changed movement settings");
         return new {passed=checks.Count,checks};
 
-    }
+    });
 
-    public static object MeshEntry()
+    public static object MeshEntry() => VerificationScope.Run(scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=scope.App;app.ReturnToOpening();var original=app.settings.testBoss;var monster=scope.CopyMonster(original);var root=scope.Own(new GameObject("Missing mesh model"));var surface=new GameObject("HitSurface");surface.transform.SetParent(root.transform,false);surface.AddComponent<MeshRenderer>();surface.AddComponent<MeshFilter>();int passed=0;
 
         var p=monster.combatProfile;p.prefab=root;p.movement=new MonsterMotion{animation=MonsterModelAnimation.Procedural};p.surfaces=new[]{new MonsterSurface{rendererPath="HitSurface",part=BossPart.Body}};app.settings.testBoss=monster;
@@ -165,11 +160,10 @@ public static class VerifyMonsterCombat
         app.Boss.Exit();if(!app.Opening||app.Boss.Active)throw new Exception("Exit failed");passed++;
         return new{passed};
 
-    }
+    });
 
-    public static object ValidationEntry()
+    public static object ValidationEntry() => VerificationScope.Run(scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=scope.App;app.ReturnToOpening();var original=app.settings.testBoss;var monster=scope.CopyMonster(original);int passed=0;
 
         app.settings.testBoss=monster;
@@ -187,7 +181,7 @@ public static class VerifyMonsterCombat
         app.Boss.Exit();if(!app.Opening||app.Boss.Active)throw new Exception("Exit failed");passed++;
         return new{passed};
 
-    }
+    });
     public static object Core() => new { data=Data(), hits=HitAndMesh(), validation=Validation() };
     public static async Task<object> Runtime() => new { model=await Model(), meshEntry=MeshEntry(), validationEntry=ValidationEntry() };
 }

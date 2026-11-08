@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace MoleHunt.Prototype.Core
 {
-    public enum PauseReason { Manual, Settings, Diagnostics, Battle, MaterialTrial, HapticTest }
+    public enum PauseReason { Manual, Settings, Diagnostics, Battle, MaterialTrial, HapticTest, Focus }
 
     /// <summary>Each owner releases only its own reason. Tool placement may still drain placement inputs.</summary>
     public sealed class GamePauseState

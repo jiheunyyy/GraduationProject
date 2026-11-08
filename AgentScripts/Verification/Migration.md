@@ -22,7 +22,11 @@
 | `ReviewObjectMotions.LayFishOnSide` | `Setup/FitBucketFish.LayFishOnSide` |
 | `VerifyArOcclusion.Apply` | `Setup/ApplyArOcclusion.Apply` |
 | `RenderObjectPreviews.RenderIcon` | `Review/RenderObjectPreviews.RenderIcon 후 Setup/ApplyAppIcon.Apply` |
+| `OpeningVerification.SetSkip` | `Editor/Setup/VerificationSettingsTools.SetSkipOpening` |
+| `FloorScanVerification.SaveSettings`, `TorchVerification.SaveSettings` | `Editor/Setup/VerificationSettingsTools.SaveSettings` |
 
 `Review*`, `Render*`, `CompareObjectSizes`, `MeasureDecorations`, `AuditUnusedAssets`는 `Verification`에서 `Review`로 이동했다. `FitBucketFish`는 `Setup`으로 이동했다. 다른 메서드 이름은 유지한다.
 
 센서 소리 검증의 히스테리시스·이탈·겹침 입력 거리는 오래된 1.1/1.3/0.4m 대신 현재 감지/해제 반경에서 계산한다. 이는 조건 삭제가 아니라 현재 규칙에 맞춘 테스트 입력 갱신이다.
+
+2026-11-09: 검증 진입점은 `VerificationScope.Run/RunAsync` 공통 실행부를 사용한다. 검증 실패와 정리 실패가 동시에 나면 둘을 함께 `AggregateException`으로 보고하며, 첫 번째 내부 예외가 검증 실패다. `PrototypeSettings.asset`을 저장하던 메서드 3개는 `Assets/_Project/Prototype/Editor/Setup/VerificationSettingsTools`로 옮겼다. 검증 폴더의 어떤 진입점도 에셋을 저장하지 않는다.

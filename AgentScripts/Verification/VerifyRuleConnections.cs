@@ -103,9 +103,8 @@ public static class VerifyRuleConnections
         Run("fieldPreparation",FieldPreparationVerification.Run);
         return results;
     }
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         if(!app || !app.Desktop) throw new Exception("Desktop Play mode is required");
@@ -137,5 +136,5 @@ public static class VerifyRuleConnections
             InputSystem.RemoveDevice(keyboard);app.Pauses.Set(PauseReason.Manual,false);
             app.SetDiagnostics(false);app.ReturnToOpening();
         }
-    }
+    });
 }

@@ -684,8 +684,9 @@ namespace MoleHunt.Prototype.Core
                 }
             }
         }
-        internal void AdvanceItemEffects(float dt) { RevealRemaining = Mathf.Max(0, RevealRemaining - dt); }
-        void Advance(float dt) { Elapsed += dt; AdvanceItemEffects(dt); }
+        // Burrow time: both item timers count only while the target is underground, so a surfaced target
+        // never consumes seconds the player cannot benefit from. Freeze is consumed in the frozen slice above.
+        void Advance(float dt) { Elapsed += dt; RevealRemaining = Mathf.Max(0, RevealRemaining - dt); }
 
         public void ResumeAfterLight(float restoredBreath)
         {

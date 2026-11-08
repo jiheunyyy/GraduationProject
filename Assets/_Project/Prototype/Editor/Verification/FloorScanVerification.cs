@@ -181,10 +181,5 @@ namespace MoleHunt.Prototype.Editor
             catch (Exception e) { Status = "FAILED: " + e; Debug.LogException(e); }
             finally { if (go) UnityEngine.Object.Destroy(go); }
         }
-        public static string SaveSettings()
-        {
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
-            EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets(); return "saved scanner defaults in single settings asset";
-        }
     }
 }

@@ -59,9 +59,8 @@ public static class VerifyGameplayData
         }
         finally{foreach(var o in objects)Object.DestroyImmediate(o);}
     }
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();app.ReturnToOpening();await Task.Delay(100);
         var original=app.settings.attackSpells;
         var db=scope.Own(Object.Instantiate(original));var spell=scope.Own(Object.Instantiate(original.spells.First(s=>s.sequence.Length==1)));
@@ -74,8 +73,9 @@ public static class VerifyGameplayData
             if(beam.sharedMaterial.GetColor("_BaseColor")!=Color.magenta || Mathf.Abs(beam.startWidth-.08f)>.001f || Mathf.Abs(beam.endWidth-.12f)>.001f)throw new Exception("Spell renderer ignores data");
             await Task.Delay(350);if(!beam.enabled)throw new Exception("Spell lifetime stayed hardcoded");
             await Task.Delay(800);if(beam.enabled)throw new Exception("Spell did not expire");
-            return new{passed=3,checks=new[]{"Spell color and widths drive renderer","Custom lifetime exceeds old default","Custom lifetime expires"}};
+            var checks=new[]{"Spell color and widths drive renderer","Custom lifetime exceeds old default","Custom lifetime expires"};
+            return new{passed=checks.Length,checks};
         }
         finally{app.Boss.Exit();app.settings.attackSpells=original;}
-    }
+    });
 }

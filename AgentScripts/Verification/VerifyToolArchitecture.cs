@@ -81,9 +81,8 @@ public static class VerifyToolArchitecture
         Check(fields.Round==null && fields.Preparer.Prepared==null && results.Count==1 && results[0].Outcome==InputOutcome.Cancelled,"Missing board clears round/layout and cancels old requests");
         return new { passed=checks.Count,checks };
     }
-    public static async Task<object> Runtime()
+    public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        using var scope = VerificationScope.Runtime();
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         bool phonePreview=app.hud.PhonePreview;
         var checks=new List<string>();
@@ -168,5 +167,5 @@ public static class VerifyToolArchitecture
             app.Pauses.Set(PauseReason.Manual,false); app.Depth.enabled=depthEnabled; app.FlowHud.enabled=flowEnabled;
             app.ReturnToOpening();
         }
-    }
+    });
 }

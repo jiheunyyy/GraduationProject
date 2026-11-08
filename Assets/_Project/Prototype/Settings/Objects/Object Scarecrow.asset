@@ -13,6 +13,13 @@ MonoBehaviour:
   m_Name: Object Scarecrow
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
   presentation:
+    touchVolume: 0.6
+    effectVolume: 0.6
+    unavailableVolume: 0.25
+    automaticShadowBounds: 1
+    shadowScale: 1
+    shadowSize: {x: 0.2, y: 0.2}
+    shadowCenter: {x: 0, y: 0}
     depletedColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     ringSeconds: 1.2
     ringSpeed: 18.849556

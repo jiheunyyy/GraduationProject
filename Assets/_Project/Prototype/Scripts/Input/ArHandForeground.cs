@@ -32,10 +32,21 @@ namespace MoleHunt.Prototype
         ARSession session;
         HandForegroundView view;
         Worker worker;
+        byte[] modelBytes;
         Task<Result> pending;
+        double pendingSince;
         bool paused, stopped;
+        // Failure policy: a worker that throws or stops answering is replaced and retried after a cooldown.
+        // Only repeated failures stop recognition for the session; a single native hiccup must not.
+        int failures;
+        double retryAt = double.NegativeInfinity;
+        const double WorkerTimeoutSeconds = 3, RetryCooldownSeconds = 2;
+        const int MaximumFailures = 3;
+        bool Suspended => Time.realtimeSinceStartupAsDouble < retryAt;
         int generation, gestureGeneration, screenWidth, screenHeight;
-        double nextFrame, maskTime = double.NegativeInfinity;
+        double nextFrame, maskTime = double.NegativeInfinity, signTime = double.NegativeInfinity;
+        // Diagnostics only: how long LastSign stays shown after its capture. Gesture timing itself lives in HandGestureInput.
+        const double SignDisplaySeconds = .5;
         long lastTimestamp = -1;
 
         sealed class Result
@@ -86,7 +97,7 @@ namespace MoleHunt.Prototype
             session = app.arSession.GetComponent<ARSession>();
             var model = Resources.Load<TextAsset>(MediaPipeGestureDetector.ModelResource);
             if (!manager || !session || !model) { enabled = false; Status = "손 인식 모델/AR 카메라 없음"; return; }
-            worker = new Worker(model.bytes);
+            modelBytes = model.bytes; worker = new Worker(modelBytes);
             // Hand depth is written AFTER the camera background and BEFORE virtual objects.
             manager.requestedBackgroundRenderingMode = CameraBackgroundRenderingMode.BeforeOpaques;
             view = new GameObject("Hand foreground (isolated mask)").AddComponent<HandForegroundView>();
@@ -95,7 +106,7 @@ namespace MoleHunt.Prototype
             Status = "손 영상 대기";
         }
 
-        bool CanProcess => app && !paused && !stopped && isActiveAndEnabled
+        bool CanProcess => app && !paused && !stopped && !Suspended && isActiveAndEnabled
             && !app.Opening && ARSession.state == ARSessionState.SessionTracking;
 
         void Update()
@@ -105,21 +116,20 @@ namespace MoleHunt.Prototype
             { screenWidth = Screen.width; screenHeight = Screen.height; Invalidate(); }
             if (!CanProcess) { Invalidate(); return; }
             if(!app.settings.handForeground) view.Hide();
+            if (pending != null && !pending.IsCompleted && Time.realtimeSinceStartupAsDouble - pendingSince > WorkerTimeoutSeconds)
+            { Fail("손 인식 응답 없음", null, replaceWorker: true); return; }
             if (pending != null && pending.IsCompleted)
             {
                 var completed = pending; pending = null;
                 try
                 {
                     Consume(completed.GetAwaiter().GetResult(), Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge);
+                    failures = 0;
                 }
-                catch (Exception e)
-                {
-                    stopped = true; Invalidate(); Status = "손 인식 오류";
-                    Debug.LogError("[HandForeground] " + e);
-                }
+                catch (Exception e) { Fail("손 인식 오류", e, replaceWorker: true); }
             }
-            if (!Fresh(maskTime, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge))
-            { view.Hide(); LastSign = HandSign.None; }
+            if (!Fresh(maskTime, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge)) view.Hide();
+            if (!Fresh(signTime, Time.realtimeSinceStartupAsDouble, SignDisplaySeconds)) LastSign = HandSign.None;
         }
 
         public static bool Fresh(double captured, double now, double maximumAge) =>
@@ -129,16 +139,20 @@ namespace MoleHunt.Prototype
         {
             ProcessingMilliseconds = result.milliseconds;
             if (result.generation != generation) return;
-            if (!Fresh(result.capturedAt, now, maximumAge))
-            { Invalidate(); Status = "손 결과 지연 · 다음 영상 대기"; return; }
-
+            // Mask lifetime and gesture lifetime are independent. A late result must not paint a stale mask,
+            // but it is still a correctly time-stamped pose sample: hold timing keeps accumulating, so a slow
+            // device loses hand occlusion, not spell input. HandGestureInput handles sample gaps itself.
+            bool fresh = Fresh(result.capturedAt, now, maximumAge);
+            string cost = $"{result.milliseconds:F0}ms";
             // A combo reset invalidates gesture history, never a valid camera mask.
             // Render before notifying listeners, which may reset input or invalidate the camera.
-            maskTime = result.mask == null ? double.NegativeInfinity : result.capturedAt;
-            if(!app.settings.handForeground) { view.Hide(); Status = "손동작 인식 · 가림 표시 꺼짐"; }
-            else if (result.mask == null) { view.Hide(); Status = "손 없음"; }
-            else { view.Show(result.mask, result.width, result.height); Status = $"손 가림 · {result.milliseconds:F0}ms"; }
+            maskTime = fresh && result.mask != null ? result.capturedAt : double.NegativeInfinity;
+            if (!fresh) { view.Hide(); Status = $"손 결과 지연 {cost} · 가림 생략"; }
+            else if (!app.settings.handForeground) { view.Hide(); Status = $"손동작 인식 {cost} · 가림 표시 꺼짐"; }
+            else if (result.mask == null) { view.Hide(); Status = $"손 없음 · {cost}"; }
+            else { view.Show(result.mask, result.width, result.height); Status = $"손 가림 · {cost}"; }
             if (result.gestureGeneration != gestureGeneration) return;
+            signTime = result.capturedAt;
             LastSign = HandGestureInput.Map(result.category);
             var sign = gestures.Observe(result.category, result.confidence, result.capturedAt);
             if (sign != HandSign.None) GestureRecognized?.Invoke(sign);
@@ -147,11 +161,28 @@ namespace MoleHunt.Prototype
         void OnFrame(ARCameraFrameEventArgs args)
         {
             try { Capture(args); }
-            catch (Exception e)
-            {
-                stopped = true; Invalidate(); Status = "손 영상 처리 오류";
-                Debug.LogError("[HandForeground] " + e);
-            }
+            catch (Exception e) { Fail("손 영상 처리 오류", e, replaceWorker: false); }
+        }
+
+        void Fail(string reason, Exception error, bool replaceWorker)
+        {
+            if (error != null) Debug.LogError("[HandForeground] " + reason + ": " + error);
+            else Debug.LogWarning("[HandForeground] " + reason + ": no result within " + WorkerTimeoutSeconds + " s");
+            failures++; Invalidate();
+            if (replaceWorker) ReplaceWorker();
+            if (failures >= MaximumFailures) { stopped = true; Status = reason + " · 손 인식 중단 (앱 재시작 필요)"; return; }
+            retryAt = Time.realtimeSinceStartupAsDouble + RetryCooldownSeconds;
+            Status = $"{reason} · {RetryCooldownSeconds:F0}초 후 재시도 ({failures}/{MaximumFailures})";
+        }
+
+        // A stuck or faulted detector is abandoned: its task cannot be cancelled, so it disposes itself when it
+        // eventually returns. New frames go to a fresh worker with its own detector instance.
+        void ReplaceWorker()
+        {
+            var old = worker; var stale = pending; pending = null;
+            if (stale != null && !stale.IsCompleted) _ = stale.ContinueWith(t => { _ = t.Exception; old?.Dispose(); }, TaskScheduler.Default);
+            else old?.Dispose();
+            worker = modelBytes != null ? new Worker(modelBytes) : null;
         }
 
         void Capture(ARCameraFrameEventArgs args)
@@ -188,6 +219,8 @@ namespace MoleHunt.Prototype
                 byte[] rgb = Resample(source, sourceWidth, sourceHeight, width, height, origin, right, up);
                 var activeWorker = worker; int revision = generation, gestureRevision = gestureGeneration;
                 bool makeMask=app.settings.handForeground;
+                if (activeWorker == null) return;
+                pendingSince = now;
                 pending = Task.Run(() => activeWorker.Process(rgb, width, height, timestamp, now, revision, gestureRevision, makeMask));
             }
         }
@@ -205,7 +238,7 @@ namespace MoleHunt.Prototype
             }
             return rgb;
         }
-        void Invalidate() { generation++; maskTime = double.NegativeInfinity; view?.Hide(); ResetGestureInput(); }
+        void Invalidate() { generation++; maskTime = signTime = double.NegativeInfinity; view?.Hide(); ResetGestureInput(); }
         void OnApplicationPause(bool value) { paused = value; Invalidate(); }
         void OnDisable() { Invalidate(); }
         void OnDestroy()

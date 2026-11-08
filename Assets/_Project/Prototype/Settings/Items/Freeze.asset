@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.HuntItemAsset
   id: freeze
   displayName: "\uB450\uB354\uC9C0 \uBA48\uCD94\uAE30"
-  description: "{duration}\uCD08 \uB3D9\uC548 \uC6C0\uC9C1\uC784\uC744 \uBA48\uCDB0\uC694"
+  description: "\uAD74 \uC548\uC5D0 \uC788\uB294 \uB3D9\uC548 {duration}\uCD08 \uC6C0\uC9C1\uC784\uC744 \uBA48\uCDB0\uC694"
   effect: 0
   duration: 5

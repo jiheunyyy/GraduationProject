@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.HuntItemAsset
   id: reveal
   displayName: "\uC704\uCE58 \uACF5\uAC1C"
-  description: "{duration}\uCD08 \uB3D9\uC548 \uC704\uCE58\uB97C \uBCF4\uC5EC\uC918\uC694"
+  description: "\uAD74 \uC548\uC5D0 \uC788\uB294 \uB3D9\uC548 {duration}\uCD08 \uC704\uCE58\uB97C \uBCF4\uC5EC\uC918\uC694"
   effect: 1
   duration: 10

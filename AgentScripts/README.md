@@ -52,7 +52,7 @@ unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --e
 | `VerifyAppLifecycle` | `Core` 정지 소유권, `Runtime` 준비/진단/정산/기록 저장 재시도/전투 환경 복구 |
 | `VerifyFieldIsolation` | `Runtime`: 몬스터 설정 복사 격리, 스캔 근거·RGB, 높이 보정 초기화, 보드 리소스 해제 |
 | `VerifyCoreRegression` | `Run`: 행동·자극·센서·색상·스캔·라운드·이벤트. 하위 실패를 모아서 AggregateException으로 전달 |
-| `VerifyVerificationTools` | `Runtime`: 준비 중·전투 중 실패 이후 복구와 정리 콜백 실패 전파. `FailAfterSetup`은 CLI 실패 전달을 점검하기 위한 의도적 실패 진입점이며 정상 묶음에서 제외 |
+| `VerifyVerificationTools` | `Runtime`: 준비 중·전투 중 실패 이후 복구, 정리 콜백 실패 전파, 검증 실패와 정리 실패 동시 보고. `FailAfterSetup`은 CLI 실패 전달을 점검하기 위한 의도적 실패 진입점이며 정상 묶음에서 제외 |
 
 `VerifyToolArchitecture.Core/Runtime`, `VerifySharedEncounters.Core/Runtime`은 설치·정지·환불·포획 후 전투를 검증한다. 휴대폰 미리보기 상태를 복원하며 같은 Play 세션에서 재실행할 수 있다.
 
@@ -75,6 +75,7 @@ unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --e
 - `Setup/RefreshPresentationAssets.MigrateHuntShadow`: 기존 그림자 지름 이관(재실행 시 중복 배율 없음).
 - `Setup/RefreshPresentationAssets.SerializeBiomes/SerializeMonsters`: 바이옴/몬스터 에셋을 에디터 API로 재직렬화.
 - `Setup/FitBucketFish.Apply/LayFishOnSide`: 먹이 배치/생선 프리팹 보정.
+- `Assets/_Project/Prototype/Editor/Setup/VerificationSettingsTools.SetSkipOpening/SaveSettings`: `PrototypeSettings.asset` 명시 저장. 검증 진입점은 에셋을 저장하지 않는다.
 - `Setup/ApplyArOcclusion.Apply`: AR 가림 설정 저장. 이후 `Verification/VerifyArOcclusion.Verify`로 실제 ARCameraBackground 캐싱을 검증.
 
 `PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Prototype/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
