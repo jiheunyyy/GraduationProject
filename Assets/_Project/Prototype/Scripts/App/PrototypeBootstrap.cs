@@ -8,6 +8,10 @@ namespace MoleHunt.Prototype
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
         public PrototypeSettings settings;
+        public MoleHunt.Shared.GameIdentity gameIdentity;
+        public MoleHunt.Shared.IGameFrontEnd FrontEnd { get; set; }
+        public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
+        public string PreferenceKey(string name) => (gameIdentity ? gameIdentity.preferencePrefix : "MoleHunt") + "." + name;
         public Transform boardRoot;
         public GameObject desktopRig;
         public GameObject arRig;
@@ -301,6 +305,7 @@ namespace MoleHunt.Prototype
 
         void Awake()
         {
+            if (gameIdentity) gameIdentity.Validate();
             settings.ValidateFoundation(); settings.ValidateDataAssets();
             settings = settings.CreateHuntSessionCopy();
             activeHuntMonster = settings.HuntTarget;
@@ -343,7 +348,7 @@ namespace MoleHunt.Prototype
                 (point, clip, channel, volume) => audioOutput.PlayAt(Frame, point, clip, channel, volume), boardView.ShowRequest);
 
             Touch = gameObject.AddComponent<TouchInputRouter>(); Touch.Initialize(this);
-            Records = new RecordStore(); Records.Load();
+            Records = new RecordStore(StorageDirectory); Records.Load();
             if (Records.LastError != null) Debug.LogWarning("[Record] " + Records.LastError);
             SensorView = new GameObject("Detection sensors").AddComponent<DetectionSensorView>();
             SensorView.transform.SetParent(boardRoot, false); SensorView.Initialize(boardView, p => Depth ? Depth.OutlineAt(p) : null);
@@ -523,6 +528,8 @@ namespace MoleHunt.Prototype
         }
         void DispatchDesktopCommands()
         {
+            // Product menus own their opening navigation; Enter must not bypass a subpage into a hunt.
+            if (Opening && FrontEnd != null) return;
             var context=new DesktopCommandContext(Opening,BossActive,DiagnosticsOpen,GameplayPaused,Round!=null && Round.Phase==RoundPhase.Playing,FlowHud.RecordsOpen);
             foreach(var command in DesktopCommands.Poll(context))
             {

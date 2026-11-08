@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43202b0afa6f6f64197b0cc7b2784268, type: 3}
+  m_Name: Biome Leaves
+  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.BiomeDefinition
+  id: leaves
+  displayName: "\uB099\uC5FD"
+  movementLoop: {fileID: 8300000, guid: 6f0aa4c072937a14790ac1859672433c, type: 3}
+  tileTexture: {fileID: 2800000, guid: ff6b3932bcd627c469be02187cf7cafd, type: 3}
+  textureWorldSize: 0.75
+  smoothness: 0.08
+  tileColor: {r: 0.42, g: 0.22, b: 0.08, a: 1}
+  decorations:
+  - {fileID: 43812234890716071, guid: 9863582becb0c7a4e873831ee0d32619, type: 3}
+  - {fileID: 2526767416682822675, guid: 00ea694625dcc2f4ca6d9e043bc7aa06, type: 3}
+  decorationSpacing: 6
+  decorationsPerSquareMetre: 4
+  maximumDecorations: 12
+  weight: 1
+  speedMultiplier: 1.2

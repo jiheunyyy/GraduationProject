@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
+  m_Name: Object Bait Bucket
+  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  presentation:
+    touchVolume: 0.6
+    effectVolume: 0.6
+    unavailableVolume: 0.25
+    automaticShadowBounds: 1
+    shadowScale: 1
+    shadowSize: {x: 0.2, y: 0.2}
+    shadowCenter: {x: 0, y: 0}
+    depletedColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    ringSeconds: 1.2
+    ringSpeed: 18.849556
+    ringAngle: 18
+    wobbleSeconds: 0.9
+    wobbleSpeed: 25.132742
+    wobbleAngle: 7
+    swingDamping: 2
+    toppleSeconds: 0.3
+    toppleAngle: 80
+    crouchSeconds: 0.08
+    flightSeconds: 0.36
+    landingSeconds: 0.14
+    jumpHeightRatio: 0.65
+    crouchScale: {x: 0.06, y: -0.12, z: 0.06}
+    foodVisibleSeconds: 3
+    maximumVisibleStock: 3
+    shakeSeconds: 0.4
+    shakeSpeed: 40
+    shakeAngle: 6
+    spillSeconds: 0.65
+    spillArcMinimumHeight: 0.12
+    spillArcHeightRatio: 0.8
+    dropSeconds: 0.55
+    dropStartDistanceRatio: 0.25
+    dropStartHeightRatio: 0.9
+  id: baitbucket
+  displayName: "\uBBF8\uB07C\uD1B5"
+  prefab: {fileID: 4111856831026693896, guid: d527ffbd692802a4c822945ba08c31d9, type: 3}
+  fruitPrefab: {fileID: 7985997083507449253, guid: 210f3ecbcda4268409f4faa5f7840a2b, type: 3}
+  effect: 1
+  animation: 3
+  motionTarget: 
+  foodScale: 0.6
+  containerFillHeight: 0.11
+  containerInteriorSize: {x: 0.105, y: 0.105}
+  roundContainer: 1
+  containerYaw: 0
+  stockBaseHeight: 0.092
+  stockSpacing: {x: 0.016, y: 0, z: 0}
+  stockPositions:
+  - {x: -0.020420888, y: 0.10258356, z: -0.003912693}
+  - {x: 0.035240747, y: 0.08287179, z: -0.012471631}
+  - {x: -0.02712821, y: 0.09125864, z: -0.026190735}
+  stockEulerAngles:
+  - {x: 72.131, y: 179.74168, z: 185.32816}
+  - {x: 89.49033, y: 246.30113, z: 325.72647}
+  - {x: 72.67193, y: 123.12718, z: 93.194244}
+  radius: 1
+  cooldownSeconds: 8
+  usesPerRound: 3
+  lureDurationSeconds: 0
+  lureDwellSeconds: 3
+  touchClip: {fileID: 8300000, guid: 4b19a0152bd632a4aaaf0d4abeb8b998, type: 3}
+  effectClip: {fileID: 8300000, guid: 4dc9ebf23dd15a449a304910808437e5, type: 3}
+  floorTags:
+  - biome:swamp
+  weight: 1
+  automaticTouchBounds: 1
+  touchPadding: 0.025
+  touchCenter: {x: 0, y: 0.1, z: 0}
+  touchSize: {x: 0.2, y: 0.2, z: 0.2}
+  height: 0.2

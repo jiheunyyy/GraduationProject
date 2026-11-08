@@ -20,7 +20,8 @@ namespace MoleHunt.Prototype
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
-        const string SoundKey = "MoleHunt.SoundOn", HapticsKey = "MoleHunt.HapticsOn";
+        string SoundKey => app.PreferenceKey("SoundOn");
+        string HapticsKey => app.PreferenceKey("HapticsOn");
         public bool SettingsOpen { get; private set; }
         /// <summary>Stage 7: the records screen, from the opening and the result card.</summary>
         public readonly RecordsPanel RecordsPanel = new RecordsPanel();
@@ -46,7 +47,7 @@ namespace MoleHunt.Prototype
         }
         public void OpenSettings()
         {
-            if (SettingsOpen || app.Opening || app.DiagnosticsOpen) return;
+            if (SettingsOpen || (app.Opening && app.FrontEnd == null) || app.DiagnosticsOpen) return;
             app.Sensors.CancelPractice();
             SettingsOpen = true; app.Pauses.Set(PauseReason.Settings, true);
         }
@@ -99,7 +100,12 @@ namespace MoleHunt.Prototype
             CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), ModelCredits, CozyGui.SmallSize, CozyGui.InkSoft);
             GUI.EndScrollView();
             bool inRound = app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready;
-            if (settingsConfirm != null)
+            if (app.Opening)
+            {
+                if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), "내 기록", true, CozyIcon.Clock))
+                { CloseSettings(); OpenRecords(); }
+            }
+            else if (settingsConfirm != null)
             {
                 string question = settingsConfirm == "retry"
                     ? (inRound ? "지금 판을 버리고 같은 배치로 다시 시작할까요?" : "스캔한 바닥을 버리고 처음부터 다시 스캔할까요?")
@@ -122,7 +128,7 @@ namespace MoleHunt.Prototype
                     new Color32(170, 45, 40, 255), true, 24, CozyIcon.Back)) settingsConfirm = "home";
             }
             // Developer test screens, kept out of the way at the bottom of the card.
-            if (CozyGui.Button(new Rect(x, card.yMax - CardPad - CozyGui.TouchSmall, cw, CozyGui.TouchSmall), "개발자 시험 화면",
+            if (!app.Opening && CozyGui.Button(new Rect(x, card.yMax - CardPad - CozyGui.TouchSmall, cw, CozyGui.TouchSmall), "개발자 시험 화면",
                 CozyGui.Cream, CozyGui.CreamEdge, true, 18))
             { CloseSettings(); app.SetDiagnostics(true); }
         }
@@ -226,8 +232,8 @@ namespace MoleHunt.Prototype
                 MolePortrait.Instance.Startled = false;
             }
             if (RecordsOpen) { RecordsPanel.Draw(app, w, h); CozyGui.End(); return; }
-            if (app.Opening) { DrawOpening(w, h); CozyGui.End(); return; }
             if (SettingsOpen) { DrawSettings(w, h); CozyGui.End(); return; }
+            if (app.Opening) { if (app.FrontEnd != null) app.FrontEnd.DrawHome(w, h); else DrawOpening(w, h); CozyGui.End(); return; }
             if (app.DiagnosticsOpen)
             {
                 if (CozyGui.IconButton(new Rect(w - 88, CozyGui.SafeTop, 64, 64), CozyIcon.Back, CozyGui.Sky, CozyGui.SkyDark)) app.SetDiagnostics(false);

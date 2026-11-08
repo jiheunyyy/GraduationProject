@@ -20,7 +20,7 @@ namespace MoleHunt.Prototype
         /// <summary>Scare phrase registered by speaking it; matched loosely in Android speech-recogniser text.</summary>
         public KeywordSpotter Keyword { get; } = new KeywordSpotter();
         readonly AndroidKeywordListener speech = new AndroidKeywordListener();
-        const string KeywordPref = "MoleHunt.ScarePhrase";
+        string KeywordPref => app ? app.PreferenceKey("ScarePhrase") : "MoleHunt.ScarePhrase";
         int pendingVoice;
         public double LastKeywordAt { get; private set; } = double.NegativeInfinity;
         public double RecognitionSeconds { get; private set; } = -1;

@@ -30,13 +30,14 @@ namespace MoleHunt.Prototype
 
         public static string Directory => System.IO.Path.Combine(Application.persistentDataPath, "MoleHunt");
 
-        public bool Begin()
+        public bool Begin(string directory = null)
         {
             if (Recording) return true;
             try
             {
-                System.IO.Directory.CreateDirectory(Directory);
-                Path = UniquePath(Directory, DateTime.Now);
+                directory = directory ?? Directory;
+                System.IO.Directory.CreateDirectory(directory);
+                Path = UniquePath(directory, DateTime.Now);
                 writer = new StreamWriter(Path, false, new UTF8Encoding(true));
                 writer.WriteLine(string.Join(",", Columns));
                 writer.Flush();

@@ -4,6 +4,7 @@
 
 | 파일 | public static 진입점 |
 |---|---|
+| [VerifyGameSeparation.cs](VerifyGameSeparation.cs) | `VerifyGameSeparation.Core`, `VerifyGameSeparation.Runtime` (Runtime은 두 게임 씬 각각 실행) |
 | [DesktopBugSweep.cs](DesktopBugSweep.cs) | `DesktopBugSweep.Preview`, `DesktopBugSweep.Run` |
 | [VerifyAdaptiveLighting.cs](VerifyAdaptiveLighting.cs) | `VerifyAdaptiveLighting.Rules`, `VerifyAdaptiveLighting.Live` |
 | [VerifyAppLifecycle.cs](VerifyAppLifecycle.cs) | `VerifyAppLifecycle.Core`, `VerifyAppLifecycle.Runtime` |

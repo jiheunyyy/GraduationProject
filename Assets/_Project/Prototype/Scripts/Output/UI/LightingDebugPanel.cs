@@ -98,10 +98,10 @@ namespace MoleHunt.Prototype
             labelField = GUI.TextField(new Rect(150, 494, leftWidth - 120, 36), labelField, 40);
             Log.Label = labelField;
             if (GUI.Button(new Rect(x, 494, rightWidth * .5f - 4, 40), Log.Recording ? "기록 종료" : "기록 시작"))
-            { if (Log.Recording) Log.End(); else Log.Begin(); }
+            { if (Log.Recording) Log.End(); else Log.Begin(app.StorageDirectory); }
             if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 494, rightWidth * .5f - 4, 40), "시험 행 쓰기"))
                 Log.Write(false, "Normal", 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, "", 0f, "", "", 0f, "", "", "", "", 0, "manual test row");
-            string status = Log.Recording ? $"기록 중 · {Log.Rows}행 · {Log.Path}" : $"대기 · 저장 폴더 {DiagnosticsLog.Directory}";
+            string status = Log.Recording ? $"기록 중 · {Log.Rows}행 · {Log.Path}" : $"대기 · 저장 폴더 {app.StorageDirectory}";
             if (!string.IsNullOrEmpty(Log.LastError)) status += "\n오류: " + Log.LastError;
             DemoGui.Label(new Rect(30, 544, width - 60, 60), status, 15);
             DemoGui.Label(new Rect(30, 612, width - 60, 60), "각 단계가 구현되면 해당 칸의 값과 버튼이 켜져요. 토글은 재시작 없이 바로 적용돼요.", 16);
