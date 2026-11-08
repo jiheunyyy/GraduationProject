@@ -108,7 +108,12 @@ public static class VerifyRuleConnections
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         if(!app || !app.Desktop) throw new Exception("Desktop Play mode is required");
-        var keyboard=InputSystem.AddDevice<Keyboard>();
+        // Simulated keys must reach the game even when the editor window is not the OS foreground window:
+        // otherwise the Input System disables keyboards and routes input to the editor. Restored in finally.
+        var inputBackground=InputSystem.settings.backgroundBehavior;var inputRouting=InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+        InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var keyboard=InputSystem.AddDevice<Keyboard>();InputSystem.EnableDevice(keyboard);
         async Task Press(Key key)
         {
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(key));await Task.Delay(120);
@@ -133,7 +138,7 @@ public static class VerifyRuleConnections
         }
         finally
         {
-            InputSystem.RemoveDevice(keyboard);app.Pauses.Set(PauseReason.Manual,false);
+            InputSystem.RemoveDevice(keyboard);InputSystem.settings.backgroundBehavior=inputBackground;InputSystem.settings.editorInputBehaviorInPlayMode=inputRouting;app.Pauses.Set(PauseReason.Manual,false);
             app.SetDiagnostics(false);app.ReturnToOpening();
         }
     });

@@ -18,7 +18,12 @@ public static class VerifyRecordsInteraction
         if(!Application.isPlaying || !app || !app.Desktop) throw new Exception("Desktop Play mode required");
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
         var oldStore=app.Records;var oldSteps=app.settings.holeAreaSteps;var panel=app.FlowHud.RecordsPanel;
-        var records=typeof(PrototypeBootstrap).GetProperty("Records");var keyboard=InputSystem.AddDevice<Keyboard>();
+                // Simulated keys must reach the game even when the editor window is not the OS foreground window:
+        // otherwise the Input System disables keyboards and routes input to the editor. Restored in finally.
+        var inputBackground=InputSystem.settings.backgroundBehavior;var inputRouting=InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+        InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var records=typeof(PrototypeBootstrap).GetProperty("Records");var keyboard=InputSystem.AddDevice<Keyboard>();InputSystem.EnableDevice(keyboard);
         async Task Press(params Key[] keys)
         {
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));await Task.Delay(150);
@@ -61,7 +66,7 @@ public static class VerifyRecordsInteraction
         }
         finally
         {
-            InputSystem.RemoveDevice(keyboard);panel.Close();app.settings.holeAreaSteps=oldSteps;
+            InputSystem.RemoveDevice(keyboard);InputSystem.settings.backgroundBehavior=inputBackground;InputSystem.settings.editorInputBehaviorInPlayMode=inputRouting;panel.Close();app.settings.holeAreaSteps=oldSteps;
             app.ReturnToOpening();records.SetValue(app,oldStore);
         }
     }

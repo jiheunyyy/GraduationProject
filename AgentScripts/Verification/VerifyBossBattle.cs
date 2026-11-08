@@ -18,7 +18,8 @@ public static class VerifyBossBattle
         app.ReturnToOpening(); await Task.Delay(100);
         app.Boss.SendMessage("OnApplicationFocus",true); app.Boss.Begin(); await Task.Delay(100);
         var c=app.Boss; var v=Object.FindAnyObjectByType<BossMoleView>();
-        Check(v.transform.parent==c.BattleRoot && c.BattleRoot.name=="Battle root" && v.transform.localPosition.sqrMagnitude<1e-6f,"Boss sits at the origin of its battle root (anchor-ready hierarchy)");
+        // The procedural motion offsets the boss in root-local space, so only the hierarchy is fixed, not the local offset.
+        Check(v.transform.parent==c.BattleRoot && c.BattleRoot.name=="Battle root" && c.BattleRoot.childCount==1 && v.transform.localPosition.magnitude<1,"Boss is the single child of its battle root (anchor-ready hierarchy)");
         Check(!c.Anchored,"Editor has no AR anchors: world placement is kept");
         c.Recognize(HandSign.Rock);c.Recognize(HandSign.Rock);c.Recognize(HandSign.Scissors);
         Check(c.ComboText=="주먹 → 가위","Duplicate observations are silently omitted from displayed combo");

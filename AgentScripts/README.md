@@ -84,6 +84,8 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Prototype/Editor/Verification`
 
 ## 남은 상태 변경 검증의 복구 점검
 
+키 입력을 시뮬레이션하는 검증(`VerifyRuleConnections.Runtime`, `VerifyRecordsInteraction.Runtime`)은 실행 동안 Input System의 `backgroundBehavior`를 `IgnoreFocus`, `editorInputBehaviorInPlayMode`를 `AllDeviceInputAlwaysGoesToGameView`로 바꾸고 finally에서 원복한다. Unity 창이 OS 전면에 없으면 Input System이 키보드 장치를 끄고 입력을 에디터로 돌리므로, 이 처리가 없으면 터미널에서 실행할 때 Enter가 게임에 도달하지 않아 실패한다(2026-11-09 확인).
+
 `StateCleanup`은 설치 Preview/Run, 기기 조작, 보스 Runtime/MovingUi/Review, 바이옴 재시작, 마법 연출 연결, 음성 수명, 조명 보정/메인 광원, 모델 확인, DesktopBugSweep Preview/Run 및 규칙 연결·도구·포획 전투 Runtime의 17개 진입점을 실행한다. 상태를 바꾸고 정리하지 않던 경로에만 공통 Runtime 범위를 적용했다. 순수 계산 검증과 기존에 안전한 복구를 갖춘 검증은 유지했다.
 
 - 미리보기·게임 정지·PC 시선·보스의 가상 pause/focus 상태·임시 기록 저장소는 원래 값으로 복구한다. 설치/철거 도구 상태는 종료 시 닫는다.
