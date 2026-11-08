@@ -90,14 +90,16 @@ public static class VerifyHandAndModelIsolation
             // completed task whose dispose fails → counted; completed task whose dispose succeeds → unchanged.
             var retire=type.GetMethod("RetireWorker",flags);
             int Outstanding()=>hand.AbandonedWorkers;
+            // Completion runs on the thread pool: wait for the observable effect with a deadline instead of a fixed delay.
+            async Task Until(Func<bool> condition,string what){var deadline=DateTime.UtcNow.AddSeconds(5);while(!condition()&&DateTime.UtcNow<deadline)await Task.Delay(10);if(!condition())throw new Exception("Timed out waiting: "+what);}
             var good=new ProbeDisposable(false); var running=new TaskCompletionSource<int>();
             retire.Invoke(hand,new object[]{good,running.Task});
             Check(Outstanding()==1 && !good.Disposed,"Running task is counted while it has not returned");
-            running.SetResult(0); await Task.Delay(150);
+            running.SetResult(0); await Until(()=>Outstanding()==0 && good.Disposed,"returned worker release");
             Check(Outstanding()==0 && good.Disposed,"Returned task releases its worker and the count");
             var bad=new ProbeDisposable(true); var stuck=new TaskCompletionSource<int>();
             retire.Invoke(hand,new object[]{bad,stuck.Task});
-            stuck.SetResult(0); await Task.Delay(150);
+            stuck.SetResult(0); await Until(()=>bad.Attempts==1,"failed dispose attempt");
             Check(Outstanding()==1 && bad.Attempts==1,"Failed dispose after return keeps the worker counted");
             retire.Invoke(hand,new object[]{new ProbeDisposable(true),Task.CompletedTask});
             Check(Outstanding()==2,"Failed dispose of a completed worker is counted too");

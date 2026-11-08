@@ -273,11 +273,15 @@ namespace MoleHunt.Prototype
         void OnDisable() { Invalidate(); }
         void OnDestroy()
         {
-            if (manager) manager.frameReceived -= OnFrame;
-            var ownedWorker = worker; worker = null;
-            if (pending != null) _ = pending.ContinueWith(t => { _ = t.Exception; ownedWorker?.Dispose(); }, TaskScheduler.Default);
-            else ownedWorker?.Dispose();
-            if (view) Destroy(view.gameObject);
+            // Same retirement rules as a replacement: a failed dispose is logged, never thrown, and the mask object
+            // is destroyed regardless. A still-running task disposes its worker when it returns.
+            try
+            {
+                if (manager) manager.frameReceived -= OnFrame;
+                var ownedWorker = worker; var stale = pending; worker = null; pending = null;
+                RetireWorker(ownedWorker, stale);
+            }
+            finally { if (view) Destroy(view.gameObject); }
         }
     }
 }
