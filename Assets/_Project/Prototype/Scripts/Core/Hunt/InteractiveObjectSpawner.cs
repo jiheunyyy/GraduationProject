@@ -47,7 +47,7 @@ namespace MoleHunt.Prototype.Core
                 routeDistance[i] = d; allowed[i] = true;
                 score[i] = d < s.RouteNear ? 0 : d <= s.RouteFull ? 1 : d >= s.RouteBand ? 0 : 1 - (d - s.RouteFull) / (s.RouteBand - s.RouteFull);
             }
-            int target = Mathf.Clamp(Mathf.FloorToInt(grid.ObservedCount * cellArea / Mathf.Max(.1f, s.AreaPerObject)), 2, Mathf.Max(2, s.Maximum));
+            int target = Mathf.Clamp(Mathf.FloorToInt(grid.PlayableCellCount * cellArea / Mathf.Max(.1f, s.AreaPerObject)), 2, Mathf.Max(2, s.Maximum));
             int scares = 0, lures = 0;
             InteractiveEffect Next() => scares <= lures ? InteractiveEffect.Scare : InteractiveEffect.Lure;
             bool Far(Vector2 p, int definition)

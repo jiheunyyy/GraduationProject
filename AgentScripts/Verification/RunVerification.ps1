@@ -40,7 +40,7 @@ try {
             if ($exitCode -ne 0 -or !$response.success -or $response.data.result.success -eq $false) {
                 $timedOut = @($response.errors | Where-Object { "$($_.code)" -match 'TIMEOUT' }).Count -gt 0
                 if ($timedOut) {
-                    Write-Warning "The entry exceeded $TimeoutMs ms. run_script reports a timeout but the detached task keeps running inside the editor; wait for it or re-enter Play mode before running anything else."
+                    Write-Warning "The entry exceeded $TimeoutMs ms. run_script reports a timeout but the detached task keeps running inside the editor; the CLI cannot stop it, and re-entering Play mode does not guarantee it ends. Wait, or restart the editor if in doubt."
                 }
                 throw "Verification failed: $label. Details: $logPath"
             }

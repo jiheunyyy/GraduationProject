@@ -58,9 +58,9 @@ namespace MoleHunt.Prototype.Editor
                 var dark = ScriptableObject.CreateInstance<BiomeDefinition>(); dark.id = "dark"; dark.tileColor = new Color(.1f, .1f, .1f); dark.hideFlags = HideFlags.HideAndDontSave; owned.Add(dark);
                 var biomes = new List<BiomeDefinition> { dark };
                 var objects = new List<InteractiveObjectDefinition> { Definition("bell", InteractiveEffect.Scare, 1, owned), Definition("basket", InteractiveEffect.Lure, 1.2f, owned) };
-                var s = HoleSearchSettings.Default; s.Spacing = HoleCountRule.SpacingFor(7, square.ObservedArea, .85f, 1, 2);
-                int count = rule.CountFor(square.ObservedArea);
-                Check(count == 7, $"setup: 16 ㎡ asks for 7 burrows ({square.ObservedArea:F1} ㎡)");
+                var s = HoleSearchSettings.Default; s.Spacing = HoleCountRule.SpacingFor(7, square.PlayableArea, .85f, 1, 2);
+                int count = rule.CountFor(square.PlayableArea);
+                Check(count == 7, $"setup: 16 ㎡ asks for 7 burrows ({square.PlayableArea:F1} ㎡)");
                 var search = Search(square, count, 11, s, biomes, objects); var field = search.RunNow();
                 Check(field != null && field.HoleCount == 7, $"7 burrows placed on 4×4 m ({search.FailureReason}; {search.Reports.Count} reports)");
                 Check(HoleCandidateSearch.Revalidate(field, square, s) == null, "the chosen layout passes every hard condition on its own grid");
@@ -96,8 +96,8 @@ namespace MoleHunt.Prototype.Editor
                 // 4. No valid candidate: two separate 2×2 blocks (8 ㎡ → 4) can never be connected; the search says why.
                 // The 2.5 m gap is wider than the walkable halo (1 m each side), so no route can cross it.
                 var split = Floor(6.5f, 2, (x, z) => x > 2 && x < 4.5f);
-                Check(split.ObservedArea > 7.9f && rule.CountFor(split.ObservedArea) == 4, $"setup: two blocks, {split.ObservedArea:F1} ㎡ → 4 burrows");
-                var splitSettings = s; splitSettings.Spacing = HoleCountRule.SpacingFor(4, split.ObservedArea, .85f, 1, 2);
+                Check(split.PlayableArea > 7.9f && rule.CountFor(split.PlayableArea) == 4, $"setup: two blocks, {split.PlayableArea:F1} ㎡ → 4 burrows");
+                var splitSettings = s; splitSettings.Spacing = HoleCountRule.SpacingFor(4, split.PlayableArea, .85f, 1, 2);
                 var none = Search(split, 4, 3, splitSettings, biomes, objects); none.RunNow();
                 Check(none.Result == null && none.FailureReason != null && (none.FailureReason.Contains("경로 끊김") || none.FailureReason.Contains("길 관측")), $"disconnected blocks: no layout, the reason names the broken route or its unscanned floor ({none.FailureReason})");
 
@@ -120,12 +120,12 @@ namespace MoleHunt.Prototype.Editor
 
                 // 6. Small floors: 3 ㎡ → 3 burrows with the minimum spacing.
                 var small = Floor(2, 1.5f);
-                var smallSettings = s; smallSettings.Spacing = HoleCountRule.SpacingFor(3, small.ObservedArea, .85f, 1, 2);
-                smallSettings.EdgeMargin = HoleCountRule.EdgeMarginFor(small.ObservedArea, .3f, .1f, 12);
+                var smallSettings = s; smallSettings.Spacing = HoleCountRule.SpacingFor(3, small.PlayableArea, .85f, 1, 2);
+                smallSettings.EdgeMargin = HoleCountRule.EdgeMarginFor(small.PlayableArea, .3f, .1f, 12);
                 Check(Mathf.Abs(smallSettings.EdgeMargin - .1f) < .0001f && Mathf.Abs(HoleCountRule.EdgeMarginFor(6, .3f, .1f, 12) - .15f) < .0001f && HoleCountRule.EdgeMarginFor(12, .3f, .1f, 12) == .3f && HoleCountRule.EdgeMarginFor(18, .3f, .1f, 12) == .3f,
                     "edge margin by area: 0.1 at 3 ㎡, 0.15 at 6 ㎡, the full 0.3 from the recommended area on");
-                var smallSearch = Search(small, rule.CountFor(small.ObservedArea), 5, smallSettings, biomes, objects); var smallField = smallSearch.RunNow();
-                Check(rule.CountFor(small.ObservedArea) == 3 && smallField != null && smallField.HoleCount == 3, $"3 ㎡ → 3 burrows placed ({small.ObservedArea:F1} ㎡, spacing {smallSettings.Spacing:F2}; {smallSearch.FailureReason})");
+                var smallSearch = Search(small, rule.CountFor(small.PlayableArea), 5, smallSettings, biomes, objects); var smallField = smallSearch.RunNow();
+                Check(rule.CountFor(small.PlayableArea) == 3 && smallField != null && smallField.HoleCount == 3, $"3 ㎡ → 3 burrows placed ({small.PlayableArea:F1} ㎡, spacing {smallSettings.Spacing:F2}; {smallSearch.FailureReason})");
                 // 7. Scan readiness rules (stage 3): the bar holds under the next tick until that count is prepared; dots; hints.
                 Check(Mathf.Abs(ScanReadiness.BarValue(7, 3, 4, rule, 18) - (6 - .18f)) < .0001f, "7 ㎡ with 3 prepared and 4 allowed: the fill holds just under the 6 ㎡ tick");
                 Check(Mathf.Abs(ScanReadiness.BarValue(7, 4, 4, rule, 18) - 7) < .0001f, "7 ㎡ with 4 prepared: the fill follows the area");

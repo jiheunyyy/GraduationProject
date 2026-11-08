@@ -491,7 +491,7 @@ namespace MoleHunt.Prototype
             capturedMonster=activeHuntMonster.CreateRuntimeCopy();
             roundNumber++;
             if (Preparer.CancelSearch()) Debug.Log("[Field] search cancelled: the round started on the current layout");
-            Debug.Log($"[BoardSetup] game started: area={Grid.ObservedArea:F2}, holes={Simulation.Navigation.Holes.Count}");
+            Debug.Log($"[BoardSetup] game started: area={Grid.PlayableArea:F2}, holes={Simulation.Navigation.Holes.Count}");
             if (!DiagnosticsOpen) Pauses.Set(PauseReason.Manual, false);
             if (!Desktop) { FloorScanner.Freeze(); FloorScanner.LogMaterialSummary(Grid, true); }
             UpdateHudVisibility();
@@ -704,10 +704,10 @@ namespace MoleHunt.Prototype
         {
             if (Desktop || !arInput.Tracking || FloorScanner.Frozen || shown == null || Grid == null || Round == null || !Round.CanStart) return false;
             if (!ReferenceEquals(shown, Prepared)) return false;
-            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.RevalidationSettings(shown, Grid.ObservedArea));
+            string why = HoleCandidateSearch.Revalidate(shown, Grid, settings.RevalidationSettings(shown, Grid.PlayableArea));
             if (why != null) { Debug.Log("[Field] confirm refused: " + why); return false; }
             FloorScanner.EvaluatePlayArea(Grid, shown.Holes);
-            if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.ObservedArea + .0001f < settings.minimumArea) return false;
+            if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.PlayableArea + .0001f < settings.minimumArea) return false;
             // The game board is the snapshot the layout was made on (decision 5): burrows, biomes, speed, sound and
             // visits all read one grid. Newer floor is only used again by the next re-validation or re-placement.
             fields.Confirm(shown,Seed+roundNumber,biomesEnabled);

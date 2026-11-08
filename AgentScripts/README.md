@@ -98,3 +98,5 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Prototype/Editor/Verification`
 `VerifyVerificationTools.Runtime`은 원래 플래그가 false/true인 경우 모두에서 준비 중·전투 중 실패를 유도하고 복구를 확인한다. 실행 중인 라운드 자체를 되돌리는 기능은 아니며 종료 위치는 시작 화면이다.
 
 보스 명중 검증은 현재 피격 메시를 갱신한 뒤 조준·공격 사이에 프레임을 넘기지 않는다. 움직이는 보스의 이전 위치를 조준해 간헐적으로 빗나가던 테스트 경쟁 조건을 제거했다.
+
+`RunVerification.ps1`의 타임아웃 경고는 알림일 뿐이다. run_script는 시간 초과 작업을 중단시키지 않으며, Play 모드 재진입도 모든 작업의 종료를 보장하지 않는다. 의심되면 에디터를 재시작한다.

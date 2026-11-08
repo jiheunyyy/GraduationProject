@@ -166,7 +166,7 @@ namespace MoleHunt.Prototype.Editor
             var nearPoint = new Vector2(.25f, .05f);
             var near = haloGrid[haloGrid.Index(nearPoint)];
             Check(!near.Observed && near.Walkable && near.DirectMaterial == null && near.Source == MaterialSource.Interpolated
-                && haloGrid.MaterialAt(nearPoint) == FloorMaterial.Stone && haloGrid.ObservedCount == 2,
+                && haloGrid.MaterialAt(nearPoint) == FloorMaterial.Stone && haloGrid.PlayableCellCount == 2,
                 "movement-only cell borrows nearby direct colour for sound without becoming an observation");
             var farPoint = new Vector2(.45f, .05f);
             Check(haloGrid[haloGrid.Index(farPoint)].Source == MaterialSource.Unknown

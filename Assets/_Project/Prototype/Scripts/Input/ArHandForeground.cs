@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using MoleHunt.Prototype.Core;
 using Unity.Collections;
@@ -39,9 +40,13 @@ namespace MoleHunt.Prototype
         // Failure policy: a worker that throws or stops answering is replaced and retried after a cooldown.
         // Only repeated failures stop recognition for the session; a single native hiccup must not.
         int failures;
+        // Workers abandoned while their task was still running. Decremented on the task's thread only after the
+        // worker disposed successfully; a failed dispose keeps counting. At the limit no new worker is created.
+        int abandonedWorkers;
         double retryAt = double.NegativeInfinity;
         const double WorkerTimeoutSeconds = 3, RetryCooldownSeconds = 2;
-        const int MaximumFailures = 3;
+        const int MaximumFailures = 3, MaximumAbandonedWorkers = 2;
+        public int AbandonedWorkers => Volatile.Read(ref abandonedWorkers);
         bool Suspended => Time.realtimeSinceStartupAsDouble < retryAt;
         int generation, gestureGeneration, screenWidth, screenHeight;
         double nextFrame, maskTime = double.NegativeInfinity, signTime = double.NegativeInfinity;
@@ -170,6 +175,7 @@ namespace MoleHunt.Prototype
             else Debug.LogWarning("[HandForeground] " + reason + ": no result within " + WorkerTimeoutSeconds + " s");
             failures++; Invalidate();
             if (replaceWorker) ReplaceWorker();
+            if (stopped) return;   // the abandoned-worker limit was reached while replacing
             if (failures >= MaximumFailures) { stopped = true; Status = reason + " · 손 인식 중단 (앱 재시작 필요)"; return; }
             retryAt = Time.realtimeSinceStartupAsDouble + RetryCooldownSeconds;
             Status = $"{reason} · {RetryCooldownSeconds:F0}초 후 재시도 ({failures}/{MaximumFailures})";
@@ -179,9 +185,24 @@ namespace MoleHunt.Prototype
         // eventually returns. New frames go to a fresh worker with its own detector instance.
         void ReplaceWorker()
         {
-            var old = worker; var stale = pending; pending = null;
-            if (stale != null && !stale.IsCompleted) _ = stale.ContinueWith(t => { _ = t.Exception; old?.Dispose(); }, TaskScheduler.Default);
+            var old=worker; var stale=pending; pending=null; worker=null;
+            if(stale!=null && !stale.IsCompleted)
+            {
+                Interlocked.Increment(ref abandonedWorkers);
+                _ = stale.ContinueWith(t =>
+                {
+                    _ = t.Exception;
+                    try { old?.Dispose(); Interlocked.Decrement(ref abandonedWorkers); }
+                    catch (Exception e) { Debug.LogError("[HandForeground] abandoned worker dispose failed; it stays counted: " + e); }
+                }, TaskScheduler.Default);
+            }
             else old?.Dispose();
+            if (Volatile.Read(ref abandonedWorkers) >= MaximumAbandonedWorkers)
+            {
+                // Every abandoned worker still holds a running task, its input buffer and native detector state.
+                stopped = true; Invalidate(); Status = "손 인식 중단 · 응답 없는 작업 누적 (앱 재시작 필요)";
+                return;
+            }
             worker = modelBytes != null ? new Worker(modelBytes) : null;
         }
 

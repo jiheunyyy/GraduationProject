@@ -79,6 +79,13 @@ public static class VerifyHandAndModelIsolation
             app.settings.handForeground=true;hand.ResetGestureInput();gestureRevision=(int)type.GetField("gestureGeneration",flags).GetValue(hand);
             Consume(Result(revision,gestureRevision,20.2),20.2);
             Check(hand.HasMask && count==prior+3,"Re-enabling mask restores rendering without losing input");
+            // Abandoned-worker limit: two workers that never returned block any further worker and release mask and input.
+            Consume(Result(revision,(int)type.GetField("gestureGeneration",flags).GetValue(hand),20.3),20.3);
+            Check(hand.HasMask,"Mask shown before the abandoned-worker probe");
+            type.GetField("abandonedWorkers",flags).SetValue(hand,2);
+            type.GetMethod("Fail",flags).Invoke(hand,new object[]{"probe",null,true});
+            Check((bool)type.GetField("stopped",flags).GetValue(hand) && !hand.HasMask && hand.LastSign==HandSign.None && hand.Status.Contains("중단"),"Abandoned worker limit stops recognition and releases mask and input");
+            type.GetField("abandonedWorkers",flags).SetValue(hand,0);type.GetField("stopped",flags).SetValue(hand,false);type.GetField("failures",flags).SetValue(hand,0);
 
             var root=New("Isolation model root");var model=New("Isolation model");model.transform.SetParent(root.transform,false);
             var independent=model.AddComponent<HandForegroundView>();

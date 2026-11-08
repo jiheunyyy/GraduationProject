@@ -28,9 +28,9 @@ namespace MoleHunt.Prototype.Editor
             Check(!grid.IsWalkable(new Vector2(.85f, .85f)), "square corner outside Euclidean halo excluded");
             b.Observe(new Vector3(3.05f, 0, .05f), Color.blue, 1, 1);
             var rooms = b.Freeze(1);
-            Check(rooms.ObservedCount == 2 && Mathf.Abs(rooms.ObservedArea - .02f) < .0001f, "separate rooms union counts only observations");
+            Check(rooms.PlayableCellCount == 2 && Mathf.Abs(rooms.PlayableArea - .02f) < .0001f, "separate rooms union counts only observations");
             Check(!rooms.IsWalkable(new Vector2(1.55f, .05f)), "unscanned distant gap remains blocked");
-            Check(grid.ObservedCount == 1, "frozen board independent of new scan observations");
+            Check(grid.PlayableCellCount == 1, "frozen board independent of new scan observations");
             Check(rooms.MaterialAt(new Vector2(.15f, .05f)) == FloorMaterial.Earth, "unobserved movement cells default Earth");
             var virtualGrid = rooms.WithVirtualMaterials();
             Check(virtualGrid.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Water && rooms.MaterialAt(new Vector2(.05f, .05f)) == FloorMaterial.Earth, "virtual map does not alter source observations");

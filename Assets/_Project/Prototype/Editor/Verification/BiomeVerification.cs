@@ -82,7 +82,7 @@ namespace MoleHunt.Prototype.Editor
                         Check(inBlock, "each patch cell belongs to a full 3×3 support, not a thin appendage");
                     }
                 }
-                Check(total <= grid.ObservedCount * cellArea * s.CoverageShare + .0001f, "patches cover at most the coverage share of the region");
+                Check(total <= grid.PlayableCellCount * cellArea * s.CoverageShare + .0001f, "patches cover at most the coverage share of the region");
                 // Walkable is untouched: the layout never writes to the grid.
                 int walkable = grid.WalkableCount; provider.Create(grid, navigation, defs, s, 17);
                 Check(grid.WalkableCount == walkable, "generation leaves Walkable unchanged");

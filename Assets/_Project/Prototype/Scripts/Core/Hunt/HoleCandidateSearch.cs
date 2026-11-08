@@ -286,7 +286,7 @@ namespace MoleHunt.Prototype.Core
                 score.TrapLure = !reachable ? 0 : Mathf.Clamp01(Vector2.Distance(holes[trap], centroid) / Mathf.Max(.0001f, maxFromCentroid));
             }
             // Space use: the burrows' convex hull against the observed area; 35 % of it counts as full use.
-            score.SpaceUse = Mathf.Clamp01(HullArea(holes) / Mathf.Max(.0001f, grid.ObservedArea) / .35f);
+            score.SpaceUse = Mathf.Clamp01(HullArea(holes) / Mathf.Max(.0001f, grid.PlayableArea) / .35f);
             return score;
         }
         public static float HullArea(IReadOnlyList<Vector2> points)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using MoleHunt.Prototype;
 using MoleHunt.Prototype.Core;
@@ -61,6 +62,14 @@ public static class VerifyVerificationTools
         try{VerificationScope.Run(()=>new VerificationScope(),probe=>throw new InvalidOperationException("Body only"));}
         catch(InvalidOperationException e)when(e.Message=="Body only"){passthrough=e;}
         Check(passthrough!=null,"Runner rethrows a lone verification failure unchanged");
+        // Real setup path: the probe fails inside Runtime() after registering a failing cleanup. Both must be reported.
+        AggregateException setupCombined=null;
+        VerificationScope.SetupProbe=probe=>{probe.Defer(()=>throw new InvalidOperationException("Setup cleanup probe"));throw new InvalidOperationException("Setup probe");};
+        try{VerificationScope.Runtime();}
+        catch(AggregateException e){setupCombined=e;}
+        finally{VerificationScope.SetupProbe=null;}
+        Check(setupCombined!=null&&setupCombined.InnerExceptions.Count==2&&setupCombined.InnerExceptions[0].Message=="Setup probe"&&setupCombined.InnerExceptions[1] is AggregateException cleanupProbe&&cleanupProbe.InnerExceptions.Any(x=>x.Message=="Setup cleanup probe"),"Setup failure and cleanup failure are reported together through the real setup path");
+        Check(app.Opening&&!app.BossActive&&app.settings.testBoss==boss&&ReferenceEquals(app.Records,records),"Failed setup still restores selected data and records");
         return new{passed=checks.Count,checks};
     }
     // Deliberately fails through the actual run_script protocol; never included in a passing suite.

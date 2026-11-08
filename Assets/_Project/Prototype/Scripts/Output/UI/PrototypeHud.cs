@@ -72,7 +72,7 @@ namespace MoleHunt.Prototype
             text.AppendLine($"덫 경로: {(trapPath ? "연결" : "없음")} · 안전장치 {sim.RecoveryCount}회");
             text.AppendLine($"현재 경로 회피: {sim.ActiveSafety}");
             if (sim.RecoveryLog.Count > 0) text.AppendLine(sim.RecoveryLog[sim.RecoveryLog.Count - 1]);
-            text.AppendLine($"관측 {bootstrap.Grid.ObservedCount}칸 / 이동 {bootstrap.Grid.WalkableCount}칸");
+            text.AppendLine($"게임판 {bootstrap.Grid.PlayableCellCount}칸 / 이동 {bootstrap.Grid.WalkableCount}칸");
             text.Append("테두리: 초록 관측 / 파랑 이동만 / 회색 제외\n칸 중심: 파랑 물 / 주황갈색 나무 / 초록 풀\n진갈색 흙 / 노랑 모래 / 회색 돌\n진한 중심: 실측 / 연한 중심: 보간 / 빈 중심: 미확정"); debugText = text.ToString();
         }
         void OnGUI()

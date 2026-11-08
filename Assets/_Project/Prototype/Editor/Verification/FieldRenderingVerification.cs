@@ -24,7 +24,7 @@ namespace MoleHunt.Prototype.Editor
             builder.RebaseHeight(.03f);
             var after = builder.Freeze(0, 0); int cell = after.Index(new Vector2(.05f, .05f));
             Check(Mathf.Abs(after[cell].Height + .01f) < .0001f, "Height changes to new board coordinates");
-            Check(after[cell].DirectMaterial == FloorMaterial.Stone && before.ObservedCount == after.ObservedCount, "Rebase preserves votes and observed area");
+            Check(after[cell].DirectMaterial == FloorMaterial.Stone && before.PlayableCellCount == after.PlayableCellCount, "Rebase preserves votes and observed area");
             Check(Mathf.Abs(before[before.Index(new Vector2(.05f,.05f))].Height - .02f) < .0001f, "Published snapshot remains immutable");
             Check(!GrayWorldBalance.IsReference(new Color(.5f,.25f,.1f)), "Brown floor cannot become a grey reference");
             Check(!GrayWorldBalance.IsReference(Color.white) && !GrayWorldBalance.IsReference(Color.black), "Clipped and dark pixels rejected");

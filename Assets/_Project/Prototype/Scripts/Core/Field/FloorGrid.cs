@@ -376,17 +376,19 @@ namespace MoleHunt.Prototype.Core
         public int Width { get; }
         public int Depth { get; }
         public int Count => cells.Length;
-        public int ObservedCount { get; }
+        /// <summary>Cells on the board: real observations plus one- and two-cell gaps filled by FillGaps. Playable area,
+        /// not a count of measurements; the builder's ObservedCount is the measured one.</summary>
+        public int PlayableCellCount { get; }
         public int WalkableCount { get; }
         /// <summary>Observed cells with no confirmed classification (Material is the Earth fallback or borrowed).</summary>
         public int UnknownCount { get; }
-        public float ObservedArea => ObservedCount * CellSize * CellSize;
+        public float PlayableArea => PlayableCellCount * CellSize * CellSize;
         public float WalkableArea => WalkableCount * CellSize * CellSize;
 
         internal FloorGrid(float size, Vector2Int minimum, int width, int depth, FloorCell[] cells, int observed)
         {
             CellSize = size; Minimum = minimum; Width = width; Depth = depth;
-            this.cells = cells; ObservedCount = observed;
+            this.cells = cells; PlayableCellCount = observed;
             int count = 0, unknown = 0;
             foreach (var cell in cells) { if (cell.Walkable) count++; if (cell.Observed && !cell.DirectMaterial.HasValue) unknown++; }
             WalkableCount = count; UnknownCount = unknown;
@@ -449,7 +451,7 @@ namespace MoleHunt.Prototype.Core
                 if (total > 0 && counts[best] >= 2 && scores[best] / total >= .75f)
                     copy[index] = c.WithMaterial((FloorMaterial)best, MaterialSource.Interpolated);
             }
-            return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
+            return new FloorGrid(CellSize, Minimum, Width, Depth, copy, PlayableCellCount);
         }
 
         /// <summary>PC test zones: the six materials in one-metre strips, counted as direct classifications.</summary>
@@ -462,7 +464,7 @@ namespace MoleHunt.Prototype.Core
                 copy[i] = new FloorCell(c.Observed, c.Walkable, c.Color, c.Height,
                     c.ObservationConfidence, c.ColorConfidence, m, m, 1, MaterialSource.Direct);
             }
-            return new FloorGrid(CellSize, Minimum, Width, Depth, copy, ObservedCount);
+            return new FloorGrid(CellSize, Minimum, Width, Depth, copy, PlayableCellCount);
         }
     }
 }

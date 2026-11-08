@@ -53,7 +53,7 @@ namespace MoleHunt.Prototype
             }
         }
         public int ObservedCount => builder?.ObservedCount ?? 0;
-        public float Area => cachedSnapshot?.ObservedArea ?? 0;
+        public float Area => cachedSnapshot?.PlayableArea ?? 0;
         public int ObservationRevision => observationRevision;
         public int SnapshotRevision => snapshotRevision;
         public float CollectedArea => builder?.ObservedArea ?? 0;
@@ -348,18 +348,18 @@ namespace MoleHunt.Prototype
         {
             if (grid == null || app == null) return;
             double now = Time.realtimeSinceStartupAsDouble;
-            if (!force && (grid.ObservedCount == summaryCells || now < nextSummary)) return;
-            summaryCells = grid.ObservedCount; nextSummary = now + 5;
+            if (!force && (grid.PlayableCellCount == summaryCells || now < nextSummary)) return;
+            summaryCells = grid.PlayableCellCount; nextSummary = now + 5;
             var counts = new int[6]; var sums = new Color[6];
             for (int i = 0; i < grid.Count; i++)
                 if (grid[i].Observed) { int m = (int)grid[i].Material; counts[m]++; sums[m] += grid[i].Color; }
             var text = new System.Text.StringBuilder();
-            text.Append($"[FloorColor] board {grid.ObservedCount} cells ({grid.ObservedArea:F2}㎡) unknown={grid.UnknownCount} ({(grid.ObservedCount > 0 ? 100f * grid.UnknownCount / grid.ObservedCount : 0):F0}%) source={(app.settings.virtualMaterialZones ? "virtual zones (not camera)" : "camera colour rule")}:");
+            text.Append($"[FloorColor] board {grid.PlayableCellCount} cells ({grid.PlayableArea:F2}㎡) unknown={grid.UnknownCount} ({(grid.PlayableCellCount > 0 ? 100f * grid.UnknownCount / grid.PlayableCellCount : 0):F0}%) source={(app.settings.virtualMaterialZones ? "virtual zones (not camera)" : "camera colour rule")}:");
             for (int m = 0; m < counts.Length; m++)
             {
                 if (counts[m] == 0) continue;
                 var mean = sums[m] / counts[m];
-                text.Append($" {(FloorMaterial)m}={counts[m]} ({100f * counts[m] / grid.ObservedCount:F0}%, mean {FloorMaterials.Rgb(mean)})");
+                text.Append($" {(FloorMaterial)m}={counts[m]} ({100f * counts[m] / grid.PlayableCellCount:F0}%, mean {FloorMaterials.Rgb(mean)})");
             }
             Debug.Log(text.ToString());
         }

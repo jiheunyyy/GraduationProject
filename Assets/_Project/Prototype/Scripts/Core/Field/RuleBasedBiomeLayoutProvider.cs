@@ -53,7 +53,7 @@ namespace MoleHunt.Prototype.Core
             for (int r = 0; r < regionCells.Count; r++)
             {
                 float area = regionCells[r].Count * cellArea;
-                if (area + .0001f >= s.RegionMinimumArea || grid.ObservedCount > 0 && area / (grid.ObservedCount * cellArea) + .0001f >= s.RegionMinimumShare) candidates.Add(r);
+                if (area + .0001f >= s.RegionMinimumArea || grid.PlayableCellCount > 0 && area / (grid.PlayableCellCount * cellArea) + .0001f >= s.RegionMinimumShare) candidates.Add(r);
             }
             log.Append($"regions={regionCells.Count} candidates={candidates.Count}");
             if (candidates.Count == 0 || definitions == null || definitions.Count == 0)

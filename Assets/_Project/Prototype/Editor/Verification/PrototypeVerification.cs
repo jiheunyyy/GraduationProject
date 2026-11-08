@@ -34,7 +34,7 @@ namespace MoleHunt.Prototype.Editor
             capped.Observe(new Vector3(2.15f, 0, 1.05f), Color.gray, 1, 1); // just outside the old edge, within the margin
             var cappedGrid = capped.Freeze(1, .1f);
             Check(capped.AreaLocked && !capped.InPlay(new Vector2Int(42, 2)) && capped.InPlay(new Vector2Int(21, 10))
-                && cappedGrid.ObservedCount == 401,
+                && cappedGrid.PlayableCellCount == 401,
                 "Maximum area locks the scanned region; later far floor stays out, edge gaps inside the margin still count", checks);
             // Sparse sampling: single missing cells inside a scanned floor are filled, the open edge is not grown.
             var sparse = new FloorGridBuilder(.1f);
@@ -43,7 +43,7 @@ namespace MoleHunt.Prototype.Editor
                     // Stage 2: a material is confirmed by the vote window, so the reading arrives three times per cell.
                     for (int vote = 0; vote < 3; vote++) sparse.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1, FloorMaterial.Wood);
             var gapFilled = sparse.Freeze(0, .1f);
-            Check(gapFilled.ObservedCount > sparse.ObservedCount && gapFilled.ObservedCount <= 400
+            Check(gapFilled.PlayableCellCount > sparse.ObservedCount && gapFilled.PlayableCellCount <= 400
                 && gapFilled.MaterialAt(new Vector2(.35f, .15f)) == FloorMaterial.Wood && !gapFilled.IsWalkable(new Vector2(-.15f, 1)),
                 "Gaps inside a scanned floor are filled with the surrounding material, without growing past the edge", checks);
             // Polka dots: single-cell spots merge into the surrounding floor, a large patch keeps its own material.
@@ -64,15 +64,15 @@ namespace MoleHunt.Prototype.Editor
             // An unobserved cell beside the rectangle can still be added after the recommended 12m².
             Fill(roomy, 0, 15, 1, 1);
             var after = roomy.Freeze(1, .1f);
-            Check(roomy.ObservedArea > 12 && after.ObservedCount == before.ObservedCount + 1
-                && before.ObservedCount == 1200, "Twelve square metres never blocks new floor and snapshots stay immutable", checks);
+            Check(roomy.ObservedArea > 12 && after.PlayableCellCount == before.PlayableCellCount + 1
+                && before.PlayableCellCount == 1200, "Twelve square metres never blocks new floor and snapshots stay immutable", checks);
             var gap = new FloorGridBuilder(.1f);
             for (int x = -20; x <= 20; x++) for (int z = -15; z < 15; z++)
                 if (Mathf.Abs(x) > 1 || Mathf.Abs(z) > 1) Fill(gap, x, z, 1, 1); // 3x3 hole: too big for gap filling
             var gapped = gap.Freeze(1, .1f);
             Fill(gap, 0, 0, 1, 1);
             var filled = gap.Freeze(1, .1f);
-            Check(gapped.ObservedArea > 12 && !gapped[gapped.Index(new Vector2(.05f, .05f))].Observed
+            Check(gapped.PlayableArea > 12 && !gapped[gapped.Index(new Vector2(.05f, .05f))].Observed
                 && filled[filled.Index(new Vector2(.05f, .05f))].Observed,
                 "An interior unobserved route cell can be filled after twelve square metres", checks);
             var small = new FloorGridBuilder(.1f); Fill(small, 0, 0, 15, 20);
@@ -174,9 +174,9 @@ namespace MoleHunt.Prototype.Editor
             var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
             if (!settings) throw new InvalidOperationException("Create the prototype scene first.");
             var grid = DesktopFloorProvider.Create(settings);
-            Check(grid.ObservedCount == 3600 && Mathf.Abs(grid.ObservedArea - 36) < .0001f,
+            Check(grid.PlayableCellCount == 3600 && Mathf.Abs(grid.PlayableArea - 36) < .0001f,
                 "Default PC floor has exactly 3600 observed cells and 36 square metres", checks);
-            Check(grid.WalkableCount > grid.ObservedCount && settings.HoleCountForArea(grid.ObservedArea) == settings.HoleRule.MaximumCount
+            Check(grid.WalkableCount > grid.PlayableCellCount && settings.HoleCountForArea(grid.PlayableArea) == settings.HoleRule.MaximumCount
                 && settings.HoleCountForArea(grid.WalkableCount * settings.cellSize * settings.cellSize) == settings.HoleRule.MaximumCount,
                 "Movement halo does not inflate observed area; 36 ㎡ reaches the rule's maximum count (7)", checks);
             Check(settings.HoleCountForArea(2.99f) == 0 && settings.HoleCountForArea(3) == 3
@@ -189,7 +189,7 @@ namespace MoleHunt.Prototype.Editor
             var compactGrid = compact.Freeze(settings.walkableDistance, settings.boundsMargin);
             const int compactLayoutSeed = 17; // Reproducible verification, independent of runtime settings.
             Check(HoleLayout.TryCreate(compactGrid, 3, settings.holeEdgeMargin,
-                settings.HoleSpacingForArea(compactGrid.ObservedArea), settings.otherHoleAvoidanceRadius,
+                settings.HoleSpacingForArea(compactGrid.PlayableArea), settings.otherHoleAvoidanceRadius,
                 settings.obstacleRadius, compactLayoutSeed, settings.holeSampleAttempts) != null,
                 "Three connected holes fit in a 1.5 by 2 metre observed floor", checks);
 
@@ -211,7 +211,7 @@ namespace MoleHunt.Prototype.Editor
                 && single.MaterialAt(new Vector2(100, 100)) == FloorMaterial.Earth,
                 "Unknown and out-of-range material fall back to Earth", checks);
             builder.Observe(new Vector3(2, 0, 2), Color.green, 1, 1);
-            Check(single.ObservedCount == 1 && single.Index(new Vector2(2, 2)) == -1,
+            Check(single.PlayableCellCount == 1 && single.Index(new Vector2(2, 2)) == -1,
                 "Frozen board does not expand after later observations", checks);
             builder.Observe(new Vector3(.05f, .04f, .05f), Color.red, 1, 1);
             Check(builder.ObservedCount == 2, "Repeated observation is not counted as extra area", checks);
@@ -330,7 +330,7 @@ namespace MoleHunt.Prototype.Editor
             Check(app.boardView.DebugVisible != initialDebug && app.Simulation.InputCount == inputCount,
                 "Debug toggle does not alter input", checks);
             app.ToggleDebug();
-            return new { passed = checks.Count, checks, frame = Time.frameCount, area = app.Grid.ObservedArea };
+            return new { passed = checks.Count, checks, frame = Time.frameCount, area = app.Grid.PlayableArea };
         }
     }
 }

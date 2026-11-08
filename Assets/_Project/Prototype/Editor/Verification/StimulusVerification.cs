@@ -196,7 +196,7 @@ namespace MoleHunt.Prototype.Editor
                     Check(sl.Summary.Contains($"scare={sc} lure={lu}"), $"seed {seed}: the summary counters equal the real counts");
                 }
                 var unknown = Floor((x, z) => null);
-                Check(unknown.UnknownCount == unknown.ObservedCount && unknown.ObservedCount == 1600, "setup: 1600 observed cells without a material verdict");
+                Check(unknown.UnknownCount == unknown.PlayableCellCount && unknown.PlayableCellCount == 1600, "setup: 1600 observed cells without a material verdict");
                 var unknownLayout = InteractiveObjectSpawner.Create(unknown, new HuntNavigation(unknown, square2, .4f, .3f), null, objectDefs, os, 3);
                 Check(unknownLayout.Objects.Count == 0 && !unknownLayout.Usable, "unknown floor gets no objects");
                 Check(layout.UsableWhere(null) == layout.Usable && !layout.UsableWhere(i => false), "UsableWhere honours the activity filter");

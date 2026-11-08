@@ -41,7 +41,7 @@ namespace MoleHunt.Prototype.Editor
             Check(!before[before.Index(new Vector2(1.55f, 1.55f))].Observed, "Admission mask never fabricates observations inside a large hole");
             Observe(15, 15);
             var after = area.Freeze(1);
-            Check(after[after.Index(new Vector2(1.55f, 1.55f))].Observed && after.ObservedCount == before.ObservedCount + 1, "New evidence fills enclosed gap after lock");
+            Check(after[after.Index(new Vector2(1.55f, 1.55f))].Observed && after.PlayableCellCount == before.PlayableCellCount + 1, "New evidence fills enclosed gap after lock");
 
             var estimator = new FloorHeightEstimator();
             bool Sample(float y, float cumulative = 0, int width = 10, int depth = 10)

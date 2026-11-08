@@ -20,7 +20,7 @@ namespace MoleHunt.Prototype
             inputs.Clear("새 판 준비"); Round=null;
             if(!desktop && (!boardPlaced || Grid==null))
             { Preparer.Reset(); Message="바닥을 더 넓게 스캔해 주세요"; return false; }
-            int count=settings.HoleCountForArea(Grid.ObservedArea);
+            int count=settings.HoleCountForArea(Grid.PlayableArea);
             if(confirmedHoles==null && desktop && (Preparer.Prepared==null || !ReferenceEquals(Preparer.Prepared.Grid,Grid))) Preparer.RunNow(Grid,layoutSeed);
             var holes=Preparer.Prepared?.Placement.Holes;
             string placement=Preparer.Prepared?.Placement.Diagnostic ?? Preparer.LastFailure ?? "배치 없음";
@@ -32,9 +32,9 @@ namespace MoleHunt.Prototype
             }
             if(holes!=null) count=holes.Length;
             Message=count==0 ? $"최소 {settings.minimumArea:F1}㎡가 필요해요. 바닥을 더 넓게 스캔해 주세요"
-                : holes==null ? placement+" · 빈 부분을 이어서 비춰 주세요" : $"바닥 {Grid.ObservedArea:F2}㎡ · 굴 {count}개 · 시작할 수 있어요";
+                : holes==null ? placement+" · 빈 부분을 이어서 비춰 주세요" : $"바닥 {Grid.PlayableArea:F2}㎡ · 굴 {count}개 · 시작할 수 있어요";
             Replace(Grid,holes,count,null,roundSeed);
-            Debug.Log($"[BoardSetup] area={Grid.ObservedArea:F2}, {placement}");
+            Debug.Log($"[BoardSetup] area={Grid.PlayableArea:F2}, {placement}");
             return true;
         }
         public bool Step(int layoutSeed, int roundSeed, double budgetMs, bool frozen, bool biomesEnabled)

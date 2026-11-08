@@ -55,12 +55,12 @@ namespace MoleHunt.Prototype
         {
             bool changed = false;
             if (latest == null) { TargetCount = 0; return false; }
-            TargetCount = settings.HoleRule.CountFor(latest.ObservedArea);
+            TargetCount = settings.HoleRule.CountFor(latest.PlayableArea);
             // A prepared field made on an older snapshot must still hold on this one (observations only add floor, but the area lock can trim it).
             if (Prepared != null && !ReferenceEquals(Prepared.Grid, latest) && !(ReferenceEquals(validatedOn, latest) && ReferenceEquals(validatedField, Prepared)))
             {
                 Revalidations++;
-                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.ObservedArea));
+                string why = HoleCandidateSearch.Revalidate(Prepared, latest, settings.RevalidationSettings(Prepared, latest.PlayableArea));
                 if (why != null) { Debug.Log($"[Field] prepared layout no longer valid on the latest floor: {why}"); Prepared = null; changed = true; }
                 else { validatedOn = latest; validatedField = Prepared; }
             }
@@ -92,7 +92,7 @@ namespace MoleHunt.Prototype
         {
             Prepared = null; job = null; failedGrid = null;
             if (grid == null) return null;
-            TargetCount = settings.HoleRule.CountFor(grid.ObservedArea);
+            TargetCount = settings.HoleRule.CountFor(grid.PlayableArea);
             if (TargetCount < HoleCountRule.FirstCount) { LastFailure = "면적 부족"; return null; }
             Start(grid, TargetCount, seedBase, false);
             job.RunNow(); Complete(grid);
@@ -102,7 +102,7 @@ namespace MoleHunt.Prototype
         void Start(FloorGrid grid, int count, int seedBase, bool reshuffle)
         {
             attempt++; jobSeed = seedBase + attempt * 7919; jobGrid = grid; jobIsReshuffle = reshuffle; Searches++;
-            var s = settings.SearchSettings(grid.ObservedArea, count);
+            var s = settings.SearchSettings(grid.PlayableArea, count);
             job = new HoleCandidateSearch(grid, count, jobSeed, s, settings.biomeDefinitions, settings.BiomeRules, settings.biomesEnabled,
                 settings.objectDefinitions, settings.ObjectRules, settings.objectsEnabled);
         }
@@ -113,12 +113,12 @@ namespace MoleHunt.Prototype
             if (result == null)
             {
                 LastFailure = finished.FailureReason; failedGrid = jobGrid; failedCount = finished.Count;
-                Debug.Log($"[Field] search for {finished.Count} burrows failed on snapshot ({jobGrid.ObservedArea:F1} ㎡): {finished.FailureReason}");
+                Debug.Log($"[Field] search for {finished.Count} burrows failed on snapshot ({jobGrid.PlayableArea:F1} ㎡): {finished.FailureReason}");
                 return false;
             }
             if (!ReferenceEquals(jobGrid, latest))
             {
-                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.ObservedArea));
+                string why = HoleCandidateSearch.Revalidate(result, latest, settings.RevalidationSettings(result, latest.PlayableArea));
                 if (why != null) { Debug.Log($"[Field] result discarded on the latest floor: {why}"); failedGrid = null; return false; }
                 validatedOn = latest; validatedField = result;
             }

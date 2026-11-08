@@ -32,6 +32,8 @@ namespace MoleHunt.Prototype.Editor
             if (copy.huntProfile) Own(copy.huntProfile);
             return copy;
         }
+        /// <summary>Test-only hook: runs inside Runtime() after restoration is registered, before the fixture is normalised.</summary>
+        public static Action<VerificationScope> SetupProbe;
         public static VerificationScope Runtime(bool isolateRecords = true)
         {
             var app = Object.FindAnyObjectByType<PrototypeBootstrap>();
@@ -70,6 +72,7 @@ namespace MoleHunt.Prototype.Editor
                     foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason))) app.Pauses.Set(reason, pauses.Contains(reason));
                     if (camera && app.Desktop) camera.transform.SetPositionAndRotation(position, rotation);
                 });
+                SetupProbe?.Invoke(scope);
                 scope.stop = () => { if (app.BossActive) app.Boss.Exit(); app.Tools.Reset(); app.ReturnToOpening(); app.audioOutput.PauseOutputs(); };
                 scope.stop();
                 app.Sensors.FreezeGame = false; app.FlowHud.PreviewStep = -1;
@@ -78,7 +81,14 @@ namespace MoleHunt.Prototype.Editor
                 if (isolateRecords) typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app, new RecordStore(directory));
                 return scope;
             }
-            catch { scope.Dispose(); throw; }
+            catch (Exception setup)
+            {
+                // Setup failed: restore what was already changed, and never let a failing restore hide the setup failure.
+                try { scope.Dispose(); }
+                catch (Exception cleanup)
+                { throw new AggregateException("Verification setup failed and cleanup failed. The first inner exception is the setup failure.", setup, cleanup); }
+                throw;
+            }
         }
         /// <summary>
         /// Common runner: the verification failure and a cleanup failure are reported together. A plain

@@ -15,13 +15,19 @@ namespace MoleHunt.Prototype
         // The model motion moves the boss view in root-local space, so anchor corrections and motion never fight.
         Transform battleRoot;
         ARAnchor anchor;
-        int anchorGeneration;
+        int anchorGeneration, anchorAttempts;
         bool anchorPending;
-        double anchorLostSince=-1, nextAnchorRecovery;
-        Vector3 anchorLastPosition, absorb;
+        double anchorLostSince=-1, nextAnchorRecovery, anchorRequestedAt;
+        // rootBase: the root's local pose offset under the anchor at attach time. The absorb offset is added on top of
+        // it, never written over it. Only position is smoothed; rotation follows the anchor directly.
+        Vector3 anchorLastPosition, absorb, rootBase;
         const float AbsorbLimit=.3f, AbsorbSeconds=.3f;
-        const double AnchorRecoveryDelaySeconds=2, AnchorRecoveryIntervalSeconds=5;
+        // Request budget per spawn (first request, retries after failure/timeout and lost-anchor replacements all
+        // count). Reset by every Spawn, so a new battle or a retry starts fresh.
+        const int MaximumAnchorAttempts=3;
+        const double AnchorRecoveryDelaySeconds=2, AnchorRecoveryIntervalSeconds=5, AnchorRequestTimeoutSeconds=5;
         public bool Anchored => anchor;
+        public int AnchorAttempts => anchorAttempts;
         public Transform BattleRoot => battleRoot;
         public MonsterEncounter Encounter { get; private set; }
         MonsterDefinition monster => Encounter?.Monster;
@@ -111,18 +117,29 @@ namespace MoleHunt.Prototype
             Physics.SyncTransforms();
             // The boss is visible immediately at a world pose; a free anchor is requested for the same pose so that
             // ARCore keeps it on the real spot across drift and relocalisation. No floor plane is needed.
+            anchorAttempts=0; nextAnchorRecovery=0; absorb=Vector3.zero; rootBase=Vector3.zero;
             if(!app.Desktop) RequestAnchor(pose);
         }
-        async void RequestAnchor(Pose pose)
+        /// <summary>One anchor request. Counts against the per-spawn budget; a late or stale result is destroyed.</summary>
+        void RequestAnchor(Pose pose)
         {
+            if(anchorPending || anchorAttempts>=MaximumAnchorAttempts) return;
             var anchors=app.arInput.anchors;
-            if(!anchors || anchors.subsystem==null || !anchors.subsystem.running) { Debug.Log("[Battle] anchors unavailable; world placement kept"); return; }
-            int version=++anchorGeneration; var root=battleRoot; anchorPending=true;
+            if(!anchors || anchors.subsystem==null || !anchors.subsystem.running)
+            { anchorAttempts=MaximumAnchorAttempts; Debug.Log("[Battle] anchors unavailable; world placement kept"); return; }
+            anchorAttempts++; anchorRequestedAt=Time.realtimeSinceStartupAsDouble; nextAnchorRecovery=anchorRequestedAt+AnchorRecoveryIntervalSeconds;
+            _ = RequestAnchorAsync(anchors,pose,++anchorGeneration,battleRoot);
+        }
+        async System.Threading.Tasks.Task RequestAnchorAsync(ARAnchorManager anchors,Pose pose,int version,Transform root)
+        {
+            anchorPending=true;
             try
             {
                 var result=await anchors.TryAddAnchorAsync(pose);
+                // A bumped generation (timeout, Retry, Exit, new spawn) does not cancel the request; it marks the
+                // result stale, and a stale anchor is destroyed here so nothing leaks into the scene.
                 bool stale=!this || !Active || version!=anchorGeneration || !root || root!=battleRoot;
-                if(!result.status.IsSuccess() || !result.value) { if(!stale) Debug.LogWarning("[Battle] anchor request failed; world placement kept"); return; }
+                if(!result.status.IsSuccess() || !result.value) { if(!stale) Debug.LogWarning($"[Battle] anchor request failed ({anchorAttempts}/{MaximumAnchorAttempts}); world placement kept"); return; }
                 if(stale) { Destroy(result.value.gameObject); return; }
                 AttachTo(result.value);
             }
@@ -134,30 +151,44 @@ namespace MoleHunt.Prototype
             var old=anchor; anchor=next; anchor.name="Battle anchor";
             // Only the parent changes; the boss keeps its current world pose. From now on ARCore moves the anchor.
             battleRoot.SetParent(anchor.transform,true);
-            anchorLastPosition=anchor.transform.position; absorb=Vector3.zero; anchorLostSince=-1;
+            // Keep whatever local offset the attach produced (including an absorb offset still easing out) as the base.
+            anchorLastPosition=anchor.transform.position; anchorLostSince=-1;
+            rootBase=battleRoot.localPosition-anchor.transform.InverseTransformVector(absorb);
             if(old) Destroy(old.gameObject);
             Physics.SyncTransforms();
-            Debug.Log($"[Battle] boss anchored; state={anchor.trackingState}");
+            Debug.Log($"[Battle] boss anchored ({anchorAttempts}/{MaximumAnchorAttempts}); state={anchor.trackingState}");
         }
         void TrackAnchor()
         {
-            if(!anchor) return;
             double now=Time.realtimeSinceStartupAsDouble;
-            // Small corrections glide: the root is pulled back by the correction and eased to zero over AbsorbSeconds.
-            // Large ones (relocalisation) snap; they coincide with tracking loss, during which the boss is hidden.
+            if(anchorPending && now-anchorRequestedAt>AnchorRequestTimeoutSeconds)
+            {
+                // Give up on this request; its result, if it ever arrives, is stale and gets destroyed.
+                anchorGeneration++; anchorPending=false;
+                Debug.LogWarning($"[Battle] anchor request timed out ({anchorAttempts}/{MaximumAnchorAttempts})");
+            }
+            if(!anchor)
+            {
+                // No anchor yet: the first request failed, timed out or anchors were briefly unavailable. Retry within the budget.
+                if(!anchorPending && Tracking && now>nextAnchorRecovery) RequestAnchor(new Pose(battleRoot.position,battleRoot.rotation));
+                return;
+            }
+            // Small position corrections glide: the root is pulled back by the correction and eased to zero over
+            // AbsorbSeconds on top of its base offset. Large ones (relocalisation) snap; they coincide with tracking
+            // loss, during which the boss is hidden. Rotation is not smoothed.
             var delta=anchor.transform.position-anchorLastPosition; anchorLastPosition=anchor.transform.position;
             if(delta.sqrMagnitude>0 && delta.magnitude<AbsorbLimit) absorb-=delta;
             absorb=Vector3.MoveTowards(absorb,Vector3.zero,Mathf.Max(absorb.magnitude,AbsorbLimit)/AbsorbSeconds*Time.unscaledDeltaTime);
-            battleRoot.localPosition=anchor.transform.InverseTransformVector(absorb);
+            battleRoot.localPosition=rootBase+anchor.transform.InverseTransformVector(absorb);
             // The anchor alone lost tracking while the session still tracks: replace it after a grace period, as the board does.
             if(anchor.trackingState==TrackingState.Tracking || !Tracking) { anchorLostSince=-1; return; }
             if(anchorLostSince<0) anchorLostSince=now;
             else if(!anchorPending && now-anchorLostSince>AnchorRecoveryDelaySeconds && now>nextAnchorRecovery)
-            { nextAnchorRecovery=now+AnchorRecoveryIntervalSeconds; RequestAnchor(new Pose(battleRoot.position,battleRoot.rotation)); }
+                RequestAnchor(new Pose(battleRoot.position,battleRoot.rotation));
         }
         void DestroyBoss()
         {
-            anchorGeneration++; anchorPending=false; anchorLostSince=-1; absorb=Vector3.zero;
+            anchorGeneration++; anchorPending=false; anchorLostSince=-1; absorb=Vector3.zero; rootBase=Vector3.zero;
             var top=anchor ? anchor.gameObject : battleRoot ? battleRoot.gameObject : null;
             if(top) { top.SetActive(false); Destroy(top); }
             anchor=null; battleRoot=null; boss=null;
