@@ -26,6 +26,10 @@ namespace MoleHunt.Prototype
         // count). Reset by every Spawn, so a new battle or a retry starts fresh.
         const int MaximumAnchorAttempts=3;
         const double AnchorRecoveryDelaySeconds=2, AnchorRecoveryIntervalSeconds=5, AnchorRequestTimeoutSeconds=5;
+        // A subsystem that is not running yet (session still starting) is waited for, in short re-checks, up to this
+        // long; only a missing anchor manager or an exhausted wait gives up on anchoring for this spawn.
+        const double AnchorSubsystemWaitSeconds=15, AnchorSubsystemRecheckSeconds=1;
+        double anchorWaitStarted=-1;
         public bool Anchored => anchor;
         public int AnchorAttempts => anchorAttempts;
         public Transform BattleRoot => battleRoot;
@@ -117,17 +121,28 @@ namespace MoleHunt.Prototype
             Physics.SyncTransforms();
             // The boss is visible immediately at a world pose; a free anchor is requested for the same pose so that
             // ARCore keeps it on the real spot across drift and relocalisation. No floor plane is needed.
-            anchorAttempts=0; nextAnchorRecovery=0; absorb=Vector3.zero; rootBase=Vector3.zero;
+            anchorAttempts=0; nextAnchorRecovery=0; anchorWaitStarted=-1; absorb=Vector3.zero; rootBase=Vector3.zero;
             if(!app.Desktop) RequestAnchor(pose);
         }
         /// <summary>One anchor request. Counts against the per-spawn budget; a late or stale result is destroyed.</summary>
         void RequestAnchor(Pose pose)
         {
             if(anchorPending || anchorAttempts>=MaximumAnchorAttempts) return;
+            double now=Time.realtimeSinceStartupAsDouble;
             var anchors=app.arInput.anchors;
-            if(!anchors || anchors.subsystem==null || !anchors.subsystem.running)
-            { anchorAttempts=MaximumAnchorAttempts; Debug.Log("[Battle] anchors unavailable; world placement kept"); return; }
-            anchorAttempts++; anchorRequestedAt=Time.realtimeSinceStartupAsDouble; nextAnchorRecovery=anchorRequestedAt+AnchorRecoveryIntervalSeconds;
+            if(!anchors)
+            { anchorAttempts=MaximumAnchorAttempts; Debug.Log("[Battle] no anchor manager; world placement kept"); return; }
+            if(anchors.subsystem==null || !anchors.subsystem.running)
+            {
+                // Temporary: the AR session may still be starting. Re-check briefly without spending an attempt.
+                if(anchorWaitStarted<0) anchorWaitStarted=now;
+                if(now-anchorWaitStarted>AnchorSubsystemWaitSeconds)
+                { anchorAttempts=MaximumAnchorAttempts; Debug.LogWarning("[Battle] anchor subsystem never started; world placement kept"); }
+                else nextAnchorRecovery=now+AnchorSubsystemRecheckSeconds;
+                return;
+            }
+            anchorWaitStarted=-1;
+            anchorAttempts++; anchorRequestedAt=now; nextAnchorRecovery=anchorRequestedAt+AnchorRecoveryIntervalSeconds;
             _ = RequestAnchorAsync(anchors,pose,++anchorGeneration,battleRoot);
         }
         async System.Threading.Tasks.Task RequestAnchorAsync(ARAnchorManager anchors,Pose pose,int version,Transform root)

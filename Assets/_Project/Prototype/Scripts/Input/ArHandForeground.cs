@@ -186,24 +186,33 @@ namespace MoleHunt.Prototype
         void ReplaceWorker()
         {
             var old=worker; var stale=pending; pending=null; worker=null;
-            if(stale!=null && !stale.IsCompleted)
-            {
-                Interlocked.Increment(ref abandonedWorkers);
-                _ = stale.ContinueWith(t =>
-                {
-                    _ = t.Exception;
-                    try { old?.Dispose(); Interlocked.Decrement(ref abandonedWorkers); }
-                    catch (Exception e) { Debug.LogError("[HandForeground] abandoned worker dispose failed; it stays counted: " + e); }
-                }, TaskScheduler.Default);
-            }
-            else old?.Dispose();
+            RetireWorker(old, stale);
             if (Volatile.Read(ref abandonedWorkers) >= MaximumAbandonedWorkers)
             {
-                // Every abandoned worker still holds a running task, its input buffer and native detector state.
-                stopped = true; Invalidate(); Status = "손 인식 중단 · 응답 없는 작업 누적 (앱 재시작 필요)";
+                // Every outstanding worker still holds a running task, its input buffer or native detector state.
+                stopped = true; Invalidate(); Status = "손 인식 중단 · 해제되지 않은 작업 누적 (앱 재시작 필요)";
                 return;
             }
             worker = modelBytes != null ? new Worker(modelBytes) : null;
+        }
+        /// <summary>
+        /// Retires a worker. A still-running task is counted as outstanding until its continuation disposes the
+        /// worker successfully; a completed task's worker is disposed now. On either path a failed dispose means the
+        /// native resources are still alive, so the worker stays (or becomes) counted instead of vanishing silently.
+        /// </summary>
+        void RetireWorker(IDisposable old, Task stale)
+        {
+            if (stale != null && !stale.IsCompleted)
+            {
+                Interlocked.Increment(ref abandonedWorkers);
+                _ = stale.ContinueWith(t => { _ = t.Exception; if (TryDispose(old)) Interlocked.Decrement(ref abandonedWorkers); }, TaskScheduler.Default);
+            }
+            else if (!TryDispose(old)) Interlocked.Increment(ref abandonedWorkers);
+        }
+        static bool TryDispose(IDisposable worker)
+        {
+            try { worker?.Dispose(); return true; }
+            catch (Exception e) { Debug.LogError("[HandForeground] worker dispose failed; its resources stay counted: " + e); return false; }
         }
 
         void Capture(ARCameraFrameEventArgs args)

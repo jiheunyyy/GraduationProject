@@ -10,6 +10,12 @@ using Object=UnityEngine.Object;
 
 public static class VerifyHandAndModelIsolation
 {
+    sealed class ProbeDisposable : IDisposable
+    {
+        readonly bool throws; public int Attempts; public bool Disposed;
+        public ProbeDisposable(bool throws) { this.throws = throws; }
+        public void Dispose() { Attempts++; if (throws) throw new InvalidOperationException("Probe dispose failure"); Disposed = true; }
+    }
     public static async Task<object> Runtime()
     {
         var checks=new List<string>();
@@ -79,6 +85,25 @@ public static class VerifyHandAndModelIsolation
             app.settings.handForeground=true;hand.ResetGestureInput();gestureRevision=(int)type.GetField("gestureGeneration",flags).GetValue(hand);
             Consume(Result(revision,gestureRevision,20.2),20.2);
             Check(hand.HasMask && count==prior+3,"Re-enabling mask restores rendering without losing input");
+            // Worker retirement bookkeeping with a controllable task and disposable:
+            // running task → counted; its dispose succeeds → released; its dispose fails → stays counted;
+            // completed task whose dispose fails → counted; completed task whose dispose succeeds → unchanged.
+            var retire=type.GetMethod("RetireWorker",flags);
+            int Outstanding()=>hand.AbandonedWorkers;
+            var good=new ProbeDisposable(false); var running=new TaskCompletionSource<int>();
+            retire.Invoke(hand,new object[]{good,running.Task});
+            Check(Outstanding()==1 && !good.Disposed,"Running task is counted while it has not returned");
+            running.SetResult(0); await Task.Delay(150);
+            Check(Outstanding()==0 && good.Disposed,"Returned task releases its worker and the count");
+            var bad=new ProbeDisposable(true); var stuck=new TaskCompletionSource<int>();
+            retire.Invoke(hand,new object[]{bad,stuck.Task});
+            stuck.SetResult(0); await Task.Delay(150);
+            Check(Outstanding()==1 && bad.Attempts==1,"Failed dispose after return keeps the worker counted");
+            retire.Invoke(hand,new object[]{new ProbeDisposable(true),Task.CompletedTask});
+            Check(Outstanding()==2,"Failed dispose of a completed worker is counted too");
+            retire.Invoke(hand,new object[]{new ProbeDisposable(false),Task.CompletedTask});
+            Check(Outstanding()==2,"Successful dispose of a completed worker leaves the count unchanged");
+            type.GetField("abandonedWorkers",flags).SetValue(hand,0);
             // Abandoned-worker limit: two workers that never returned block any further worker and release mask and input.
             Consume(Result(revision,(int)type.GetField("gestureGeneration",flags).GetValue(hand),20.3),20.3);
             Check(hand.HasMask,"Mask shown before the abandoned-worker probe");
