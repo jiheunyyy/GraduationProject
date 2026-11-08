@@ -22,5 +22,8 @@ MonoBehaviour:
     volume: 1
   id: ATK-003
   displayName: "\uC5F0\uC18D \uCC38\uACA9"
+  acquisitionMode: 0
+  unlockLevel: 3
+  elementId: wind
   sequence: 030000000200000003000000i
-  damage: 34
+  damage: 32

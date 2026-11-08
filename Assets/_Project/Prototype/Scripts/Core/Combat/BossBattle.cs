@@ -36,11 +36,17 @@ namespace MoleHunt.Prototype.Core
         public float attackSeconds, resultSeconds;
     }
 
+    public enum SpellAcquisition { Level, RecipeCraft }
     public sealed class AttackSpell
     {
         public readonly string Id, Name;
         public readonly IReadOnlyList<HandSign> Sequence;
         public readonly int Damage;
+        public SpellAcquisition Acquisition { get; }
+        public int UnlockLevel { get; } = 1;
+        public string ElementId { get; }
+        public AttackSpell(string id,string name,int damage,SpellPresentation presentation,SpellAcquisition acquisition,int unlockLevel,string elementId,params HandSign[] sequence)
+            : this(id,name,damage,presentation,sequence) { Acquisition=acquisition;UnlockLevel=unlockLevel;ElementId=elementId; }
         public SpellPresentation Presentation { get; }
         public AttackSpell(string id,string name,int damage,SpellPresentation presentation,params HandSign[] sequence) : this(id,name,damage,sequence) { Presentation=presentation.Copy(); }
         public AttackSpell(string id, string name, int damage, params HandSign[] sequence)

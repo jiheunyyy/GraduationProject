@@ -41,6 +41,8 @@ namespace MoleHunt.Prototype.Editor
             var scope = new VerificationScope { App = app };
             try
             {
+                var product=app.GetComponent<SignalHunter.SignalHunterApp>();
+                if(product){bool previous=product.VerificationMode;product.VerificationMode=true;scope.Defer(()=>{if(product)product.VerificationMode=previous;});}
                 bool preview = app.hud.PhonePreview, frozen = app.Sensors.FreezeGame;
                 int previewStep = app.FlowHud.PreviewStep;
                 bool debug = app.boardView.DebugVisible;

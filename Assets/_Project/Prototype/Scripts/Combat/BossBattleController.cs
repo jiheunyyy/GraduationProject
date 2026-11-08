@@ -62,17 +62,18 @@ namespace MoleHunt.Prototype
             Battle.Add(sign);
         }
         public void ResetCombo() { if(!Available || Battle.Phase!=BattlePhase.PlayerTurn) return; Battle.ClearCombo(); app.HandForeground.ResetGestureInput(); }
-        BossBattle CreateBattle(MonsterDefinition definition,EncounterMode mode,string roundId=null)
+        BossBattle CreateBattle(MonsterDefinition definition,EncounterMode mode,string roundId=null,int stage=0,int? experience=null)
         {
             if(!app.settings.attackSpells)throw new System.InvalidOperationException("Attack Spell Database를 지정하세요.");
             bool captured=mode==EncounterMode.Captured;
             // Validate the source asset and the catalog before any runtime copy exists, so a rejected
             // configuration allocates nothing. The copy below only re-snapshots the already validated values.
-            definition.BuildRules(app.settings.playerBattle,captured);
-            var catalog=app.settings.attackSpells.BuildCatalog(app.settings.playerBattle.maximumCombo);
-            var next=new MonsterEncounter(definition,mode,roundId);
+            var player=app.PlayerRules==null?app.settings.playerBattle:app.PlayerRules(app.settings.playerBattle);
+            definition.BuildRules(player,captured);
+            var catalog=app.settings.attackSpells.BuildCatalog(player.maximumCombo,app.SpellAvailable);
+            var next=new MonsterEncounter(definition,mode,roundId,stage,experience);
             BossBattle battle;
-            try { battle=new BossBattle(next.Monster.BuildRules(app.settings.playerBattle,captured),System.Environment.TickCount,catalog); }
+            try { battle=new BossBattle(next.Monster.BuildRules(player,captured),System.Environment.TickCount,catalog); }
             catch { next.Dispose(); throw; }
             Encounter?.Dispose();Encounter=next;LastResult=null;
             return battle;
@@ -82,14 +83,19 @@ namespace MoleHunt.Prototype
             if(Active || !app.Opening)return;
             Begin(app.settings.testBoss,EncounterMode.Boss,null);
         }
+        public bool BeginStage(MonsterDefinition definition,int stage,int experience)
+        {
+            if(Active||!app.Opening)return false;
+            Begin(definition,EncounterMode.Boss,null,stage,experience);return Active;
+        }
         public bool BeginCaptured(MonsterDefinition captured,string roundId)
         {
             if(Active || capturedRounds.Contains(roundId) || app.Round==null || app.Round.Phase!=RoundPhase.Won || app.Round.RoundId!=roundId)return false;
             Begin(captured,EncounterMode.Captured,roundId);capturedRounds.Add(roundId);return true;
         }
-        void Begin(MonsterDefinition definition,EncounterMode mode,string roundId)
+        void Begin(MonsterDefinition definition,EncounterMode mode,string roundId,int stage=0,int? experience=null)
         {
-            Battle=CreateBattle(definition,mode,roundId);
+            Battle=CreateBattle(definition,mode,roundId,stage,experience);
             if(mode==EncounterMode.Boss)app.BeginScanning();
             environment = new BattleEnvironmentScope(app, Camera);
             Active=true;
@@ -222,8 +228,12 @@ namespace MoleHunt.Prototype
         public void Retry()
         {
             if(!Active || Captured) return;
+            if(app.CanRetryBoss!=null&&!app.CanRetryBoss())return;
             PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : EncounterOutcome.Abandoned);
-            Battle=CreateBattle(app.settings.testBoss,EncounterMode.Boss);
+            Battle=Encounter.BossStage>0
+                ? CreateBattle(Encounter.Monster,EncounterMode.Boss,null,Encounter.BossStage,Encounter.Monster.experienceReward)
+                : CreateBattle(app.settings.testBoss,EncounterMode.Boss);
+            app.BossRestarted?.Invoke(Encounter.Id);
             DestroyBoss();
             effects.Clear();
             app.HandForeground.ResetGestureInput(); Spawn();
@@ -278,5 +288,6 @@ namespace MoleHunt.Prototype
             DestroyBoss();
         }
         void OnGUI() => hud.Draw(this);
+        public string RewardText=>LastResult==null?"":app.BattleResultText?.Invoke(LastResult.encounterId)??"";
     }
 }

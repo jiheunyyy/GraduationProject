@@ -70,12 +70,14 @@ namespace MoleHunt.Prototype
             // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
             float contentWidth = w - CozyGui.Margin * 2 - CozyGui.Padding * 2 - 24;
             float rowsH = 0;
+            string progressText=app.HuntResultText?.Invoke(round.RoundId);
             if (score != null)
             {
                 rowsH = 26;
                 foreach (var q in score.Quests) rowsH += QuestResultHeight(q, contentWidth - 90);
                 rowsH += 60 + 52 + (app.Records.LastError != null ? 26 : 0);
             }
+            if(!string.IsNullOrEmpty(progressText))rowsH+=55;
             var layout = new ResultPanelLayout(w,h,CozyGui.SafeTop,CozyGui.SafeBottom,rowsH);
             var card = layout.Card;
             CozyGui.Card(card);
@@ -96,6 +98,7 @@ namespace MoleHunt.Prototype
             resultScroll = GUI.BeginScrollView(layout.List,resultScroll,new Rect(0,0,contentWidth,rowsH));
             float ly = 0; int running = 0, item = 1;
             float outerX=x, outerWidth=cw; x=0; cw=contentWidth;
+            if(!string.IsNullOrEmpty(progressText)){CozyGui.Text(new Rect(x,ly,cw,50),progressText,CozyGui.HintSize,CozyGui.LeafDark);ly+=55;}
             if (score != null)
             {
                 if (shown > item++)

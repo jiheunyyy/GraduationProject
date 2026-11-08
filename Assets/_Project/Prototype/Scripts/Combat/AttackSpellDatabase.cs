@@ -33,13 +33,14 @@ namespace MoleHunt.Prototype
         }
 
         // Snapshot at battle start: editing an asset never mutates an in-progress turn.
-        public AttackSpellCatalog BuildCatalog(int? maximumCombo = null)
+        public AttackSpellCatalog BuildCatalog(int? maximumCombo = null, Func<AttackSpellDefinition,bool> available=null)
         {
             var errors=ValidationErrors(maximumCombo);
             if(errors.Count>0) throw new InvalidOperationException($"{name}:\n"+string.Join("\n",errors));
-            var entries=new AttackSpell[spells.Length];
-            for(int i=0;i<spells.Length;i++) entries[i]=spells[i].CreateSnapshot();
-            return new AttackSpellCatalog(entries);
+            var entries=new List<AttackSpell>();
+            foreach(var spell in spells)if(available==null || available(spell))entries.Add(spell.CreateSnapshot());
+            if(entries.Count==0)throw new InvalidOperationException("사용 가능한 마법이 없습니다.");
+            return new AttackSpellCatalog(entries.ToArray());
         }
     }
 }

@@ -22,5 +22,8 @@ MonoBehaviour:
     volume: 1
   id: ATK-005
   displayName: "\uBC14\uC704 \uCC3D"
+  acquisitionMode: 0
+  unlockLevel: 4
+  elementId: earth
   sequence: 010000000300000001000000i
-  damage: 34
+  damage: 40

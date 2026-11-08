@@ -22,5 +22,8 @@ MonoBehaviour:
     volume: 1
   id: ATK-015
   displayName: "\uC2F8\uB300\uAE30"
+  acquisitionMode: 0
+  unlockLevel: 1
+  elementId: 
   sequence: 02000000i
   damage: 16

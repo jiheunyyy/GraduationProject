@@ -10,6 +10,15 @@ namespace MoleHunt.Prototype
         public PrototypeSettings settings;
         public MoleHunt.Shared.GameIdentity gameIdentity;
         public MoleHunt.Shared.IGameFrontEnd FrontEnd { get; set; }
+        public System.Func<FloorGrid,int,MonsterDefinition> SelectMonster;
+        public System.Func<HuntRound,bool> CanStartHunt;
+        public event System.Action<HuntRound> HuntStarted;
+        public System.Func<PlayerBattleSettings,PlayerBattleSettings> PlayerRules;
+        public System.Func<AttackSpellDefinition,bool> SpellAvailable;
+        public System.Func<string,string> BattleResultText;
+        public System.Func<string,string> HuntResultText;
+        public System.Func<bool> CanRetryBoss;
+        public System.Action<string> BossRestarted;
         public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
         public string PreferenceKey(string name) => (gameIdentity ? gameIdentity.preferencePrefix : "MoleHunt") + "." + name;
         public Transform boardRoot;
@@ -323,6 +332,21 @@ namespace MoleHunt.Prototype
             // makes ARSession disable itself (pausing the ARCore session right after the camera opened).
             Inputs = new PrototypeInputQueue();
             fields = new FieldLifecycle(settings, Inputs);
+            bool selectionErrorLogged=false;
+            fields.BeforeReplace=(grid,seed)=>
+            {
+                if(SelectMonster==null)return;
+                try
+                {
+                    var selected=SelectMonster(grid,seed);if(!selected)return;
+                    settings.ReplaceHuntTarget(selected);
+                }
+                catch(System.Exception error)
+                {if(!selectionErrorLogged){selectionErrorLogged=true;Debug.LogWarning("몬스터 선택 실패. 현재 대상을 유지합니다: "+error.Message);}return;}
+                activeHuntMonster=settings.HuntTarget;
+                boardView.ConfigureTarget(activeHuntMonster);
+                var portrait=GetComponent<MolePortrait>();if(portrait)portrait.Initialize(activeHuntMonster.Portrait,activeHuntMonster.portrait);
+            };
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
             if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
@@ -491,6 +515,7 @@ namespace MoleHunt.Prototype
 
         public bool StartRound()
         {
+            if(Round!=null && Round.Phase==RoundPhase.Ready && CanStartHunt!=null && !CanStartHunt(Round))return false;
             if (Opening || (!Desktop && (!arInput.Tracking || !InputReady || !Preparation.ScanConfirmed || !FloorScanner.PlayAreaReady)) || Round == null || !Round.Start()) return false;
             if(capturedMonster)capturedMonster.ReleaseRuntimeCopy();
             capturedMonster=activeHuntMonster.CreateRuntimeCopy();
@@ -501,6 +526,7 @@ namespace MoleHunt.Prototype
             if (!Desktop) { FloorScanner.Freeze(); FloorScanner.LogMaterialSummary(Grid, true); }
             UpdateHudVisibility();
             boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.holeVisualDiameter * .5f);
+            HuntStarted?.Invoke(Round);
             return true;
         }
 

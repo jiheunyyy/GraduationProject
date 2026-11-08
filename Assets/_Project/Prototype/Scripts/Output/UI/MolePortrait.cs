@@ -38,15 +38,18 @@ namespace MoleHunt.Prototype
         Vector3 originalScale;
         public float DisplaySpread => framing != null && framing.customFraming ? 1 : Spread;
 
-        public void Initialize(GameObject prefab, MonsterPortraitSettings configuration = null)
+        public void Initialize(GameObject prefab, MonsterPortraitSettings configuration = null, bool register = true)
         {
+            if(root){root.gameObject.SetActive(false);Destroy(root.gameObject);}
+            if(Texture){Texture.Release();Destroy(Texture);}
+            calmApplied=false;uprightTime=-1;mood=PortraitMood.None;moodFrame=-1000;MaxReach=0;
             framing = configuration == null ? new MonsterPortraitSettings() : configuration.Copy();
             framing.Validate(prefab);
-            Instance = this;
+            if(register)Instance = this;
             if (!prefab) return;
             root = new GameObject("UI mole portrait").transform;
             root.SetParent(transform, false);
-            root.position = new Vector3(0, -500, 0);
+            root.position = register ? new Vector3(0, -500, 0) : transform.position;
             model = Instantiate(prefab, root, false).transform;
             model.localPosition = Vector3.zero; model.localRotation = Quaternion.identity;
             originalScale = model.localScale;
@@ -72,10 +75,15 @@ namespace MoleHunt.Prototype
             portraitCamera.clearFlags = CameraClearFlags.SolidColor; portraitCamera.backgroundColor = new Color(0, 0, 0, 0);
             portraitCamera.targetTexture = Texture; portraitCamera.depth = -50; portraitCamera.allowHDR = false;
             Fit();
-            var light = new GameObject("UI mole light").AddComponent<Light>();
-            light.transform.SetParent(root, false);
-            light.transform.rotation = Quaternion.Euler(35, 200, 0);
-            light.type = LightType.Directional; light.intensity = 1.2f; light.cullingMask = 1 << Layer;
+            // Codex previews reuse the registered HUD portrait's light. Directional lights affect
+            // every portrait on this layer, so adding one per row would multiply their brightness.
+            if(register)
+            {
+                var light = new GameObject("UI mole light").AddComponent<Light>();
+                light.transform.SetParent(root, false);
+                light.transform.rotation = Quaternion.Euler(35, 200, 0);
+                light.type = LightType.Directional; light.intensity = 1.2f; light.cullingMask = 1 << Layer;
+            }
             if (motion) motion.SetState(null, Surfaced);
         }
         // Same pose value the board uses for a mole standing out of its hole (arms out, not tucked in).

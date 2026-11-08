@@ -22,5 +22,8 @@ MonoBehaviour:
     volume: 1
   id: ATK-010
   displayName: "\uC11C\uB9AC \uD3ED\uD48D"
+  acquisitionMode: 0
+  unlockLevel: 5
+  elementId: ice
   sequence: 020000000300000002000000i
-  damage: 32
+  damage: 48

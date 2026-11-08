@@ -6,12 +6,13 @@ namespace MoleHunt.Prototype
         public readonly string encounterId, sourceRoundId, monsterId, monsterName;
         public readonly EncounterMode mode;
         public readonly EncounterOutcome outcome;
-        public readonly int experience;
+        public readonly int experience, bossStage;
         public BattleCompletion(MonsterEncounter encounter)
         {
             encounterId=encounter.Id;sourceRoundId=encounter.SourceRoundId;
             monsterId=encounter.Monster.id;monsterName=encounter.Monster.displayName;
             mode=encounter.Mode;outcome=encounter.Outcome;experience=encounter.EarnedExperience;
+            bossStage=encounter.BossStage;
         }
     }
 }

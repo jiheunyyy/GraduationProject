@@ -18,6 +18,7 @@ namespace MoleHunt.Prototype
             if(controller.Battle.Finished)
             {
                 AimText(w,h*.5f-80,controller.Battle.Phase==BattlePhase.Won ? "토벌 성공" : "전투 패배",24);
+                if(!string.IsNullOrEmpty(controller.RewardText))AimText(w,h*.5f-44,controller.RewardText,18);
                 if(CozyGui.Primary(new Rect(w*.5f-120,h-CozyGui.SafeBottom-80,240,56),controller.Captured ? "몰이 결과" : "다시 도전")) { if(controller.Captured) controller.Exit(false); else controller.Retry(); }
             }
             else if(!controller.Available) AimText(w,h*.5f-60,"추적 대기",18);

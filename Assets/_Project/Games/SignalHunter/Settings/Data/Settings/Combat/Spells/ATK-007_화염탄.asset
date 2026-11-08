@@ -22,5 +22,8 @@ MonoBehaviour:
     volume: 1
   id: ATK-007
   displayName: "\uD654\uC5FC\uD0C4"
+  acquisitionMode: 0
+  unlockLevel: 4
+  elementId: fire
   sequence: 010000000200000003000000i
-  damage: 34
+  damage: 40

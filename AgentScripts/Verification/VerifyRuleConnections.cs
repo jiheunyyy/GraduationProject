@@ -108,6 +108,9 @@ public static class VerifyRuleConnections
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
         var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
         if(!app || !app.Desktop) throw new Exception("Desktop Play mode is required");
+        // This case verifies the legacy opening shortcut. A product menu intentionally owns its
+        // opening input; Enter must not start a hunt while browsing its inventory or codex.
+        var frontEnd=app.FrontEnd;scope.Defer(()=>app.FrontEnd=frontEnd);app.FrontEnd=null;
         // Simulated keys must reach the game even when the editor window is not the OS foreground window:
         // otherwise the Input System disables keyboards and routes input to the editor. Restored in finally.
         var inputBackground=InputSystem.settings.backgroundBehavior;var inputRouting=InputSystem.settings.editorInputBehaviorInPlayMode;

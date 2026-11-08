@@ -105,6 +105,8 @@ namespace MoleHunt.Prototype
             if (round.Finished)
             {
                 var result = round.Result.Value;
+                string progress=bootstrap.HuntResultText?.Invoke(round.RoundId);
+                if(!string.IsNullOrEmpty(progress))DemoGui.Label(new Rect(Width*.5f-230,100,460,45),progress,20);
                 DemoGui.Label(new Rect(28, 54, Width - 56, 42), round.Message, 22);
                 DemoGui.Panel(new Rect(Width * .5f - 235, 150, 470, 350));
                 DemoGui.Label(new Rect(Width * .5f - 205, 177, 410, 55), result.Won ? "성공!" : "몰이 종료 · 다시 도전", 32,

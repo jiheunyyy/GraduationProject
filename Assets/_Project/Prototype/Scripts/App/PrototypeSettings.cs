@@ -24,6 +24,18 @@ namespace MoleHunt.Prototype
         public MonsterDefinition huntTarget;
         [NonSerialized] MonsterDefinition runtimeHuntTarget;
         public MonsterDefinition HuntTarget => runtimeHuntTarget ? runtimeHuntTarget : huntTarget;
+        public void ReplaceHuntTarget(MonsterDefinition definition)
+        {
+            if(!definition)throw new ArgumentNullException(nameof(definition));
+            var errors=new System.Collections.Generic.List<string>(definition.ValidationErrors());
+            if(!definition.huntProfile)errors.Add("몰이 프로필이 필요합니다.");
+            if(definition.hunt==null||!float.IsFinite(definition.hunt.modelReferenceDiameter)||definition.hunt.modelReferenceDiameter<=0
+                ||!float.IsFinite(definition.hunt.modelScaleMultiplier)||definition.hunt.modelScaleMultiplier<=0)errors.Add("몰이 모델 크기 설정을 확인하세요.");
+            if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
+            definition.portrait?.Validate(definition.Portrait);
+            var next=definition.CreateRuntimeCopy();var old=runtimeHuntTarget;
+            runtimeHuntTarget=next;huntTarget=next;if(old)old.ReleaseRuntimeCopy();
+        }
         /// <summary>One owned snapshot for preparation, models, rules and captured combat throughout this session.</summary>
         public PrototypeSettings CreateHuntSessionCopy()
         {

@@ -51,11 +51,13 @@ namespace MoleHunt.Prototype
         { Grid=field.Grid; Replace(Grid,field.Holes,field.HoleCount,biomesEnabled ? field.Biomes : null,seed); }
         void Replace(FloorGrid grid, Vector2[] holes, int count, BiomeLayout biomes, int seed)
         {
+            BeforeReplace?.Invoke(grid,seed);
             inputs.Clear("필드 교체");
             Round=new HuntRound(grid,holes,settings.CreateHuntRules(count),settings.CreateRoundRules(),inputs,seed,Message);
             Round.SetBiomes(biomes);
         }
         public static bool IsStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now)
             => roundGrid==null || !ReferenceEquals(roundGrid,fieldGrid) || !ReferenceEquals(before,now);
+        public System.Action<FloorGrid,int> BeforeReplace;
     }
 }
