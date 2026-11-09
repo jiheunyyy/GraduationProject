@@ -116,9 +116,8 @@ public static class VerifySignalElements
         Close(battle.IncomingElementMultiplier,1,"Active loadout and table snapshot stays fixed");battle.Tick(10,DodgeDirection.Left);battle.Add(HandSign.Rock);Close(battle.SpellElementMultiplier,.5,"Active monster and spell snapshot stays fixed");
         catalog.strongMultiplier=1.5f;catalog.weakMultiplier=.5f;hat.element=ice;catalog.bosses[0].element=fire;head.elementWeight=1;app.Boss.Exit();
         front.Navigate(SignalHunterApp.Page.Inventory);
-        // The battle reward was just written; a transient write failure leaves HasUnsaved=true and would make the
-        // loadout edit fail as StorageUnavailable. Flush first so the check below is about equipment logic only.
-        front.Progress.Retry();Check(!front.Progress.HasUnsaved,"Battle reward flushed before loadout edit: "+front.Progress.LastError);
+        // No explicit retry here: a normal entry/exit must not leave a failed write hidden by the fixture.
+        Check(!front.Progress.HasUnsaved,"Entry/exit saved before loadout edit: "+front.Progress.LastError);
         var unequip=front.Equip(body.id,null);Check(unequip==EquipStatus.Completed,"Body unequipped between battles: "+unequip+" / "+front.Progress.LastError);
         Check(front.BeginStage(1),"Second entry after unequip");battle=app.Boss.Battle;Receive(battle,true);Close(battle.IncomingElementMultiplier,7d/6,"Empty body remains neutral in divisor");Check(battle.LastReceivedDamage==35,"Unequip affects next encounter only");app.Boss.Exit();
         front.Navigate(SignalHunterApp.Page.Inventory);front.Equip(body.id,vest.id);boss.combatProfile.attacks[0].elementId=earth.id;

@@ -34,30 +34,83 @@ namespace SignalHunter
         {
             migrated=false;
             JObject document;
-            try { document=JObject.Parse(json,new JsonLoadSettings{DuplicatePropertyNameHandling=DuplicatePropertyNameHandling.Error}); }
+            try
+            {
+                // Keep JSON strings as strings (notably codex timestamps) while checking the declared schema.
+                using(var reader=new JsonTextReader(new StringReader(json)){DateParseHandling=DateParseHandling.None})
+                {
+                    document=JObject.Load(reader,new JsonLoadSettings{DuplicatePropertyNameHandling=DuplicatePropertyNameHandling.Error});
+                    while(reader.Read())if(reader.TokenType!=JsonToken.Comment)throw new FormatException("진행도 JSON 뒤에 추가 값이 있습니다.");
+                }
+            }
             catch(JsonException e) { throw new FormatException("진행도 JSON 형식 오류",e); }
             var version=document["formatVersion"];
             if(version==null||version.Type!=JTokenType.Integer)throw new FormatException("진행도 버전 없음");
             // Future schemas may rename or change every field other than their version header.
             if(version.Value<long>()>PlayerProgressData.CurrentVersion)throw new NotSupportedException("더 새로운 버전의 진행도입니다.");
             if(version.Value<long>()<1)throw new FormatException("지원하지 않는 진행도 버전입니다.");
-            var experience=document["totalExperience"];
-            if(experience==null||experience.Type!=JTokenType.Integer||experience.Value<long>()<0||experience.Value<long>()>int.MaxValue)
-                throw new FormatException("진행도 경험치 값 오류");
-            var gold=document["gold"];
-            if((version.Value<long>()>=4||gold!=null)&&(gold==null||gold.Type!=JTokenType.Integer||gold.Value<long>()<0))
-                throw new FormatException("진행도 골드 값 오류");
+            ValidateInteger(document,"totalExperience",int.MaxValue,required:true);
+            ValidateInteger(document,"gold",long.MaxValue,required:version.Value<long>()>=4);
             // JsonUtility silently falls back to defaults on a type mismatch, which would then be saved over the
             // original and its backup. Known fields present in a supported version must carry their declared shape.
-            foreach(var name in new[]{"grantedSources","knownRecipeIds","craftedSpellIds","codex"})
-                if(document[name] is JToken list && list.Type!=JTokenType.Null && list.Type!=JTokenType.Array)throw new FormatException("진행도 필드 형식 오류: "+name);
-            foreach(var name in new[]{"inventory","explorationCharges","bossCharges"})
-                if(document[name] is JToken obj && obj.Type!=JTokenType.Null && obj.Type!=JTokenType.Object)throw new FormatException("진행도 필드 형식 오류: "+name);
-            if(document["bossStagesCleared"] is JToken stages && stages.Type!=JTokenType.Integer)throw new FormatException("진행도 필드 형식 오류: bossStagesCleared");
+            ValidateSavedFields(document);
             var data=JsonUtility.FromJson<PlayerProgressData>(json);
             new PlayerProgress(data,levels,health,perLevel);
             migrated=version.Value<long>()<PlayerProgressData.CurrentVersion;
             return data;
+        }
+        static FormatException InvalidField(JToken token,string name=null)
+            => new FormatException("진행도 필드 형식 오류: "+(name??token?.Path));
+        static JToken Field(JObject owner,string name,JTokenType type,bool nullable=false)
+        {
+            var token=owner[name];
+            if(token==null || (nullable&&token.Type==JTokenType.Null))return null;
+            if(token.Type!=type)throw InvalidField(token);
+            return token;
+        }
+        static void ValidateInteger(JObject owner,string name,long maximum,bool required=false)
+        {
+            var token=Field(owner,name,JTokenType.Integer);
+            if(token==null){if(required)throw InvalidField(owner,name);return;}
+            // Range-check before JsonUtility: overflowing integers can otherwise wrap or fall back to zero.
+            if(!long.TryParse(token.ToString(),System.Globalization.NumberStyles.Integer,System.Globalization.CultureInfo.InvariantCulture,out long value)
+                ||value<0||value>maximum)throw InvalidField(token);
+        }
+        static IEnumerable<JObject> ObjectEntries(JObject owner,string name)
+        {
+            var list=Field(owner,name,JTokenType.Array,nullable:true);
+            if(list==null)yield break;
+            foreach(var entry in list)
+            {if(!(entry is JObject obj))throw InvalidField(entry);yield return obj;}
+        }
+        static void ValidateSavedFields(JObject document)
+        {
+            // Missing/null collections remain compatible with older saves; present values and their entries
+            // must match the schema at every level. Unknown fields are ignored for compatibility.
+            foreach(var name in new[]{"grantedSources","knownRecipeIds","craftedSpellIds"})
+            {
+                var list=Field(document,name,JTokenType.Array,nullable:true);
+                if(list!=null)foreach(var entry in list)if(entry.Type!=JTokenType.String)throw InvalidField(entry);
+            }
+            ValidateInteger(document,"bossStagesCleared",int.MaxValue);
+            foreach(var entry in ObjectEntries(document,"codex"))
+            {
+                Field(entry,"monsterId",JTokenType.String);Field(entry,"firstSeenUtc",JTokenType.String,nullable:true);
+                foreach(var name in new[]{"seen","captured","defeated"})ValidateInteger(entry,name,int.MaxValue);
+            }
+            foreach(var name in new[]{"explorationCharges","bossCharges"})
+            {
+                var charges=Field(document,name,JTokenType.Object,nullable:true) as JObject;
+                if(charges==null)continue;
+                ValidateInteger(charges,"current",ActionCharges.Maximum);
+                ValidateInteger(charges,"lastRefillUtc",long.MaxValue);
+            }
+            var inventory=Field(document,"inventory",JTokenType.Object,nullable:true) as JObject;
+            if(inventory==null)return;
+            foreach(var name in new[]{"materials","items"})foreach(var entry in ObjectEntries(inventory,name))
+            {Field(entry,"id",JTokenType.String);ValidateInteger(entry,"quantity",int.MaxValue);}
+            foreach(var entry in ObjectEntries(inventory,"equipped"))
+            {Field(entry,"slotId",JTokenType.String);Field(entry,"itemId",JTokenType.String);}
         }
         PlayerProgressData Read()
         {
@@ -152,15 +205,23 @@ namespace SignalHunter
         bool Write(PlayerProgressData data)
         {
             if(!CanWrite)return false;
+            string operation="create directory";
             try
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
+                operation="write temporary file";
                 File.WriteAllText(Path+".tmp",JsonUtility.ToJson(data,true));
-                if(File.Exists(Path)){if(mainValid)File.Copy(Path,Path+".bak",true);File.Replace(Path+".tmp",Path,null);}
-                else File.Move(Path+".tmp",Path);
+                if(File.Exists(Path))
+                {
+                    // Let the same replacement operation preserve the previous good main file. A separate
+                    // Copy followed immediately by Replace intermittently fails on Windows (0x80070497).
+                    // A corrupt main must never replace the good backup used to recover this store.
+                    operation="replace main file";File.Replace(Path+".tmp",Path,mainValid?Path+".bak":null);
+                }
+                else {operation="move new main file";File.Move(Path+".tmp",Path);}
                 mainValid=true;LastError=null;return true;
             }
-            catch(Exception e){LastError=e.Message;return false;}
+            catch(Exception e){LastError=$"{operation}: {e.GetType().Name} (0x{e.HResult:X8}) {e.Message}";return false;}
         }
     }
 }

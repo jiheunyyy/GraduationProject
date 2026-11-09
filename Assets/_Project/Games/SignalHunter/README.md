@@ -42,6 +42,16 @@ English title: **Listen Up! AR Signal Hunter**.
 
 ## 저장과 설정
 
+### 중첩 데이터 검증과 연속 저장 복구 (2026-11-09)
+
+`ProgressStore`는 인벤토리 배열/항목, 장착 ID, AP/BP 수량과 시각, 도감 항목, 레시피·마법·지급 ID까지 JSON 형식과 정수 범위를 검사한다. 잘못된 값은 `JsonUtility`의 기본값으로 받아들이지 않고 손상 사본을 남긴 후 정상 백업에서 복구한다. 기존 버전에서 생략된 필드와 null 컬렉션은 이전과 같이 허용한다. 날짜 문자열의 자동 변환은 끄고, 미래 버전 보호를 먼저 적용한다. 저장 버전은 v4를 유지한다.
+
+간헐적 검증 실패는 Windows Unity 에디터에서 `File.Copy(main, backup)` 직후 `File.Replace(temp, main, null)`이 `IOException 0x80070497`로 실패해 `HasUnsaved`가 남는 경로로 재현했다. 독립 파일 I/O 비교 실험에서 기존 방식은 500회 중 9회 실패했고, `File.Replace(temp, main, backup)`은 500회 모두 성공했다. 저장 호출은 동기식이며, 어떤 외부 프로세스/파일 시스템 동작이 실패를 유발했는지까지는 확인하지 않았다. [Windows ReplaceFile 문서](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew)에 따르면 해당 오류에서는 원본과 대체 파일의 이름이 유지된다.
+
+백업과 교체를 한 `File.Replace` 호출로 처리한다. 손상된 원본에서 복구 중일 때는 백업 인자를 넘기지 않아 정상 백업을 보존한다. 지속적인 파일 잠금은 기존처럼 미저장 상태로 남기고, 해제 후 재시도한다. 실패 메시지에 저장 단계·예외 종류·오류 코드를 포함한다. 속성 검증에서 장착 직전 강제로 `Retry()`하던 우회는 제거했다.
+
+검증: Unity 컴파일 오류 0, SignalCore 7개 진입점 통과(진행도 Core 164개: 중첩 손상 25종의 복구/후속 저장, 512회 연속 저장, 직전 상태 백업, 잠금 실패/복구 포함). SignalRuntime 7개 진입점을 같은 Play 세션에서 2회 통과했고, 이어 진행도 Runtime 52개·속성 Runtime 21개를 역순으로 5회 추가 반복해 통과했다. 로그는 `Logs/Verification/run-8c541e10847c42b2b6066866e8a56f65.json`, `run-f4fbc234446a460c850492d186b47f59.json`, `signal-storage-repeat.json`에 남겼다. 모바일 저장 동작은 실기기 검증이 남아 있다.
+
 | 구분 | 두더지 게임 | 시그널 헌터 |
 |---|---|---|
 | 기록·진단 폴더 | persistentDataPath/MoleHunt | persistentDataPath/SignalHunter |

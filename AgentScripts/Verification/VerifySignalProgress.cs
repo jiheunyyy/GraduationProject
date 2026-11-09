@@ -33,7 +33,7 @@ public static class VerifySignalProgress
     public static Task<object> Runtime()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(async scope=>
     {
         var app=scope.App;var product=app.GetComponent<SignalHunterApp>();if(!product)throw new Exception("Open Signal Hunter scene");
-        int checks=0;void Check(bool value,string label){if(!value)throw new Exception(label);checks++;}
+        int checks=0;void Check(bool value,string label){if(!value)throw new Exception(label+$" | canWrite={product.Progress.CanWrite} unsaved={product.Progress.HasUnsaved} error={product.Progress.LastError} path={product.Progress.Path}");checks++;}
         var property=typeof(SignalHunterApp).GetProperty("Progress");var previous=product.Progress;
         string dir=System.IO.Path.Combine("Temp","ProgressRuntime",Guid.NewGuid().ToString("N"));
         var isolated=new ProgressStore(dir,product.catalog.levelThresholds);
@@ -229,6 +229,8 @@ public static class VerifySignalProgress
             Check(roundtrip.knownRecipeIds.Contains("recipe")&&roundtrip.craftedSpellIds.Contains("crafted")&&roundtrip.bossStagesCleared==2&&roundtrip.bossCharges.current==4&&roundtrip.codex.Count==1&&roundtrip.codex[0].seen==1,"V2 ownership, stage, charges and codex roundtrip without duplicate: "+roundtripStore.LastError+" / "+loaded.LastError+" / "+File.ReadAllText(store.Path));
         }
         finally{Directory.Delete(dir,true);}
+        VerifyNestedSaveRecovery(Check);
+        VerifyRepeatedSave(Check);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         var settings=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         catalog.Validate(settings);Check(catalog.monsters.Length==3&&catalog.bosses.Length==2,"Content graph");
@@ -278,6 +280,89 @@ public static class VerifySignalProgress
         builder.Observe(new Vector3(.15f,0,.05f),Color.blue,1,1,FloorMaterial.Water);
         Check(MonsterSelection.Select(builder.Freeze(0),candidates,3,0).Dominant==FloorMaterial.Water,"Tie uses enum order");
         return new{passed=n};
+    }
+    static void VerifyRepeatedSave(Action<bool,string> check)
+    {
+        var dir=Path.GetFullPath(Path.Combine("Temp","RepeatedProgressSave",Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            const int writes=512;
+            var store=new ProgressStore(dir,new[]{0,100,1000});
+            for(int i=1;i<=writes;i++)
+            {
+                store.Apply(new ProgressEvent("rapid:"+i,ProgressEventKind.Experience,1,10000+i,gold:2));
+                // Do not Retry here: consecutive ordinary saves must work without a fixture hiding failed writes.
+                if(store.HasUnsaved)throw new Exception($"Sequential write {i}/{writes} failed: {store.LastError}");
+            }
+            var loaded=new ProgressStore(dir,new[]{0,100,1000});
+            check(loaded.Player.Data.totalExperience==writes&&loaded.Player.Data.gold==writes*2&&loaded.Player.Data.grantedSources.Count==writes,
+                "512 consecutive rewards persist exactly once without retries");
+            var backup=JsonUtility.FromJson<PlayerProgressData>(File.ReadAllText(store.Path+".bak"));
+            check(backup.totalExperience==writes-1&&backup.gold==(writes-1)*2&&backup.grantedSources.Count==writes-1,
+                "Replacement backup is exactly the previous committed state");
+            string previous=File.ReadAllText(store.Path);
+            using(var locked=new FileStream(store.Path,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+            {
+                store.Apply(new ProgressEvent("locked",ProgressEventKind.Experience,1,20000));
+                check(store.HasUnsaved&&!store.CanSpend&&store.LastError.Contains("replace main file")&&store.LastError.Contains("0x"),
+                    "Persistent replacement failure remains pending with operation and error code");
+            }
+            check(File.ReadAllText(store.Path)==previous&&store.Retry()&&new ProgressStore(dir,new[]{0,100,1000}).Player.Data.totalExperience==writes+1,
+                "Failed replacement leaves committed data intact and retries once after unlock");
+        }
+        finally{Directory.Delete(dir,true);}
+    }
+    static void VerifyNestedSaveRecovery(Action<bool,string> check)
+    {
+        var dir=Path.GetFullPath(Path.Combine("Temp","NestedSaveRecovery",Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var data=new PlayerProgressData{totalExperience=777,gold=90};
+            data.inventory.materials.Add(new OwnedQuantity{id="claw",quantity=12});
+            data.inventory.items.Add(new OwnedQuantity{id="vest",quantity=1});
+            data.inventory.equipped.Add(new EquipmentSelection{slotId="body",itemId="vest"});
+            data.bossCharges.current=2;data.bossCharges.lastRefillUtc=10000;
+            data.codex.Add(new MonsterCodexEntry{monsterId="mole",seen=3,captured=1,defeated=1,firstSeenUtc="2026-01-01T00:00:00Z"});
+            data.grantedSources.Add("old");data.knownRecipeIds.Add("vest_recipe");data.craftedSpellIds.Add("spell");
+            string valid=JsonUtility.ToJson(data),path=Path.Combine(dir,"progress.json");
+            var cases=new (string path,string json)[]
+            {
+                ("inventory.materials","{}"),("inventory.items","\"broken\""),("inventory.equipped","5"),
+                ("inventory.materials[0]","null"),("inventory.materials[0].id","17"),
+                ("inventory.materials[0].quantity","\"12\""),("inventory.items[0].quantity","2147483648"),
+                ("inventory.equipped[0].slotId","true"),("inventory.equipped[0].itemId","{}"),
+                ("bossCharges.current","\"broken\""),("bossCharges.current","6"),("bossCharges.current","null"),
+                ("explorationCharges.lastRefillUtc","false"),("bossCharges.lastRefillUtc","9223372036854775808"),
+                ("codex[0]","[]"),("codex[0].seen","\"3\""),("codex[0].captured","2147483648"),
+                ("codex[0].defeated","-1"),("codex[0].monsterId","42"),("codex[0].firstSeenUtc","123"),
+                ("knownRecipeIds[0]","{}"),("craftedSpellIds[0]","null"),("grantedSources[0]","true"),
+                ("bossStagesCleared","2147483648"),("gold","9223372036854775808")
+            };
+            foreach(var sample in cases)
+            {
+                var document=Newtonsoft.Json.Linq.JObject.Parse(valid);
+                document.SelectToken(sample.path).Replace(Newtonsoft.Json.Linq.JToken.Parse(sample.json));
+                string corrupt=document.ToString();int archived=Directory.GetFiles(dir,"*.corrupt-*").Length;
+                File.WriteAllText(path+".bak",valid);File.WriteAllText(path,corrupt);
+                var store=new ProgressStore(dir,new[]{0,100,1000});
+                check(store.CanWrite&&store.HasUnsaved&&!store.CanSpend&&store.Player.Data.totalExperience==777,
+                    sample.path+": corrupt main loads backup with spending blocked until repaired");
+                check(Directory.GetFiles(dir,"*.corrupt-*").Length==archived+1&&File.ReadAllText(path)==corrupt,
+                    sample.path+": corrupt evidence preserved before save");
+                check(store.Retry()&&store.CanSpend&&File.ReadAllText(path+".bak")==valid,
+                    sample.path+": recovery does not overwrite the good backup");
+                store.Apply(new ProgressEvent("after-recovery",ProgressEventKind.Experience,1,10001));
+                var reloaded=new ProgressStore(dir,new[]{0,100,1000});
+                var restored=reloaded.Player.Data;
+                check(!store.HasUnsaved&&restored.totalExperience==778&&restored.gold==90&&restored.inventory.materials[0].quantity==12
+                    &&restored.inventory.equipped[0].itemId=="vest"&&restored.bossCharges.current==2&&restored.codex[0].seen==3
+                    &&restored.knownRecipeIds.Contains("vest_recipe")&&restored.craftedSpellIds.Contains("spell")&&reloaded.Player.Granted("old"),
+                    sample.path+": ownership, charges and rewards survive subsequent save/reload: "+store.LastError);
+            }
+        }
+        finally{Directory.Delete(dir,true);}
     }
     static void ValidateBadCatalogs(SignalHunterCatalog original,PrototypeSettings settings,Action<bool,string> check)
     {
