@@ -98,7 +98,7 @@ public static class VerifySignalLootEquipment
         var alternate=scope.Own(Object.Instantiate(vest));alternate.id="test_alternate";alternate.bonusHealth=15;alternate.damageReductionPercent=10;
         catalog.items=catalog.items.Where(i=>i.id!=vest.id).Concat(new[]{vest,hat,alternate}).ToArray();
         recipe.resultItem=vest;recipe.goldCost=0;recipe.resultAmount=1;recipe.ingredients=new[]{new Ingredient{material=catalog.materials[0],amount=3}};
-        catalog.recipes=new[]{recipe};string material=catalog.materials[0].id;
+        catalog.recipes=new[]{recipe};catalog.startingRecipes=Array.Empty<RecipeDefinition>();string material=catalog.materials[0].id;
         foreach(var entry in catalog.monsters){entry.drops=new[]{new MaterialDrop{material=catalog.materials[0],minimum=3,maximum=3,chance=1}};entry.recipeDrops=new[]{new RecipeDrop{recipe=recipe,chance=1}};}
         var stage=catalog.bosses[0];stage.drops=new[]{new MaterialDrop{material=catalog.materials[0],minimum=5,maximum=5,chance=1}};stage.recipeDrops=new[]{new RecipeDrop{recipe=recipe,chance=1}};
         var target=scope.CopyMonster(catalog.monsters[0].monster);

@@ -33,7 +33,7 @@ namespace MoleHunt.Prototype.Core
         public ActionCharges explorationCharges=new ActionCharges(),bossCharges=new ActionCharges();
         public PlayerInventoryData inventory=new PlayerInventoryData();
     }
-    public enum ProgressEventKind { Experience, Seen, Captured, Defeated, BossStage, ExplorationSpend, BossSpend }
+    public enum ProgressEventKind { Experience, Seen, Captured, Defeated, BossStage, ExplorationSpend, BossSpend, ItemUse }
     public readonly struct ProgressEvent
     {
         public readonly string Id,MonsterId; public readonly int Value; public readonly long Time; public readonly ProgressEventKind Kind;
@@ -100,6 +100,14 @@ namespace MoleHunt.Prototype.Core
                 loot=(e.Loot??LootReward.Empty).Grant(Data);
             }
             else if(e.Kind==ProgressEventKind.BossStage)Data.bossStagesCleared=Math.Max(Data.bossStagesCleared,e.Value);
+            else if(e.Kind==ProgressEventKind.ItemUse)
+            {
+                // MonsterId carries the item ID. The effect already happened in the hunt; this is its ledger entry.
+                if(string.IsNullOrWhiteSpace(e.MonsterId))throw new ArgumentException("Item ID required");
+                var stack=Data.inventory.items.Find(i=>i.id==e.MonsterId);
+                if(stack==null){if(!replay)return new ExperienceGrant(false,0,before,before);}
+                else{stack.quantity--;if(stack.quantity<=0)Data.inventory.items.Remove(stack);}
+            }
             else
             {
                 if(string.IsNullOrWhiteSpace(e.MonsterId))throw new ArgumentException("Monster ID required");

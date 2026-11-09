@@ -48,7 +48,7 @@
 | [VerifyVerificationTools.cs](VerifyVerificationTools.cs) | `VerifyVerificationTools.Runtime`, `VerifyVerificationTools.FailAfterSetup` |
 | [VerifyVoiceLifecycle.cs](VerifyVoiceLifecycle.cs) | `VerifyVoiceLifecycle.Runtime`, `VerifyVoiceLifecycle.Regression` |
 
-Signal Hunter 전용: `VerifyGameSeparation.Core/Runtime`, `VerifySignalProgress.Core/Runtime/Ui`, `VerifySignalContentSchema.Core`, `VerifySignalEconomy.Core/Runtime`, `VerifySignalCrafting.Core/Runtime`, `VerifySignalLootEquipment.Core/Runtime`, `VerifySignalElements.Core/Runtime`. 실행 묶음은 `SignalCore`(Edit)와 `SignalRuntime`(SignalHunter_Main Play)이며, Ui는 `Temp/SignalHunterUi`에 화면을 캡처한다. Play를 구동하는 모든 Runtime 검증은 `VerificationScope`를 사용해야 한다(사용자 진행도 보호).
+Signal Hunter 전용: `VerifyGameSeparation.Core/Runtime`, `VerifySignalProgress.Core/Runtime/Ui`, `VerifySignalContentSchema.Core`, `VerifySignalEconomy.Core/Runtime`, `VerifySignalCrafting.Core/Runtime`, `VerifySignalLootEquipment.Core/Runtime`, `VerifySignalElements.Core/Runtime`, `VerifySignalItems.Core/Runtime`(소모품 사용·시작 제작법·보스 단계 패턴·공격 연출). 실행 묶음은 `SignalCore`(Edit)와 `SignalRuntime`(SignalHunter_Main Play)이며, Ui는 `Temp/SignalHunterUi`에 화면을 캡처한다. Play를 구동하는 모든 Runtime 검증은 `VerificationScope`를 사용해야 한다(사용자 진행도 보호).
 
 에디터 메뉴용 검증(각 파일의 MenuItem/Run 등 참조):
 

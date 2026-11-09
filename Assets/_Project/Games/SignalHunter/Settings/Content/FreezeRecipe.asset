@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: FreezeRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
+  id: freeze_recipe
+  displayName: "\uBA48\uCD94\uAE30 \uC81C\uC791\uBC95"
+  description:
+  icon: {fileID: 0}
+  resultSpell: {fileID: 0}
+  resultItem: {fileID: 11400000, guid: 790b2d0001077b24ead54e32ad23b1dc, type: 2}
+  resultAmount: 1
+  goldCost: 10
+  ingredients:
+  - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
+    amount: 2

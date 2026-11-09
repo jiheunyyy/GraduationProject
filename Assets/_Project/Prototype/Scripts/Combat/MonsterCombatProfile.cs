@@ -58,7 +58,7 @@ namespace MoleHunt.Prototype
         [Range(0,1)] public float headHeightFraction=.65f;
         [Header("반격 패턴 (목록에서 가중치로 선택)")]
         public MonsterAttackRule[] attacks=Array.Empty<MonsterAttackRule>();
-        [Tooltip("공격 ID별 연출 스키마. 실제 애니메이션·이펙트·음원 재생은 후속 단계입니다.")]
+        [Tooltip("공격 ID별 연출. 예고가 시작될 때 Animator 트리거·이펙트 프리팹·음원을 재생합니다. 비워 둔 항목은 건너뜁니다.")]
         public MonsterAttackPresentation[] attackPresentations=Array.Empty<MonsterAttackPresentation>();
         [Min(BossBattleRules.MinimumResultSeconds)] public float interruptedSeconds=1.1f;
         public MonsterMotion movement=new MonsterMotion();

@@ -76,7 +76,7 @@ namespace MoleHunt.Prototype
             BossBattle battle;
             try { var rules=next.Monster.BuildRules(player,captured);rules.elements=elements;battle=new BossBattle(rules,System.Environment.TickCount,catalog); }
             catch { next.Dispose(); throw; }
-            Encounter?.Dispose();Encounter=next;LastResult=null;
+            Encounter?.Dispose();Encounter=next;LastResult=null;presentedPhase=BattlePhase.PlayerTurn;LastAttackPresentationId=null;
             return battle;
         }
         public void Begin()
@@ -211,6 +211,7 @@ namespace MoleHunt.Prototype
         void DestroyBoss()
         {
             anchorGeneration++; anchorPending=false; anchorLostSince=-1; absorb=Vector3.zero; rootBase=Vector3.zero;
+            AttackEffect=null; if(attackAudio) attackAudio.Stop();
             var top=anchor ? anchor.gameObject : battleRoot ? battleRoot.gameObject : null;
             if(top) { top.SetActive(false); Destroy(top); }
             anchor=null; battleRoot=null; boss=null;
@@ -280,6 +281,45 @@ namespace MoleHunt.Prototype
             {
                 if(Battle.Phase==BattlePhase.BossTell) defenceYaw=Camera.transform.eulerAngles.y;
                 if(Battle.Phase==BattlePhase.PlayerTurn) { app.HandForeground.ResetGestureInput(); }
+            }
+            // Compared across frames, not around this Tick, so a phase reached by any path is presented once.
+            if(presentedPhase!=Battle.Phase)
+            {
+                presentedPhase=Battle.Phase;
+                if(Battle.Phase==BattlePhase.BossTell) PlayAttackPresentation();
+                else if(Battle.Phase!=BattlePhase.BossResult) ClearAttackEffect();
+            }
+        }
+        BattlePhase presentedPhase;
+        AudioSource attackAudio;
+        /// <summary>The effect instance of the attack being told or resolved (null when the pattern has none).</summary>
+        public GameObject AttackEffect { get; private set; }
+        /// <summary>ID of the last attack whose presentation entry was played; null when the attack had none.</summary>
+        public string LastAttackPresentationId { get; private set; }
+        void ClearAttackEffect() { if(AttackEffect) Destroy(AttackEffect); AttackEffect=null; }
+        void PlayAttackPresentation()
+        {
+            ClearAttackEffect(); LastAttackPresentationId=null;
+            string id=Battle.CurrentAttack?.id;
+            if(string.IsNullOrEmpty(id) || !monster || !boss) return;
+            MonsterAttackPresentation entry=null;
+            foreach(var p in monster.combatProfile.attackPresentations ?? System.Array.Empty<MonsterAttackPresentation>())
+                if(p!=null && p.attackId==id) { entry=p; break; }
+            if(entry==null) return;
+            LastAttackPresentationId=id;
+            if(!string.IsNullOrEmpty(entry.animationTrigger))
+            {
+                var animator=boss.GetComponentInChildren<Animator>();
+                // Only a declared trigger is set: an unknown name would log a warning every attack.
+                if(animator) foreach(var parameter in animator.parameters)
+                    if(parameter.type==AnimatorControllerParameterType.Trigger && parameter.name==entry.animationTrigger) { animator.SetTrigger(entry.animationTrigger); break; }
+            }
+            // Parented to the battle root: hidden with it on tracking loss and destroyed with the boss.
+            if(entry.effectPrefab) AttackEffect=Instantiate(entry.effectPrefab,boss.Bounds.center,battleRoot.rotation,battleRoot);
+            if(entry.sound)
+            {
+                if(!attackAudio) { attackAudio=gameObject.AddComponent<AudioSource>(); attackAudio.playOnAwake=false; }
+                attackAudio.PlayOneShot(entry.sound);
             }
         }
         void OnApplicationPause(bool value) { paused=value; if(app) app.HandForeground.ResetGestureInput(); }

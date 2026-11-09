@@ -53,6 +53,29 @@ namespace SignalHunter
             session.HuntStarted+=OnHuntStarted;
             session.ExperienceRewardReady+=OnRoundReward;
             session.CapturedBattleUnavailable+=OnCapturedBattleUnavailable;
+            session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
+            session.HuntItemUsed+=OnHuntItemUsed;
+            EnsureStartingRecipes();
+        }
+        /// <summary>The hunt's inventory is the player's own: every owned consumable with a hunt effect, at its
+        /// owned quantity. Materials and equipment are not usable in a hunt and are not listed.</summary>
+        public HuntInventory HuntSupplies()
+        {
+            var owned=Progress.Player.Data.inventory.items;
+            var usable=catalog.items.Where(i=>i&&i.kind==ItemKind.Consumable&&i.consumable&&(owned.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
+            var inventory=new HuntInventory(usable.Select(i=>{var d=i.consumable.Snapshot();return new HuntItemDefinition(i.id,i.displayName,d.Description,d.Effect,d.Duration);}));
+            foreach(var item in usable)inventory.Add(item.id,owned.Find(s=>s.id==item.id).quantity);
+            return inventory;
+        }
+        // Used means spent, whatever the hunt's outcome. Saved through the reward path (queued and retried on failure).
+        void OnHuntItemUsed(HuntRound round,string itemId)
+            =>Apply("use:"+round.RoundId+":"+Guid.NewGuid().ToString("N"),ProgressEventKind.ItemUse,0,itemId);
+        /// <summary>Starting recipes are known without a save write; they are persisted with the next ordinary save.
+        /// Called again after recovery replaces the player model.</summary>
+        void EnsureStartingRecipes()
+        {
+            var known=Progress.Player.Data.knownRecipeIds;
+            foreach(var recipe in catalog.startingRecipes)if(recipe&&!known.Contains(recipe.id))known.Add(recipe.id);
         }
         void Start(){session.Boss.Completed+=OnBattleCompleted;}
         string RewardText(string id)
@@ -66,6 +89,7 @@ namespace SignalHunter
         void TickProgress()
         {
             if(Progress==null||VerificationMode)return;
+            EnsureStartingRecipes();
             if(Time.unscaledTime>=retryAt){retryAt=Time.unscaledTime+2;Progress.Retry();}
         }
         void OnApplicationPause(bool pause){if(pause&&!VerificationMode)Progress?.Retry();}
@@ -73,7 +97,7 @@ namespace SignalHunter
         {
             ClearPreviews();
             if(!VerificationMode)Progress?.Retry();
-            if(session){session.HuntStarted-=OnHuntStarted;session.ExperienceRewardReady-=OnRoundReward;session.CapturedBattleUnavailable-=OnCapturedBattleUnavailable;if(session.Boss)session.Boss.Completed-=OnBattleCompleted;}
+            if(session){session.HuntStarted-=OnHuntStarted;session.ExperienceRewardReady-=OnRoundReward;session.CapturedBattleUnavailable-=OnCapturedBattleUnavailable;session.HuntItemUsed-=OnHuntItemUsed;if(session.Boss)session.Boss.Completed-=OnBattleCompleted;}
         }
         ExperienceGrant Apply(string id,ProgressEventKind kind,int value=0,string monster=null,int gold=0,LootReward loot=null)
         {if(VerificationMode)return default;return Progress.Apply(new ProgressEvent(id,kind,value,Now,monster,gold,loot));}

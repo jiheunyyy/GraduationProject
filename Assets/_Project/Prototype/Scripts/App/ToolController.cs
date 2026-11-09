@@ -34,6 +34,8 @@ namespace MoleHunt.Prototype
         double nextPlacementCheck, outlineDepthTimestamp = double.NegativeInfinity;
         Vector2 outlinePoint;
         bool outlineMeasured;
+        /// <summary>An item took effect in this round (round, item ID). The product decides what that costs.</summary>
+        public Action<HuntRound,string> ItemUsed;
         public ToolMode Mode { get; private set; }
         public InstallationKind Installation { get; private set; } = InstallationKind.Obstacle;
         public bool Paused => Mode != ToolMode.None && context().Round?.Phase == RoundPhase.Playing;
@@ -78,8 +80,11 @@ namespace MoleHunt.Prototype
         }
         public bool UseItem(string id)
         {
-            if(Mode != ToolMode.Inventory || !CanDeliver || !context().Round.TryUseItem(id)) return false;
-            Close(); return true;
+            var round=context().Round;
+            if(Mode != ToolMode.Inventory || !CanDeliver || !round.TryUseItem(id)) return false;
+            Close();
+            try { ItemUsed?.Invoke(round,id); } catch(Exception error) { Debug.LogException(error); }
+            return true;
         }
         public void RefreshPlacement(bool force = false)
         {

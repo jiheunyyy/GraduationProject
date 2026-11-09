@@ -8,8 +8,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $groups = @{
-    SignalCore = @('VerifyGameSeparation.Core','VerifySignalProgress.Core','VerifySignalContentSchema.Core','VerifySignalEconomy.Core','VerifySignalCrafting.Core','VerifySignalLootEquipment.Core','VerifySignalElements.Core')
-    SignalRuntime = @('VerifyGameSeparation.Runtime','VerifySignalProgress.Runtime','VerifySignalProgress.Ui','VerifySignalEconomy.Runtime','VerifySignalCrafting.Runtime','VerifySignalLootEquipment.Runtime','VerifySignalElements.Runtime')
+    SignalCore = @('VerifyGameSeparation.Core','VerifySignalProgress.Core','VerifySignalContentSchema.Core','VerifySignalEconomy.Core','VerifySignalCrafting.Core','VerifySignalLootEquipment.Core','VerifySignalElements.Core','VerifySignalItems.Core')
+    SignalRuntime = @('VerifyGameSeparation.Runtime','VerifySignalProgress.Runtime','VerifySignalProgress.Ui','VerifySignalEconomy.Runtime','VerifySignalCrafting.Runtime','VerifySignalLootEquipment.Runtime','VerifySignalElements.Runtime','VerifySignalItems.Runtime')
     Core = @('VerifyCoreRegression.Run', 'VerifyHuntModel.Core', 'VerifyMonsterCombat.Core', 'VerifyPortrait.Run', 'VerifyBiomeDataConnections.Regression')
     Runtime = @('VerifyHuntModel.Runtime', 'VerifyMonsterCombat.Runtime', 'VerifySensorOutput.Runtime', 'VerifyBiomeDataConnections.Run', 'VerifyAppLifecycle.Runtime', 'VerifyFieldIsolation.Runtime', 'VerifyObjectPresentationData.Motions')
     Tooling = @('VerifyVerificationTools.Runtime')

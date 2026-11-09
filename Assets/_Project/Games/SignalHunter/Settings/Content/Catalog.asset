@@ -66,8 +66,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5b9fd47b0f3570a4193a9fda0c6e3f13, type: 2}
   recipes:
   - {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
+  - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
+  - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
   equipmentSlots:
   - {fileID: 11400000, guid: 7a3c1e9b5d2f4a6c8e0b1d3f5a7c9e2b, type: 2}
+  startingRecipes:
+  - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
+  - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
   monsters:
   - monster: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}

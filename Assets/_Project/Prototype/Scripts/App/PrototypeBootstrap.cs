@@ -23,6 +23,9 @@ namespace MoleHunt.Prototype
         public System.Func<string> BossRetryHint;
         public System.Func<string> HuntRetryHint, HuntRetryText, BossRetryText;
         public System.Action<string> BossRestarted;
+        /// <summary>Items a round starts with (owned stock in a product). Null or a null result keeps the fixed loadout.</summary>
+        public System.Func<HuntInventory> HuntInventorySource;
+        public event System.Action<HuntRound,string> HuntItemUsed;
         /// <summary>A won round whose captured battle could not start (round ID). The hunt result stands on its own.</summary>
         public event System.Action<string> CapturedBattleUnavailable;
         public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
@@ -342,6 +345,7 @@ namespace MoleHunt.Prototype
             if (gameIdentity) gameIdentity.Validate();
             settings.ValidateFoundation(); settings.ValidateDataAssets();
             settings = settings.CreateHuntSessionCopy();
+            settings.inventorySource = () => HuntInventorySource?.Invoke();
             activeHuntMonster = settings.HuntTarget;
             Pauses = new GamePauseState(() => Tools?.Paused ?? false);
             Pauses.Set(PauseReason.Manual, true);
@@ -414,6 +418,7 @@ namespace MoleHunt.Prototype
                     Desktop ? desktopInput.playerCamera : arInput.playerCamera, Frame,
                     !Opening && !BossActive && (Desktop || arInput.Tracking) && !Pauses.Suspended, settings.obstacleScanRange, settings.obstacleRadius),
                 Inputs, Depth.MeasureOutline, Depth.RememberOutline, () => Depth.DepthTimestamp, DiscardInputs);
+            Tools.ItemUsed = (round,id) => HuntItemUsed?.Invoke(round,id);
             boardView.ObstacleOutline = Depth.OutlineAt;
             Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
             Haptics.Initialize(settings);

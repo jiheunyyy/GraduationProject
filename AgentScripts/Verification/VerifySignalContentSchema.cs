@@ -32,6 +32,7 @@ public static class VerifySignalContentSchema
         // Drop tables in the shipped data reference the original recipe assets; point them at the copies.
         var recipeCopies=source.recipes.Zip(catalog.recipes,(original,copy)=>(original,copy)).ToDictionary(p=>p.original,p=>p.copy);
         foreach(var drop in catalog.monsters.SelectMany(m=>m.recipeDrops).Concat(catalog.bosses.SelectMany(b=>b.recipeDrops)))drop.recipe=recipeCopies[drop.recipe];
+        catalog.startingRecipes=catalog.startingRecipes.Select(r=>recipeCopies[r]).ToArray();
         var recipe=catalog.recipes.First(r=>r.resultItem==gear);recipe.resultAmount=2;
         catalog.bosses[0].element=source.elements[1];catalog.Validate(settings);Check(true,"Equipment, slot, element, boss and batch recipe references validate");
         recipe.resultAmount=0;Rejected(()=>catalog.Validate(settings),"Zero crafting output rejected");recipe.resultAmount=2;

@@ -391,7 +391,11 @@ public static class VerifySignalProgress
             item.kind=(ItemKind)999;Reject(c=>c.items=new[]{item},"Unknown item category rejected");
             item.kind=ItemKind.Consumable;item.bonusHealth=12;
             var warning=UnityEngine.Object.Instantiate(original);
-            try{warning.items=original.items.Select(i=>i.id==item.id?item:i).ToArray();warning.Validate(settings);check(warning.ValidationWarnings().Count==1,"Consumable equipment data warns without blocking startup");}
+            try{warning.items=original.items.Select(i=>i.id==item.id?item:i).ToArray();
+                // Recipes that craft the replaced item would reference an unregistered result; keep the rest.
+                warning.recipes=warning.recipes.Where(r=>!r.resultItem||warning.items.Contains(r.resultItem)).ToArray();
+                warning.startingRecipes=warning.startingRecipes.Where(r=>warning.recipes.Contains(r)).ToArray();
+                warning.Validate(settings);check(warning.ValidationWarnings().Count==1,"Consumable equipment data warns without blocking startup");}
             finally{UnityEngine.Object.DestroyImmediate(warning);}
             recipe.ingredients=new[]{new Ingredient{material=original.materials[0],amount=0}};
             Reject(c=>c.recipes=new[]{recipe},"Zero ingredient rejected");

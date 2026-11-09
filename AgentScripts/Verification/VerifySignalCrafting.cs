@@ -92,7 +92,7 @@ public static class VerifySignalCrafting
         spell.sequence=new[]{HandSign.Rock,HandSign.Scissors,HandSign.Rock,HandSign.Scissors};
         var spellRecipe=scope.Own(Object.Instantiate(equipment));spellRecipe.id="test_spell_recipe";spellRecipe.resultItem=null;spellRecipe.resultSpell=spell;spellRecipe.resultAmount=1;
         var spells=scope.Own(Object.Instantiate(originalSpells));spells.spells=originalSpells.spells.Concat(new[]{spell}).ToArray();
-        catalog.recipes=new[]{equipment,consumable,spellRecipe};
+        catalog.recipes=new[]{equipment,consumable,spellRecipe};catalog.startingRecipes=Array.Empty<RecipeDefinition>();
         // Shipped drop tables reference the original equipment recipe; point them at this test's copy.
         var originalEquipmentRecipe=originalCatalog.recipes.First(r=>r.resultItem&&r.resultItem.kind==ItemKind.Equipment);
         foreach(var drop in catalog.monsters.SelectMany(m=>m.recipeDrops).Concat(catalog.bosses.SelectMany(b=>b.recipeDrops)))if(drop.recipe==originalEquipmentRecipe)drop.recipe=equipment;

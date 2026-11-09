@@ -476,13 +476,16 @@ namespace MoleHunt.Prototype
             rules.Validate(); return rules;
         }
 
+        /// <summary>Session hook: a product may supply the round's items (owned stock). Null keeps the fixed loadout.</summary>
+        [NonSerialized] public Func<HuntInventory> inventorySource;
+        HuntInventory CreateHuntInventory() => inventorySource?.Invoke() ?? itemLoadout.CreateInventory();
         public RoundRules CreateRoundRules()
         {
             var rules = new RoundRules { Confirmation = confirmationSeconds, Emergence = emergenceSeconds,
                 Submerge = submergeSeconds, WaitForLight = surfaceWaitSeconds, NoLightEmergence = noFlashEmergenceSeconds,
                 LightUses = flashUses, LightRange = flashRange, RestoredBreath = recoveredBreath,
                 CentralViewport = flashCentralViewportSize,
-                InventoryFactory = itemLoadout ? itemLoadout.CreateInventory : throw new InvalidOperationException("Item Loadout을 지정하세요."),
+                InventoryFactory = itemLoadout ? CreateHuntInventory : throw new InvalidOperationException("Item Loadout을 지정하세요."),
                 Sensors = new SensorRules { Limit = sensorsEnabled ? sensorLimit : 0, EnterRadius = sensorEnterRadius, ExitRadius = sensorEnterRadius + sensorExitMargin, MinimumSpacing = sensorSpacing } };
             rules.Validate(exhaustedThreshold); return rules;
         }

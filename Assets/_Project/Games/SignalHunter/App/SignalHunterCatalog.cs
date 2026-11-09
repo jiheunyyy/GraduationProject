@@ -35,6 +35,8 @@ namespace SignalHunter
         public ElementDefinition[] elements=Array.Empty<ElementDefinition>();public ElementRelation[] relations=Array.Empty<ElementRelation>();
         public MaterialAsset[] materials=Array.Empty<MaterialAsset>();public ItemDefinition[] items=Array.Empty<ItemDefinition>();public RecipeDefinition[] recipes=Array.Empty<RecipeDefinition>();
         public EquipmentSlotDefinition[] equipmentSlots=Array.Empty<EquipmentSlotDefinition>();
+        [Tooltip("새 계정이 처음부터 알고 있는 제작법. 아이템을 지급하지는 않습니다.")]
+        public RecipeDefinition[] startingRecipes=Array.Empty<RecipeDefinition>();
         public MonsterEntry[] monsters=Array.Empty<MonsterEntry>();public BossStage[] bosses=Array.Empty<BossStage>();
         static bool Finite(float n)=>!float.IsNaN(n)&&!float.IsInfinity(n);
         public List<string> ValidationWarnings()
@@ -111,6 +113,7 @@ namespace SignalHunter
             foreach(var m in monsters){Need(!m.monster.ValidationErrors().Any(),"Invalid monster profile");Need(m.monster.huntProfile&&m.monster.combatProfile&&Finite(m.weight)&&m.weight>=0&&m.preferredFloors!=null&&m.preferredFloors.All(f=>Enum.IsDefined(typeof(FloorMaterial),f))&&m.preferredFloors.Distinct().Count()==m.preferredFloors.Length,"Invalid monster");Need(!m.element||elements.Contains(m.element),"Unknown element");Drops(m.drops,m.recipeDrops);}
             for(int i=0;i<bosses.Length;i++){var b=bosses[i];Need(b!=null&&b.stage==i+1&&b.boss&&b.boss.combatProfile&&!b.boss.ValidationErrors().Any()&&b.experienceReward>=0&&b.goldReward>=0,"Invalid boss stage");Need(!b.element||elements.Contains(b.element),"Unregistered boss element");Drops(b.drops,b.recipeDrops);}
             Need(bosses.Length>0,"Boss stages missing");
+            Need(startingRecipes!=null&&startingRecipes.All(r=>r&&recipes.Contains(r))&&startingRecipes.Distinct().Count()==startingRecipes.Length,"Starting recipes must be registered once");
             foreach(var s in settings.attackSpells.spells)Need(string.IsNullOrEmpty(s.elementId)||elements.Any(e=>e.id==s.elementId),"Unknown spell element");
             foreach(var profile in monsters.Select(m=>m.monster.combatProfile).Concat(bosses.Select(b=>b.boss.combatProfile)).Distinct())
                 foreach(var attack in profile.attacks??Array.Empty<MonsterAttackRule>())
