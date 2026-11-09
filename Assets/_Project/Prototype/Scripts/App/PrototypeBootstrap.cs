@@ -25,6 +25,8 @@ namespace MoleHunt.Prototype
         public System.Action<string> BossRestarted;
         /// <summary>Items a round starts with (owned stock in a product). Null or a null result keeps the fixed loadout.</summary>
         public System.Func<HuntInventory> HuntInventorySource;
+        /// <summary>Optional product wording for shared prompts, keyed by the default text. Null result keeps the default.</summary>
+        public System.Func<string,string> Wording;
         public event System.Action<HuntRound,string> HuntItemUsed;
         /// <summary>A won round whose captured battle could not start (round ID). The hunt result stands on its own.</summary>
         public event System.Action<string> CapturedBattleUnavailable;

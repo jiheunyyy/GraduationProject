@@ -162,6 +162,8 @@ namespace MoleHunt.Prototype
             checkedCells = count; app.RequestSnapshot();   // applied by the bootstrap's own preparation step, once per frame
         }
         /// <summary>Opening button: the player's current spot becomes the board centre.</summary>
+        /// <summary>Product wording: a front end may rename shared prompts (the text itself is the key).</summary>
+        string W(string text) => app.Wording?.Invoke(text) ?? text;
         public void StartGame()
         {
             if (!app.Opening) return;
@@ -438,7 +440,7 @@ namespace MoleHunt.Prototype
         public void ConfirmScan() => app.Preparation.ConfirmScan();
 
         // Word pill shared by the voice and ready cards.
-        static bool WordPill(Rect pill, string word, bool heard = false, bool interactive = false, bool listening = false)
+        bool WordPill(Rect pill, string word, bool heard = false, bool interactive = false, bool listening = false)
         {
             bool pressed = interactive && CozyGui.Button(pill, "", CozyGui.Leaf, CozyGui.LeafDark);
             bool has = !string.IsNullOrEmpty(word);
@@ -446,7 +448,7 @@ namespace MoleHunt.Prototype
             Color ink = heard ? Color.white : has ? CozyGui.LeafDark : CozyGui.InkSoft;
             float s = pill.height * .5f;
             CozyIcons.Draw(new Rect(pill.x + 12, pill.center.y - s * .5f, s, s), CozyIcon.Mic, ink);
-            CozyGui.Text(new Rect(pill.x + 12 + s + 10, pill.y, pill.width - s - 30, pill.height), heard ? "들렸어요!" : listening ? "말해 보세요" : has ? $"‘{Short(First(word))}’" : "미등록",
+            CozyGui.Text(new Rect(pill.x + 12 + s + 10, pill.y, pill.width - s - 30, pill.height), heard ? "들렸어요!" : listening ? W("말해 보세요") : has ? $"‘{Short(First(word))}’" : "미등록",
                 CozyGui.BodySize, ink, TextAnchor.MiddleLeft, true);
             return pressed;
         }
@@ -463,9 +465,9 @@ namespace MoleHunt.Prototype
             if (DrawVoiceProblem(card, sensors)) return;
             if (sensors.Enrolling)
             {
-                PrepTitle(card, "음성을 입력받고 있어요");
+                PrepTitle(card, W("음성을 입력받고 있어요"));
                 if (TopRight(card, CozyIcon.Close)) sensors.CancelEnrollment();
-                string say = sensors.RecentlyMissed ? "알아듣지 못했어요. 등록할 말을 다시 말해 주세요." : "놀래킬 말을 한 번 말해 주세요.";
+                string say = sensors.RecentlyMissed ? W("알아듣지 못했어요. 등록할 말을 다시 말해 주세요.") : W("놀래킬 말을 한 번 말해 주세요.");
                 CozyGui.Text(new Rect(x, content, cw, 64), say, CozyGui.BodySize, sensors.RecentlyMissed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
                 // Mic bubble: green while speech is heard.
                 float pulse = 54;
@@ -477,7 +479,7 @@ namespace MoleHunt.Prototype
             }
             PrepTitle(card, "음성 등록");
             if (TopRight(card, CozyIcon.Back)) StepBack(1);
-            CozyGui.Text(new Rect(x, content, cw, 26), "몰이에 사용할 말을 등록해요.", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
+            CozyGui.Text(new Rect(x, content, cw, 26), W("몰이에 사용할 말을 등록해요."), CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
             // The word heard last (or saved earlier), confirmed with 결정.
             string candidate = sensors.Candidate;
             WordPill(new Rect(x, content + 32, cw, 44), candidate);
@@ -496,7 +498,7 @@ namespace MoleHunt.Prototype
             var sensors = app.Sensors; var field = app.Prepared; var preparer = app.Preparer;
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
             string blocked = !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요" : preparer.Searching ? "배치를 확인하는 중이에요" : null;
-            string help = blocked ?? (sensors.PracticeSucceeded ? "단어 칸을 누르면 다시 시험해요" : sensors.PracticeMessage) ?? "단어 칸을 누르면 5초 동안 시험해요";
+            string help = blocked ?? (sensors.PracticeSucceeded ? W("단어 칸을 누르면 다시 시험해요") : sensors.PracticeMessage) ?? W("단어 칸을 누르면 5초 동안 시험해요");
             bool pointsAvailable=app.CanStartHunt?.Invoke(app.Round)??true;
             if(!pointsAvailable){blocked=app.HuntRetryHint?.Invoke()??"지금은 시작할 수 없어요";help=blocked;}
             float helpHeight = Mathf.Max(24, CozyGui.TextHeight(help, w - CozyGui.Margin * 2 - CardPad * 2, CozyGui.HintSize));
