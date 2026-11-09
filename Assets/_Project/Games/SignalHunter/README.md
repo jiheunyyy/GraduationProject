@@ -44,7 +44,7 @@ English title: **Listen Up! AR Signal Hunter**.
 
 ### 중첩 데이터 검증과 연속 저장 복구 (2026-11-09)
 
-`ProgressStore`는 인벤토리 배열/항목, 장착 ID, AP/BP 수량과 시각, 도감 항목, 레시피·마법·지급 ID까지 JSON 형식과 정수 범위를 검사한다. 잘못된 값은 `JsonUtility`의 기본값으로 받아들이지 않고 손상 사본을 남긴 후 정상 백업에서 복구한다. 기존 버전에서 생략된 필드와 null 컬렉션은 이전과 같이 허용한다. 날짜 문자열의 자동 변환은 끄고, 미래 버전 보호를 먼저 적용한다. 저장 버전은 v4를 유지한다.
+`ProgressStore`는 인벤토리 배열/항목, 장착 ID, AP/BP 수량과 시각, 도감 항목, 레시피·마법·지급 ID까지 JSON 형식과 정수 범위를 검사한다. 잘못된 값은 `JsonUtility`의 기본값으로 받아들이지 않고 손상 사본을 남긴 후 정상 백업에서 복구한다. AP/BP의 `current`는 0 이상 정수인지만 검사하고 상한은 `ActionCharges.Refresh`의 클램프에 맡긴다(최대치 상수를 낮춰도 기존 저장이 손상으로 분류되지 않도록). 기존 버전에서 생략된 필드와 null 컬렉션은 이전과 같이 허용한다. 날짜 문자열의 자동 변환은 끄고, 미래 버전 보호를 먼저 적용한다. 저장 버전은 v4를 유지한다.
 
 간헐적 검증 실패는 Windows Unity 에디터에서 `File.Copy(main, backup)` 직후 `File.Replace(temp, main, null)`이 `IOException 0x80070497`로 실패해 `HasUnsaved`가 남는 경로로 재현했다. 독립 파일 I/O 비교 실험에서 기존 방식은 500회 중 9회 실패했고, `File.Replace(temp, main, backup)`은 500회 모두 성공했다. 저장 호출은 동기식이며, 어떤 외부 프로세스/파일 시스템 동작이 실패를 유발했는지까지는 확인하지 않았다. [Windows ReplaceFile 문서](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew)에 따르면 해당 오류에서는 원본과 대체 파일의 이름이 유지된다.
 

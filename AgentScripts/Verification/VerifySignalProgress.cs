@@ -333,13 +333,25 @@ public static class VerifySignalProgress
                 ("inventory.materials[0]","null"),("inventory.materials[0].id","17"),
                 ("inventory.materials[0].quantity","\"12\""),("inventory.items[0].quantity","2147483648"),
                 ("inventory.equipped[0].slotId","true"),("inventory.equipped[0].itemId","{}"),
-                ("bossCharges.current","\"broken\""),("bossCharges.current","6"),("bossCharges.current","null"),
+                ("bossCharges.current","\"broken\""),("bossCharges.current","-1"),("bossCharges.current","null"),
                 ("explorationCharges.lastRefillUtc","false"),("bossCharges.lastRefillUtc","9223372036854775808"),
                 ("codex[0]","[]"),("codex[0].seen","\"3\""),("codex[0].captured","2147483648"),
                 ("codex[0].defeated","-1"),("codex[0].monsterId","42"),("codex[0].firstSeenUtc","123"),
                 ("knownRecipeIds[0]","{}"),("craftedSpellIds[0]","null"),("grantedSources[0]","true"),
                 ("bossStagesCleared","2147483648"),("gold","9223372036854775808")
             };
+            {
+                // A charge count above the current Maximum is a stale value, not corruption: it loads and is clamped.
+                var document=Newtonsoft.Json.Linq.JObject.Parse(valid);
+                document.SelectToken("bossCharges.current").Replace(Newtonsoft.Json.Linq.JToken.Parse("6"));
+                File.Delete(path+".bak");File.WriteAllText(path,document.ToString());
+                int archived=Directory.GetFiles(dir,"*.corrupt-*").Length;
+                var store=new ProgressStore(dir,new[]{0,100,1000});
+                check(store.CanWrite&&!store.HasUnsaved&&Directory.GetFiles(dir,"*.corrupt-*").Length==archived&&store.Player.Data.totalExperience==777,
+                    "Charge count above Maximum loads as a valid save");
+                store.Player.Data.bossCharges.Refresh(20000);
+                check(store.Player.Data.bossCharges.current==ActionCharges.Maximum,"Stale charge count is clamped to Maximum on refresh");
+            }
             foreach(var sample in cases)
             {
                 var document=Newtonsoft.Json.Linq.JObject.Parse(valid);

@@ -102,7 +102,9 @@ namespace SignalHunter
             {
                 var charges=Field(document,name,JTokenType.Object,nullable:true) as JObject;
                 if(charges==null)continue;
-                ValidateInteger(charges,"current",ActionCharges.Maximum);
+                // Shape only: a charge count above the current Maximum is not corruption (the constant may be
+                // lowered later); ActionCharges.Refresh clamps it on first use.
+                ValidateInteger(charges,"current",int.MaxValue);
                 ValidateInteger(charges,"lastRefillUtc",long.MaxValue);
             }
             var inventory=Field(document,"inventory",JTokenType.Object,nullable:true) as JObject;
