@@ -17,5 +17,7 @@ MonoBehaviour:
   kind: 1
   consumable: {fileID: 0}
   icon: {fileID: 0}
+  element: {fileID: 0}
+  equipmentSlot: {fileID: 11400000, guid: 7a3c1e9b5d2f4a6c8e0b1d3f5a7c9e2b, type: 2}
   damageReductionPercent: 10
   bonusHealth: 0

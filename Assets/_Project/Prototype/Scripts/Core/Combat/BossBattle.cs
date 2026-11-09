@@ -16,6 +16,10 @@ namespace MoleHunt.Prototype.Core
     }
     [Serializable] public sealed class MonsterAttackRule
     {
+        // Optional for existing content; new authored patterns use a stable ID for presentation links.
+        public string id;
+        // Empty inherits the monster's element; explicit IDs are validated by the game's catalog.
+        public string elementId;
         public string name="참참참";
         public MonsterAttackKind kind=MonsterAttackKind.CameraDirection;
         public int damage=25;
@@ -30,6 +34,8 @@ namespace MoleHunt.Prototype.Core
         public static bool ValidDuration(float value,float minimum) => !float.IsNaN(value) && !float.IsInfinity(value) && value>=minimum;
         public bool counterattacks;
         public int bossHealth, playerHealth;
+        public float damageReductionPercent;
+        public BattleElements elements=BattleElements.Neutral;
         public int maximumCombo;
         public MonsterPartRule[] parts;
         public MonsterAttackRule[] attacks;
@@ -86,6 +92,7 @@ namespace MoleHunt.Prototype.Core
         readonly BossBattleRules rules;
         readonly AttackSpellCatalog spells;
         readonly Random random;
+        readonly BattleElements elements;
         readonly List<HandSign> combo = new List<HandSign>();
         public IReadOnlyList<HandSign> Combo { get; }
         public BattlePhase Phase { get; private set; } = BattlePhase.PlayerTurn;
@@ -99,6 +106,11 @@ namespace MoleHunt.Prototype.Core
         public bool Counterattacks => rules.counterattacks;
         public int MaximumBossHealth => rules.bossHealth;
         public int MaximumPlayerHealth => rules.playerHealth;
+        public float DamageReductionPercent => rules.damageReductionPercent;
+        public int LastReceivedDamage {get;private set;}
+        public double SpellElementMultiplier=>elements.Outgoing(Spell?.ElementId);
+        public double IncomingElementMultiplier=>elements.Incoming(CurrentAttack?.elementId);
+        public double LastAttackElementMultiplier {get;private set;}=1;
         public float DodgeAngle => CurrentAttack?.dodgeAngle ?? (rules.counterattacks ? rules.attacks[0].dodgeAngle : 15);
         public string AttackName => CurrentAttack?.name ?? (rules.counterattacks ? rules.attacks[0].name : "");
         public int LastDamage { get; private set; }
@@ -108,12 +120,14 @@ namespace MoleHunt.Prototype.Core
         public AttackSpell Spell => spells.Find(combo);
         public bool CanAttack => Phase==BattlePhase.PlayerTurn && Spell!=null;
         public bool Finished => Phase==BattlePhase.Won || Phase==BattlePhase.Lost;
-        public int PreviewDamage => Spell?.Damage ?? 0;
+        public int PreviewDamage => BattleElements.Damage(Spell?.Damage??0,SpellElementMultiplier);
         public string SpellName => Spell?.Name ?? "미정";
         public BossBattle(BossBattleRules configuration, int seed, AttackSpellCatalog catalog)
         {
             spells=catalog ?? throw new ArgumentNullException(nameof(catalog));
             rules=configuration ?? throw new ArgumentNullException(nameof(configuration)); random=new Random(seed);
+            elements=rules.elements??BattleElements.Neutral;
+            if(!float.IsFinite(rules.damageReductionPercent)||rules.damageReductionPercent<0||rules.damageReductionPercent>100)throw new ArgumentException("Invalid player damage reduction");
             if(rules.parts==null || rules.parts.Length==0 || rules.counterattacks && (rules.attacks==null || rules.attacks.Length==0)) throw new ArgumentException("Monster rules are required.");
             BossHealth=Math.Max(1,rules.bossHealth); PlayerHealth=Math.Max(1,rules.playerHealth); Combo=combo.AsReadOnly();
         }
@@ -132,7 +146,8 @@ namespace MoleHunt.Prototype.Core
             if(!CanAttack) return false;
             LastHitPart=part;
             LastSpell=SpellName;
-            LastDamage=part==BossPart.Miss ? 0 : Math.Max(0,(int)Math.Round(PreviewDamage*Multiplier(part),MidpointRounding.AwayFromZero));
+            LastAttackElementMultiplier=SpellElementMultiplier;
+            LastDamage=part==BossPart.Miss?0:BattleElements.Damage(Spell.Damage,(double)Multiplier(part)*LastAttackElementMultiplier);
             BossHealth=Math.Max(0,BossHealth-LastDamage);
             Interrupted=rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
             Message=part==BossPart.Miss ? $"{LastSpell} · MISS" : $"{LastSpell} · {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";
@@ -162,8 +177,9 @@ namespace MoleHunt.Prototype.Core
             else if(Phase==BattlePhase.BossTell)
             {
                 bool hit=playerDirection==BossDirection;
-                if(hit) PlayerHealth=Math.Max(0,PlayerHealth-Math.Max(1,CurrentAttack.damage));
-                Message=hit ? $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · {CurrentAttack.damage} 피해" : $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · 회피 성공!";
+                LastReceivedDamage=hit?BattleElements.Damage(CurrentAttack.damage,IncomingElementMultiplier*(1-rules.damageReductionPercent/100d)):0;
+                if(hit) PlayerHealth=Math.Max(0,PlayerHealth-LastReceivedDamage);
+                Message=hit ? $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · {LastReceivedDamage} 피해" : $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · 회피 성공!";
                 Phase=PlayerHealth==0 ? BattlePhase.Lost : BattlePhase.BossResult; Remaining=Math.Max(BossBattleRules.MinimumResultSeconds,CurrentAttack.resultSeconds);
             }
             else if(Phase==BattlePhase.BossResult) { Turn++; Interrupted=false; Phase=BattlePhase.PlayerTurn; Message="내 턴! 새 콤보를 만들어 주세요"; }

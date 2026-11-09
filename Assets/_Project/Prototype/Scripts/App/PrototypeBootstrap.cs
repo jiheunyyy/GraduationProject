@@ -14,11 +14,17 @@ namespace MoleHunt.Prototype
         public System.Func<HuntRound,bool> CanStartHunt;
         public event System.Action<HuntRound> HuntStarted;
         public System.Func<PlayerBattleSettings,PlayerBattleSettings> PlayerRules;
+        public System.Func<MonsterDefinition,int,LootTable> BattleDrops;
+        public System.Func<MonsterDefinition,int,BattleElements> BattleElementRules;
         public System.Func<AttackSpellDefinition,bool> SpellAvailable;
         public System.Func<string,string> BattleResultText;
         public System.Func<string,string> HuntResultText;
         public System.Func<bool> CanRetryBoss;
+        public System.Func<string> BossRetryHint;
+        public System.Func<string> HuntRetryHint, HuntRetryText, BossRetryText;
         public System.Action<string> BossRestarted;
+        /// <summary>A won round whose captured battle could not start (round ID). The hunt result stands on its own.</summary>
+        public event System.Action<string> CapturedBattleUnavailable;
         public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
         public string PreferenceKey(string name) => (gameIdentity ? gameIdentity.preferencePrefix : "MoleHunt") + "." + name;
         public Transform boardRoot;
@@ -280,9 +286,21 @@ namespace MoleHunt.Prototype
             // One attempt per captured round. A failed attempt (invalid combat data) is logged once and the
             // round continues to the ordinary result screen instead of retrying every frame.
             capturedBattleRound=Round;
-            try { return Boss.BeginCaptured(capturedMonster,Round.RoundId); }
-            catch(System.Exception error) { Debug.LogException(error); return false; }
+            bool started=false;
+            try { started=Boss.BeginCaptured(capturedMonster,Round.RoundId); }
+            catch(System.Exception error) { Debug.LogException(error); }
+            if(!started) { try { CapturedBattleUnavailable?.Invoke(Round.RoundId); } catch(System.Exception error) { Debug.LogException(error); } }
+            return started;
         }
+        /// <summary>Verification: put the session back on the given hunt target asset (a fresh runtime copy, fully rebound).</summary>
+        public void RestoreHuntTarget(MonsterDefinition original)
+        {
+            if(!original) throw new System.ArgumentNullException(nameof(original));
+            settings.ReplaceHuntTarget(original); BindHuntMonster(); reselectMonster=true;
+        }
+        // The monster is chosen once per scan, when the field is confirmed (PC: when the field is prepared);
+        // retries keep it, a new scan picks again. Scan previews never reselect.
+        bool reselectMonster=true;
         void OnDestroy()
         { if(capturedMonster) capturedMonster.ReleaseRuntimeCopy(); if(settings) settings.ReleaseHuntSessionCopy(); }
         public bool BossActive => Boss && Boss.Active;
@@ -312,6 +330,13 @@ namespace MoleHunt.Prototype
             return Preparer.Reshuffle(Grid, LayoutSeed);
         }
 
+        void BindHuntMonster()
+        {
+            activeHuntMonster=settings.HuntTarget;
+            boardView.ConfigureTarget(activeHuntMonster);
+            var portrait=GetComponent<MolePortrait>();
+            if(portrait)portrait.Initialize(activeHuntMonster.Portrait,activeHuntMonster.portrait);
+        }
         void Awake()
         {
             if (gameIdentity) gameIdentity.Validate();
@@ -333,9 +358,9 @@ namespace MoleHunt.Prototype
             Inputs = new PrototypeInputQueue();
             fields = new FieldLifecycle(settings, Inputs);
             bool selectionErrorLogged=false;
-            fields.BeforeReplace=(grid,seed)=>
+            fields.BeforeReplace=(grid,seed,confirming)=>
             {
-                if(SelectMonster==null)return;
+                if(SelectMonster==null || !confirming || !reselectMonster)return;
                 try
                 {
                     var selected=SelectMonster(grid,seed);if(!selected)return;
@@ -343,18 +368,17 @@ namespace MoleHunt.Prototype
                 }
                 catch(System.Exception error)
                 {if(!selectionErrorLogged){selectionErrorLogged=true;Debug.LogWarning("몬스터 선택 실패. 현재 대상을 유지합니다: "+error.Message);}return;}
-                activeHuntMonster=settings.HuntTarget;
-                boardView.ConfigureTarget(activeHuntMonster);
-                var portrait=GetComponent<MolePortrait>();if(portrait)portrait.Initialize(activeHuntMonster.Portrait,activeHuntMonster.portrait);
+                reselectMonster=false;
+                BindHuntMonster();
             };
             Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
             if (Desktop && settings.desktopMaterialZones) Grid = Grid.WithVirtualMaterials();
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
-            boardView.ConfigureTarget(activeHuntMonster);
+            gameObject.AddComponent<MolePortrait>();
+            BindHuntMonster();
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
-            gameObject.AddComponent<MolePortrait>().Initialize(activeHuntMonster.Portrait, activeHuntMonster.portrait);
             Lighting = gameObject.AddComponent<FieldLighting>();
             Lighting.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(), boardRoot);
             Lighting.SetGrid(Grid);
@@ -442,6 +466,9 @@ namespace MoleHunt.Prototype
         public void BeginScanning()
         {
             Lighting.BeginScanMeasurement();
+            // A new scan may bring a new monster. PC has no confirmation step, so its prepared field is rebuilt here.
+            reselectMonster=true;
+            if (Desktop && SelectMonster!=null && Round!=null && Round.Phase==RoundPhase.Ready) Restart();
             Opening = false; DiscardInputs("스캔 시작"); Pauses.Set(PauseReason.Manual, false);
             if (!Desktop && !ArSession.enabled) { ArSession.enabled = true; Debug.Log("[AR] session resumed for the scan"); }
             UpdateHudVisibility();

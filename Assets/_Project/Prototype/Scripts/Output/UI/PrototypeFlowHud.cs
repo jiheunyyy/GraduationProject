@@ -497,6 +497,8 @@ namespace MoleHunt.Prototype
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
             string blocked = !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요" : preparer.Searching ? "배치를 확인하는 중이에요" : null;
             string help = blocked ?? (sensors.PracticeSucceeded ? "단어 칸을 누르면 다시 시험해요" : sensors.PracticeMessage) ?? "단어 칸을 누르면 5초 동안 시험해요";
+            bool pointsAvailable=app.CanStartHunt?.Invoke(app.Round)??true;
+            if(!pointsAvailable){blocked=app.HuntRetryHint?.Invoke()??"지금은 시작할 수 없어요";help=blocked;}
             float helpHeight = Mathf.Max(24, CozyGui.TextHeight(help, w - CozyGui.Margin * 2 - CardPad * 2, CozyGui.HintSize));
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 256 + Mathf.Max(0, helpHeight - 24));
             var header = CozyGui.HeaderRect(w, CozyGui.SafeTop);
@@ -517,7 +519,7 @@ namespace MoleHunt.Prototype
             CozyGui.Text(new Rect(x, content + 88, cw, helpHeight), help, CozyGui.HintSize, blocked != null ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
             if (Secondary(ActionLeft(card), "다시 배치", CozyIcon.Dice, field != null && !preparer.Searching)) app.ShuffleLayout();
             // Not while a reshuffle is still searching: a round started then would get the new layout on its retry, not this one.
-            bool canStart = app.Round != null && app.Round.CanStart && (app.Desktop || app.arInput.Tracking) && app.InputReady && !preparer.Searching;
+            bool canStart = pointsAvailable && app.Round != null && app.Round.CanStart && (app.Desktop || app.arInput.Tracking) && app.InputReady && !preparer.Searching;
             if (Main(ActionRight(card), "몰이 시작", CozyIcon.Play, canStart)) { app.Sensors.CancelPractice(); StartFromScan(); }
         }
         bool DrawVoiceProblem(Rect card, PhoneVoiceInput sensors)

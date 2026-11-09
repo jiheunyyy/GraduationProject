@@ -6,9 +6,30 @@ using MoleHunt.Prototype.Core;
 using SignalHunter;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Prototype;
 
 public static class VerifySignalProgress
 {
+    public static Task<object> Ui()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(async scope=>
+    {
+        var app=scope.App;var product=app.GetComponent<SignalHunterApp>();if(!product)throw new Exception("Open Signal Hunter scene");
+        var property=typeof(SignalHunterApp).GetProperty("Progress");var previous=product.Progress;
+        string dir=Path.Combine("Temp","ProgressUi",Guid.NewGuid().ToString("N"));
+        var isolated=new ProgressStore(dir,product.catalog.levelThresholds);
+        property.SetValue(product,isolated);app.hud.PhonePreview=true;
+        try
+        {
+            foreach(var monster in product.catalog.monsters)isolated.Apply(new ProgressEvent("seen:"+monster.monster.id,ProgressEventKind.Seen,0,10000,monster.monster.id));
+            foreach(var page in new[]{SignalHunterApp.Page.Hunting,SignalHunterApp.Page.BossStages,SignalHunterApp.Page.Codex})
+            {product.Navigate(page);await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/"+page+".png");}
+            var tab=typeof(SignalHunterApp).GetField("tab",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            tab.SetValue(product,2);await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Spells.png");
+            product.Navigate(SignalHunterApp.Page.Home);await Task.Delay(150);
+            if(Hidden<System.Collections.Generic.Dictionary<string,MolePortrait>>(product,"previews").Count!=0)throw new Exception("Codex previews retained after close");
+            return new{screenshots=4,passed=1};
+        }
+        finally{product.Navigate(SignalHunterApp.Page.Home);property.SetValue(product,previous);if(Directory.Exists(dir))Directory.Delete(dir,true);}
+    });
     public static Task<object> Runtime()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(async scope=>
     {
         var app=scope.App;var product=app.GetComponent<SignalHunterApp>();if(!product)throw new Exception("Open Signal Hunter scene");
@@ -16,16 +37,45 @@ public static class VerifySignalProgress
         var property=typeof(SignalHunterApp).GetProperty("Progress");var previous=product.Progress;
         string dir=System.IO.Path.Combine("Temp","ProgressRuntime",Guid.NewGuid().ToString("N"));
         var isolated=new ProgressStore(dir,product.catalog.levelThresholds);
+        var originalCatalog=product.catalog;var testCatalog=scope.Own(UnityEngine.Object.Instantiate(originalCatalog));
+        scope.Defer(()=>product.catalog=originalCatalog);product.catalog=testCatalog;
+        testCatalog.bosses[0].experienceReward=173;
+        var originalQuests=app.settings.questDatabase;var questData=scope.Own(UnityEngine.Object.Instantiate(originalQuests));
+        scope.Defer(()=>app.settings.questDatabase=originalQuests);questData.captureExperience=41;app.settings.questDatabase=questData;
         property.SetValue(product,isolated);product.VerificationMode=false;
         try
         {
             Check(!product.BeginStage(2),"Stage 2 initially locked");
+            app.Boss.SendMessage("OnApplicationFocus",true);app.Boss.SendMessage("OnApplicationPause",false);
+            product.Navigate(SignalHunterApp.Page.BossStages);product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Hunting,"Boss stage back returns to hunting");
+            product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Home,"Hunting back returns to home");
             var choose=app.SelectMonster;
             try
             {
                 app.SelectMonster=(grid,seed)=>product.catalog.monsters[1].monster;
+                var oldSurface=Surface(app);var oldShadow=Hidden<GameObject>(oldSurface.GetComponent<ContactShadow>(),"shadow");
+                var oldMesh=oldShadow.GetComponent<MeshFilter>().sharedMesh;var oldMaterial=oldShadow.GetComponent<Renderer>().sharedMaterial;
+                var oldTexture=app.GetComponent<MolePortrait>().Texture;
                 app.BeginScanning();app.Restart();var target=app.ActiveHuntMonster;
-                app.Restart();Check(app.ActiveHuntMonster!=target&&app.ActiveHuntMonster.id==target.id,"Same ID gets a fresh bound snapshot");
+                var grassSurface=Surface(app);
+                Check(grassSurface!=oldSurface&&grassSurface.name.StartsWith(target.prefab.name),"Actual hunt model switches to selected variant");
+                var rendered=grassSurface.GetComponentsInChildren<Renderer>(true)[0].sharedMaterial;
+                Check(rendered.color==target.prefab.GetComponentsInChildren<Renderer>(true)[0].sharedMaterial.color,"Actual hunt materials match variant");
+                await Task.Delay(150);
+                Check(!oldSurface&&!oldShadow&&!oldMesh&&!oldMaterial&&!oldTexture,"Replaced preview rig, shadow resources and portrait released");
+                // Selection happens once per scan: a retry keeps the monster, a new scan (BeginScanning) picks again.
+                app.Restart();Check(app.ActiveHuntMonster==target,"Retry keeps the selected monster snapshot");
+                app.BeginScanning();app.Restart();Check(app.ActiveHuntMonster!=target&&app.ActiveHuntMonster.id==target.id,"New scan with the same ID gets a fresh bound snapshot");
+                await Task.Delay(150);Check(!grassSurface,"Same ID releases previous instantiated rig");
+                var changed=scope.CopyMonster(product.catalog.monsters[1].monster);
+                changed.hunt.modelEuler=new Vector3(0,33,0);changed.hunt.clipToBurrow=false;changed.hunt.contactShadowDiameter=.31f;
+                app.SelectMonster=(grid,seed)=>changed;app.BeginScanning();app.Restart();var rebound=Surface(app);
+                Check(Quaternion.Angle(rebound.transform.localRotation,Quaternion.Euler(changed.hunt.modelEuler))<.01f&&!rebound.GetComponent<BurrowMoleClip>(),"Same ID rebinds orientation and clipping settings");
+                var shadowMesh=Hidden<Mesh>(rebound.GetComponent<ContactShadow>(),"mesh");
+                Check(Mathf.Abs(shadowMesh.bounds.size.x-.31f)<.001f,"Same ID rebinds contact shadow dimensions");
+                var invalid=UnityEngine.Object.Instantiate(product.catalog.monsters[2].monster);invalid.huntProfile=null;
+                try{var before=app.ActiveHuntMonster;var visual=Surface(app);app.SelectMonster=(grid,seed)=>invalid;app.BeginScanning();app.Restart();Check(app.ActiveHuntMonster==before&&Surface(app)==visual,"Invalid selection retains current model and snapshot");}
+                finally{UnityEngine.Object.Destroy(invalid);}
             }
             finally{app.SelectMonster=choose;}
             app.BeginScanning();app.Restart();Check(app.StartRound(),"Hunt starts");
@@ -33,11 +83,15 @@ public static class VerifySignalProgress
             Check(isolated.Player.Data.explorationCharges.current==4,"Exploration charged once");
             Check(isolated.Player.Data.codex.Find(x=>x.monsterId==monster)?.seen==1,"Seen through real start");
             typeof(HuntRound).GetMethod("Finish",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(app.Round,new object[]{true});
-            await Task.Delay(200);Check(app.Boss.Active&&app.Boss.Captured,"Captured combat");
-            Check(isolated.Player.Data.codex.Find(x=>x.monsterId==monster).captured==1,"Captured event");
+            await Until(()=>app.Boss.Active&&app.Boss.Captured,"Captured combat starts");Check(app.Boss.Captured,"Captured combat");
+            Check(app.LastScore.Experience>=app.settings.questDatabase.captureExperience&&app.settings.questDatabase.captureExperience>0,"Positive data driven capture XP");
+            Check(!isolated.Results.ContainsKey("round:"+round),"Capture XP waits for the battle outcome");
+            Check(app.Boss.Encounter.Monster.id==monster,"Captured combat uses selected monster");
+            Check((isolated.Player.Data.codex.Find(x=>x.monsterId==monster)?.captured??0)==0,"Capture is not recorded before the battle is won");
             for(int i=0;i<100&&!app.Boss.Battle.Finished;i++){app.Boss.Battle.Add(HandSign.Rock);app.Boss.Battle.Attack(BossPart.Head);app.Boss.Battle.Tick(10,DodgeDirection.Centre);}
-            await Task.Delay(150);Check(app.Boss.LastResult!=null,"Completion published");
+            await Until(()=>app.Boss.LastResult!=null,"Completion published");Check(app.Boss.LastResult!=null,"Completion published");
             Check(isolated.Player.Data.codex.Find(x=>x.monsterId==monster).defeated==1,"Defeated event");
+            Check(isolated.Results["round:"+round].Experience==app.LastScore.Experience&&isolated.Player.Data.codex.Find(x=>x.monsterId==monster).captured==1,"Hunt reward and capture recorded with the won battle");
             Check(isolated.Player.Data.totalExperience>=30,"Actual monster XP");
             app.Boss.Exit(false);app.ReturnToOpening();Check(product.BeginStage(1),"Stage 1 entry");
             Check(isolated.Player.Data.bossCharges.current==4,"Boss charged once");
@@ -49,15 +103,31 @@ public static class VerifySignalProgress
                 if(battle.Phase==BattlePhase.PlayerTurn){battle.Add(HandSign.Rock);battle.Attack(BossPart.Head);}
                 battle.Tick(10,battle.BossDirection==DodgeDirection.Left?DodgeDirection.Right:DodgeDirection.Left);
             }
-            await Task.Delay(200);
+            await Until(()=>app.Boss.LastResult!=null,"Boss completion published");
             Check(app.Boss.Battle.Phase==BattlePhase.Won&&isolated.Player.Data.bossStagesCleared==1,"Victory unlocks next stage");
-            Check(app.Boss.LastResult.bossStage==1&&app.Boss.LastResult.experience==150,"Stage and reward snapshot");
+            Check(app.Boss.LastResult.bossStage==1&&app.Boss.LastResult.experience==testCatalog.bosses[0].experienceReward,"Stage and changed reward data reach snapshot");
             string bossId=app.Boss.Encounter.Id;
-            Check(isolated.Results["battle:"+bossId].Experience==150,"Stage XP granted");
+            Check(isolated.Results["battle:"+bossId].Experience==testCatalog.bosses[0].experienceReward,"Stage XP granted from data");
             app.Boss.Exit();Check(product.BeginStage(2),"Stage 2 now enters");
             int charge=isolated.Player.Data.bossCharges.current;
             app.Boss.Retry();Check(isolated.Player.Data.bossCharges.current==charge-1&&app.Boss.Encounter.BossStage==2,"Retry spends once and retains stage");
+            isolated.Player.Data.bossCharges.current=0;isolated.Player.Data.bossCharges.lastRefillUtc=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            string blockedId=app.Boss.Encounter.Id;
+            Check(!app.Boss.CanRetry&&app.Boss.RetryHint.Contains("충전"),"Empty retry disabled with refill hint");
+            app.Boss.Retry();Check(app.Boss.Encounter.Id==blockedId,"Blocked retry retains encounter");
+            product.catalog.chargesEnabled=false;
+            Check(app.Boss.CanRetry,"Charge toggle enables retry");app.Boss.Retry();
+            Check(app.Boss.Encounter.Id!=blockedId&&isolated.Player.Data.bossCharges.current==0,"Disabled charges do not spend on retry");
             app.Boss.Exit();
+            Check(product.BeginStage(1)&&isolated.Player.Data.bossCharges.current==0,"Disabled charges allow stage without spending");app.Boss.Exit();
+            int beforeFree=isolated.Player.Data.explorationCharges.current;
+            app.BeginScanning();app.Restart();Check(app.StartRound(),"Free exploration starts");
+            Check(isolated.Player.Data.explorationCharges.current==beforeFree,"Disabled charges do not spend on exploration");
+            int beforeLoss=isolated.Player.Data.totalExperience;
+            typeof(HuntRound).GetMethod("Finish",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(app.Round,new object[]{false});
+            await Task.Delay(150);Check(isolated.Player.Data.totalExperience==beforeLoss,"Failed exploration grants no growth XP");
+            Check(!isolated.Results.ContainsKey("round:"+app.Round.RoundId)&&!isolated.Player.Data.grantedSources.Contains("round:"+app.Round.RoundId),"Failed exploration leaves no reward event or ID");
+            app.ReturnToOpening();product.catalog.chargesEnabled=true;
             using(var locked=new FileStream(isolated.Path,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
             {
                 property.SetValue(product,new ProgressStore(dir,product.catalog.levelThresholds));
@@ -71,15 +141,18 @@ public static class VerifySignalProgress
             using(var locked=new FileStream(isolated.Path,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
             {
                 property.SetValue(product,new ProgressStore(dir,product.catalog.levelThresholds));
-                app.BeginScanning();app.Restart();Check(app.StartRound(),"Hunt starts during read failure");
-                recoveredRound=app.Round.RoundId;
-                seenAt=product.Progress.Player.Data.codex.Find(x=>x.monsterId==app.ActiveHuntMonster.id).firstSeenUtc;
+                // The fresh in-memory profile shows AP 5 while the disk says 4: spending is locked until the file is readable.
+                app.BeginScanning();app.Restart();Check(!app.StartRound()&&app.HuntRetryHint().Contains("저장 복구"),"Hunt start is locked while the save cannot be written");
+                Check(!product.BeginStage(1),"Boss entry is locked while the save cannot be written");
             }
             typeof(SignalHunterApp).GetField("retryAt",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(product,0f);
             typeof(SignalHunterApp).GetMethod("TickProgress",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(product,null);
-            Check(product.Progress.Player.Data.totalExperience==isolated.Player.Data.totalExperience&&product.Progress.Player.Data.explorationCharges.current==3,"Pending charge merges with existing progress");
-            Check(product.Progress.Player.Data.grantedSources.Count(x=>x=="seen:"+recoveredRound)==1,"Pending seen merges once");
-            Check(product.Progress.Player.Data.codex.Find(x=>x.monsterId==app.ActiveHuntMonster.id).firstSeenUtc.CompareTo(seenAt)<=0,"First seen preserved on recovery");
+            Check(product.Progress.CanSpend&&product.Progress.Player.Data.explorationCharges.current==4,$"Recovery restores the disk budget, not the fresh one: canWrite={product.Progress.CanWrite} unsaved={product.Progress.HasUnsaved} ap={product.Progress.Player.Data.explorationCharges.current} diskAp={isolated.Player.Data.explorationCharges.current} error={product.Progress.LastError}");
+            app.Restart();Check(app.StartRound(),"Hunt starts after recovery");recoveredRound=app.Round.RoundId;
+            seenAt=product.Progress.Player.Data.codex.Find(x=>x.monsterId==app.ActiveHuntMonster.id).firstSeenUtc;
+            Check(product.Progress.Player.Data.totalExperience==isolated.Player.Data.totalExperience&&product.Progress.Player.Data.explorationCharges.current==3,"Recovered progress spends one AP for the new hunt");
+            Check(product.Progress.Player.Data.grantedSources.Count(x=>x=="seen:"+recoveredRound)==1,"Seen recorded once");
+            Check(!string.IsNullOrEmpty(seenAt),"First seen recorded");
             isolated=product.Progress;
             var again=new ProgressStore(dir,product.catalog.levelThresholds);Check(again.Player.Data.totalExperience==isolated.Player.Data.totalExperience,"Runtime persisted");
             return new{passed=checks};
@@ -87,9 +160,17 @@ public static class VerifySignalProgress
         finally
         {
             product.VerificationMode=true;if(app.Boss.Active)app.Boss.Exit();app.ReturnToOpening();property.SetValue(product,previous);
+            product.catalog=originalCatalog;
             if(Directory.Exists(dir))Directory.Delete(dir,true);
         }
     });
+    static T Hidden<T>(object instance,string field)=>(T)instance.GetType().GetField(field,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(instance);
+    static GameObject Surface(PrototypeBootstrap app)=>Hidden<GameObject>(app.boardView,"surface");
+    static async Task Until(Func<bool> ready,string label)
+    {
+        var timer=System.Diagnostics.Stopwatch.StartNew();
+        while(!ready()){if(timer.ElapsedMilliseconds>3000)throw new Exception(label+" timed out");await Task.Delay(20);}
+    }
     public static object Core()
     {
         int n=0;void Check(bool v,string label){if(!v)throw new Exception(label);n++;}
@@ -100,6 +181,9 @@ public static class VerifySignalProgress
         bool rejected=false;try{p.Apply(new ProgressEvent("bad",ProgressEventKind.Experience,-1,10000));}catch(ArgumentException){rejected=true;}Check(rejected,"Negative XP");
         p.Apply(new ProgressEvent("cap",ProgressEventKind.Experience,int.MaxValue,10000));Check(p.Data.totalExperience==int.MaxValue&&p.AtMaxLevel&&p.ExperienceToNextLevel==0,"Saturation");
         var c=new ActionCharges();Check(c.TrySpend(10000)&&c.current==4,"Spend");c.Refresh(13599);Check(c.current==4,"No early refill");c.Refresh(13600);Check(c.current==5,"Hourly refill");c.TrySpend(15000);c.Refresh(14000);Check(c.current==4&&c.lastRefillUtc==14000,"Backward clock");
+        var replayData=new PlayerProgressData();replayData.explorationCharges.current=4;replayData.explorationCharges.lastRefillUtc=20000;
+        new PlayerProgress(replayData,thresholds).Apply(new ProgressEvent("old-spend",ProgressEventKind.ExplorationSpend,0,10000),true);
+        Check(replayData.explorationCharges.current==3&&replayData.explorationCharges.lastRefillUtc==20000,"Replaying an older spend keeps the newer refill clock");
         string dir=System.IO.Path.Combine("Temp","ProgressChecks",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
         try
         {
@@ -111,18 +195,54 @@ public static class VerifySignalProgress
                 loaded=new ProgressStore(dir,thresholds);Check(!loaded.CanWrite,"Locked read");
                 loaded.Apply(first);loaded.Apply(new ProgressEvent("two",ProgressEventKind.Experience,50,10001));Check(loaded.HasUnsaved,"Pending");
             }
+            Check(!loaded.CanSpend,"Locked store cannot spend charges");
             Check(loaded.Retry()&&loaded.Player.Data.totalExperience==150,"Recovery deduplicates");
+            Check(loaded.Results[first.Id].Changed&&loaded.Results[first.Id].LeveledUp,"Recovery keeps the result that was shown on screen");
+            Check(loaded.CanSpend,"Recovered store can spend again");
             Check(new ProgressStore(dir,thresholds).Player.Data.totalExperience==150,"Recovery disk matches");
             using(var locked=new FileStream(store.Path,FileMode.Open,FileAccess.ReadWrite,FileShare.None))loaded=new ProgressStore(dir,thresholds);
             Check(loaded.Retry()&&loaded.Player.Level==2,"No reward recovery");
             File.WriteAllText(store.Path,"{\"formatVersion\":99,\"totalExperience\":900}");loaded=new ProgressStore(dir,thresholds);
             Check(!loaded.CanWrite&&!loaded.Retry()&&File.ReadAllText(store.Path).Contains("99"),"Future version preserved");
+            foreach(var future in new[]{"{\"formatVersion\":99,\"renamedExperience\":900}","{\"formatVersion\":99,\"totalExperience\":{\"value\":900}}"})
+            {
+                File.WriteAllText(store.Path,future);loaded=new ProgressStore(dir,thresholds);loaded.Apply(new ProgressEvent("pendingFuture",ProgressEventKind.Experience,25,10002));
+                Check(!loaded.CanWrite&&!loaded.Retry()&&File.ReadAllText(store.Path)==future,"Future schema preserved before payload validation");
+                File.Delete(store.Path);File.WriteAllText(store.Path+".bak",future);loaded=new ProgressStore(dir,thresholds);
+                Check(!loaded.CanWrite&&!loaded.Retry()&&!File.Exists(store.Path)&&File.ReadAllText(store.Path+".bak")==future,"Future backup is protected");
+            }
+            int archived=Directory.GetFiles(dir,"*.corrupt-*").Length;
+            File.WriteAllText(store.Path,"{\"formatVersion\":4,\"totalExperience\":5,\"gold\":0,\"knownRecipeIds\":\"abc\"}");loaded=new ProgressStore(dir,thresholds);
+            Check(!loaded.CanWrite&&Directory.GetFiles(dir,"*.corrupt-*").Length==archived+1,"Field type mismatch is archived as corrupt, never loaded as defaults");
+            archived=Directory.GetFiles(dir,"*.corrupt-*").Length;
+            File.WriteAllText(store.Path,"broken");loaded=new ProgressStore(dir,thresholds);
+            for(int i=0;i<5;i++)loaded.Retry();
+            Check(!loaded.CanWrite&&Directory.GetFiles(dir,"*.corrupt-*").Length==archived+1,"Corrupt main with a future backup is archived once, not every retry");
+            File.WriteAllText(store.Path+".bak","{\"formatVersion\":1,\"totalExperience\":123,\"grantedSources\":[\"old\"]}");
             File.WriteAllText(store.Path,"broken");loaded=new ProgressStore(dir,thresholds);Check(loaded.CanWrite&&Directory.GetFiles(dir,"*.corrupt-*").Length>0,"Corrupt archived");
+            Check(loaded.Player.Data.totalExperience==123&&loaded.Retry(),"Supported backup migrated and restored");
+            loaded.Player.Data.knownRecipeIds.Add("recipe");loaded.Player.Data.craftedSpellIds.Add("crafted");
+            loaded.Apply(new ProgressEvent("stage",ProgressEventKind.BossStage,2,10002));loaded.Apply(new ProgressEvent("charge",ProgressEventKind.BossSpend,0,10002));
+            loaded.Apply(new ProgressEvent("seen",ProgressEventKind.Seen,0,10002,"mole"));loaded.Apply(new ProgressEvent("seen",ProgressEventKind.Seen,0,10003,"mole"));
+            Check(loaded.Retry(),"Pending writes flushed before roundtrip: "+loaded.LastError);
+            var roundtripStore=new ProgressStore(dir,thresholds);var roundtrip=roundtripStore.Player.Data;
+            Check(roundtrip.knownRecipeIds.Contains("recipe")&&roundtrip.craftedSpellIds.Contains("crafted")&&roundtrip.bossStagesCleared==2&&roundtrip.bossCharges.current==4&&roundtrip.codex.Count==1&&roundtrip.codex[0].seen==1,"V2 ownership, stage, charges and codex roundtrip without duplicate: "+roundtripStore.LastError+" / "+loaded.LastError+" / "+File.ReadAllText(store.Path));
         }
         finally{Directory.Delete(dir,true);}
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         var settings=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         catalog.Validate(settings);Check(catalog.monsters.Length==3&&catalog.bosses.Length==2,"Content graph");
+        Check(catalog.bosses[0].boss==settings.testBoss,"Legacy test boss references first product stage");
+        Check(settings.questDatabase.captureExperience>0&&settings.questDatabase.quests.All(q=>q.experience>0),"Positive capture and quest rewards in product assets");
+        var questData=UnityEngine.Object.Instantiate(settings.questDatabase.quests.First(q=>q.condition==QuestKind.PerfectHunt));
+        try
+        {
+            questData.experience=23;var quests=new QuestSet(new[]{new Quest(questData.condition,data:questData)},1);
+            var score=RoundScore.Compute(quests,new RoundEventLog(),true,settings.questDatabase);
+            Check(score.Experience==settings.questDatabase.captureExperience+23,"Changed quest XP reaches settlement");
+        }
+        finally{UnityEngine.Object.DestroyImmediate(questData);}
+        ValidateBadCatalogs(catalog,settings,Check);
         Check(catalog.monsters.All(m=>m.monster.prefab==m.monster.combatProfile.prefab),"Hunt and captured combat share each variant model");
         var craft=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Settings/Combat/Spells/Test/CraftSpell.asset");
         Check(craft&&!settings.attackSpells.spells.Contains(craft)&&!craft.Available(100,new string[0]),"Craft fixture is separate and locked");
@@ -139,7 +259,7 @@ public static class VerifySignalProgress
         var spell=ScriptableObject.CreateInstance<MoleHunt.Prototype.AttackSpellDefinition>();
         try{spell.id="craft";spell.acquisitionMode=SpellAcquisition.RecipeCraft;Check(!spell.Available(100,new string[0]),"Craft not unlocked by level");Check(spell.Available(1,new[]{"craft"}),"Craft ownership");}finally{UnityEngine.Object.DestroyImmediate(spell);}
         var oldData=JsonUtility.FromJson<PlayerProgressData>("{\"formatVersion\":1,\"totalExperience\":123,\"grantedSources\":[\"old\"]}");
-        var migrated=new PlayerProgress(oldData,thresholds);Check(migrated.Data.formatVersion==2&&migrated.Data.totalExperience==123&&migrated.Data.grantedSources.Contains("old")&&migrated.Data.bossCharges.current==5,"V1 migration");
+        var migrated=new PlayerProgress(oldData,thresholds);Check(migrated.Data.formatVersion==PlayerProgressData.CurrentVersion&&migrated.Data.totalExperience==123&&migrated.Data.grantedSources.Contains("old")&&migrated.Data.bossCharges.current==5,"V1 migration");
         var builder=new FloorGridBuilder(.1f,voteRule:new MaterialVoteRule(1,1,1,0,0));
         builder.Observe(new Vector3(.05f,0,.05f),Color.green,1,1,FloorMaterial.Grass);
         var grid=builder.Freeze(0);
@@ -152,9 +272,43 @@ public static class VerifySignalProgress
         Check(Math.Abs(preferred/10000d-.75)<.02&&Math.Abs(neutral/10000d-.5)<.02,"Weighted distribution 3:1 and 1:1");
         Check(MonsterSelection.Select(null,candidates,3,0)==null,"Empty grid fallback");
         Check(MonsterSelection.Select(grid,new[]{new MonsterSpawnCandidate("zero",Array.Empty<FloorMaterial>(),0)},3,0)==null,"Zero weights fallback");
+        var halo=new FloorGridBuilder(.1f,voteRule:new MaterialVoteRule(1,1,1,0,0));halo.Observe(new Vector3(.05f,0,.05f),Color.green,1,1,FloorMaterial.Grass);
+        var haloGrid=halo.Freeze(1f);var haloResult=MonsterSelection.Select(haloGrid,candidates,3,0);
+        Check(haloGrid.Count>1&&haloResult.Dominant==FloorMaterial.Grass&&haloResult.Share==1,"Unobserved walkable halo cells do not vote");
         builder.Observe(new Vector3(.15f,0,.05f),Color.blue,1,1,FloorMaterial.Water);
         Check(MonsterSelection.Select(builder.Freeze(0),candidates,3,0).Dominant==FloorMaterial.Water,"Tie uses enum order");
         return new{passed=n};
+    }
+    static void ValidateBadCatalogs(SignalHunterCatalog original,PrototypeSettings settings,Action<bool,string> check)
+    {
+        void Reject(Action<SignalHunterCatalog> change,string label)
+        {
+            var copy=UnityEngine.Object.Instantiate(original);
+            try{change(copy);bool rejected=false;try{copy.Validate(settings);}catch(InvalidOperationException){rejected=true;}check(rejected,label);}
+            finally{UnityEngine.Object.DestroyImmediate(copy);}
+        }
+        var item=UnityEngine.Object.Instantiate(original.items.First(i=>i.kind==ItemKind.Consumable));
+        var recipe=UnityEngine.Object.Instantiate(original.recipes.First());
+        try
+        {
+            item.kind=(ItemKind)999;Reject(c=>c.items=new[]{item},"Unknown item category rejected");
+            item.kind=ItemKind.Consumable;item.bonusHealth=12;
+            var warning=UnityEngine.Object.Instantiate(original);
+            try{warning.items=original.items.Select(i=>i.id==item.id?item:i).ToArray();warning.Validate(settings);check(warning.ValidationWarnings().Count==1,"Consumable equipment data warns without blocking startup");}
+            finally{UnityEngine.Object.DestroyImmediate(warning);}
+            recipe.ingredients=new[]{new Ingredient{material=original.materials[0],amount=0}};
+            Reject(c=>c.recipes=new[]{recipe},"Zero ingredient rejected");
+            recipe.ingredients=new[]{new Ingredient{material=original.materials[0]},new Ingredient{material=original.materials[0]}};
+            Reject(c=>c.recipes=new[]{recipe},"Duplicate ingredient rejected");
+            recipe.resultSpell=settings.attackSpells.spells[0];Reject(c=>c.recipes=new[]{recipe},"Conflicting recipe results rejected");
+        }
+        finally{UnityEngine.Object.DestroyImmediate(item);UnityEngine.Object.DestroyImmediate(recipe);}
+        Reject(c=>c.items=new[]{original.items[0],original.items[0]},"Duplicate item ID rejected");
+        Reject(c=>c.relations=new[]{new ElementRelation()},"Null relation endpoints rejected");
+        Reject(c=>c.bosses=new[]{new BossStage{stage=2,boss=original.bosses[0].boss}},"Noncontiguous stage rejected");
+        Reject(c=>c.monsters=new[]{new MonsterEntry{monster=settings.huntTarget,drops=new[]{new MaterialDrop{material=original.materials[0],chance=float.NaN}}}},"Nonfinite drop probability rejected");
+        Reject(c=>c.monsters=new[]{new MonsterEntry{monster=settings.huntTarget,preferredFloors=new[]{FloorMaterial.Grass,FloorMaterial.Grass}}},"Duplicate preferred floor rejected");
+        Reject(c=>c.recipes=null,"Missing catalog list rejected");
     }
 }
 

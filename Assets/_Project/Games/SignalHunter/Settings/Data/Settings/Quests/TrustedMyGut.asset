@@ -18,7 +18,7 @@ MonoBehaviour:
   condition: 5
   requiresCapture: 0
   points: 100
-  experience: 0
+  experience: 10
   stimulusLimit: 3
   allowedLightUses: 0
   requiredCount: 1

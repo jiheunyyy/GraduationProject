@@ -1,4 +1,5 @@
 using System;
+using MoleHunt.Prototype.Core;
 
 namespace MoleHunt.Prototype
 {
@@ -10,16 +11,24 @@ namespace MoleHunt.Prototype
         public readonly EncounterMode Mode;
         public readonly MonsterDefinition Monster;
         public readonly int BossStage;
+        public readonly LootTable Drops;
+        readonly LootReward rolledLoot;
+        public LootReward EarnedLoot=>Completed&&Outcome==EncounterOutcome.Won?rolledLoot:LootReward.Empty;
         public bool Completed { get; private set; }
         public EncounterOutcome Outcome { get; private set; }
         public int EarnedExperience => Completed && Outcome==EncounterOutcome.Won ? Monster.experienceReward : 0;
-        public MonsterEncounter(MonsterDefinition definition,EncounterMode mode,string sourceRoundId=null,int bossStage=0,int? experienceReward=null)
+        public int EarnedGold => Completed && Outcome==EncounterOutcome.Won ? Monster.goldReward : 0;
+        public MonsterEncounter(MonsterDefinition definition,EncounterMode mode,string sourceRoundId=null,int bossStage=0,int? experienceReward=null,int? goldReward=null,LootTable drops=null)
         {
             if(!definition)throw new ArgumentNullException(nameof(definition));
             if(mode==EncounterMode.Captured && string.IsNullOrEmpty(sourceRoundId))throw new ArgumentException("포획한 라운드 ID가 필요합니다.");
-            Id=Guid.NewGuid().ToString("N");SourceRoundId=sourceRoundId;Mode=mode;Monster=definition.CreateRuntimeCopy();
+            if(experienceReward<0||goldReward<0)throw new ArgumentException("Rewards cannot be negative.");
+            Id=Guid.NewGuid().ToString("N");SourceRoundId=sourceRoundId;Mode=mode;
+            Drops=drops??LootTable.Empty;rolledLoot=Drops.Roll(new Random(BitConverter.ToInt32(Guid.Parse(Id).ToByteArray(),0)));
+            Monster=definition.CreateRuntimeCopy();
             BossStage=bossStage;
             if(experienceReward.HasValue)Monster.experienceReward=experienceReward.Value;
+            if(goldReward.HasValue)Monster.goldReward=goldReward.Value;
         }
         public bool Complete(EncounterOutcome outcome)
         {if(Completed)return false;Outcome=outcome;Completed=true;return true;}

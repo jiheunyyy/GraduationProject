@@ -10,12 +10,15 @@ using UnityEngine;
 using Object=UnityEngine.Object;
 public static class VerifyResultAndCombo
 {
- public static async Task<object> Runtime()
+ // Inside VerificationScope: records are isolated and, in the Signal Hunter scene, progress writes are suppressed
+ // (StartRound would otherwise spend AP and record codex entries in the real progress file).
+ public static Task<object> Runtime()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(Body);
+ static async Task<object> Body(MoleHunt.Prototype.Editor.VerificationScope scope)
  {
   var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
-  var app=Object.FindAnyObjectByType<PrototypeBootstrap>();if(!Application.isPlaying || !app)throw new Exception("Play mode required");
+  var app=scope.App;
   var database=ScriptableObject.CreateInstance<AttackSpellDatabase>();var spell=ScriptableObject.CreateInstance<AttackSpellDefinition>();
-  var data=ScriptableObject.CreateInstance<QuestDefinition>();var originalStore=app.Records;bool preview=app.hud.PhonePreview;
+  var data=ScriptableObject.CreateInstance<QuestDefinition>();bool preview=app.hud.PhonePreview;
   var oldDatabase=app.settings.attackSpells;int oldLimit=app.settings.playerBattle.maximumCombo;
   var flags=BindingFlags.Instance|BindingFlags.NonPublic;
   var hud=app.hud;var scroll=typeof(PrototypeHud).GetField("resultScroll",flags);
@@ -39,7 +42,6 @@ public static class VerifyResultAndCombo
     Check(layout.Card.yMin>=40 && layout.Card.yMax<=height-50 && layout.FooterY+CozyGui.Touch<=height-50 && layout.List.yMax<layout.RetryY,"Long results retain visible navigation at height "+height);
    }
    var shortLayout=new ResultPanelLayout(650,1500,40,50,80);Check(Mathf.Abs(shortLayout.List.height-80)<.01f,"Short result list retains natural height");
-   typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app,new RecordStore(System.IO.Path.GetFullPath("Temp/ResultCombo/"+Guid.NewGuid().ToString("N"))));
    app.BeginScanning();app.Restart();app.StartRound();
    typeof(HuntRound).GetMethod("Finish",flags).Invoke(app.Round,new object[]{false});
    hud.PhonePreview=true;int frame=Time.frameCount;await Task.Delay(200);
@@ -67,7 +69,6 @@ public static class VerifyResultAndCombo
   finally
   {
    app.settings.attackSpells=oldDatabase;app.settings.playerBattle.maximumCombo=oldLimit;app.ReturnToOpening();hud.PhonePreview=preview;
-   typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app,originalStore);
    Object.DestroyImmediate(database);Object.DestroyImmediate(spell);Object.DestroyImmediate(data);
   }
  }

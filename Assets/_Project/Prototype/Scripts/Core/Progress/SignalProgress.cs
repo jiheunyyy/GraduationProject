@@ -25,27 +25,36 @@ namespace MoleHunt.Prototype.Core
     { public string monsterId,firstSeenUtc; public int seen,captured,defeated; }
     [Serializable] public sealed class PlayerProgressData
     {
-        public int formatVersion=2,totalExperience,bossStagesCleared;
+        public const int CurrentVersion=4;
+        public int formatVersion=CurrentVersion,totalExperience,bossStagesCleared;
+        public long gold;
         public List<string> grantedSources=new List<string>(),knownRecipeIds=new List<string>(),craftedSpellIds=new List<string>();
         public List<MonsterCodexEntry> codex=new List<MonsterCodexEntry>();
         public ActionCharges explorationCharges=new ActionCharges(),bossCharges=new ActionCharges();
+        public PlayerInventoryData inventory=new PlayerInventoryData();
     }
     public enum ProgressEventKind { Experience, Seen, Captured, Defeated, BossStage, ExplorationSpend, BossSpend }
     public readonly struct ProgressEvent
     {
         public readonly string Id,MonsterId; public readonly int Value; public readonly long Time; public readonly ProgressEventKind Kind;
-        public ProgressEvent(string id,ProgressEventKind kind,int value,long time,string monsterId=null)
-        {Id=id;Kind=kind;Value=value;Time=time;MonsterId=monsterId;}
+        public readonly int Gold;
+        public readonly LootReward Loot;
+        public ProgressEvent(string id,ProgressEventKind kind,int value,long time,string monsterId=null,int gold=0,LootReward loot=null)
+        {Id=id;Kind=kind;Value=value;Time=time;MonsterId=monsterId;Gold=gold;Loot=loot??LootReward.Empty;}
     }
     public readonly struct ExperienceGrant
     {
         public readonly bool Changed; public readonly int Experience,LevelBefore,LevelAfter;
+        public readonly long Gold;
+        public readonly LootReward Loot;
         public bool LeveledUp=>LevelAfter>LevelBefore;
-        public ExperienceGrant(bool changed,int xp,int before,int after){Changed=changed;Experience=xp;LevelBefore=before;LevelAfter=after;}
+        public ExperienceGrant(bool changed,int xp,int before,int after,long gold=0,LootReward loot=null){Changed=changed;Experience=xp;LevelBefore=before;LevelAfter=after;Gold=gold;Loot=loot??LootReward.Empty;}
     }
     public sealed class PlayerProgress
     {
         readonly int[] thresholds; readonly int baseHealth,healthPerLevel;
+        // Mirrors Data.grantedSources for O(1) duplicate checks; the list stays the serialized form.
+        readonly HashSet<string> granted;
         public PlayerProgressData Data {get;}
         public int Level=>1+thresholds.Skip(1).Count(x=>Data.totalExperience>=x);
         public bool AtMaxLevel=>Level==thresholds.Length;
@@ -57,24 +66,39 @@ namespace MoleHunt.Prototype.Core
             if(levels==null || levels.Length==0 || levels[0]!=0 || health<1 || perLevel<0)throw new ArgumentException("Invalid progression rules");
             for(int i=1;i<levels.Length;i++)if(levels[i]<=levels[i-1])throw new ArgumentException("Thresholds must increase");
             thresholds=(int[])levels.Clone();baseHealth=health;healthPerLevel=perLevel;Data=data??new PlayerProgressData();
-            if(Data.formatVersion>2 || Data.totalExperience<0 || Data.bossStagesCleared<0)throw new ArgumentException("Invalid progress data");
+            if(Data.formatVersion<1 || Data.formatVersion>PlayerProgressData.CurrentVersion || Data.totalExperience<0 || Data.gold<0 || Data.bossStagesCleared<0)throw new ArgumentException("Invalid progress data");
             Data.grantedSources=Data.grantedSources??new List<string>();Data.codex=Data.codex??new List<MonsterCodexEntry>();
             Data.knownRecipeIds=Data.knownRecipeIds??new List<string>();Data.craftedSpellIds=Data.craftedSpellIds??new List<string>();
-            Data.explorationCharges=Data.explorationCharges??new ActionCharges();Data.bossCharges=Data.bossCharges??new ActionCharges();Data.formatVersion=2;
+            Data.explorationCharges=Data.explorationCharges??new ActionCharges();Data.bossCharges=Data.bossCharges??new ActionCharges();
+            Data.inventory=Data.inventory??new PlayerInventoryData();Data.inventory.NormalizeAndValidate();
             if(Data.codex.Any(x=>x==null||string.IsNullOrWhiteSpace(x.monsterId)||x.seen<0||x.captured<0||x.defeated<0)
                 ||Data.codex.Select(x=>x.monsterId).Distinct().Count()!=Data.codex.Count)throw new ArgumentException("Invalid codex data");
+            Data.formatVersion=PlayerProgressData.CurrentVersion;
+            granted=new HashSet<string>(Data.grantedSources.Where(x=>!string.IsNullOrWhiteSpace(x)),StringComparer.Ordinal);
         }
+        public bool Granted(string sourceId)=>!string.IsNullOrWhiteSpace(sourceId)&&granted.Contains(sourceId);
         public ExperienceGrant Apply(ProgressEvent e,bool replay=false)
         {
-            if(string.IsNullOrWhiteSpace(e.Id)||e.Value<0||!Enum.IsDefined(typeof(ProgressEventKind),e.Kind))throw new ArgumentException("Invalid reward");
+            if(string.IsNullOrWhiteSpace(e.Id)||e.Value<0||e.Gold<0||((e.Gold!=0||!(e.Loot?.IsEmpty??true))&&e.Kind!=ProgressEventKind.Experience)||!Enum.IsDefined(typeof(ProgressEventKind),e.Kind))throw new ArgumentException("Invalid reward");
             int before=Level,old=Data.totalExperience;
-            if(Data.grantedSources.Contains(e.Id))return new ExperienceGrant(false,0,before,before);
+            long oldGold=Data.gold;
+            var loot=LootReward.Empty;
+            if(granted.Contains(e.Id))return new ExperienceGrant(false,0,before,before);
             if(e.Kind==ProgressEventKind.ExplorationSpend || e.Kind==ProgressEventKind.BossSpend)
             {
                 var charges=e.Kind==ProgressEventKind.BossSpend?Data.bossCharges:Data.explorationCharges;
-                if(!charges.TrySpend(e.Time) && !replay)return new ExperienceGrant(false,0,before,before);
+                // Replaying an older event against a newer refill clock must not read as a backwards clock and
+                // pull the refill reference into the past (that would mint extra charges on the next refresh).
+                long time=replay?Math.Max(e.Time,charges.lastRefillUtc):e.Time;
+                if(!charges.TrySpend(time) && !replay)return new ExperienceGrant(false,0,before,before);
             }
-            else if(e.Kind==ProgressEventKind.Experience)Data.totalExperience=(int)Math.Min(int.MaxValue,(long)old+e.Value);
+            else if(e.Kind==ProgressEventKind.Experience)
+            {
+                // Experience and currency share one event ID, pending entry and saved snapshot.
+                Data.totalExperience=(int)Math.Min(int.MaxValue,(long)old+e.Value);
+                Data.gold+=Math.Min((long)e.Gold,long.MaxValue-Data.gold);
+                loot=(e.Loot??LootReward.Empty).Grant(Data);
+            }
             else if(e.Kind==ProgressEventKind.BossStage)Data.bossStagesCleared=Math.Max(Data.bossStagesCleared,e.Value);
             else
             {
@@ -83,7 +107,7 @@ namespace MoleHunt.Prototype.Core
                 if(entry==null){entry=new MonsterCodexEntry{monsterId=e.MonsterId,firstSeenUtc=DateTimeOffset.FromUnixTimeSeconds(e.Time).UtcDateTime.ToString("O")};Data.codex.Add(entry);}
                 if(e.Kind==ProgressEventKind.Seen)entry.seen++;else if(e.Kind==ProgressEventKind.Captured)entry.captured++;else entry.defeated++;
             }
-            Data.grantedSources.Add(e.Id);return new ExperienceGrant(true,Data.totalExperience-old,before,Level);
+            Data.grantedSources.Add(e.Id);granted.Add(e.Id);return new ExperienceGrant(true,Data.totalExperience-old,before,Level,Data.gold-oldGold,loot);
         }
     }
 }

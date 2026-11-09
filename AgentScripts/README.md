@@ -1,5 +1,13 @@
 # 개발용 도구
 
+`VerifySignalElements.Core/Runtime`은 방향별 상성, 빈 슬롯/무속성, 평균/가중 평균, 마지막 반올림, 공격 속성 재지정과 실제 보스/포획 전투 피해를 검사한다. SignalCore/SignalRuntime에 포함되며 임시 속성·장비만 사용한다.
+
+`VerifySignalLootEquipment.Core/Runtime`은 드랍 추첨과 중복/저장 복구, 드랍→제작→장착→전투 능력치 흐름을 검증한다. SignalCore/SignalRuntime에 포함되며 슬롯·장비·드랍표는 임시 에셋만 사용한다.
+
+`VerifySignalCrafting.Core/Runtime`은 제작 소유/비용/출력 수량, 저장 실패 시 무차감, 요청 중복 방지, 재접속 유지와 제작형 마법의 실제 전투 사용을 검증한다. SignalCore/SignalRuntime에 포함되며 사용자 진행도에는 소지품을 추가하지 않는다.
+
+Signal Hunter 경제 검증은 `VerifySignalEconomy.Core`(AP·BP/골드 저장·이관·중복·복구·비용 데이터)와 `VerifySignalEconomy.Runtime`(실제 탐험/보스 시작·재도전·보상·UI)으로 실행한다. 각각 `SignalCore`/`SignalRuntime` 묶음에 포함되며 Temp 진행도를 사용한다.
+
 게임 코드와 콘텐츠 데이터는 `Assets/_Project`에 있다. AgentScripts는 Unity CLI로 명시적으로 실행하며 게임 빌드에는 포함되지 않는다. 공통 검증 준비·복구는 에디터 전용 `Assets/_Project/Prototype/Editor/Verification/VerificationScope.cs` 하나를 사용한다.
 
 | 폴더 | 용도 |
@@ -21,6 +29,8 @@
 
 # 기본 규칙과 통합 데이터 검증 (Edit mode)
 ./AgentScripts/Verification/RunVerification.ps1 -Suite Core
+# Signal Hunter 전용 데이터·저장 검증 (Edit mode)
+./AgentScripts/Verification/RunVerification.ps1 -Suite SignalCore
 
 # Play mode 회귀. 연속 실행과 역순 실행도 지원한다.
 unity command set_autotick --enable true --format json
@@ -29,6 +39,8 @@ unity command editor_play --format json
 ./AgentScripts/Verification/RunVerification.ps1 -Suite Runtime -Reverse
 ./AgentScripts/Verification/RunVerification.ps1 -Suite Tooling
 ./AgentScripts/Verification/RunVerification.ps1 -Suite StateCleanup -Repeat 2
+# SignalHunter_Main 씬에서 실행: 실제 모델·보상·횟수·메뉴 및 화면 캡처
+./AgentScripts/Verification/RunVerification.ps1 -Suite SignalRuntime -Repeat 2
 unity command editor_stop --format json
 ```
 

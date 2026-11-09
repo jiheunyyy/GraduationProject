@@ -11,6 +11,8 @@ namespace MoleHunt.Prototype
         public SpellPresentation presentation=new SpellPresentation();
         public string id;
         public string displayName;
+        [TextArea] public string description;
+        public Sprite icon;
         public SpellAcquisition acquisitionMode;
         public int unlockLevel=1;
         public string elementId;

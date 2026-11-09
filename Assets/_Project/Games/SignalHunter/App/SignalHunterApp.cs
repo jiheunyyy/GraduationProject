@@ -11,10 +11,14 @@ namespace SignalHunter
     {
         public PrototypeBootstrap session;
         public GameIdentity identity;
-        public enum Page { Title, Home, Inventory, Codex, Crafting, Hunting }
+        public enum Page { Title, Home, Inventory, Codex, Crafting, Hunting, BossStages }
         public Page CurrentPage { get; private set; } = Page.Title;
+        /// <summary>The hunt target asset the catalog falls back to; verification restores the session to it.</summary>
+        public MonsterDefinition FallbackMonster { get; private set; }
         int tab;
         bool wasOpening;
+        // Where returning to the opening lands: the stage list after a boss fight, otherwise home.
+        Page afterOpening = Page.Home;
 
         void Awake()
         {
@@ -28,16 +32,17 @@ namespace SignalHunter
         void Update()
         {
             TickProgress();
-            if (session.Opening && !wasOpening && CurrentPage != Page.Title) Navigate(Page.Home);
+            if (session.Opening && !wasOpening && CurrentPage != Page.Title) { Navigate(afterOpening); afterOpening = Page.Home; }
             wasOpening = session.Opening;
         }
         void OnDestroy() { StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) session.FrontEnd = null; }
         public void Navigate(Page page) { ClearPreviews(); CurrentPage = page; tab = 0; listScroll=Vector2.zero; notice=""; }
+        public void Back() => Navigate(CurrentPage==Page.BossStages?Page.Hunting:Page.Home);
         public void BeginExploration()
         {
             if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen) return;
             Progress.Player.Data.explorationCharges.Refresh(Now);
-            if(!VerificationMode&&catalog.chargesEnabled&&Progress.Player.Data.explorationCharges.current==0){notice="탐험 횟수가 부족해요";return;}
+            if(!VerificationMode&&catalog.chargesEnabled&&Progress.Player.Data.explorationCharges.current==0){notice=ChargeHint(Progress.Player.Data.explorationCharges,"AP");return;}
             session.FlowHud.StartGame();
         }
         public void BeginBoss()
@@ -61,31 +66,41 @@ namespace SignalHunter
             {
                 CozyGui.Title(new Rect(x,top,width-70,85),identity.title,28,CozyGui.Ink,TextAnchor.MiddleLeft,true);
                 if(CozyGui.Secondary(new Rect(w-100,top,70,55),"설정")) session.FlowHud.OpenSettings();
-                CozyGui.Text(new Rect(x,top+95,width,70),ProgressText(),CozyGui.HintSize,CozyGui.InkSoft,TextAnchor.MiddleCenter);
+                CozyGui.Text(new Rect(x,top+95,width,95),ProgressText(),CozyGui.HintSize,CozyGui.InkSoft,TextAnchor.MiddleCenter);
                 string[] labels={"인벤토리","도감","제작대","헌팅"};
                 Page[] pages={Page.Inventory,Page.Codex,Page.Crafting,Page.Hunting};
-                float y=top+175, gap=16, row=Mathf.Min(90,(h-y-CozyGui.SafeBottom-3*gap)/4);
+                float y=top+200, gap=16, row=Mathf.Min(90,(h-y-CozyGui.SafeBottom-3*gap)/4);
                 for(int i=0;i<labels.Length;i++)
                     if(CozyGui.Primary(new Rect(x,y+i*(row+gap),width,row),labels[i])) Navigate(pages[i]);
                 return;
             }
-            if(CozyGui.Secondary(new Rect(x,top,90,50),"뒤로")) { Navigate(Page.Home); return; }
-            string title=CurrentPage==Page.Inventory?"인벤토리":CurrentPage==Page.Codex?"도감":CurrentPage==Page.Crafting?"제작대":"헌팅";
+            if(CozyGui.Secondary(new Rect(x,top,90,50),"뒤로")) { Back(); return; }
+            string title=CurrentPage==Page.Inventory?"인벤토리":CurrentPage==Page.Codex?"도감":CurrentPage==Page.Crafting?"제작대":CurrentPage==Page.BossStages?"보스전":"헌팅";
             CozyGui.Title(new Rect(x+110,top,width-110,50),title,30);
             float body=top+90;
             if(CurrentPage==Page.Hunting)
             {
-                if(CozyGui.Primary(new Rect(x,body,width,75),"탐험")) BeginExploration();
+                if(CozyGui.Primary(new Rect(x,body,width,75),catalog.chargesEnabled?"탐험 · AP 1":"탐험")) BeginExploration();
+                if(CozyGui.Primary(new Rect(x,body+95,width,75),"보스전"))Navigate(Page.BossStages);
+                CozyGui.Text(new Rect(x,body+190,width,65),notice,CozyGui.HintSize,CozyGui.InkSoft);
+                return;
+            }
+            if(CurrentPage==Page.BossStages)
+            {
+                float availableHeight=Mathf.Max(80,h-body-CozyGui.SafeBottom-85);
+                listScroll=GUI.BeginScrollView(new Rect(x,body,width,availableHeight),listScroll,new Rect(0,0,width-25,catalog.bosses.Length*80));
                 for(int i=0;i<catalog.bosses.Length;i++)
                 {var stage=catalog.bosses[i];bool open=stage.stage<=Progress.Player.Data.bossStagesCleared+1;
-                    if(CozyGui.Secondary(new Rect(x,body+95+i*70,width,60),open?$"보스 {stage.stage}단계 · {stage.displayName}":$"보스 {stage.stage}단계 · 잠김",open))BeginStage(stage.stage);}
-                CozyGui.Text(new Rect(x,body+105+catalog.bosses.Length*70,width,55),notice,CozyGui.HintSize,CozyGui.InkSoft);
+                    string label=open?$"{stage.stage}단계 · {stage.displayName}"+(catalog.chargesEnabled?" · BP 1":""):$"{stage.stage}단계 · 잠김";
+                    if(CozyGui.Secondary(new Rect(0,i*80,width-30,65),label,open))BeginStage(stage.stage);}
+                GUI.EndScrollView();
+                CozyGui.Text(new Rect(x,body+availableHeight+10,width,65),notice,CozyGui.HintSize,CozyGui.InkSoft);
                 return;
             }
             string[] tabs=CurrentPage==Page.Inventory?new[]{"재료","아이템","장비"}:CurrentPage==Page.Codex?new[]{"몬스터","보스","마법"}:new[]{"아이템","장비","마법"};
             float tw=(width-16)/3;
             for(int i=0;i<tabs.Length;i++)
-                if(CozyGui.Secondary(new Rect(x+i*(tw+8),body,tw,55),tabs[i],tab!=i)){ClearPreviews();tab=i;listScroll=Vector2.zero;}
+                if(CozyGui.Secondary(new Rect(x+i*(tw+8),body,tw,55),tabs[i],tab!=i)){ClearPreviews();tab=i;listScroll=Vector2.zero;notice="";}
             DrawCatalogPage(x,body+80,width,h-body-120);
         }
     }

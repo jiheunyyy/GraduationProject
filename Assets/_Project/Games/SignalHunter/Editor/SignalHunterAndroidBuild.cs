@@ -26,6 +26,14 @@ namespace SignalHunter.Editor
             if(!identity)throw new InvalidOperationException("Run Signal Hunter setup first.");
             identity.Validate();
             string product=PlayerSettings.productName, id=PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            // A build that crashed mid-way leaves our identity in ProjectSettings; the mole game's build reads the
+            // project values as they are, so restore the mole identity before remembering what to put back.
+            if(product==identity.title || id==identity.androidIdentifier)
+            {
+                Debug.LogWarning($"[Signal Hunter build] ProjectSettings still carried the Signal Hunter identity ({product} / {id}); restoring the mole game identity first.");
+                product=MoleHunt.Prototype.Editor.PrototypeAndroidBuild.ProductName; id=MoleHunt.Prototype.Editor.PrototypeAndroidBuild.ApplicationIdentifier;
+                PlayerSettings.productName=product; PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,id);
+            }
             bool bundle=EditorUserBuildSettings.buildAppBundle;
             var preloads=PlayerSettings.GetPreloadedAssets();
             Status="building";

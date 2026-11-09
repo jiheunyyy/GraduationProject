@@ -88,7 +88,7 @@ namespace MoleHunt.Prototype
             if (sim == null)
             {
                 DemoGui.Label(new Rect(28, 54, Width - 56, 60), app.SetupMessage ?? "준비 중", 18);
-                GUI.enabled = round != null && round.CanStart;
+                GUI.enabled = round != null && round.CanStart && (app.CanStartHunt?.Invoke(round)??true);
                 if (GUI.Button(new Rect(Width * .5f - 110, Height - 135, 220, 48), "게임 시작 [Enter]")) app.StartRound();
             GUI.enabled = true;
                 DemoGui.Label(new Rect(Width * .5f - 245, Height - 70, 490, 50), "WASD 이동 · 우클릭 시점 · Space 놀래키기 · F 빛\nE / 바닥 클릭 물건 등록 · Q 디버그 · R 새 판 준비", 16);
@@ -113,7 +113,10 @@ namespace MoleHunt.Prototype
                     result.Won ? new Color(.3f, .95f, .8f) : new Color(1, .65f, .4f));
                 DemoGui.Label(new Rect(Width * .5f - 205, 246, 410, 150),
                     $"걸린 시간  {result.Seconds:F1}초\n놀래키기  {result.Stomps}회\n놓은 물건  {result.Objects}개\n사용한 빛  {result.Lights}회", 23);
-                if (GUI.Button(new Rect(Width * .5f - 120, 425, 240, 45), "새 판 준비 [R]")) { app.Restart(); refreshAt = 0; }
+                GUI.enabled=app.CanStartHunt?.Invoke(round)??true;
+                string retryLabel=GUI.enabled?(app.HuntRetryText?.Invoke()??"새 판 준비 [R]"):(app.HuntRetryHint?.Invoke()??"지금은 시작할 수 없어요");
+                if (GUI.Button(new Rect(Width * .5f - 200, 425, 400, 45), retryLabel)) { app.Restart(); refreshAt = 0; }
+                GUI.enabled=true;
                 DemoGui.End(); return;
             }
             bool debug = app.boardView.DebugVisible;

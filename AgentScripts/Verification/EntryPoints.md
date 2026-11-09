@@ -4,6 +4,11 @@
 
 | 파일 | public static 진입점 |
 |---|---|
+| [VerifySignalElements.cs](VerifySignalElements.cs) | `VerifySignalElements.Core`, `VerifySignalElements.Runtime` (SignalHunter_Main Play, 슬롯 평균/가중 평균·상성 피해·스냅샷) |
+| [VerifySignalLootEquipment.cs](VerifySignalLootEquipment.cs) | `VerifySignalLootEquipment.Core`, `VerifySignalLootEquipment.Runtime` (SignalHunter_Main Play, 드랍·저장 복구·장착·실제 전투 능력치) |
+| [VerifySignalCrafting.cs](VerifySignalCrafting.cs) | `VerifySignalCrafting.Core`, `VerifySignalCrafting.Runtime` (SignalHunter_Main Play, 제작·차감·저장 실패·마법 해금) |
+| [VerifySignalEconomy.cs](VerifySignalEconomy.cs) | `VerifySignalEconomy.Core`, `VerifySignalEconomy.Runtime` (SignalHunter_Main Play, AP·BP/골드/비용, 임시 진행도) |
+| [VerifySignalContentSchema.cs](VerifySignalContentSchema.cs) | `VerifySignalContentSchema.Core` (콘텐츠 스키마·저장 호환성) |
 | [VerifySignalProgress.cs](VerifySignalProgress.cs) | `VerifySignalProgress.Core`, `VerifySignalProgress.Runtime` (SignalHunter_Main Play, 임시 진행도) |
 | [VerifyGameSeparation.cs](VerifyGameSeparation.cs) | `VerifyGameSeparation.Core`, `VerifyGameSeparation.Runtime` (Runtime은 두 게임 씬 각각 실행) |
 | [DesktopBugSweep.cs](DesktopBugSweep.cs) | `DesktopBugSweep.Preview`, `DesktopBugSweep.Run` |
@@ -42,6 +47,8 @@
 | [VerifyTouchAndParts.cs](VerifyTouchAndParts.cs) | `VerifyTouchAndParts.Core` |
 | [VerifyVerificationTools.cs](VerifyVerificationTools.cs) | `VerifyVerificationTools.Runtime`, `VerifyVerificationTools.FailAfterSetup` |
 | [VerifyVoiceLifecycle.cs](VerifyVoiceLifecycle.cs) | `VerifyVoiceLifecycle.Runtime`, `VerifyVoiceLifecycle.Regression` |
+
+Signal Hunter 전용: `VerifyGameSeparation.Core/Runtime`, `VerifySignalProgress.Core/Runtime/Ui`, `VerifySignalContentSchema.Core`, `VerifySignalEconomy.Core/Runtime`, `VerifySignalCrafting.Core/Runtime`, `VerifySignalLootEquipment.Core/Runtime`, `VerifySignalElements.Core/Runtime`. 실행 묶음은 `SignalCore`(Edit)와 `SignalRuntime`(SignalHunter_Main Play)이며, Ui는 `Temp/SignalHunterUi`에 화면을 캡처한다. Play를 구동하는 모든 Runtime 검증은 `VerificationScope`를 사용해야 한다(사용자 진행도 보호).
 
 에디터 메뉴용 검증(각 파일의 MenuItem/Run 등 참조):
 

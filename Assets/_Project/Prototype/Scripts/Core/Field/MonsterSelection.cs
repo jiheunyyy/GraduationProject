@@ -34,7 +34,9 @@ namespace MoleHunt.Prototype.Core
             if (candidates == null) throw new ArgumentNullException(nameof(candidates));
             if (grid == null) return null;
             var counts = new int[Enum.GetValues(typeof(FloorMaterial)).Length];
-            for (int i = 0; i < grid.Count; i++) if (grid[i].Walkable) counts[(int)grid[i].Material]++;
+            // Only observed cells vote. The walkable halo around the scan is filled with unobserved Earth cells,
+            // which would otherwise outnumber a small real floor and bias every selection towards Earth.
+            for (int i = 0; i < grid.Count; i++) if (grid[i].Walkable && grid[i].Observed) counts[(int)grid[i].Material]++;
             int count = counts.Sum();
             if (count == 0) return null;
             var dominant = (FloorMaterial)Array.IndexOf(counts, counts.Max());

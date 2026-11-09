@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Core','Runtime','Tooling','StateCleanup')][string]$Suite = 'Core',
+    [ValidateSet('Core','Runtime','Tooling','StateCleanup','SignalCore','SignalRuntime')][string]$Suite = 'Core',
     [ValidateRange(1,10)][int]$Repeat = 1,
     [switch]$Reverse,
     [switch]$CompileAll,
@@ -8,6 +8,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $groups = @{
+    SignalCore = @('VerifyGameSeparation.Core','VerifySignalProgress.Core','VerifySignalContentSchema.Core','VerifySignalEconomy.Core','VerifySignalCrafting.Core','VerifySignalLootEquipment.Core','VerifySignalElements.Core')
+    SignalRuntime = @('VerifyGameSeparation.Runtime','VerifySignalProgress.Runtime','VerifySignalProgress.Ui','VerifySignalEconomy.Runtime','VerifySignalCrafting.Runtime','VerifySignalLootEquipment.Runtime','VerifySignalElements.Runtime')
     Core = @('VerifyCoreRegression.Run', 'VerifyHuntModel.Core', 'VerifyMonsterCombat.Core', 'VerifyPortrait.Run', 'VerifyBiomeDataConnections.Regression')
     Runtime = @('VerifyHuntModel.Runtime', 'VerifyMonsterCombat.Runtime', 'VerifySensorOutput.Runtime', 'VerifyBiomeDataConnections.Run', 'VerifyAppLifecycle.Runtime', 'VerifyFieldIsolation.Runtime', 'VerifyObjectPresentationData.Motions')
     Tooling = @('VerifyVerificationTools.Runtime')

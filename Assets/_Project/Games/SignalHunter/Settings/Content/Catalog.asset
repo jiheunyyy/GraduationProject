@@ -19,6 +19,7 @@ MonoBehaviour:
   preferredFloorBonus: 3
   strongMultiplier: 1.5
   weakMultiplier: 0.5
+  armorElementAggregation: 0
   elements:
   - {fileID: 11400000, guid: 0f4eb4c3bc9488e4d9347e0c33f1dfd9, type: 2}
   - {fileID: 11400000, guid: c0984f74806d9ad4e99754e1450793b0, type: 2}
@@ -65,6 +66,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5b9fd47b0f3570a4193a9fda0c6e3f13, type: 2}
   recipes:
   - {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
+  equipmentSlots:
+  - {fileID: 11400000, guid: 7a3c1e9b5d2f4a6c8e0b1d3f5a7c9e2b, type: 2}
   monsters:
   - monster: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
@@ -87,7 +90,9 @@ MonoBehaviour:
       minimum: 1
       maximum: 1
       chance: 1
-    recipeDrops: []
+    recipeDrops:
+    - recipe: {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
+      chance: 0.2
     description: "\uD480\uBC2D \uC544\uB798\uC5D0\uC11C \uBC14\uC2A4\uB77D \uC18C\uB9AC\uB97C \uB530\uB77C \uC6C0\uC9C1\uC774\uB294 \uBAAC\uC2A4\uD130."
     order: 1
   - monster: {fileID: 11400000, guid: c77b81c340fa5a747aa286b0fd47f9cb, type: 2}
@@ -106,12 +111,28 @@ MonoBehaviour:
   - stage: 1
     boss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
     displayName: "\uB450\uB354\uC9C0 \uBCF4\uC2A4"
+    description:
+    element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
     experienceReward: 150
-    drops: []
-    recipeDrops: []
+    goldReward: 50
+    drops:
+    - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
+      minimum: 1
+      maximum: 2
+      chance: 1
+    recipeDrops:
+    - recipe: {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
+      chance: 1
   - stage: 2
     boss: {fileID: 11400000, guid: e683baacd0472804bade5b5141f23f4b, type: 2}
     displayName: "\uAC15\uD654 \uB450\uB354\uC9C0"
+    description:
+    element: {fileID: 11400000, guid: f113aae393a231e42ae326aa1df6a7b3, type: 2}
     experienceReward: 250
-    drops: []
+    goldReward: 100
+    drops:
+    - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
+      minimum: 2
+      maximum: 3
+      chance: 1
     recipeDrops: []

@@ -21,4 +21,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7d0cfc73f9c16154ca45304b1e574d00, type: 2}
   questsPerRound: 3
   capturePoints: 500
-  captureExperience: 0
+  captureExperience: 30

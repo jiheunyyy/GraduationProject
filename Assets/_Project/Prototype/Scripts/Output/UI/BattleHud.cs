@@ -5,6 +5,8 @@ namespace MoleHunt.Prototype
 {
     public sealed class BattleHud
     {
+        Vector2 rewardScroll;
+        string rewardId;
         public void Draw(BossBattleController controller)
         {
             if(!controller.Active) return;
@@ -14,12 +16,35 @@ namespace MoleHunt.Prototype
             if(CozyGui.IconButton(new Rect(w-64,top.y+6,36,36),CozyIcon.Back,CozyGui.Sky,CozyGui.SkyDark,hitPadding:6)) { controller.Exit(!controller.Captured); CozyGui.End(); return; }
             Bar(new Rect(32,top.y+46,w-64,22),controller.Captured ? "몬스터" : "보스",controller.Battle.BossHealth,controller.Battle.MaximumBossHealth,CozyGui.AlertRed);
             Bar(new Rect(32,top.y+76,w-64,22),"나",controller.Battle.PlayerHealth,controller.Battle.MaximumPlayerHealth,CozyGui.Leaf);
-            CozyGui.Crosshair(new Vector2(w*.5f,h*.5f));
+            if(!controller.Battle.Finished)CozyGui.Crosshair(new Vector2(w*.5f,h*.5f));
             if(controller.Battle.Finished)
             {
-                AimText(w,h*.5f-80,controller.Battle.Phase==BattlePhase.Won ? "토벌 성공" : "전투 패배",24);
-                if(!string.IsNullOrEmpty(controller.RewardText))AimText(w,h*.5f-44,controller.RewardText,18);
-                if(CozyGui.Primary(new Rect(w*.5f-120,h-CozyGui.SafeBottom-80,240,56),controller.Captured ? "몰이 결과" : "다시 도전")) { if(controller.Captured) controller.Exit(false); else controller.Retry(); }
+                bool won=controller.Battle.Phase==BattlePhase.Won;
+                AimText(w,h*.5f-80,won ? (controller.Captured ? "토벌 성공" : "클리어!") : controller.Captured ? "토벌 실패 · 보상 없음" : "전투 패배",24);
+                if(rewardId!=controller.LastResult?.encounterId){rewardId=controller.LastResult?.encounterId;rewardScroll=Vector2.zero;}
+                if(!string.IsNullOrEmpty(controller.RewardText))
+                {
+                    float areaHeight=Mathf.Max(60,h*.5f-CozyGui.SafeBottom-100);
+                    float textHeight=CozyGui.Style(18,TextAnchor.UpperCenter).CalcHeight(new GUIContent(controller.RewardText),w-64)+8;
+                    rewardScroll=GUI.BeginScrollView(new Rect(16,h*.5f-44,w-32,areaHeight),rewardScroll,new Rect(0,0,w-52,textHeight));
+                    AimText(w-52,0,controller.RewardText,18,textHeight);GUI.EndScrollView();
+                }
+                if(controller.Captured)
+                {
+                    if(CozyGui.Primary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-80,280,56),"몰이 결과")) controller.Exit(false);
+                }
+                else if(won)
+                {
+                    // A cleared stage is not replayed from here; the stage list decides what opens next.
+                    if(CozyGui.Primary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-80,280,56),"돌아가기")) controller.Exit();
+                }
+                else
+                {
+                    bool retryEnabled=controller.CanRetry;
+                    if(!retryEnabled)AimText(w,h-CozyGui.SafeBottom-118,controller.RetryHint,18);
+                    if(CozyGui.Primary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-80,280,56),controller.RetryText,retryEnabled)) controller.Retry();
+                    if(CozyGui.Secondary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-144,280,48),"돌아가기")) controller.Exit();
+                }
             }
             else if(!controller.Available) AimText(w,h*.5f-60,"추적 대기",18);
             else if(controller.Battle.Phase==BattlePhase.PlayerTurn)
@@ -46,10 +71,10 @@ namespace MoleHunt.Prototype
             }
             CozyGui.End();
         }
-        public static string AttackResultText(BossBattle battle) => battle.LastHitPart==BossPart.Miss ? "MISS" : $"{battle.LastDamage} 피해";
-        static void AimText(float width,float y,string text,int size)
+        public static string AttackResultText(BossBattle battle) => battle.LastHitPart==BossPart.Miss ? "MISS" : $"{battle.LastDamage} 피해"+BossBattleController.EffectivenessText(battle.LastAttackElementMultiplier);
+        static void AimText(float width,float y,string text,int size,float height=26)
         {
-            var rect=new Rect(16,y,width-32,26);
+            var rect=new Rect(16,y,width-32,height);
             var shadow=rect; shadow.position+=new Vector2(1,1);
             CozyGui.Text(shadow,text,size,new Color(0,0,0,.85f),TextAnchor.MiddleCenter);
             CozyGui.Text(rect,text,size,Color.white,TextAnchor.MiddleCenter);

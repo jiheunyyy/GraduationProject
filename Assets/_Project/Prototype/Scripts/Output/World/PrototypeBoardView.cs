@@ -20,6 +20,9 @@ namespace MoleHunt.Prototype
         {
             if(!target || !target.prefab || target.hunt==null || !(target.hunt.modelReferenceDiameter>0) || !(target.hunt.modelScaleMultiplier>0))
                 throw new InvalidOperationException("몰이 대상 모델과 크기 설정을 확인하세요.");
+            // A new round may select a different species or a fresh snapshot of the same species.
+            // Rebind the instantiated rig as well as the prefab reference.
+            if (surface) RebuildSurface(target.prefab, target.hunt, target.hunt.contactShadowDiameter);
             creature=target.hunt; molePrefab=target.prefab;
         }
         public GameObject burrowPrefab;
@@ -57,21 +60,7 @@ namespace MoleHunt.Prototype
             floorView = new BoardFloorView(transform, observedMaterial, walkableMaterial, outsideMaterial);
             floorView.Initialize(grid);
             marker = MakeMarker("Debug underground position", signalMaterial, .13f);
-            surface = molePrefab ? Instantiate(molePrefab, transform, false)
-                : MakeMarker("Surfaced mole - placeholder", floorMaterial, .14f);
-            characterMotion = surface.GetComponent<BurrowCharacterMotion>();
-            if (molePrefab)
-            {
-                facingRoot = new GameObject("Hunt target facing").transform;
-                facingRoot.SetParent(transform, false);
-                surface.transform.SetParent(facingRoot, false);
-                surface.transform.localRotation = Quaternion.Euler(creature.modelEuler);
-                if (characterMotion) characterMotion.SetFacingRoot(facingRoot);
-            }
-            if (molePrefab && creature.clipToBurrow) moleClip = surface.AddComponent<BurrowMoleClip>();
-            surface.SetActive(false);
-            ContactShadow.Attach(surface, transform, contactShadowDiameter, HoleLift + .004f);
-            SetSurfaceShadow(false);
+            RebuildSurface(molePrefab, creature, contactShadowDiameter);
             requestMarker = MakeMarker("Input location only - not a registered obstacle", requestMaterial, .18f);
             requestMarker.SetActive(false);
             var routeObject = new GameObject("Debug smoothed A-star route");
@@ -81,6 +70,40 @@ namespace MoleHunt.Prototype
             route.useWorldSpace = false;
             route.startWidth = route.endWidth = .018f;
             SetDebug(debugVisible);
+        }
+
+        void RebuildSurface(GameObject prefab, HuntCreatureSettings nextCreature, float shadowDiameter)
+        {
+            var nextRoot = new GameObject("Hunt target facing").transform;
+            nextRoot.SetParent(transform, false);
+            GameObject nextSurface;
+            BurrowCharacterMotion nextMotion;
+            BurrowMoleClip nextClip;
+            try
+            {
+                nextSurface = prefab ? Instantiate(prefab, nextRoot, false)
+                    : MakeMarker("Surfaced mole - placeholder", floorMaterial, .14f);
+                nextSurface.transform.SetParent(nextRoot, false);
+                nextSurface.transform.localRotation = Quaternion.Euler(nextCreature?.modelEuler ?? Vector3.zero);
+                nextMotion = nextSurface.GetComponent<BurrowCharacterMotion>();
+                if (nextMotion) nextMotion.SetFacingRoot(nextRoot);
+                nextClip = prefab && nextCreature.clipToBurrow ? nextSurface.AddComponent<BurrowMoleClip>() : null;
+                nextSurface.SetActive(false);
+                ContactShadow.Attach(nextSurface, transform, shadowDiameter, HoleLift + .004f);
+            }
+            catch { ReleaseSurface(nextRoot.gameObject); throw; }
+            var oldRoot = facingRoot ? facingRoot.gameObject : surface;
+            ReleaseSurface(oldRoot);
+            facingRoot = nextRoot; surface = nextSurface; characterMotion = nextMotion; moleClip = nextClip;
+            surfaceRenderers = null; characterScale = 1;
+            SetSurfaceShadow(false);
+        }
+        static void ReleaseSurface(GameObject root)
+        {
+            if(!root)return;
+            root.SetActive(false);
+            foreach(var shadow in root.GetComponentsInChildren<ContactShadow>(true))shadow.Release();
+            Destroy(root);
         }
 
         public void SetGrid(FloorGrid grid) => floorView?.SetGrid(grid);
@@ -271,6 +294,6 @@ namespace MoleHunt.Prototype
             requestMarker.SetActive(DebugVisible && tracking && requestRemaining > 0);
         }
         void OnDestroy()
-        { scanView?.Dispose(); floorView?.Dispose(); placementView?.Dispose(); }
+        { if(surface)foreach(var shadow in surface.GetComponentsInChildren<ContactShadow>(true))shadow.Release(); scanView?.Dispose(); floorView?.Dispose(); placementView?.Dispose(); }
     }
 }

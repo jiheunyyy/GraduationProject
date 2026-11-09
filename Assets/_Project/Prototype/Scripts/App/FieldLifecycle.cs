@@ -33,7 +33,8 @@ namespace MoleHunt.Prototype
             if(holes!=null) count=holes.Length;
             Message=count==0 ? $"최소 {settings.minimumArea:F1}㎡가 필요해요. 바닥을 더 넓게 스캔해 주세요"
                 : holes==null ? placement+" · 빈 부분을 이어서 비춰 주세요" : $"바닥 {Grid.PlayableArea:F2}㎡ · 굴 {count}개 · 시작할 수 있어요";
-            Replace(Grid,holes,count,null,roundSeed);
+            // PC has no scan confirmation; its restart is the moment a field becomes playable.
+            Replace(Grid,holes,count,null,roundSeed,selectMonster:desktop);
             Debug.Log($"[BoardSetup] area={Grid.PlayableArea:F2}, {placement}");
             return true;
         }
@@ -43,21 +44,23 @@ namespace MoleHunt.Prototype
             Preparer.Update(Grid,layoutSeed,budgetMs,allowGrow:!frozen);
             Message=Preparer.Status;
             var prepared=Preparer.Prepared; var roundGrid=prepared?.Grid ?? Grid;
+            // Scan previews keep the current hunt target; the monster is chosen when the field is confirmed.
             if(IsStale(Round?.Grid,roundGrid,before,prepared))
-                Replace(roundGrid,prepared?.Holes,prepared?.HoleCount ?? 0,biomesEnabled ? prepared?.Biomes : null,roundSeed);
+                Replace(roundGrid,prepared?.Holes,prepared?.HoleCount ?? 0,biomesEnabled ? prepared?.Biomes : null,roundSeed,selectMonster:false);
             return !ReferenceEquals(before,prepared);
         }
         public void Confirm(PreparedField field, int seed, bool biomesEnabled)
-        { Grid=field.Grid; Replace(Grid,field.Holes,field.HoleCount,biomesEnabled ? field.Biomes : null,seed); }
-        void Replace(FloorGrid grid, Vector2[] holes, int count, BiomeLayout biomes, int seed)
+        { Grid=field.Grid; Replace(Grid,field.Holes,field.HoleCount,biomesEnabled ? field.Biomes : null,seed,selectMonster:true); }
+        void Replace(FloorGrid grid, Vector2[] holes, int count, BiomeLayout biomes, int seed, bool selectMonster)
         {
-            BeforeReplace?.Invoke(grid,seed);
+            BeforeReplace?.Invoke(grid,seed,selectMonster);
             inputs.Clear("필드 교체");
             Round=new HuntRound(grid,holes,settings.CreateHuntRules(count),settings.CreateRoundRules(),inputs,seed,Message);
             Round.SetBiomes(biomes);
         }
         public static bool IsStale(FloorGrid roundGrid, FloorGrid fieldGrid, PreparedField before, PreparedField now)
             => roundGrid==null || !ReferenceEquals(roundGrid,fieldGrid) || !ReferenceEquals(before,now);
-        public System.Action<FloorGrid,int> BeforeReplace;
+        /// <summary>(grid, seed, confirming): confirming is true only for a replace that makes the field playable.</summary>
+        public System.Action<FloorGrid,int,bool> BeforeReplace;
     }
 }

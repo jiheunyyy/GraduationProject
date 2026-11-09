@@ -59,6 +59,14 @@ namespace MoleHunt.Prototype
             shadow.SetActive(true);
         }
         void OnDisable() { if (shadow) shadow.SetActive(false); }
-        void OnDestroy() { if (shadow) Destroy(shadow); if (mesh) Destroy(mesh); if (material) Destroy(material); }
+        // Inactive scan previews may be replaced before Unity ever calls OnEnable/OnDestroy.
+        public void Release()
+        {
+            if (shadow) { shadow.SetActive(false); Destroy(shadow); }
+            if (mesh) Destroy(mesh);
+            if (material) Destroy(material);
+            shadow=null;mesh=null;material=null;
+        }
+        void OnDestroy() => Release();
     }
 }

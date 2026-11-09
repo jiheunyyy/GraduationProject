@@ -141,7 +141,9 @@ namespace MoleHunt.Prototype
             if (shown < items) return;
             // Same field again on its own row; the records and the opening share the row under it.
             float half = (cw - 12) * .5f, second = layout.FooterY, first = layout.RetryY;
-            if (CozyGui.Primary(new Rect(x, first, cw, CozyGui.Action), "다시 도전", true, CozyIcon.Refresh)) { app.Restart(); refreshAt = 0; }
+            bool retryAllowed=app.CanStartHunt?.Invoke(app.Round)??true;
+            string retryText=retryAllowed?(app.HuntRetryText?.Invoke()??"다시 도전"):(app.HuntRetryHint?.Invoke()??"지금은 시작할 수 없어요");
+            if (CozyGui.Primary(new Rect(x, first, cw, CozyGui.Action), retryText, retryAllowed, CozyIcon.Refresh)) { app.Restart(); refreshAt = 0; }
             if (CozyGui.Secondary(new Rect(x, second, half, CozyGui.Touch), "내 기록", true, CozyIcon.Clock)) app.FlowHud.OpenRecords();
             if (CozyGui.Button(new Rect(x + half + 12, second, half, CozyGui.Touch), "처음으로", CozyGui.AlertRed,
                 new Color32(170, 45, 40, 255), true, CozyGui.BodySize, CozyIcon.Back)) { app.ReturnToOpening(); refreshAt = 0; }

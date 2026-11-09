@@ -43,6 +43,10 @@ namespace MoleHunt.Prototype.Editor
             {
                 var product=app.GetComponent<SignalHunter.SignalHunterApp>();
                 if(product){bool previous=product.VerificationMode;product.VerificationMode=true;scope.Defer(()=>{if(product)product.VerificationMode=previous;});}
+                // Tests select copies of catalog monsters (same IDs, edited profiles) as the hunt target. With
+                // VerificationMode on, nothing reselects, so the session would keep that copy for later tests.
+                var fallback=product?product.FallbackMonster:null;
+                if(fallback)scope.Defer(()=>{if(app&&fallback)app.RestoreHuntTarget(fallback);});
                 bool preview = app.hud.PhonePreview, frozen = app.Sensors.FreezeGame;
                 int previewStep = app.FlowHud.PreviewStep;
                 bool debug = app.boardView.DebugVisible;

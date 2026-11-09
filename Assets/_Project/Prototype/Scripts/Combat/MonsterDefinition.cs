@@ -15,6 +15,7 @@ namespace MoleHunt.Prototype
         public MonsterHuntProfile huntProfile;
         public MonsterCombatProfile combatProfile;
         [Min(0)] public int experienceReward;
+        [Min(0)] public int goldReward;
         public HuntCreatureSettings hunt => huntProfile ? huntProfile.settings : null;
         public GameObject Portrait => portraitPrefab ? portraitPrefab : prefab;
         public IEnumerable<string> ValidationErrors()
@@ -24,6 +25,7 @@ namespace MoleHunt.Prototype
             if(!combatProfile)yield return "전투 설정이 필요합니다.";
             else foreach(var error in combatProfile.ValidationErrors())yield return error;
             if(experienceReward<0)yield return "경험치는 0 이상이어야 합니다.";
+            if(goldReward<0)yield return "골드 보상은 0 이상이어야 합니다.";
         }
         public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured=false)
         {

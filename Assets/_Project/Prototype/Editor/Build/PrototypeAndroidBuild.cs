@@ -9,6 +9,9 @@ namespace MoleHunt.Prototype.Editor
     public static class PrototypeAndroidBuild
     {
         public const string Output = "Builds/Android/Prototype_Integrated.apk";
+        /// <summary>The mole game's identity. Set explicitly before every build so a crashed Signal Hunter build
+        /// (which swaps these values temporarily) can never leak its name or package into this APK.</summary>
+        public const string ProductName = "두더지 몰이", ApplicationIdentifier = "com.graduationproject.molehunt.prototype";
         public static string Status { get; private set; } = "idle";
         public static string Begin()
         {
@@ -30,6 +33,8 @@ namespace MoleHunt.Prototype.Editor
             try
             {
                 Directory.CreateDirectory("Builds/Android");
+                PlayerSettings.productName = ProductName;
+                PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, ApplicationIdentifier);
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                     scenes = new[] { PrototypeSceneSetup.ScenePath }, locationPathName = Output,

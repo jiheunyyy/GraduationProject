@@ -9,6 +9,7 @@ namespace MoleHunt.Prototype
     [Serializable] public sealed class PlayerBattleSettings
     {
         [Min(1)] public int health=100;
+        [Range(0,100)] public float damageReductionPercent;
         [Min(1)] public int maximumCombo=5;
         [Min(BossBattleRules.MinimumAttackSeconds)] public float attackSeconds=.65f;
     }
@@ -34,6 +35,13 @@ namespace MoleHunt.Prototype
         [Tooltip("MolePrototype 모드에서만 사용하는 기존 두더지의 기본 자세.")]
         public bool useMoleRestPose=true;
     }
+    [Serializable] public sealed class MonsterAttackPresentation
+    {
+        public string attackId;
+        public string animationTrigger;
+        public GameObject effectPrefab;
+        public AudioClip sound;
+    }
     [CreateAssetMenu(menuName="Mole Hunt/Combat/Combat Profile")]
     public sealed class MonsterCombatProfile : ScriptableObject
     {
@@ -50,6 +58,8 @@ namespace MoleHunt.Prototype
         [Range(0,1)] public float headHeightFraction=.65f;
         [Header("반격 패턴 (목록에서 가중치로 선택)")]
         public MonsterAttackRule[] attacks=Array.Empty<MonsterAttackRule>();
+        [Tooltip("공격 ID별 연출 스키마. 실제 애니메이션·이펙트·음원 재생은 후속 단계입니다.")]
+        public MonsterAttackPresentation[] attackPresentations=Array.Empty<MonsterAttackPresentation>();
         [Min(BossBattleRules.MinimumResultSeconds)] public float interruptedSeconds=1.1f;
         public MonsterMotion movement=new MonsterMotion();
         [Header("피격 표현")]
@@ -68,9 +78,11 @@ namespace MoleHunt.Prototype
                     || float.IsNaN(p.multiplier) || float.IsInfinity(p.multiplier) || p.multiplier<0) yield return "부위 설정이 중복되거나 올바르지 않습니다.";
             if(seen.Count==0) yield return "피해를 판정할 부위 설정이 필요합니다.";
             if(counterattacks && (attacks==null || attacks.Length==0)) yield return "반격 패턴이 필요합니다.";
+            var attackIds=new HashSet<string>(StringComparer.Ordinal);
             foreach(var a in attacks ?? Array.Empty<MonsterAttackRule>())
             {
                 if(a==null) { yield return "빈 공격 패턴입니다."; continue; }
+                if(a.id!=null&&a.id.Length>0&&(string.IsNullOrWhiteSpace(a.id)||!attackIds.Add(a.id)))yield return "공격 패턴 ID가 비어 있거나 중복됩니다.";
                 string label="공격 패턴 '"+a.name+"': ";
                 if(a.kind!=MonsterAttackKind.CameraDirection || string.IsNullOrWhiteSpace(a.name) || a.damage<1)
                     yield return label+"kind/name/damage를 확인하세요.";
@@ -83,6 +95,10 @@ namespace MoleHunt.Prototype
                     || a.leftWeight<0 || a.centreWeight<0 || a.rightWeight<0 || (double)a.leftWeight+a.centreWeight+a.rightWeight<=0)
                     yield return label+"leftWeight/centreWeight/rightWeight는 유한한 음이 아닌 값이며 합계가 양수여야 합니다.";
             }
+            var presentationIds=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var visual in attackPresentations ?? Array.Empty<MonsterAttackPresentation>())
+                if(visual==null||string.IsNullOrWhiteSpace(visual.attackId)||!attackIds.Contains(visual.attackId)||!presentationIds.Add(visual.attackId))
+                    yield return "공격 연출은 등록된 공격 ID를 한 번씩만 참조해야 합니다.";
             if(movement==null) yield return "movement 설정이 필요합니다.";
             else
             {
@@ -126,12 +142,13 @@ namespace MoleHunt.Prototype
         public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured=false)
         {
             if(player==null || !BossBattleRules.ValidDuration(player.attackSeconds,BossBattleRules.MinimumAttackSeconds)) throw new ArgumentException("플레이어 공격 시간의 최소값을 확인하세요.");
+            if(!float.IsFinite(player.damageReductionPercent)||player.damageReductionPercent<0||player.damageReductionPercent>100)throw new ArgumentException("Invalid player damage reduction");
             var errors=new List<string>(ValidationErrors());
             if(errors.Count>0) throw new InvalidOperationException(string.Join("\n",errors));
             // Copy nested values: asset edits affect the next battle only.
             var copy=JsonUtility.FromJson<MonsterDefinitionData>(JsonUtility.ToJson(this));
             return new BossBattleRules { counterattacks=counterattacks && !captured, bossHealth=health, playerHealth=player.health, maximumCombo=player.maximumCombo,
-                attackSeconds=player.attackSeconds, resultSeconds=interruptedSeconds, parts=copy.parts, attacks=copy.attacks };
+                damageReductionPercent=player.damageReductionPercent,attackSeconds=player.attackSeconds, resultSeconds=interruptedSeconds, parts=copy.parts, attacks=copy.attacks };
         }
         [Serializable] sealed class MonsterDefinitionData { public MonsterPartRule[] parts; public MonsterAttackRule[] attacks; }
         public static string RelativePath(Transform t,Transform root)

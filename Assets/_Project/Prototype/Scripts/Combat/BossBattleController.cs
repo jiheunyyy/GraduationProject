@@ -62,7 +62,7 @@ namespace MoleHunt.Prototype
             Battle.Add(sign);
         }
         public void ResetCombo() { if(!Available || Battle.Phase!=BattlePhase.PlayerTurn) return; Battle.ClearCombo(); app.HandForeground.ResetGestureInput(); }
-        BossBattle CreateBattle(MonsterDefinition definition,EncounterMode mode,string roundId=null,int stage=0,int? experience=null)
+        BossBattle CreateBattle(MonsterDefinition definition,EncounterMode mode,string roundId=null,int stage=0,int? experience=null,int? gold=null,LootTable drops=null)
         {
             if(!app.settings.attackSpells)throw new System.InvalidOperationException("Attack Spell Database를 지정하세요.");
             bool captured=mode==EncounterMode.Captured;
@@ -71,9 +71,10 @@ namespace MoleHunt.Prototype
             var player=app.PlayerRules==null?app.settings.playerBattle:app.PlayerRules(app.settings.playerBattle);
             definition.BuildRules(player,captured);
             var catalog=app.settings.attackSpells.BuildCatalog(player.maximumCombo,app.SpellAvailable);
-            var next=new MonsterEncounter(definition,mode,roundId,stage,experience);
+            var elements=app.BattleElementRules?.Invoke(definition,stage)??BattleElements.Neutral;
+            var next=new MonsterEncounter(definition,mode,roundId,stage,experience,gold,drops??app.BattleDrops?.Invoke(definition,stage));
             BossBattle battle;
-            try { battle=new BossBattle(next.Monster.BuildRules(player,captured),System.Environment.TickCount,catalog); }
+            try { var rules=next.Monster.BuildRules(player,captured);rules.elements=elements;battle=new BossBattle(rules,System.Environment.TickCount,catalog); }
             catch { next.Dispose(); throw; }
             Encounter?.Dispose();Encounter=next;LastResult=null;
             return battle;
@@ -83,19 +84,19 @@ namespace MoleHunt.Prototype
             if(Active || !app.Opening)return;
             Begin(app.settings.testBoss,EncounterMode.Boss,null);
         }
-        public bool BeginStage(MonsterDefinition definition,int stage,int experience)
+        public bool BeginStage(MonsterDefinition definition,int stage,int experience,int gold=0)
         {
             if(Active||!app.Opening)return false;
-            Begin(definition,EncounterMode.Boss,null,stage,experience);return Active;
+            Begin(definition,EncounterMode.Boss,null,stage,experience,gold);return Active;
         }
         public bool BeginCaptured(MonsterDefinition captured,string roundId)
         {
             if(Active || capturedRounds.Contains(roundId) || app.Round==null || app.Round.Phase!=RoundPhase.Won || app.Round.RoundId!=roundId)return false;
             Begin(captured,EncounterMode.Captured,roundId);capturedRounds.Add(roundId);return true;
         }
-        void Begin(MonsterDefinition definition,EncounterMode mode,string roundId,int stage=0,int? experience=null)
+        void Begin(MonsterDefinition definition,EncounterMode mode,string roundId,int stage=0,int? experience=null,int? gold=null)
         {
-            Battle=CreateBattle(definition,mode,roundId,stage,experience);
+            Battle=CreateBattle(definition,mode,roundId,stage,experience,gold);
             if(mode==EncounterMode.Boss)app.BeginScanning();
             environment = new BattleEnvironmentScope(app, Camera);
             Active=true;
@@ -228,10 +229,11 @@ namespace MoleHunt.Prototype
         public void Retry()
         {
             if(!Active || Captured) return;
-            if(app.CanRetryBoss!=null&&!app.CanRetryBoss())return;
-            PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : EncounterOutcome.Abandoned);
+            if(!CanRetry)return;
+            // A won stage is cleared, never replayed from the result screen (CanRetry); leaving mid-fight abandons it.
+            PublishResult(EncounterOutcome.Abandoned);
             Battle=Encounter.BossStage>0
-                ? CreateBattle(Encounter.Monster,EncounterMode.Boss,null,Encounter.BossStage,Encounter.Monster.experienceReward)
+                ? CreateBattle(Encounter.Monster,EncounterMode.Boss,null,Encounter.BossStage,Encounter.Monster.experienceReward,Encounter.Monster.goldReward,Encounter.Drops)
                 : CreateBattle(app.settings.testBoss,EncounterMode.Boss);
             app.BossRestarted?.Invoke(Encounter.Id);
             DestroyBoss();
@@ -262,6 +264,9 @@ namespace MoleHunt.Prototype
             // dodge reference is the direction the player is actually facing now, not the pre-loss one.
             if(available && !wasAvailable && Battle.Phase==BattlePhase.BossTell) defenceYaw=Camera.transform.eulerAngles.y;
             wasAvailable=available;
+            // The last hit may have ended the fight in Attack(); the result is final even while tracking is lost,
+            // so the reward is granted and shown now rather than only when the player leaves the screen.
+            if(Battle.Finished)PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : EncounterOutcome.Lost);
             if(!available) return;
             if(!Battle.Finished && !Captured) boss.Advance(Time.unscaledDeltaTime);
             if(app.Desktop) BattleDesktopInput.Poll(this, app.settings.mouseSensitivity);
@@ -289,5 +294,11 @@ namespace MoleHunt.Prototype
         }
         void OnGUI() => hud.Draw(this);
         public string RewardText=>LastResult==null?"":app.BattleResultText?.Invoke(LastResult.encounterId)??"";
+        /// <summary>Retry exists for a lost or unfinished boss fight; a won stage is cleared and the player returns to the stage list.</summary>
+        public bool CanRetry => Active && !Captured && Battle!=null && Battle.Phase!=BattlePhase.Won && (app.CanRetryBoss?.Invoke() ?? true);
+        /// <summary>Element effectiveness of the last spell hit, for the HUD: >1 strong, <1 weak, 1 neutral.</summary>
+        public static string EffectivenessText(double multiplier) => multiplier>1 ? " · 효과적!" : multiplier<1 ? " · 효과 약함" : "";
+        public string RetryHint => app.BossRetryHint?.Invoke() ?? "";
+        public string RetryText => app.BossRetryText?.Invoke() ?? "다시 도전";
     }
 }
