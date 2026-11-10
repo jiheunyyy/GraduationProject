@@ -23,7 +23,7 @@ MonoBehaviour:
     cameraEuler: {x: 0, y: 180, z: 0}
     halfHeight: 0.2
     distance: 2
-  huntProfile: {fileID: 11400000, guid: 85a0074e29952164daaa3a039c85fd26, type: 2}
+  huntProfile: {fileID: 11400000, guid: 1cc9ce5c66fdbb94a8a5a8c654ddcd89, type: 2}
   combatProfile: {fileID: 11400000, guid: f87bd142d234fdc479037d4e0e6eb12d, type: 2}
   experienceReward: 30
   goldReward: 10

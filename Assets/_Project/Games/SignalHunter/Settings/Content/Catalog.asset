@@ -76,7 +76,7 @@ MonoBehaviour:
   monsters:
   - monster: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
-    preferredFloors: 0300000001000000i
+    preferredFloors: 03000000i
     weight: 1
     drops:
     - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
@@ -102,7 +102,7 @@ MonoBehaviour:
     order: 1
   - monster: {fileID: 11400000, guid: c77b81c340fa5a747aa286b0fd47f9cb, type: 2}
     element: {fileID: 11400000, guid: f113aae393a231e42ae326aa1df6a7b3, type: 2}
-    preferredFloors: 000000000500000004000000i
+    preferredFloors: 00000000i
     weight: 1
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
@@ -112,11 +112,35 @@ MonoBehaviour:
     recipeDrops: []
     description: "\uCC28\uAC00\uC6B4 \uB545\uC18D\uC5D0\uC11C \uC870\uC6A9\uD788 \uC6C0\uC9C1\uC774\uB294 \uBAAC\uC2A4\uD130."
     order: 2
+  - monster: {fileID: 11400000, guid: f17cbbfa1d1a84e418da9aa38d2d2ec3, type: 2}
+    element: {fileID: 11400000, guid: c0984f74806d9ad4e99754e1450793b0, type: 2}
+    preferredFloors: 05000000i
+    weight: 1
+    drops:
+    - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
+      minimum: 1
+      maximum: 1
+      chance: 1
+    recipeDrops: []
+    description: "\uB3CC \uD2C8\uC744 \uBC88\uAC1C\uCC98\uB7FC \uBE60\uB974\uAC8C \uC624\uAC00\uC9C0\uB9CC \uAE08\uBC29 \uC9C0\uCE58\uB294 \uBAAC\uC2A4\uD130."
+    order: 3
+  - monster: {fileID: 11400000, guid: 12777798b32434448bfa2b443d08e6e8, type: 2}
+    element: {fileID: 11400000, guid: 1c4a346b7f2dcb44c82ea99f1270030e, type: 2}
+    preferredFloors: 0400000001000000i
+    weight: 1
+    drops:
+    - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
+      minimum: 1
+      maximum: 2
+      chance: 1
+    recipeDrops: []
+    description: "\uB530\uB73B\uD55C \uBAA8\uB798\uC640 \uB098\uBB34 \uBC14\uB2E5 \uC544\uB798\uC5D0\uC11C \uC27D\uAC8C \uB180\uB77C\uC9C0 \uC54A\uB294 \uBAAC\uC2A4\uD130."
+    order: 4
   bosses:
   - stage: 1
     boss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
     displayName: "\uB450\uB354\uC9C0 \uBCF4\uC2A4"
-    description:
+    description: 
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
     experienceReward: 150
     goldReward: 50
@@ -131,7 +155,7 @@ MonoBehaviour:
   - stage: 2
     boss: {fileID: 11400000, guid: e683baacd0472804bade5b5141f23f4b, type: 2}
     displayName: "\uAC15\uD654 \uB450\uB354\uC9C0"
-    description:
+    description: 
     element: {fileID: 11400000, guid: f113aae393a231e42ae326aa1df6a7b3, type: 2}
     experienceReward: 250
     goldReward: 100

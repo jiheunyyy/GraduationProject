@@ -22,8 +22,10 @@ MonoBehaviour:
     volume: 1
   id: ATK-012
   displayName: "\uC5F0\uC1C4 \uBC88\uAC1C"
+  description: 
+  icon: {fileID: 0}
   acquisitionMode: 0
-  unlockLevel: 5
+  unlockLevel: 6
   elementId: lightning
   sequence: 020000000100000002000000i
-  damage: 48
+  damage: 56

@@ -22,8 +22,10 @@ MonoBehaviour:
     volume: 1
   id: ATK-006
   displayName: "\uC9C0\uC9C4"
+  description: 
+  icon: {fileID: 0}
   acquisitionMode: 0
-  unlockLevel: 4
+  unlockLevel: 6
   elementId: earth
   sequence: 010000000300000002000000i
-  damage: 40
+  damage: 56

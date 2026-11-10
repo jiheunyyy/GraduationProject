@@ -287,7 +287,10 @@ namespace MoleHunt.Prototype
                 CozyGui.Card(panel, radius: CozyGui.ModalRadius);
                 CozyGui.IconTitle(new Rect(panel.x + 16, panel.y + 16, panel.width - 80, 40), "인벤토리", CozyIcon.Bag);
                 if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge)) InventoryOpen = false;
-                CozyGui.Text(new Rect(panel.x + 16, panel.y + 58, panel.width - 32, 28), "일시정지 중 · 아이템을 누르면 사용해요", CozyGui.HintSize);
+                // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
+                const string empty = "쓸 수 있는 아이템이 없어요";
+                CozyGui.Text(new Rect(panel.x + 16, panel.y + 58, panel.width - 32, round.Inventory.Items.Count == 0 ? 60 : 28),
+                    round.Inventory.Items.Count == 0 ? (bootstrap.Wording?.Invoke(empty) ?? empty) : "일시정지 중 · 아이템을 누르면 사용해요", CozyGui.HintSize);
                 var viewport = new Rect(panel.x + 16, panel.y + 96, panel.width - 32, 208);
                 float rowWidth = viewport.width - 20;
                 inventoryScroll = GUI.BeginScrollView(viewport, inventoryScroll, new Rect(0, 0, rowWidth, round.Inventory.Items.Count * 100));

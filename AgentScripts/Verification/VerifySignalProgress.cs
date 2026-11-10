@@ -233,7 +233,7 @@ public static class VerifySignalProgress
         VerifyRepeatedSave(Check);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         var settings=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
-        catalog.Validate(settings);Check(catalog.monsters.Length==3&&catalog.bosses.Length==2,"Content graph");
+        catalog.Validate(settings);Check(catalog.monsters.Length==5&&catalog.elements.All(e=>catalog.monsters.Any(m=>m.element==e))&&catalog.bosses.Length==2,"Content graph: every element has a monster");
         Check(catalog.bosses[0].boss==settings.testBoss,"Legacy test boss references first product stage");
         Check(settings.questDatabase.captureExperience>0&&settings.questDatabase.quests.All(q=>q.experience>0),"Positive capture and quest rewards in product assets");
         var questData=UnityEngine.Object.Instantiate(settings.questDatabase.quests.First(q=>q.condition==QuestKind.PerfectHunt));

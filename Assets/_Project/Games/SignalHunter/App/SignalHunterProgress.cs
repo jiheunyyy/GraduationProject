@@ -26,6 +26,7 @@ namespace SignalHunter
             {"몰이에 사용할 말을 등록해요.","몬스터를 놀라게 할 주문을 만들어요."},
             {"단어 칸을 누르면 다시 시험해요","주문 칸을 누르면 다시 시험해요"},
             {"단어 칸을 누르면 5초 동안 시험해요","주문 칸을 누르면 5초 동안 시험해요"},
+            {"쓸 수 있는 아이템이 없어요","쓸 수 있는 아이템이 없어요.\n제작대에서 멈추기·위치 공개를 만들 수 있어요."},
         };
         const string StorageHint="저장 복구 대기 · 잠시 후 다시 시도";
         readonly Dictionary<string,MolePortrait> previews=new Dictionary<string,MolePortrait>();
