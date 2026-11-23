@@ -26,6 +26,8 @@ namespace MoleHunt.Prototype
         public static readonly Color AlertRed = new Color32(232, 72, 64, 255);
         public static readonly Color Disabled = new Color32(228, 232, 227, 255), DisabledDark = new Color32(196, 204, 197, 255);
         static Font font, headingFont, numberFont;
+        // Screen pixels per design pixel row of a bitmap-style typeface (0: an outline font, any size is fine).
+        static int pixelGrid; static float styledScale;
         static Texture2D circle;
         static readonly Dictionary<int, GUIStyle> labels = new Dictionary<int, GUIStyle>();
         // Rounded styles for corner radii 4, 8, 16, 30: small bars keep their shape instead of stretching a big corner.
@@ -54,7 +56,27 @@ namespace MoleHunt.Prototype
             // Portrait phones use the width; landscape/desktop keeps everything readable by the shorter side.
             Scale = Mathf.Max(.1f, Mathf.Min(Screen.width, Screen.height * .62f) / ReferenceWidth);
             Width = Screen.width / Scale; Height = Screen.height / Scale;
+            // Snapped sizes depend on the scale: a resized window gets fresh styles.
+            if (pixelGrid > 0 && !Mathf.Approximately(styledScale, Scale)) ClearStyles();
+            styledScale = Scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
+        }
+        /// <summary>
+        /// One product-wide typeface for body, headings and numbers; null returns to the shared fonts.
+        /// A bitmap-style font passes its design height in pixels as <paramref name="grid"/>: every size then snaps
+        /// to a whole multiple of it on screen, so its pixels stay square.
+        /// </summary>
+        public static void UseTypeface(Font typeface, int grid = 0)
+        {
+            font = headingFont = numberFont = typeface; pixelGrid = typeface ? Mathf.Max(0, grid) : 0;
+            ClearStyles();
+        }
+        static void ClearStyles() { labels.Clear(); numberStyles.Clear(); wrapped.Clear(); }
+        static int FontSize(int size)
+        {
+            if (pixelGrid <= 0) return size;
+            int steps = Mathf.Max(1, Mathf.RoundToInt(size * Scale / pixelGrid));
+            return Mathf.Max(1, Mathf.RoundToInt(steps * pixelGrid / Scale));
         }
         public static void End() { DrawMoles(); GUI.matrix = Matrix4x4.identity; }
         public static Vector2 ToGui(Vector2 screen) => new Vector2(screen.x / Scale, (Screen.height - screen.y) / Scale);
@@ -131,7 +153,7 @@ namespace MoleHunt.Prototype
         {
             int key = size * 100 + (int)anchor * 4 + (bold ? 1 : 0) + (display ? 2 : 0);
             if (!labels.TryGetValue(key, out var style))
-                labels[key] = style = new GUIStyle { font = display && headingFont ? headingFont : font, fontSize = size, alignment = anchor, wordWrap = true, richText = true, fontStyle = FontStyle.Normal };
+                labels[key] = style = new GUIStyle { font = display && headingFont ? headingFont : font, fontSize = FontSize(size), alignment = anchor, wordWrap = true, richText = true, fontStyle = FontStyle.Normal };
             return style;
         }
         static readonly Dictionary<(string, int, bool, float, bool), string> wrapped = new Dictionary<(string, int, bool, float, bool), string>();
@@ -189,7 +211,7 @@ namespace MoleHunt.Prototype
         {
             int key = size * 100 + (int)anchor * 2 + (bold ? 1 : 0);
             if (!numberStyles.TryGetValue(key, out var style)) numberStyles[key] = style = new GUIStyle { font = numberFont,
-                fontSize = size, alignment = anchor, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal };
+                fontSize = FontSize(size), alignment = anchor, fontStyle = bold && pixelGrid <= 0 ? FontStyle.Bold : FontStyle.Normal };
             style.normal.textColor = color ?? Ink; GUI.Label(rect, text, style);
         }
         public static void Title(Rect rect, string text, int size = TitleSize, Color? color = null, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = true)
@@ -269,7 +291,7 @@ namespace MoleHunt.Prototype
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
         }
-        static bool Clickable(Rect rect, bool enabled, out bool hot)
+        public static bool Clickable(Rect rect, bool enabled, out bool hot)
         {
             // Enabled or not, a button's area is UI: a tap on a greyed button must not reach the world.
             BlockWorldInput(rect);

@@ -27,6 +27,8 @@ namespace MoleHunt.Prototype
         public System.Func<HuntInventory> HuntInventorySource;
         /// <summary>Optional product wording for shared prompts, keyed by the default text. Null result keeps the default.</summary>
         public System.Func<string,string> Wording;
+        /// <summary>Credit lines for assets only this product uses; appended to the shared credits in settings.</summary>
+        public string ExtraCredits;
         public event System.Action<HuntRound,string> HuntItemUsed;
         /// <summary>A won round whose captured battle could not start (round ID). The hunt result stands on its own.</summary>
         public event System.Action<string> CapturedBattleUnavailable;

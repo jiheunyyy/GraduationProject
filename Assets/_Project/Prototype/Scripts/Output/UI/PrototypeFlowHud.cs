@@ -93,11 +93,11 @@ namespace MoleHunt.Prototype
             float half = (cw - CozyGui.Gap) * .5f;
             float buttons = card.yMax - CardPad - CozyGui.TouchSmall - CozyGui.Gap - CozyGui.Action;
             float creditsWidth = cw - 20;
-            float creditsHeight = CozyGui.TextHeight(ModelCredits, creditsWidth, CozyGui.SmallSize);
+            float creditsHeight = CozyGui.TextHeight(Credits, creditsWidth, CozyGui.SmallSize);
             CozyGui.Title(new Rect(x, y, cw, 24), "모델과 소리 출처", CozyGui.BodySize);
             var creditView = new Rect(x, y + 24 + CozyGui.Gap, cw, Mathf.Max(24, buttons - 64 - y - 32));
             creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
-            CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), ModelCredits, CozyGui.SmallSize, CozyGui.InkSoft);
+            CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), Credits, CozyGui.SmallSize, CozyGui.InkSoft);
             GUI.EndScrollView();
             bool inRound = app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready;
             if (app.Opening)
@@ -246,6 +246,8 @@ namespace MoleHunt.Prototype
         }
 
         float quitArmedUntil = -10;
+        /// <summary>Shared credits plus the running product's own (assets only that product ships).</summary>
+        string Credits => string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits : ModelCredits + "\n" + app.ExtraCredits;
         public const string ModelCredits = "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
         void DrawOpening(float w, float h)
         {

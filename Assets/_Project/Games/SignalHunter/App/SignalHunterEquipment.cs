@@ -32,6 +32,7 @@ namespace SignalHunter
                 if(!item||item.kind!=ItemKind.Equipment||item.equipmentSlot!=slot)return EquipStatus.InvalidItem;
             }
             var result=Progress.TryEquip(slotId,itemId);
+            SignalAudio.Play(result==EquipStatus.Completed?"equip":"error");
             notice=result switch
             {
                 EquipStatus.Completed=>itemId==null?"장착 해제":"장착 완료",
@@ -47,34 +48,53 @@ namespace SignalHunter
         {
             var data=Progress.Player.Data;
             var rules=EquippedPlayerRules(session.settings.playerBattle);
-            CozyGui.Text(new Rect(x,y,width,35),$"체력 {rules.health} · 받는 피해 감소 {rules.damageReductionPercent:0.#}%",CozyGui.HintSize,CozyGui.Ink);
+            bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
+            // Worn slots on top, the owned gear below; a tap opens the item with its stats and the equip action.
+            SignalSkin.Text(new Rect(x,y,width,30),$"체력 {rules.health} · 받는 피해 -{rules.damageReductionPercent:0.#}%",18,false,TextAnchor.MiddleLeft,true);
             var slots=catalog.equipmentSlots.Select(s=>s.id).Union(data.inventory.equipped.Select(e=>e.slotId)).ToArray();
             var owned=catalog.items.Where(i=>i.kind==ItemKind.Equipment&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
-            float contentHeight=slots.Length*75+owned.Length*115+45;
-            listScroll=GUI.BeginScrollView(new Rect(x,y+45,width,Mathf.Max(100,height-120)),listScroll,new Rect(0,0,width-25,contentHeight));
-            float row=0;
-            bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
-            foreach(var slot in slots)
+            int cells=Mathf.Max(8,(owned.Length+Columns-1)/Columns*Columns);
+            // The worn row lines up with the owned grid under it, with or without that grid's scrollbar gutter.
+            const float gap=CellGap, listTop=62+ItemCell+38;
+            // The line under the grid is only there while it has something to say.
+            string message=canChange?notice:"저장 복구 대기 중에는 장비를 바꿀 수 없어요";float messageRoom=string.IsNullOrEmpty(message)?0:34;
+            float cell=CellWidth(width,height-listTop-messageRoom,cells,ItemCell);
+            SignalSkin.Text(new Rect(x,y+36,width,24),"착용 중",15,true,TextAnchor.MiddleLeft);
+            for(int i=0;i<slots.Length&&i<Columns;i++)
             {
-                string label=catalog.equipmentSlots.FirstOrDefault(s=>s.id==slot)?.displayName??slot;
+                string slot=slots[i];string label=catalog.equipmentSlots.FirstOrDefault(s=>s.id==slot)?.displayName??slot;
                 var equipped=data.inventory.equipped.Find(e=>e.slotId==slot);
-                var item=equipped==null?null:catalog.items.FirstOrDefault(i=>i.id==equipped.itemId);
-                CozyGui.Text(new Rect(0,row,width-140,65),label+" · "+(item?item.displayName:equipped?.itemId??"비어 있음"),CozyGui.HintSize,CozyGui.Ink,TextAnchor.MiddleLeft);
-                if(equipped!=null&&CozyGui.Secondary(new Rect(width-130,row+8,100,50),"해제",canChange))Equip(slot,null);
-                row+=75;
+                var item=equipped==null?null:catalog.items.FirstOrDefault(c=>c.id==equipped.itemId);
+                var r=new Rect(x+i*(cell+gap),y+62,cell,ItemCell);
+                if(Tile(r,item?item.displayName:label,iconId:item?item.id:"slot_"+slot,glyph:item?Glyph(item.displayName):"+",glyphColor:new Color(.82f,.86f,.95f),badge:item?label:null,selected:item,dim:!item,clickable:equipped!=null))
+                    detail=a=>GearDetail(a,item,equipped.itemId,slot,true);
             }
-            foreach(var item in owned)
+            SignalSkin.Text(new Rect(x,y+listTop-26,width,24),"가진 장비",15,true,TextAnchor.MiddleLeft);
+            float below=Grid(x,y+listTop,width,height-listTop-messageRoom,cells,ItemCell,(i,r)=>
             {
-                bool equipped=data.inventory.equipped.Any(e=>e.itemId==item.id);
-                string element=item.element?" · "+item.element.displayName:"";
-                CozyGui.Text(new Rect(0,row,width-140,105),$"{item.displayName} · {data.inventory.items.Find(i=>i.id==item.id).quantity}\n체력 +{item.bonusHealth} · 피해 감소 {item.damageReductionPercent:0.#}%"+element,CozyGui.HintSize,CozyGui.Ink,TextAnchor.MiddleLeft);
-                if(item.equipmentSlot&&catalog.equipmentSlots.Contains(item.equipmentSlot)
-                    &&CozyGui.Secondary(new Rect(width-130,row+25,100,50),equipped?"장착 중":"장착",canChange&&!equipped))Equip(item.equipmentSlot.id,item.id);
-                row+=115;
+                if(i>=owned.Length){SignalSkin.Slot(r);return;}
+                var item=owned[i];bool worn=data.inventory.equipped.Any(e=>e.itemId==item.id);
+                if(Tile(r,item.displayName,iconId:item.id,glyph:Glyph(item.displayName),glyphColor:new Color(.82f,.86f,.95f),badge:worn?"착용":"×"+data.inventory.items.Find(s=>s.id==item.id).quantity,selected:worn))
+                    detail=a=>GearDetail(a,item,item.id,item.equipmentSlot?item.equipmentSlot.id:null,worn);
+            });
+            if(messageRoom>0)SignalSkin.Text(new Rect(x,below+6,width,28),message,15,true,TextAnchor.MiddleCenter);
+            Need(y+listTop+GridHeight(cells,ItemCell)+messageRoom);
+        }
+        void GearDetail(Rect a,ItemDefinition item,string itemId,string slotId,bool worn)
+        {
+            bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
+            string slotName=catalog.equipmentSlots.FirstOrDefault(s=>s.id==slotId)?.displayName??"슬롯 없음";
+            DetailHeader(a,item?item.displayName:itemId,slotName+(worn?" · 착용 중":""));
+            if(item)
+            {
+                ElementBadge(new Rect(a.x,a.y+86,96,32),item.element);
+                SignalSkin.Text(new Rect(a.x,a.y+132,a.width,90),$"체력 +{item.bonusHealth}\n받는 피해 -{item.damageReductionPercent:0.#}%",20,false,TextAnchor.UpperLeft,true);
+                if(!string.IsNullOrEmpty(item.description))SignalSkin.Text(new Rect(a.x,a.y+210,a.width,120),item.description,17,true);
             }
-            if(owned.Length==0)CozyGui.Text(new Rect(0,row,width-30,45),"소지한 장비가 없어요",CozyGui.HintSize,CozyGui.InkSoft);
-            GUI.EndScrollView();
-            CozyGui.Text(new Rect(x,y+height-65,width,60),notice,CozyGui.HintSize,CozyGui.InkSoft);
+            bool wearable=item&&item.equipmentSlot&&catalog.equipmentSlots.Contains(item.equipmentSlot);
+            if(worn){if(SignalSkin.Button(new Rect(a.x,a.y+340,a.width,60),"해제",SignalSkin.Tone.Wood,canChange)){Equip(slotId,null);detail=null;}}
+            else if(SignalSkin.Button(new Rect(a.x,a.y+340,a.width,60),wearable?"장착":"장착할 수 없어요",SignalSkin.Tone.Gold,canChange&&wearable)){Equip(slotId,itemId);detail=null;}
+            SignalSkin.Text(new Rect(a.x,a.y+410,a.width,50),"전투가 시작될 때의 장비가 그 전투에 적용돼요.",15,true,TextAnchor.MiddleCenter);
         }
         string LootText(LootReward loot)
         {

@@ -1,0 +1,194 @@
+using System.Collections.Generic;
+using MoleHunt.Prototype;
+using UnityEngine;
+
+namespace SignalHunter
+{
+    /// <summary>
+    /// Signal Hunter's look: pixel-art parchment and wood recoloured from Crusenho's "Complete UI Essential Pack"
+    /// (CC BY 4.0), drawn 9-sliced in the shared 540-unit GUI space at two units per art pixel.
+    /// Only this product uses it; the mole game keeps CozyGui's cards.
+    /// </summary>
+    public static class SignalSkin
+    {
+        public enum Tone { Wood, Gold, Red, Grey }
+        /// <summary>Heights shared by every screen: the one main action of a screen, and ordinary controls (title ribbon, back, craft).</summary>
+        public const float MainHeight = 76, ControlHeight = 52;
+        public static readonly Color Ink = new Color32(74, 52, 32, 255), InkSoft = new Color32(132, 104, 76, 255);
+        public static readonly Color Light = new Color32(255, 246, 224, 255), Gold = new Color32(255, 208, 96, 255);
+        public static readonly Color Sky = new Color32(108, 194, 217, 255);
+        public static readonly Color Track = new Color32(92, 64, 40, 255), Experience = new Color32(120, 200, 110, 255);
+        // The button and card art is near-white, so these multiply straight into the face colour.
+        static readonly Color GoldTint = new Color(1f, .84f, .42f), RedTint = new Color(.93f, .45f, .4f), GreyTint = new Color(.66f, .7f, .78f);
+        static readonly Color SelectedTint = new Color(1f, .88f, .56f), DimIcon = new Color(.7f, .66f, .6f, .5f);
+        static readonly Dictionary<string, GUIStyle> styles = new Dictionary<string, GUIStyle>();
+
+        static GUIStyle Slice(string name, int horizontal, int top, int bottom)
+        {
+            if (!styles.TryGetValue(name, out var style) || !style.normal.background)
+            {
+                var texture = Resources.Load<Texture2D>("SignalUI/" + name);
+                style = new GUIStyle { normal = { background = texture }, border = new RectOffset(horizontal, horizontal, top, bottom) };
+                styles[name] = style;
+            }
+            return style;
+        }
+        static void Draw(Rect rect, string name, int horizontal, int top, int bottom, Color tint)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var style = Slice(name, horizontal, top, bottom);
+            if (!style.normal.background) { CozyGui.Box(rect, tint * new Color(.8f, .7f, .5f, 1), 8); return; }
+            var color = GUI.color; GUI.color = tint; style.Draw(rect, false, false, false, false); GUI.color = color;
+        }
+
+        /// <summary>Mulmaru (SIL OFL 1.1), a 12-pixel Korean pixel font, for every text of this product: menus and the hunt HUD.</summary>
+        public static void ApplyTypeface()
+        {
+            var typeface = Resources.Load<Font>("SignalFonts/Mulmaru");
+            if (typeface) CozyGui.UseTypeface(typeface, 12);
+        }
+        static Texture2D backdrop;
+        /// <summary>
+        /// Full-screen backdrop: meadow and mountain under a cloudy sky (CraftPix "Simple Nature Pixel Background",
+        /// OGA-BY 3.0). Anchored to the bottom so the meadow meets the screen edge; two units per art pixel like the
+        /// rest of the skin, larger only when the screen outgrows the art.
+        /// </summary>
+        public static void Backdrop(float width, float height)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            CozyGui.Box(new Rect(-20, -20, width + 40, height + 40), Sky, 0);
+            if (!backdrop) backdrop = Resources.Load<Texture2D>("SignalUI/backdrop");
+            if (!backdrop) return;
+            float unit = Mathf.Max(2f, width / backdrop.width, height / backdrop.height);
+            float w = backdrop.width * unit, h = backdrop.height * unit;
+            GUI.DrawTexture(new Rect((width - w) * .5f, height - h, w, h), backdrop, ScaleMode.StretchToFill, true);
+        }
+        /// <summary>Parchment panel (dark: wood plank).</summary>
+        public static void Panel(Rect rect, bool dark = false, Color? tint = null)
+            => Draw(rect, dark ? "panel_dark" : "panel", 12, 12, 12, tint ?? Color.white);
+        /// <summary>Red ribbon with folded ends; the text sits on the front strip.</summary>
+        public static void Banner(Rect rect, string text, int size = 26)
+        {
+            Draw(rect, "banner", 26, 10, 12, Color.white);
+            CozyGui.Title(new Rect(rect.x + 30, rect.y + 8, rect.width - 60, rect.height - 12), text, size, Light, TextAnchor.MiddleCenter, true);
+        }
+        public static bool Button(Rect rect, string label, Tone tone = Tone.Wood, bool enabled = true, int size = 22, CozyIcon? icon = null)
+        {
+            bool clicked = CozyGui.Clickable(rect, enabled, out bool hot);
+            var top = new Rect(rect.x, rect.y + (hot ? 2 : 0), rect.width, rect.height);
+            Color tint = !enabled ? new Color(GreyTint.r, GreyTint.g, GreyTint.b, .75f) : tone == Tone.Gold ? GoldTint : tone == Tone.Red ? RedTint : tone == Tone.Grey ? GreyTint : Color.white;
+            if (hot && enabled) tint *= new Color(.92f, .92f, .92f, 1);
+            Draw(top, "button", 8, 8, 12, tint);
+            // Parchment and gold faces carry dark ink. Red and grey carry light text.
+            Color content = !enabled ? new Color(1, 1, 1, .85f) : tone == Tone.Gold || tone == Tone.Wood ? Ink : Light;
+            // The art's bottom lip is not part of the face: centre the label above it.
+            var face = new Rect(top.x, top.y, top.width, top.height - 6);
+            if (icon.HasValue)
+            {
+                float s = Mathf.Min(rect.height * .5f, 40);
+                float textWidth = CozyGui.Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
+                float start = face.center.x - (s + 12 + textWidth) * .5f;
+                CozyIcons.Draw(new Rect(start, face.center.y - s * .5f, s, s), icon.Value, content);
+                CozyGui.Title(new Rect(start + s + 12, face.y, textWidth + 6, face.height), label, size, content, TextAnchor.MiddleLeft, true);
+            }
+            else CozyGui.Title(face, label, size, content, TextAnchor.MiddleCenter, true);
+            if (clicked) SignalAudio.Play(tone == Tone.Grey ? "back" : "click");
+            return clicked;
+        }
+        public static bool Main(Rect rect, string label, bool enabled = true) => Button(rect, label, Tone.Gold, enabled);
+        public static bool Small(Rect rect, string label, bool enabled = true) => Button(rect, label, Tone.Wood, enabled, 20);
+        /// <summary>Selectable parchment card; returns true when tapped.</summary>
+        public static bool Card(Rect rect, bool selected = false, bool clickable = true)
+        {
+            bool clicked = clickable && CozyGui.Clickable(rect, true, out _);
+            Draw(rect, "card", 4, 4, 10, selected ? SelectedTint : Color.white);
+            if (clicked) SignalAudio.Play("click", .7f);
+            return clicked;
+        }
+        /// <summary>Recessed empty slot, for the unused cells of a bag grid.</summary>
+        public static void Slot(Rect rect) => Draw(rect, "slot", 6, 6, 6, Color.white);
+        public static void Bar(Rect rect, float value, Color fill, string label = null)
+        {
+            CozyGui.Box(rect, Track, 0);
+            var inner = new Rect(rect.x + 4, rect.y + 4, (rect.width - 8) * Mathf.Clamp01(value), rect.height - 8);
+            if (inner.width > 4) CozyGui.Box(inner, fill, 0);
+            if (!string.IsNullOrEmpty(label)) CozyGui.Text(rect, label, 16, Light, TextAnchor.MiddleCenter);
+        }
+        /// <summary>Small parchment pill with a caption and a value (AP, BP, gold).</summary>
+        public static void Chip(Rect rect, string caption, string value)
+        {
+            Draw(rect, "card", 4, 4, 10, Color.white);
+            var face = new Rect(rect.x, rect.y, rect.width, rect.height - 6);
+            CozyGui.Text(new Rect(face.x + 14, face.y, face.width * .4f, face.height), caption, 16, InkSoft, TextAnchor.MiddleLeft, true);
+            CozyGui.Text(new Rect(face.x + 8, face.y, face.width - 22, face.height), value, 17, Ink, TextAnchor.MiddleRight, true);
+        }
+        static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
+        /// <summary>Icon by content ID from Resources/SignalIcons (32-pixel colour pixel art). Null when there is none.</summary>
+        public static Texture2D Icon(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            if (!icons.TryGetValue(id, out var texture)) { texture = Resources.Load<Texture2D>("SignalIcons/" + id); icons[id] = texture; }
+            return texture;
+        }
+        /// <summary>Draws the icon centred in the rect at the largest whole number of screen pixels per art pixel that fits.</summary>
+        public static void DrawIcon(Rect rect, Texture2D icon, bool dim = false)
+        {
+            if (!icon || Event.current.type != EventType.Repaint) return;
+            float scale = Mathf.Max(CozyGui.Scale, .01f);
+            int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(rect.width, rect.height) * scale / Mathf.Max(icon.width, icon.height) + .01f));
+            float w = icon.width * factor / scale, h = icon.height * factor / scale;
+            var fitted = new Rect(Mathf.Round((rect.center.x - w * .5f) * scale) / scale, Mathf.Round((rect.center.y - h * .5f) * scale) / scale, w, h);
+            var color = GUI.color; GUI.color = dim ? DimIcon : Color.white; GUI.DrawTexture(fitted, icon, ScaleMode.StretchToFill, true); GUI.color = color;
+        }
+        /// <summary>Button with a picture icon from the icon set instead of a line icon.</summary>
+        public static bool IconButton(Rect rect, string label, string iconId, Tone tone = Tone.Wood, bool enabled = true, int size = 26)
+        {
+            var icon = Icon(iconId);
+            if (!icon) return Button(rect, label, tone, enabled, size);
+            bool clicked = Button(rect, "", tone, enabled, size);
+            Color content = !enabled ? new Color(1, 1, 1, .85f) : tone == Tone.Gold || tone == Tone.Wood ? Ink : Light;
+            float s = Mathf.Min(rect.height - 24, 64), middle = rect.center.y - 3;
+            float textWidth = CozyGui.Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
+            float start = rect.center.x - (s + 14 + textWidth) * .5f;
+            DrawIcon(new Rect(start, middle - s * .5f, s, s), icon, !enabled);
+            CozyGui.Title(new Rect(start + s + 14, rect.y, textWidth + 6, rect.height - 6), label, size, content, TextAnchor.MiddleLeft, true);
+            return clicked;
+        }
+        /// <summary>
+        /// Folder tab for the top edge of a sheet, open at the bottom. The selected one carries the sheet's colours
+        /// and is drawn after the sheet so the two join; the others are darker, a little lower, and go behind it.
+        /// Returns true when tapped.
+        /// </summary>
+        public static bool Tab(Rect rect, string label, bool selected, int size = 20)
+        {
+            bool clicked = !selected && CozyGui.Clickable(rect, true, out _);
+            var shape = selected ? rect : new Rect(rect.x, rect.y + 8, rect.width, rect.height - 8);
+            Draw(shape, selected ? "tab_on" : "tab_off", 10, 10, 2, Color.white);
+            CozyGui.Title(new Rect(shape.x, shape.y + 2, shape.width, shape.height - 4), label, size, selected ? Ink : InkSoft, TextAnchor.MiddleCenter, true);
+            if (clicked) SignalAudio.Play("click", .7f);
+            return clicked;
+        }
+        /// <summary>
+        /// Bottom navigation: a wood bar across the screen edge with one cell per place. The current place is a
+        /// raised parchment plate; the others are bare icons on the wood. Returns the tapped cell, or -1.
+        /// </summary>
+        public static int NavBar(Rect bar, Rect cells, string[] labels, string[] iconIds, int current)
+        {
+            Draw(bar, "panel_dark", 12, 12, 12, Color.white);
+            int picked = -1; float width = cells.width / labels.Length;
+            const float s = 48, caption = 22;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var cell = new Rect(cells.x + i * width, cells.y, width, cells.height); bool here = i == current;
+                if (!here && CozyGui.Clickable(cell, true, out _)) { picked = i; SignalAudio.Play("click"); }
+                if (here) Draw(new Rect(cell.x + 4, cell.y + 2, cell.width - 8, cell.height - 2), "card", 4, 4, 10, Color.white);
+                float start = cell.center.y - (s + caption) * .5f - (here ? 3 : 0);
+                DrawIcon(new Rect(cell.center.x - s * .5f, start, s, s), Icon(iconIds[i]));
+                CozyGui.Title(new Rect(cell.x, start + s, cell.width, caption), labels[i], 16, here ? Ink : Light, TextAnchor.MiddleCenter, true);
+            }
+            return picked;
+        }
+        public static void Text(Rect rect, string text, int size = 18, bool soft = false, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false)
+            => CozyGui.Text(rect, text, size, soft ? InkSoft : Ink, anchor, bold);
+    }
+}

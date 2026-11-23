@@ -27,6 +27,7 @@ namespace SignalHunter
             notice=result==CraftStatus.Completed
                 ? recipe.resultSpell?$"{recipe.resultSpell.displayName} 습득!":$"{recipe.resultItem.displayName} ×{recipe.resultAmount} 제작 완료"
                 : CraftStatusText(result);
+            SignalAudio.Play(result==CraftStatus.Completed?"craft":"error");
             return result;
         }
 
@@ -55,21 +56,38 @@ namespace SignalHunter
             var available=catalog.recipes.Where(r=>data.knownRecipeIds.Contains(r.id)
                 &&(tab==2?r.resultSpell!=null:r.resultItem&&r.resultItem.kind==(tab==0?ItemKind.Consumable:ItemKind.Equipment))).ToArray();
             if(selectedRecipe&&!available.Contains(selectedRecipe))selectedRecipe=null;
-            string detail=selectedRecipe?selectedRecipe.displayName+"\n"
-                +string.Join(" · ",selectedRecipe.ingredients.Select(i=>$"{i.material.displayName} {data.inventory.materials.Find(m=>m.id==i.material.id)?.quantity??0}/{i.amount}"))
-                +"\n"+CraftGoldText(selectedRecipe)
-                +"\n"+(selectedRecipe.resultSpell?$"{selectedRecipe.resultSpell.displayName} 영구 습득":$"{selectedRecipe.resultItem.displayName} ×{selectedRecipe.resultAmount}")
-                :"목록에서 제작법을 선택하세요";
-            CozyGui.Text(new Rect(x,y,width,125),detail,CozyGui.HintSize,CozyGui.Ink);
+            // Top: the workbench. The selected recipe, what it needs against what is owned, and the craft button.
+            // Room for the result, two ingredients and the gold line above the button; a longer recipe makes it taller.
+            int lines=selectedRecipe?selectedRecipe.ingredients.Length+1:0;
+            var bench=new Rect(x,y,width,204+Mathf.Max(0,lines-3)*26);SignalSkin.Panel(bench);
+            if(selectedRecipe)
+            {
+                string result=selectedRecipe.resultSpell?$"{selectedRecipe.resultSpell.displayName} 영구 습득":$"{selectedRecipe.resultItem.displayName} ×{selectedRecipe.resultAmount}";
+                SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,34),result,21,false,TextAnchor.MiddleLeft,true);
+                float line=bench.y+52;
+                foreach(var ingredient in selectedRecipe.ingredients)
+                {
+                    int have=data.inventory.materials.Find(m=>m.id==ingredient.material.id)?.quantity??0;bool enough=have>=ingredient.amount;
+                    SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{ingredient.material.displayName}  {have} / {ingredient.amount}"+(enough?"":"  · 부족"),17,!enough,TextAnchor.MiddleLeft);
+                    line+=26;
+                }
+                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),CraftGoldText(selectedRecipe),17,!selectedRecipe.CanAffordGold(data.gold),TextAnchor.MiddleLeft);
+            }
+            else SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,bench.height-104),available.Length>0?"아래에서 만들 것을 고르세요.\n필요한 재료와 골드가 여기에 표시돼요.":"이 종류의 제작법이 아직 없어요.",18,true,TextAnchor.MiddleCenter);
             var status=selectedRecipe?CraftAvailability(selectedRecipe.id):CraftStatus.UnknownRecipe;
-            if(CozyGui.Primary(new Rect(x,y+130,width,50),CraftStatusText(status),status==CraftStatus.Ready))
+            if(SignalSkin.Button(new Rect(bench.x+24,bench.yMax-SignalSkin.ControlHeight-22,bench.width-48,SignalSkin.ControlHeight),CraftStatusText(status),SignalSkin.Tone.Gold,status==CraftStatus.Ready,22,CozyIcon.Hammer))
                 Craft(selectedRecipe.id,Guid.NewGuid().ToString("N"));
-            CozyGui.Text(new Rect(x,y+185,width,60),notice,CozyGui.HintSize,CozyGui.InkSoft);
-            listScroll=GUI.BeginScrollView(new Rect(x,y+255,width,Mathf.Max(80,height-255)),listScroll,new Rect(0,0,width-25,Mathf.Max(60,available.Length*65)));
-            for(int i=0;i<available.Length;i++)
-                if(CozyGui.Secondary(new Rect(0,i*65,width-30,55),available[i].displayName)){selectedRecipe=available[i];notice="";}
-            if(available.Length==0)CozyGui.Text(new Rect(0,0,width-30,55),"획득한 레시피가 없어요",CozyGui.HintSize,CozyGui.InkSoft);
-            GUI.EndScrollView();
+            // The line under the bench is only there while it has something to say.
+            float listTop=bench.yMax+12;
+            if(!string.IsNullOrEmpty(notice)){SignalSkin.Text(new Rect(x,bench.yMax+4,width,30),notice,16,true,TextAnchor.MiddleCenter);listTop=bench.yMax+38;}
+            // Known recipes as a grid; what can be crafted right now is lit, the rest is dimmed.
+            Grid(x,listTop,width,y+height-listTop,Mathf.Max(8,(available.Length+Columns-1)/Columns*Columns),ItemCell,(i,r)=>
+            {
+                if(i>=available.Length){SignalSkin.Slot(r);return;}
+                var recipe=available[i];string name=recipe.resultSpell?recipe.resultSpell.displayName:recipe.resultItem.displayName;
+                bool ready=Progress.CraftAvailability(recipe.CraftRules())==CraftStatus.Ready;
+                if(Tile(r,name,iconId:recipe.resultSpell?"element_"+(string.IsNullOrEmpty(recipe.resultSpell.elementId)?"none":recipe.resultSpell.elementId):recipe.resultItem.id,glyph:Glyph(name),glyphColor:new Color(1f,.84f,.5f),badge:recipe.resultAmount>1?"×"+recipe.resultAmount:null,selected:selectedRecipe==recipe,dim:!ready)){selectedRecipe=recipe;notice="";}
+            });
         }
     }
 }

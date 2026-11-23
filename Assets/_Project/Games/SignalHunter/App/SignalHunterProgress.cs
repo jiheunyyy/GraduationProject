@@ -67,6 +67,7 @@ namespace SignalHunter
             session.CapturedBattleUnavailable+=OnCapturedBattleUnavailable;
             session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
             session.HuntItemUsed+=OnHuntItemUsed;
+            session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경·확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0)\n효과음: Nathan Gibson - Universal UI Soundpack (CC BY 4.0, 편집), Little Robot Sound Factory - Fantasy Sound Effects Library (CC BY 3.0), artisticdude - Inventory Sound Effects (CC BY 3.0, 편집)\n음악: RandomMind - Medieval: The Old Tower Inn (CC0)";
             session.Wording=text=>wording.TryGetValue(text,out var replaced)?replaced:null;
             EnsureStartingRecipes();
         }
@@ -141,6 +142,7 @@ namespace SignalHunter
         void OnBattleCompleted(BattleCompletion c)
         {
             bool won=c.outcome==EncounterOutcome.Won;
+            SignalAudio.Play(won?"win":"lose");
             if(c.mode==EncounterMode.Captured)
             {
                 bool matches=pendingRoundId!=null&&pendingRoundId==c.sourceRoundId;
@@ -178,48 +180,155 @@ namespace SignalHunter
             string Charges(ActionCharges c){long seconds=c.SecondsToNextCharge(Now);return $"{c.current}/{ActionCharges.Maximum}"+(seconds>0?$" ({(seconds+59)/60}분)":"");}
             return $"Lv.{p.Level} · "+(p.AtMaxLevel?"최대 레벨":$"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}")+"\nAP "+Charges(d.explorationCharges)+" · BP "+Charges(d.bossCharges)+$"\n골드 {d.gold:N0} G"+(Progress.HasUnsaved||!Progress.CanWrite?" · 저장 대기":"");
         }
+        // A tapped tile opens its detail in place of the grid; "닫기" returns to the grid.
+        Action<Rect> detail;
+        const int Columns=4;
+        // Item cells are about as tall as they are wide on a phone (a bag of square slots); portraits get a little more room.
+        const float CellGap=8, ScrollGutter=25, ItemCell=108, PortraitCell=128;
+        static float GridHeight(int count,float cellHeight)=>(count+Columns-1)/Columns*(cellHeight+CellGap)-CellGap;
+        /// <summary>Cell width of a grid in the given room: full width while everything fits, a gutter for the scrollbar once it does not.</summary>
+        static float CellWidth(float width,float height,int count,float cellHeight)
+            =>(width-(GridHeight(count,cellHeight)>height+.5f?ScrollGutter:0)-CellGap*(Columns-1))/Columns;
+        /// <summary>Four-column grid; scrolls only when it is taller than the room. Returns the y just below it.</summary>
+        float Grid(float x,float y,float width,float height,int count,float cellHeight,Action<int,Rect> cell)
+        {
+            float content=GridHeight(count,cellHeight), w=CellWidth(width,height,count,cellHeight);bool scrolls=content>height+.5f;
+            float shown=scrolls?Mathf.Max(100,height):content;
+            Need(y+content);
+            listScroll=GUI.BeginScrollView(new Rect(x,y,width,shown),listScroll,new Rect(0,0,scrolls?width-ScrollGutter:width,content));
+            for(int i=0;i<count;i++)cell(i,new Rect(i%Columns*(w+CellGap),i/Columns*(cellHeight+CellGap),w,cellHeight));
+            GUI.EndScrollView();
+            return y+shown;
+        }
+        /// <summary>One grid tile: picture area on top, caption below, optional corner badge. Returns true when tapped.</summary>
+        bool Tile(Rect r,string caption,Texture picture=null,bool silhouette=false,string iconId=null,string glyph=null,Color? glyphColor=null,string badge=null,Color? stripe=null,bool selected=false,bool dim=false,bool clickable=true)
+        {
+            bool clicked=SignalSkin.Card(r,selected,clickable);
+            // Picture on top, caption under it, both clear of the card's bottom lip.
+            var art=new Rect(r.x+6,r.y+6,r.width-12,r.height-44);
+            if(stripe.HasValue)CozyGui.Box(new Rect(r.x+8,r.y+8,r.width-16,6),stripe.Value,3);
+            if(picture){var color=GUI.color;GUI.color=silhouette?Color.black:Color.white;GUI.DrawTexture(art,picture,ScaleMode.ScaleToFit,true);GUI.color=color;}
+            else if(glyph!=null)
+            {
+                float s=Mathf.Min(art.width,art.height);var circle=new Rect(art.center.x-s/2,art.center.y-s/2,s,s);
+                // Colour pixel icons stand on the card by themselves; the tinted disc only backs the letter fallback.
+                var icon=SignalSkin.Icon(iconId);
+                if(icon)SignalSkin.DrawIcon(circle,icon,dim);
+                else{CozyGui.Circle(circle,dim?new Color(.82f,.78f,.7f):glyphColor??SignalSkin.Gold);CozyGui.Title(circle,glyph,22,dim?SignalSkin.InkSoft:SignalSkin.Ink,TextAnchor.MiddleCenter,true);}
+            }
+            SignalSkin.Text(new Rect(r.x+4,r.yMax-38,r.width-8,26),caption,14,dim,TextAnchor.MiddleCenter,!dim);
+            if(!string.IsNullOrEmpty(badge))
+            {
+                var b=new Rect(r.xMax-44,r.y+6,38,22);CozyGui.Box(b,SignalSkin.Track,8);CozyGui.Text(b,badge,14,SignalSkin.Light,TextAnchor.MiddleCenter,true);
+            }
+            return clicked;
+        }
+        static string Glyph(string name)=>string.IsNullOrEmpty(name)?"?":name.Substring(0,1);
+        void DetailHeader(Rect area,string title,string subtitle=null)
+        {
+            SignalSkin.Text(new Rect(area.x,area.y,area.width-110,40),title,26,false,TextAnchor.MiddleLeft,true);
+            if(subtitle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),subtitle,16,true,TextAnchor.MiddleLeft);
+            if(SignalSkin.Button(new Rect(area.xMax-100,area.y,100,44),"닫기",SignalSkin.Tone.Grey,true,18)){detail=null;notice="";}
+            // Details differ in length; the longest (a monster with its drops) needs about this much.
+            Need(area.y+490);
+        }
+        void ElementBadge(Rect r,ElementDefinition element)
+        {
+            CozyGui.Box(r,element?element.color:new Color(.86f,.84f,.8f),8);
+            CozyGui.Text(r,element?element.displayName:"무속성",15,SignalSkin.Ink,TextAnchor.MiddleCenter,true);
+        }
         void DrawCatalogPage(float x,float y,float width,float height)
         {
-            var rows=new List<string>();var data=Progress.Player.Data;
-            var portraits=new List<MonsterDefinition>();var silhouettes=new List<bool>();var rowElements=new List<ElementDefinition>();
-            if(CurrentPage==Page.Crafting)
-            {
-                DrawCrafting(x,y,width,height);return;
-            }
+            var data=Progress.Player.Data;var area=new Rect(x,y,width,height);
+            if(CurrentPage==Page.Crafting){DrawCrafting(x,y,width,height);return;}
+            if(detail!=null){detail(area);return;}
+            if(CurrentPage==Page.Inventory&&tab==2){DrawEquipment(x,y,width,height);return;}
             if(CurrentPage==Page.Inventory)
             {
-                if(tab==2){DrawEquipment(x,y,width,height);return;}
-                if(tab==0)rows.AddRange(data.inventory.materials.Select(m=>(catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id)+$" · {m.quantity}"));
-                else rows.AddRange(catalog.items.Where(i=>i.kind==(tab==1?ItemKind.Consumable:ItemKind.Equipment))
-                    .Select(i=>new{item=i,count=data.inventory.items.Find(s=>s.id==i.id)?.quantity??0}).Where(i=>i.count>0).Select(i=>i.item.displayName+$" · {i.count}"));
-                if(rows.Count==0)rows.Add("소지품이 없어요");
-            }
-            else if(tab==0)
-                foreach(var m in catalog.monsters.OrderBy(m=>m.order))
+                // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
+                var owned=tab==0
+                    ? data.inventory.materials.Select(m=>(id:m.id,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
+                        text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,use:"제작 재료 · 몬스터를 토벌하면 얻어요",color:new Color(.8f,.9f,.7f))).ToArray()
+                    : catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0)
+                        .Select(i=>(id:i.id,name:i.displayName,count:data.inventory.items.Find(s=>s.id==i.id).quantity,
+                            text:i.consumable?i.consumable.Snapshot().Description:i.description,use:"탐험 중 인벤토리에서 사용 · 쓰면 1개 소모",color:new Color(.7f,.85f,.98f))).ToArray();
+                int slots=Mathf.Max(12,(owned.Length+Columns-1)/Columns*Columns);
+                float hint=owned.Length==0?48:0;
+                float below=Grid(x,y,width,height-hint,slots,ItemCell,(i,r)=>
                 {
-                    var entry=data.codex.Find(c=>c.monsterId==m.monster.id);
-                    portraits.Add(m.monster);silhouettes.Add(entry==null);
-                    rowElements.Add(entry==null?null:m.element);
-                    rows.Add(entry==null?"???":$"{m.monster.displayName} · {(m.element?m.element.displayName:"무속성")}\n발견 {entry.seen} · 포획 {entry.captured} · 토벌 {entry.defeated}\n{m.description}\n선호 바닥: {string.Join(", ",m.preferredFloors.Select(FloorMaterials.Korean))}\n드랍 재료·레시피: {string.Join(", ",m.drops.Select(d=>d.material.displayName).Concat(m.recipeDrops.Select(r=>r.recipe.displayName)))}");
+                    if(i>=owned.Length){SignalSkin.Slot(r);return;}
+                    var o=owned[i];
+                    if(Tile(r,o.name,iconId:o.id,glyph:Glyph(o.name),glyphColor:o.color,badge:"×"+o.count))
+                        detail=a=>{DetailHeader(a,o.name,"보유 "+o.count+"개");SignalSkin.Text(new Rect(a.x,a.y+86,a.width,200),(string.IsNullOrEmpty(o.text)?"":o.text+"\n\n")+o.use,18);};
+                });
+                if(owned.Length==0)
+                {
+                    SignalSkin.Text(new Rect(x,below+8,width,40),tab==0?"아직 재료가 없어요. 몬스터를 토벌하면 얻어요.":"아직 아이템이 없어요. 제작대에서 만들 수 있어요.",16,true,TextAnchor.MiddleCenter);
+                    Need(y+GridHeight(slots,ItemCell)+hint);
                 }
-            else if(tab==1){rows.AddRange(catalog.bosses.Select(b=>b.stage<=data.bossStagesCleared?$"{b.stage}단계 {b.displayName} · 클리어\n경험치 {b.experienceReward} · 골드 {b.goldReward:N0} G":b.stage==data.bossStagesCleared+1?$"{b.stage}단계 · 도전 가능":$"{b.stage}단계 · 잠김"));foreach(var b in catalog.bosses){portraits.Add(b.boss);silhouettes.Add(b.stage>data.bossStagesCleared);}}
-            else foreach(var s in session.settings.attackSpells.spells.OrderBy(s=>s.unlockLevel))
-            {
-                bool available=s.Available(Progress.Player.Level,data.craftedSpellIds);
-                var recipe=catalog.recipes.FirstOrDefault(r=>r.resultSpell==s);
-                var element=catalog.elements.FirstOrDefault(e=>e.id==s.elementId);
-                rowElements.Add(available?element:null);
-                string state=available?string.Join(" → ",s.sequence.Select(AttackSpellCatalog.SignName))+$"\n{(element?element.displayName:"무속성")} · 기본 피해 {s.damage} · 습득":s.acquisitionMode==SpellAcquisition.Level?$"Lv.{s.unlockLevel} 자동 해금":recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작 필요":"레시피 미획득";
-                rows.Add(s.displayName+"\n"+state);
+                return;
             }
-            float rowHeight=CurrentPage==Page.Codex&&tab==0?220:110;
-            listScroll=GUI.BeginScrollView(new Rect(x,y,width,Mathf.Max(100,height)),listScroll,new Rect(0,0,width-25,rows.Count*rowHeight));
-            for(int i=0;i<rows.Count;i++)
-            {bool portrait=i<portraits.Count;var element=i<rowElements.Count?rowElements[i]:null;
-                if(element)CozyGui.Box(new Rect(0,i*rowHeight+8,5,rowHeight-26),element.color);
-                CozyGui.Text(new Rect(12,i*rowHeight,width-(portrait?142:42),rowHeight-10),rows[i],CozyGui.HintSize,CozyGui.Ink,TextAnchor.MiddleLeft);
-                if(portrait){var color=GUI.color;GUI.color=silhouettes[i]?Color.black:Color.white;GUI.DrawTexture(new Rect(width-125,i*rowHeight,95,95),Preview(portraits[i]),ScaleMode.ScaleToFit,true);GUI.color=color;}}
-            GUI.EndScrollView();
+            if(tab==0)
+            {
+                var monsters=catalog.monsters.OrderBy(m=>m.order).ToArray();
+                int found=monsters.Count(m=>data.codex.Any(c=>c.monsterId==m.monster.id));
+                SignalSkin.Text(new Rect(x,y,width,26),$"발견 {found} / {monsters.Length}",16,true,TextAnchor.MiddleLeft);
+                Grid(x,y+32,width,height-32,monsters.Length,PortraitCell,(i,r)=>
+                {
+                    var m=monsters[i];var entry=data.codex.Find(c=>c.monsterId==m.monster.id);
+                    if(Tile(r,entry==null?"???":m.monster.displayName,Preview(m.monster),entry==null,stripe:entry==null?(Color?)null:m.element?m.element.color:(Color?)null,dim:entry==null,clickable:entry!=null))
+                        detail=a=>
+                        {
+                            DetailHeader(a,m.monster.displayName,$"발견 {entry.seen} · 포획 {entry.captured} · 토벌 {entry.defeated}");
+                            GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(m.monster),ScaleMode.ScaleToFit,true);
+                            ElementBadge(new Rect(a.x+190,a.y+92,96,32),m.element);
+                            SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),"선호 바닥\n"+string.Join(", ",m.preferredFloors.Select(FloorMaterials.Korean)),17);
+                            string drops=string.Join(", ",m.drops.Select(d=>d.material.displayName).Concat(m.recipeDrops.Select(d=>d.recipe.displayName)));
+                            SignalSkin.Text(new Rect(a.x,a.y+270,a.width,220),m.description+"\n\n드랍: "+(drops.Length>0?drops:"없음"),18);
+                        };
+                });
+                return;
+            }
+            if(tab==1)
+            {
+                Grid(x,y,width,height,catalog.bosses.Length,PortraitCell,(i,r)=>
+                {
+                    var b=catalog.bosses[i];bool cleared=b.stage<=data.bossStagesCleared,next=b.stage==data.bossStagesCleared+1;
+                    if(Tile(r,cleared||next?b.displayName:"???",Preview(b.boss),!cleared,badge:b.stage+"단계",stripe:cleared&&b.element?b.element.color:(Color?)null,dim:!cleared,clickable:cleared||next))
+                        detail=a=>
+                        {
+                            DetailHeader(a,$"{b.stage}단계 · {b.displayName}",cleared?"클리어":"도전 가능 · 헌팅 → 보스전에서 입장");
+                            var color=GUI.color;GUI.color=cleared?Color.white:Color.black;GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(b.boss),ScaleMode.ScaleToFit,true);GUI.color=color;
+                            if(cleared)ElementBadge(new Rect(a.x+190,a.y+92,96,32),b.element);
+                            SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),$"보상\n경험치 {b.experienceReward}\n골드 {b.goldReward:N0} G",17);
+                            if(!string.IsNullOrEmpty(b.description))SignalSkin.Text(new Rect(a.x,a.y+270,a.width,200),b.description,18);
+                        };
+                });
+                return;
+            }
+            var spells=session.settings.attackSpells.spells.OrderBy(s=>s.unlockLevel).ThenBy(s=>s.sequence.Length).ToArray();
+            int usable=spells.Count(s=>s.Available(Progress.Player.Level,data.craftedSpellIds));
+            SignalSkin.Text(new Rect(x,y,width,26),$"습득 {usable} / {spells.Length}",16,true,TextAnchor.MiddleLeft);
+            Grid(x,y+32,width,height-32,spells.Length,ItemCell,(i,r)=>
+            {
+                var s=spells[i];bool available=s.Available(Progress.Player.Level,data.craftedSpellIds);
+                var element=catalog.elements.FirstOrDefault(e=>e.id==s.elementId);var recipe=catalog.recipes.FirstOrDefault(c=>c.resultSpell==s);
+                string locked=s.acquisitionMode==SpellAcquisition.Level?"Lv."+s.unlockLevel:recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작":"레시피";
+                if(Tile(r,available?s.displayName:"???",iconId:available?(element?"element_"+element.id:"element_none"):"lock",glyph:available?s.sequence.Length.ToString():"?",glyphColor:element?element.color:new Color(.9f,.88f,.82f),badge:available?null:locked,dim:!available))
+                    detail=a=>
+                    {
+                        DetailHeader(a,available?s.displayName:"???",available?"습득한 마법":"아직 쓸 수 없는 마법");
+                        if(available)
+                        {
+                            ElementBadge(new Rect(a.x,a.y+86,96,32),element);
+                            SignalSkin.Text(new Rect(a.x+110,a.y+86,a.width-110,32),"기본 피해 "+s.damage,19,false,TextAnchor.MiddleLeft,true);
+                            SignalSkin.Text(new Rect(a.x,a.y+136,a.width,30),"손동작",16,true);
+                            SignalSkin.Text(new Rect(a.x,a.y+164,a.width,44),string.Join("  →  ",s.sequence.Select(AttackSpellCatalog.SignName)),24,false,TextAnchor.MiddleLeft,true);
+                            if(!string.IsNullOrEmpty(s.description))SignalSkin.Text(new Rect(a.x,a.y+224,a.width,200),s.description,18);
+                        }
+                        else SignalSkin.Text(new Rect(a.x,a.y+90,a.width,160),s.acquisitionMode==SpellAcquisition.Level?$"레벨 {s.unlockLevel}이 되면 자동으로 배워요.":recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작법을 갖고 있어요. 제작대에서 만들면 영구히 배워요.":"몬스터가 떨어뜨리는 제작법을 얻은 뒤 제작대에서 만들어요.",18);
+                    };
+            });
         }
         public string CraftGoldText(RecipeDefinition recipe)
             => $"골드 {Progress.Player.Data.gold:N0} / {recipe.goldCost:N0} G"+(recipe.CanAffordGold(Progress.Player.Data.gold)?"":" · 부족");
