@@ -80,3 +80,7 @@ crashlytics-build.properties
 /Assets/[Bb]uilds.meta
 /Assets/[Ll]ogs/
 /Assets/[Ll]ogs.meta
+
+# Downloaded third-party originals for Signal Hunter (zips, source audio). Sources, licences and what
+# each file became are recorded in ModelSources/SignalHunter/README.md; the archives stay local.
+/ModelSources/SignalHunter/Downloads/
