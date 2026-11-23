@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ElementDefinition
   id: fire
   displayName: "\uBD88"
-  color: {r: 0.39999998, g: 0.6399999, b: 1, a: 1}
+  color: {r: 0.98, g: 0.55, b: 0.38, a: 1}

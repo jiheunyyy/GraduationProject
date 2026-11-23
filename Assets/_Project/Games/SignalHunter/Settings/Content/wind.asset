@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ElementDefinition
   id: wind
   displayName: "\uBC14\uB78C"
-  color: {r: 1, g: 0.39999998, b: 0.39999998, a: 1}
+  color: {r: 0.62, g: 0.86, b: 0.62, a: 1}

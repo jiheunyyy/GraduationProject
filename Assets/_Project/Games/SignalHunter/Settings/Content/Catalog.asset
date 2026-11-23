@@ -73,6 +73,8 @@ MonoBehaviour:
   startingRecipes:
   - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
   - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
+  effectVolume: 0.12
+  musicVolume: 0.08
   monsters:
   - monster: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
@@ -138,9 +140,9 @@ MonoBehaviour:
     order: 4
   bosses:
   - stage: 1
-    boss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
-    displayName: "\uB450\uB354\uC9C0 \uBCF4\uC2A4"
-    description: 
+    boss: {fileID: 11400000, guid: cb6768cf738dbce45a3b95e3be6d19c8, type: 2}
+    displayName: "\uD574\uACE8 \uBCD1\uC0AC"
+    description: "\uB545\uC18D \uAE4A\uC740 \uACF3\uC5D0\uC11C \uAE68\uC5B4\uB09C \uD574\uACE8. \uBF08\uB97C \uD718\uB458\uB7EC \uACF5\uACA9\uD55C\uB2E4."
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
     experienceReward: 150
     goldReward: 50

@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ElementDefinition
   id: ice
   displayName: "\uC5BC\uC74C"
-  color: {r: 0.88000005, g: 0.39999998, b: 1, a: 1}
+  color: {r: 0.62, g: 0.84, b: 0.98, a: 1}

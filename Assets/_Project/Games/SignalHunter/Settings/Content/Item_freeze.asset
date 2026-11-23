@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Item_freeze
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
   id: freeze
-  displayName: "\uB450\uB354\uC9C0 \uBA48\uCD94\uAE30"
+  displayName: "몬스터 멈추기"
   kind: 0
   consumable: {fileID: 11400000, guid: e2041f493bfa2a24c888727da0295ba8, type: 2}
   icon: {fileID: 0}

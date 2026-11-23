@@ -37,6 +37,9 @@ namespace SignalHunter
         public EquipmentSlotDefinition[] equipmentSlots=Array.Empty<EquipmentSlotDefinition>();
         [Tooltip("새 계정이 처음부터 알고 있는 제작법. 아이템을 지급하지는 않습니다.")]
         public RecipeDefinition[] startingRecipes=Array.Empty<RecipeDefinition>();
+        [Header("소리 (기존 몰이의 UI 효과음 0.3 기준)")]
+        [Range(0,1),Tooltip("메뉴 효과음 음량. 몰이의 uiVolume과 같은 수준으로 둡니다.")] public float effectVolume=.12f;
+        [Range(0,1),Tooltip("메뉴 배경음악 음량. 효과음보다 충분히 작게 둡니다.")] public float musicVolume=.08f;
         public MonsterEntry[] monsters=Array.Empty<MonsterEntry>();public BossStage[] bosses=Array.Empty<BossStage>();
         static bool Finite(float n)=>!float.IsNaN(n)&&!float.IsInfinity(n);
         public List<string> ValidationWarnings()

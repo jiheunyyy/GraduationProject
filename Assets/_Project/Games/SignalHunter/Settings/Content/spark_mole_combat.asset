@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: spark_mole_combat
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterCombatProfile
   counterattacks: 0
-  prefab: {fileID: 1063378499580928093, guid: 701cf40d6d3a8c746a7e0455031dadc0, type: 3}
+  prefab: {fileID: 3826542846346302551, guid: 76aa219d637b5c046848050bcc07d616, type: 3}
   health: 120
   height: 0.8
   spawnDistance: 2
