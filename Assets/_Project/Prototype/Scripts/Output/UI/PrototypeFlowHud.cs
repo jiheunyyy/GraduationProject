@@ -248,7 +248,7 @@ namespace MoleHunt.Prototype
         float quitArmedUntil = -10;
         /// <summary>Shared credits plus the running product's own (assets only that product ships).</summary>
         string Credits => string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits : ModelCredits + "\n" + app.ExtraCredits;
-        public const string ModelCredits = "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
+        public const string ModelCredits = "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n두더지 모델: gabrielmendesm · hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
         void DrawOpening(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);

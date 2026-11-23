@@ -100,7 +100,8 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 메뉴 효과음 | Fantasy Sound Effects Library | Little Robot Sound Factory | CC BY 3.0 |
 | 메뉴 효과음 | Inventory Sound Effects (편집) | artisticdude | CC BY 3.0 |
 | 메뉴 음악 | Medieval: The Old Tower Inn | RandomMind | CC0 |
-| 모델 | 몬스터·보스·오브젝트 | Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0) | 표기한 대로 |
+| 모델 | 두더지 (Whack-A-Mole Animations, 색 변경) | gabrielmendesm (애니메이션), hugoolisanti (모델) | CC BY 4.0 |
+| 모델 | 보스·오브젝트 | Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0) | 표기한 대로 |
 | 게임 효과음 | 몰이·오브젝트 소리 | rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0) | 표기한 대로 |
 | 라이브러리 | MediaPipeUnityPlugin, MediaPipe | homuler, Google | MIT, Apache 2.0 (`Assets/StreamingAssets/ThirdPartyNotices`) |
 | 라이브러리 | Steam Audio | Valve | Apache 2.0 (`Assets/StreamingAssets/ThirdParty/SteamAudio`) |
