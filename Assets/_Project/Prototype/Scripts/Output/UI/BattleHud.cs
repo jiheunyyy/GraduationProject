@@ -11,7 +11,8 @@ namespace MoleHunt.Prototype
         {
             if(!controller.Active) return;
             GUI.depth=-110; CozyGui.Begin(); float w=CozyGui.Width,h=CozyGui.Height;
-            var top=new Rect(16,CozyGui.SafeTop,w-32,106); CozyGui.Card(top);
+            // A skinned panel has a drawn rim at the bottom: the lower bar gets that much more room.
+            var top=new Rect(16,CozyGui.SafeTop,w-32,CozyGui.Skin!=null?114:106); CozyGui.Card(top);
             CozyGui.Title(new Rect(32,top.y+10,w-112,28),$"{controller.MonsterName} · {controller.Battle.Turn}턴",22);
             if(CozyGui.IconButton(new Rect(w-64,top.y+6,36,36),CozyIcon.Back,CozyGui.Sky,CozyGui.SkyDark,hitPadding:6)) { controller.Exit(!controller.Captured); CozyGui.End(); return; }
             Bar(new Rect(32,top.y+46,w-64,22),controller.Captured ? "몬스터" : "보스",controller.Battle.BossHealth,controller.Battle.MaximumBossHealth,CozyGui.AlertRed);

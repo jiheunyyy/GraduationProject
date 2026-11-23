@@ -29,7 +29,7 @@ namespace SignalHunter
             session.gameIdentity = identity;
             session.FrontEnd = this;
             gameObject.AddComponent<SignalAudio>();
-            SignalSkin.ApplyTypeface();
+            SignalSkin.Apply();
             InitializeProgress();
             SignalAudio.EffectVolume=catalog.effectVolume;SignalAudio.MusicVolume=catalog.musicVolume;
         }
@@ -41,7 +41,7 @@ namespace SignalHunter
             if (session.Opening && !wasOpening && CurrentPage != Page.Title) { Navigate(afterOpening); afterOpening = Page.Home; }
             wasOpening = session.Opening;
         }
-        void OnDestroy() { CozyGui.UseTypeface(null); StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) session.FrontEnd = null; }
+        void OnDestroy() { SignalSkin.Remove(); StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) session.FrontEnd = null; }
         public void Navigate(Page page) { ClearPreviews(); CurrentPage = page; tab = 0; listScroll=Vector2.zero; notice=""; detail=null; selectedEntry=null; sheetBottom=0; }
         public void Back() => Navigate(CurrentPage==Page.BossStages?Page.Hunting:Page.Home);
         public void BeginExploration()

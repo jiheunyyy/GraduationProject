@@ -41,11 +41,23 @@ namespace SignalHunter
             var color = GUI.color; GUI.color = tint; style.Draw(rect, false, false, false, false); GUI.color = color;
         }
 
-        /// <summary>Mulmaru (SIL OFL 1.1), a 12-pixel Korean pixel font, for every text of this product: menus and the hunt HUD.</summary>
-        public static void ApplyTypeface()
+        /// <summary>
+        /// Makes the whole product look like its menu, the shared hunt and battle HUD included: Mulmaru
+        /// (SIL OFL 1.1, a 12-pixel Korean pixel font) for every text, and this skin's panel and button for the
+        /// shared cards and buttons. Remove() hands the shared UI back to the built-in look.
+        /// </summary>
+        public static void Apply()
         {
             var typeface = Resources.Load<Font>("SignalFonts/Mulmaru");
             if (typeface) CozyGui.UseTypeface(typeface, 12);
+            CozyGui.UseSkin(new Shared());
+        }
+        public static void Remove() { CozyGui.UseTypeface(null); CozyGui.UseSkin(null); }
+        sealed class Shared : CozyGui.ISkin
+        {
+            public void Panel(Rect rect, Color? face) => Draw(rect, "panel", 12, 12, 12, face ?? Color.white);
+            public void Button(Rect rect, Color face) => Draw(rect, "button", 8, 8, 12, face);
+            public float ButtonLip => 6;
         }
         static Texture2D backdrop;
         /// <summary>

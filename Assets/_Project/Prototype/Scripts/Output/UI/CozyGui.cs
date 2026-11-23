@@ -72,6 +72,23 @@ namespace MoleHunt.Prototype
             ClearStyles();
         }
         static void ClearStyles() { labels.Clear(); numberStyles.Clear(); wrapped.Clear(); }
+        /// <summary>
+        /// A product's own shapes for the shared controls: the panel behind a card and the face of a button.
+        /// Text, icons, sizes, colours and input stay with CozyGui; only the drawn shape changes.
+        /// </summary>
+        public interface ISkin
+        {
+            /// <summary>Card background; <paramref name="face"/> is the card's own face colour when it has one.</summary>
+            void Panel(Rect rect, Color? face);
+            /// <summary>Button face, rectangular or round alike, already offset when pressed.</summary>
+            void Button(Rect rect, Color face);
+            /// <summary>Height at the bottom of a button that is rim, not face: labels and icons centre above it.</summary>
+            float ButtonLip { get; }
+        }
+        /// <summary>The running product's skin; null draws the built-in rounded shapes.</summary>
+        public static ISkin Skin { get; private set; }
+        public static void UseSkin(ISkin skin) => Skin = skin;
+        static Rect Face(Rect button) => Skin == null ? button : new Rect(button.x, button.y, button.width, button.height - Skin.ButtonLip);
         static int FontSize(int size)
         {
             if (pixelGrid <= 0) return size;
@@ -126,6 +143,8 @@ namespace MoleHunt.Prototype
         public static void Box(Rect rect, Color color, float radius = 4)
         {
             if (Event.current.type != EventType.Repaint) return;
+            // A skinned product is drawn in hard-edged shapes: its bars and chips lose the soft corners too.
+            if (Skin != null) { var before = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = before; return; }
             float limit = Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * .5f); int pick = 0;
             for (int i = 0; i < Radii.Length; i++) if (Radii[i] <= limit) pick = i;
             var previous = GUI.color; GUI.color = color; roundedStyles[pick].Draw(rect, false, false, false, false); GUI.color = previous;
@@ -145,6 +164,7 @@ namespace MoleHunt.Prototype
         public static void Card(Rect rect, bool blockInput = true, float radius = CardRadius, Color? face = null)
         {
             if (blockInput) BlockWorldInput(rect);
+            if (Skin != null) { Skin.Panel(rect, face); return; }
             Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f), radius);
             Box(rect, CreamEdge, radius);
             Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), face ?? Cream, Mathf.Max(2, radius - 2));
@@ -231,7 +251,8 @@ namespace MoleHunt.Prototype
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
-            Box(top, face, ButtonRadius);
+            if (Skin != null) Skin.Button(top, face); else Box(top, face, ButtonRadius);
+            top = Face(top);
             // Soft shine on the upper part, brown content on light faces (yellow, grey, sky) and white on the rest.
             Color content = !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white;
             if (icon.HasValue && string.IsNullOrEmpty(label))
@@ -254,7 +275,8 @@ namespace MoleHunt.Prototype
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
-            Circle(top, face);
+            if (Skin != null) Skin.Button(top, face); else Circle(top, face);
+            top = Face(top);
             float s = rect.width * (icon == CozyIcon.Hammer ? .62f : .46f);
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
@@ -284,9 +306,10 @@ namespace MoleHunt.Prototype
             bool clicked = Clickable(rect, enabled, out bool hot);
             if (!enabled) { face = Disabled; shade = DisabledDark; }
             float sink = hot ? 2 : 0;
-            Circle(new Rect(rect.x, rect.y + 4, rect.width, rect.height), shade);
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
-            Circle(top, face);
+            if (Skin != null) Skin.Button(top, face);
+            else { Circle(new Rect(rect.x, rect.y + 4, rect.width, rect.height), shade); Circle(top, face); }
+            top = Face(top);
             float s = rect.width * .48f;
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
