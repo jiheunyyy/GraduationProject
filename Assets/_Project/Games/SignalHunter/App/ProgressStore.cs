@@ -218,12 +218,25 @@ namespace SignalHunter
                     // Let the same replacement operation preserve the previous good main file. A separate
                     // Copy followed immediately by Replace intermittently fails on Windows (0x80070497).
                     // A corrupt main must never replace the good backup used to recover this store.
-                    operation="replace main file";File.Replace(Path+".tmp",Path,mainValid?Path+".bak":null);
+                    operation="replace main file";ReplaceMain();
                 }
                 else {operation="move new main file";File.Move(Path+".tmp",Path);}
                 mainValid=true;LastError=null;return true;
             }
             catch(Exception e){LastError=$"{operation}: {e.GetType().Name} (0x{e.HResult:X8}) {e.Message}";return false;}
+        }
+        // Windows refuses the swap while another process (a virus scanner, the search indexer) briefly holds the main
+        // file open. Both failures below leave the main and the temporary file exactly as they were, so the same call
+        // is made again a moment later; anything else, or a file still held after the last attempt, is reported.
+        const int UnableToRemoveReplaced=unchecked((int)0x80070497), SharingViolation=unchecked((int)0x80070020), ReplaceAttempts=4;
+        void ReplaceMain()
+        {
+            for(int attempt=1;;attempt++)
+            {
+                try{File.Replace(Path+".tmp",Path,mainValid?Path+".bak":null);return;}
+                catch(IOException e) when(attempt<ReplaceAttempts&&(e.HResult==UnableToRemoveReplaced||e.HResult==SharingViolation))
+                {System.Threading.Thread.Sleep(15*attempt);}
+            }
         }
     }
 }

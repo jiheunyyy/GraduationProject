@@ -52,6 +52,14 @@ English title: **Listen Up! AR Signal Hunter**.
 
 검증: Unity 컴파일 오류 0, SignalCore 7개 진입점 통과(진행도 Core 164개: 중첩 손상 25종의 복구/후속 저장, 512회 연속 저장, 직전 상태 백업, 잠금 실패/복구 포함). SignalRuntime 7개 진입점을 같은 Play 세션에서 2회 통과했고, 이어 진행도 Runtime 52개·속성 Runtime 21개를 역순으로 5회 추가 반복해 통과했다. 로그는 `Logs/Verification/run-8c541e10847c42b2b6066866e8a56f65.json`, `run-f4fbc234446a460c850492d186b47f59.json`, `signal-storage-repeat.json`에 남겼다. 모바일 저장 동작은 실기기 검증이 남아 있다.
 
+### 파일 교체 재시도 (2026-11-24)
+
+위 수정 뒤에도 `File.Replace`가 드물게 `0x80070497`로 실패했다. 손상된 원본에서 복구하는 단계만 750회 반복해 2회 재현했고, 두 번 모두 백업은 그대로였으며 곧바로 다시 저장하면 성공했다. 어떤 프로세스가 파일을 잡는지는 확인하지 않았다.
+
+`ProgressStore.ReplaceMain`은 이 오류와 공유 위반(`0x80070020`)일 때만 15·30·45ms 쉬고 최대 4번 시도한다. 두 오류 모두 원본과 임시 파일이 그대로 남는 실패다. 그 밖의 오류와 4번째까지 풀리지 않는 잠금은 기존처럼 미저장 상태로 남긴다.
+
+검증: 다른 핸들로 원본을 30ms 잡은 채 저장하면 수정 전 2회 모두 실패, 수정 후 2회 모두 성공. 600ms 잡으면 실패로 보고하고 해제 후 재시도에 성공. 복구 단계 1,500회 반복 실패 0, `VerifySignalProgress.Core` 14회 반복 실패 0. 모바일 실기기에서는 확인하지 않았다.
+
 | 구분 | 두더지 게임 | 시그널 헌터 |
 |---|---|---|
 | 기록·진단 폴더 | persistentDataPath/MoleHunt | persistentDataPath/SignalHunter |
