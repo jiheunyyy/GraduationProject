@@ -47,7 +47,7 @@ namespace SignalHunter
             var warnings=new List<string>();
             if(items==null)return warnings;
             foreach(var item in items)
-                if(item&&item.kind==ItemKind.Consumable&&(item.damageReductionPercent!=0||item.bonusHealth!=0||item.equipmentSlot||item.element))
+                if(item&&item.kind==ItemKind.Consumable&&(item.damageReductionPercent!=0||item.bonusHealth!=0||item.attackBonusPercent!=0||item.equipmentSlot||item.element))
                     warnings.Add(item.id+": 소모품의 장비 수치는 적용되지 않습니다.");
             return warnings;
         }
@@ -90,7 +90,7 @@ namespace SignalHunter
             foreach(var i in items)
             {
                 Need(Enum.IsDefined(typeof(ItemKind),i.kind),"Invalid item kind: "+i.id);
-                Need(Finite(i.damageReductionPercent)&&i.damageReductionPercent>=0&&i.damageReductionPercent<=100&&i.bonusHealth>=0,"Invalid equipment");
+                Need(Finite(i.damageReductionPercent)&&i.damageReductionPercent>=0&&i.damageReductionPercent<=100&&i.bonusHealth>=0&&Finite(i.attackBonusPercent)&&i.attackBonusPercent>=0,"Invalid equipment");
                 Need(i.kind!=ItemKind.Consumable||i.consumable,"Consumable effect required: "+i.id);
                 Need(!i.element||elements.Contains(i.element),"Unregistered item element: "+i.id);
                 Need(!i.equipmentSlot||equipmentSlots.Contains(i.equipmentSlot),"Unregistered equipment slot: "+i.id);
@@ -149,7 +149,9 @@ namespace SignalHunter
         {
             var element=bossStage>0?bosses.FirstOrDefault(b=>b.stage==bossStage)?.element:monsters.FirstOrDefault(m=>m.monster.id==monsterId)?.element;
             var pairs=relations.Select(r=>new ElementMatchup(r.attacker.id,r.defender.id,r.strong?strongMultiplier:weakMultiplier));
-            var slots=equipmentSlots.Select(slot=>
+            // A slot of weight 0 (the weapon's) takes no part in the armour's element under either rule: a wand's
+            // element is what it casts, and an empty weapon hand must not thin out what the armour wards off.
+            var slots=equipmentSlots.Where(slot=>slot&&slot.elementWeight>0).Select(slot=>
             {
                 var item=EquippedItem(inventory,slot.id);
                 var defense=item&&item.element&&elements.Contains(item.element)?item.element:null;

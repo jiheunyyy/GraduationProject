@@ -59,6 +59,7 @@ namespace SignalHunter
             public void Button(Rect rect, Color face) => Draw(rect, "button", 8, 8, 12, face);
             public float ButtonLip => 6;
             public void Plank(Rect rect) => Draw(rect, "panel_dark", 12, 12, 12, Color.white);
+            public void Popup(Rect rect) => SignalSkin.Popup(rect);
             // The shared screens (exploration, settings) in this game's colours: gold for the main action, parchment
             // for the rest, brown ink, an earthy green for good news.
             static readonly System.Collections.Generic.Dictionary<Color, Color> tones = new System.Collections.Generic.Dictionary<Color, Color>
@@ -86,8 +87,13 @@ namespace SignalHunter
             {
                 // Only where a label stands next to the picture: the hunt's own tools (light, obstacle, sensor, timer,
                 // quests, reset) stay line icons, which read at a glance during play.
-                { CozyIcon.Bag, "menu_inventory" }, { CozyIcon.Hammer, "action_craft" },
+                { CozyIcon.Bag, "menu_inventory" }, { CozyIcon.Hammer, "action_craft" }, { CozyIcon.Notebook, "menu_quest" },
             };
+            public bool DrawItem(Rect rect, string itemId)
+            {
+                var picture = Icon(itemId); if (!picture) return false;
+                SignalSkin.DrawIcon(rect, picture); return true;
+            }
             public bool DrawIcon(Rect rect, CozyIcon icon, Color color)
             {
                 if (!pictures.TryGetValue(icon, out var id)) return false;
@@ -114,6 +120,17 @@ namespace SignalHunter
             float unit = Mathf.Max(2f, width / backdrop.width, height / backdrop.height);
             float w = backdrop.width * unit, h = backdrop.height * unit;
             GUI.DrawTexture(new Rect((width - w) * .5f, height - h, w, h), backdrop, ScaleMode.StretchToFill, true);
+        }
+        /// <summary>
+        /// The window of a centre popup (an entry of the bag or the codex, settings, a question): the game's light
+        /// sheet over the dimmed page, with dark ink on it.
+        /// </summary>
+        public static void Popup(Rect rect) => Panel(rect);
+        /// <summary>An entry's popup and settings are this size and stand here, whatever they hold.</summary>
+        public static Rect PopupRect(float w, float h)
+        {
+            float height = Mathf.Min(640, h - CozyGui.SafeTop - CozyGui.SafeBottom - 110);
+            return new Rect(24, (h - height) * .5f + 10, w - 48, height);
         }
         /// <summary>Parchment panel (dark: wood plank).</summary>
         public static void Panel(Rect rect, bool dark = false, Color? tint = null)
@@ -197,6 +214,14 @@ namespace SignalHunter
             if (string.IsNullOrEmpty(note)) return;
             // Boxed: the countdown against the chip's right edge.
             if (boxed) CozyGui.Text(new Rect(face.x + 8, face.y, face.width - 22, face.height), note, 16, label, TextAnchor.MiddleRight, true);
+        }
+        /// <summary>An amount of gold: the coin, then the number (no letter for the currency). Against the left edge of the rect, or the right.</summary>
+        public static void Coins(Rect rect, string amount, int size = 17, bool soft = false, bool right = false, bool bold = false)
+        {
+            float s = Mathf.Min(rect.height, size + 7), width = CozyGui.Style(size, TextAnchor.MiddleLeft, bold).CalcSize(new GUIContent(amount)).x + 4;
+            float x = right ? rect.xMax - width - s - 4 : rect.x;
+            DrawIcon(new Rect(x, rect.center.y - s * .5f, s, s), Icon("gold"), false, true);
+            Text(new Rect(x + s + 4, rect.y, width + 2, rect.height), amount, size, soft, TextAnchor.MiddleLeft, bold);
         }
         public const float LinkHeight = 40;
         /// <summary>

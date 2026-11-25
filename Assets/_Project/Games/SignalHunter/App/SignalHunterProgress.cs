@@ -26,7 +26,8 @@ namespace SignalHunter
             {"몰이에 사용할 말을 등록해요.","몬스터를 놀라게 할 주문을 만들어요."},
             {"단어 칸을 누르면 다시 시험해요","주문 칸을 누르면 다시 시험해요"},
             {"단어 칸을 누르면 5초 동안 시험해요","주문 칸을 누르면 5초 동안 시험해요"},
-            {"쓸 수 있는 아이템이 없어요","쓸 수 있는 아이템이 없어요.\n제작대에서 멈추기나 위치 공개를 만들 수 있어요."},
+            {"인벤토리","가방"},
+            {"쓸 수 있는 아이템이 없어요","가방이 비어 있어요.\n인벤토리에서 아이템을 장착하면 가져올 수 있어요."},
         };
         const string StorageHint="저장 복구 중이에요. 잠시 후 다시 시도해 주세요";
         readonly Dictionary<string,MolePortrait> previews=new Dictionary<string,MolePortrait>();
@@ -75,12 +76,14 @@ namespace SignalHunter
             session.Wording=text=>wording.TryGetValue(text,out var replaced)?replaced:null;
             EnsureStartingRecipes();
         }
-        /// <summary>The hunt's inventory is the player's own: every owned consumable with a hunt effect, at its
-        /// owned quantity. Materials and equipment are not usable in a hunt and are not listed.</summary>
+        /// <summary>The hunt's bag is what the player chose to carry in the menu's inventory: up to four owned
+        /// consumables with a hunt effect, each at its owned quantity, in the order they were chosen. Whatever was
+        /// not chosen stays at home, as do materials and equipment.</summary>
         public HuntInventory HuntSupplies()
         {
             var owned=Progress.Player.Data.inventory.items;
-            var usable=catalog.items.Where(i=>i&&i.kind==ItemKind.Consumable&&i.consumable&&(owned.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
+            var usable=Progress.Player.Data.inventory.CarriedInStock().Select(id=>catalog.items.FirstOrDefault(i=>i&&i.id==id))
+                .Where(i=>i&&i.kind==ItemKind.Consumable&&i.consumable).ToArray();
             var inventory=new HuntInventory(usable.Select(i=>{var d=i.consumable.Snapshot();return new HuntItemDefinition(i.id,i.displayName,d.Description,d.Effect,d.Duration);}));
             foreach(var item in usable)inventory.Add(item.id,owned.Find(s=>s.id==item.id).quantity);
             return inventory;
@@ -255,35 +258,20 @@ namespace SignalHunter
             return clicked;
         }
         static string Glyph(string name)=>string.IsNullOrEmpty(name)?"?":name.Substring(0,1);
-        /// <summary>A detail's name, and one line of facts under it: against the left edge, the right edge and, with three, the middle.</summary>
-        void DetailHeader(Rect area,string title,string subtitle=null,string right=null,string middle=null)
-        {
-            SignalSkin.Text(new Rect(area.x,area.y,area.width-110,40),title,26,false,TextAnchor.MiddleLeft,true);
-            if(subtitle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),subtitle,16,true,TextAnchor.MiddleLeft);
-            if(middle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),middle,16,true,TextAnchor.MiddleCenter);
-            if(right!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),right,16,true,TextAnchor.MiddleRight);
-            if(SignalSkin.Close(new Rect(area.xMax-32,area.y+6,26,26))){detail=null;notice="";}
-        }
-        void ElementBadge(Rect r,ElementDefinition element)
-        {
-            CozyGui.Box(r,element?element.color:new Color(.86f,.84f,.8f),8);
-            CozyGui.Text(r,element?element.displayName:"무속성",15,SignalSkin.Ink,TextAnchor.MiddleCenter,true);
-        }
+        /// <summary>An element as a chip of the detail card: its name on its colour (grey for none).</summary>
+        static (string text,Color? color) ElementChip(ElementDefinition element)
+            =>(element?element.displayName:"무속성",element?element.color:new Color(.86f,.84f,.8f));
         void DrawCatalogPage(float x,float y,float width,float height)
         {
             var data=Progress.Player.Data;var area=new Rect(x,y,width,height);
             if(CurrentPage==Page.Crafting){DrawCrafting(x,y,width,height);return;}
-            if(detail!=null){detail(area);return;}
             if(CurrentPage==Page.Inventory&&tab==2){DrawEquipment(x,y,width,height);return;}
+            if(CurrentPage==Page.Inventory&&tab==1){DrawItems(x,y,width,height);return;}
             if(CurrentPage==Page.Inventory)
             {
                 // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
-                var owned=tab==0
-                    ? data.inventory.materials.Select(m=>(id:m.id,icon:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.icon,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
-                        text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,use:"제작 재료예요. 몬스터를 토벌하면 얻어요.",color:new Color(.8f,.9f,.7f))).ToArray()
-                    : catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0)
-                        .Select(i=>(id:i.id,icon:i.icon,name:i.displayName,count:data.inventory.items.Find(s=>s.id==i.id).quantity,
-                            text:i.consumable?i.consumable.Snapshot().Description:i.description,use:"탐험 중 인벤토리에서 써요. 쓰면 1개가 줄어요.",color:new Color(.7f,.85f,.98f))).ToArray();
+                var owned=data.inventory.materials.Select(m=>(id:m.id,icon:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.icon,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
+                        text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,color:new Color(.8f,.9f,.7f))).ToArray();
                 float hint=owned.Length==0?48:0;
                 int slots=FillCells(owned.Length,height-hint,ItemCell);
                 float below=Grid(x,y,width,height-hint,slots,ItemCell,(i,r)=>
@@ -291,11 +279,11 @@ namespace SignalHunter
                     if(i>=owned.Length){SignalSkin.Slot(r);return;}
                     var o=owned[i];
                     if(Tile(r,o.name,sprite:o.icon,iconId:o.id,glyph:Glyph(o.name),glyphColor:o.color,badge:"×"+o.count))
-                        detail=a=>{DetailHeader(a,o.name,"보유 "+o.count+"개");SignalSkin.Text(new Rect(a.x,a.y+86,a.width,200),(string.IsNullOrEmpty(o.text)?"":o.text+"\n\n")+o.use,18);};
+                        detail=StackDetail(o.id,o.icon,o.name,o.count,o.text);
                 });
                 if(owned.Length==0)
                 {
-                    SignalSkin.Text(new Rect(x,below+8,width,40),tab==0?"아직 재료가 없어요. 몬스터를 토벌하면 얻어요.":"아직 아이템이 없어요. 제작대에서 만들 수 있어요.",16,true,TextAnchor.MiddleCenter);
+                    SignalSkin.Text(new Rect(x,below+8,width,40),"아직 재료가 없어요. 몬스터를 토벌하면 얻어요.",16,true,TextAnchor.MiddleCenter);
                 }
                 return;
             }
@@ -308,32 +296,19 @@ namespace SignalHunter
                 {
                     var m=monsters[i];var entry=data.codex.Find(c=>c.monsterId==m.monster.id);
                     if(Tile(r,entry==null?"???":m.monster.displayName,Preview(m.monster),entry==null,stripe:entry==null?(Color?)null:m.element?m.element.color:(Color?)null,dim:entry==null,clickable:entry!=null))
-                        detail=a=>
-                        {
-                            DetailHeader(a,m.monster.displayName,$"발견 {entry.seen}",$"토벌 {entry.defeated}",$"포획 {entry.captured}");
-                            GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(m.monster),ScaleMode.ScaleToFit,true);
-                            ElementBadge(new Rect(a.x+190,a.y+92,96,32),m.element);
-                            SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),"선호 바닥\n"+string.Join(", ",m.preferredFloors.Select(FloorMaterials.Korean)),17);
-                            string drops=string.Join(", ",m.drops.Select(d=>d.material.displayName).Concat(m.recipeDrops.Select(d=>d.recipe.displayName)));
-                            SignalSkin.Text(new Rect(a.x,a.y+270,a.width,220),m.description+"\n\n드랍: "+(drops.Length>0?drops:"없음"),18);
-                        };
+                        detail=MonsterDetail(m,entry);
                 });
                 return;
             }
             if(tab==1)
             {
-                Grid(x,y,width,height,catalog.bosses.Length,PortraitCell,(i,r)=>
+                // A boss counts as found once its stage is cleared: until then it is a silhouette.
+                SignalSkin.Text(new Rect(x,y,width,26),$"발견 {catalog.bosses.Count(b=>b.stage<=data.bossStagesCleared)} / {catalog.bosses.Length}",16,true,TextAnchor.MiddleLeft);
+                Grid(x,y+32,width,height-32,catalog.bosses.Length,PortraitCell,(i,r)=>
                 {
                     var b=catalog.bosses[i];bool cleared=b.stage<=data.bossStagesCleared,next=b.stage==data.bossStagesCleared+1;
                     if(Tile(r,cleared||next?b.displayName:"???",Preview(b.boss),!cleared,badge:b.stage+"단계",stripe:cleared&&b.element?b.element.color:(Color?)null,dim:!cleared,clickable:cleared||next))
-                        detail=a=>
-                        {
-                            DetailHeader(a,$"{b.stage}단계 {b.displayName}",cleared?"클리어":"도전 가능",cleared?null:"홈의 헌팅에서 토벌로 들어가요");
-                            var color=GUI.color;GUI.color=cleared?Color.white:Color.black;GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(b.boss),ScaleMode.ScaleToFit,true);GUI.color=color;
-                            if(cleared)ElementBadge(new Rect(a.x+190,a.y+92,96,32),b.element);
-                            SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),$"보상\n경험치 {b.experienceReward}\n골드 {b.goldReward:N0} G",17);
-                            if(!string.IsNullOrEmpty(b.description))SignalSkin.Text(new Rect(a.x,a.y+270,a.width,200),b.description,18);
-                        };
+                        detail=BossDetail(b,cleared);
                 });
                 return;
             }
@@ -347,19 +322,7 @@ namespace SignalHunter
                 string locked=s.acquisitionMode==SpellAcquisition.Level?"Lv."+s.unlockLevel:"제작";
                 // A spell shows its own picture; the stripe keeps its element readable at a glance.
                 if(Tile(r,available?s.displayName:"???",sprite:available?s.icon:null,iconId:available?(element?"element_"+element.id:"element_none"):"lock",glyph:available?s.sequence.Length.ToString():"?",glyphColor:element?element.color:new Color(.9f,.88f,.82f),badge:available?null:locked,stripe:available&&element?element.color:(Color?)null,dim:!available))
-                    detail=a=>
-                    {
-                        DetailHeader(a,available?s.displayName:"???",available?"습득한 마법":"아직 쓸 수 없는 마법");
-                        if(available)
-                        {
-                            ElementBadge(new Rect(a.x,a.y+86,96,32),element);
-                            SignalSkin.Text(new Rect(a.x+110,a.y+86,a.width-110,32),"기본 피해 "+s.damage,19,false,TextAnchor.MiddleLeft,true);
-                            SignalSkin.Text(new Rect(a.x,a.y+136,a.width,30),"손동작",16,true);
-                            DrawSigns(new Rect(a.x,a.y+164,a.width,44),s.sequence,24,false);
-                            if(!string.IsNullOrEmpty(s.description))SignalSkin.Text(new Rect(a.x,a.y+224,a.width,200),s.description,18);
-                        }
-                        else SignalSkin.Text(new Rect(a.x,a.y+90,a.width,160),s.acquisitionMode==SpellAcquisition.Level?$"레벨 {s.unlockLevel}이 되면 자동으로 배워요.":recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작법을 갖고 있어요. 제작대에서 만들면 영구히 배워요.":RecipeSource(recipe)+" 제작대에서 만들면 영구히 배워요.",18);
-                    };
+                    detail=SpellDetail(s);
             });
         }
         /// <summary>Where a recipe is learnt, as a sentence for the codex: the first boss stage that drops it, else the first monster.</summary>

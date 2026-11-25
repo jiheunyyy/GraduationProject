@@ -67,7 +67,7 @@ namespace MoleHunt.Prototype
             // An omitted secondary sound is intentional (bell/snowman), not a request for a debug tone.
             if (definition.effectClip) play(placement.Position, definition.effectClip, 1, definition.presentation.effectVolume);
             showRequest(placement.Position);
-            return ShowObjectFeedback(index, definition.usesPerRound > 0 ? $"사용했어요 · 남은 횟수 {state.UsesLeft}회" : "사용했어요",
+            return ShowObjectFeedback(index, definition.usesPerRound > 0 ? $"사용했어요\n남은 횟수 {state.UsesLeft}회" : "사용했어요",
                 $"{definition.Id}: {kind} 반경 {definition.radius:F1}m");
         }
         string ShowObjectFeedback(int index, string message, string diagnostic)

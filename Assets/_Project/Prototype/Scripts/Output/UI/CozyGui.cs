@@ -83,6 +83,8 @@ namespace MoleHunt.Prototype
         /// A bitmap-style font passes its design height in pixels as <paramref name="grid"/>: every size then snaps
         /// to a whole multiple of it on screen, so its pixels stay square.
         /// </summary>
+        /// <summary>The product's typeface while one is set (null: the built-in fonts), for text drawn outside IMGUI.</summary>
+        public static Font Typeface => font;
         public static void UseTypeface(Font typeface, int grid = 0)
         {
             font = headingFont = numberFont = typeface; pixelGrid = typeface ? Mathf.Max(0, grid) : 0;
@@ -110,6 +112,10 @@ namespace MoleHunt.Prototype
             Color Tone(Color builtIn, bool onDark);
             /// <summary>Draws the product's own picture for a line icon and returns true; false leaves the line icon.</summary>
             bool DrawIcon(Rect rect, CozyIcon icon, Color color);
+            /// <summary>Draws the product's picture of a hunt item (by its ID) and returns true; false when it has none.</summary>
+            bool DrawItem(Rect rect, string itemId);
+            /// <summary>The window of a centre popup (dark: text on it is drawn with OnDark set).</summary>
+            void Popup(Rect rect);
         }
         /// <summary>The running product's skin; null draws the built-in rounded shapes.</summary>
         public static ISkin Skin { get; private set; }

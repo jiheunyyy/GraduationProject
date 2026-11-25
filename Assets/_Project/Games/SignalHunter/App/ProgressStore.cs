@@ -113,6 +113,8 @@ namespace SignalHunter
             {Field(entry,"id",JTokenType.String);ValidateInteger(entry,"quantity",int.MaxValue);}
             foreach(var entry in ObjectEntries(inventory,"equipped"))
             {Field(entry,"slotId",JTokenType.String);Field(entry,"itemId",JTokenType.String);}
+            var carried=Field(inventory,"carried",JTokenType.Array,nullable:true);
+            if(carried!=null)foreach(var entry in carried)if(entry.Type!=JTokenType.String)throw InvalidField(entry);
         }
         PlayerProgressData Read()
         {
@@ -180,6 +182,15 @@ namespace SignalHunter
             if(!CanWrite||HasUnsaved)return EquipStatus.StorageUnavailable;
             var candidate=Candidate();
             var result=Equipment.Apply(candidate.Data.inventory,slotId,itemId);
+            if(result!=EquipStatus.Completed)return result;
+            return Commit(candidate)?EquipStatus.Completed:EquipStatus.SaveFailed;
+        }
+
+        public EquipStatus TryCarry(string itemId,bool carry)
+        {
+            if(!CanWrite||HasUnsaved)return EquipStatus.StorageUnavailable;
+            var candidate=Candidate();
+            var result=Equipment.Carry(candidate.Data.inventory,itemId,carry);
             if(result!=EquipStatus.Completed)return result;
             return Commit(candidate)?EquipStatus.Completed:EquipStatus.SaveFailed;
         }

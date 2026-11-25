@@ -20,12 +20,26 @@ namespace MoleHunt.Prototype.Core
         public List<OwnedQuantity> materials=new List<OwnedQuantity>();
         public List<OwnedQuantity> items=new List<OwnedQuantity>();
         public List<EquipmentSelection> equipped=new List<EquipmentSelection>();
+        /// <summary>
+        /// The consumables taken along on a hunt, in the order they were chosen: item IDs, at most CarriedLimit of
+        /// them count. An ID whose stock ran out stays until the next change, so that making the item again
+        /// brings it back; it takes no room meanwhile.
+        /// </summary>
+        public List<string> carried=new List<string>();
+        public const int CarriedLimit=4;
+        /// <summary>The carried items that are in stock, in order, cut at the limit: what a hunt starts with.</summary>
+        public IEnumerable<string> CarriedInStock()
+            =>carried.Where(id=>(items.Find(i=>i.id==id)?.quantity??0)>0).Take(CarriedLimit);
 
         public void NormalizeAndValidate()
         {
             materials=materials??new List<OwnedQuantity>();
             items=items??new List<OwnedQuantity>();
             equipped=equipped??new List<EquipmentSelection>();
+            carried=carried??new List<string>();
+            var taken=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var id in carried)
+                if(string.IsNullOrWhiteSpace(id)||!taken.Add(id))throw new ArgumentException("Carried items require unique item IDs");
             void Stacks(List<OwnedQuantity> entries)
             {
                 var ids=new HashSet<string>(StringComparer.Ordinal);

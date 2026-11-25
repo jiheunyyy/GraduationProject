@@ -51,8 +51,9 @@ def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
 # Juhani Junkala: sfx_*   Little Robot Sound Factory (8-Bit): Craft/Open/Pickup/Jingle_*   FrogPog: level_up, level_passed
 # Kenney (Interface Sounds, OGG decoded to WAV by AgentScripts/Setup/OggToWav.cs): everything a button press makes -
 # click, back, confirm, equip and book are one family of plain clicks, not 8-bit blips. What the workbench answers
-# with is a clear tone, not a chirp or a buzz (those read as battle sounds): a glass ting when something is made
-# (craft), a soft low falling tone when it cannot be (error).
+# with when something cannot be made is a clear soft tone, not a buzz (that read as a battle sound): a low falling
+# tone (error). Something made is a popup with a jingle of its own (craft: Little Robot Sound Factory's achievement
+# jingle), as a level up is (levelup).
 # The battle's own sounds are 8-bit like the spells: a burst when a spell lands, a whoosh when it misses, a rising
 # alarm when the boss winds up, a blip for each second of its countdown, a heavy thud for a blow taken, a hop for a dodge.
 MENU, HUNT, SPELLS = 'Resources/SignalAudio', 'Audio/Hunt', 'Audio/Spells'
@@ -61,7 +62,7 @@ process(MENU, 'back', 'back_001.wav', -27)
 process(MENU, 'confirm', 'select_001.wav', -27)
 process(MENU, 'error', 'minimize_008.wav', -27)
 process(MENU, 'coins', 'sfx_coin_double3.wav', -27)
-process(MENU, 'craft', 'glass_001.wav', -27, tail=0.1)
+process(MENU, 'craft', 'Jingle_Achievement_00.wav', -26, tail=0.2)
 process(MENU, 'equip', 'drop_001.wav', -27)
 process(MENU, 'book', 'open_001.wav', -27)
 process(MENU, 'win', 'Jingle_Win_00.wav', -26, tail=0.2)

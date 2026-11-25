@@ -40,6 +40,8 @@ namespace SignalHunter
             // Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
             var keyboard=UnityEngine.InputSystem.Keyboard.current;
             if(keyboard!=null&&keyboard.f9Key.wasPressedThisFrame&&session.Opening&&CurrentPage!=Page.Title){notice=UnlockEverythingForTesting(keyboard.shiftKey.isPressed);SignalAudio.Play("levelup");}
+            // The back key (Escape on a PC): closes what is open, goes back to home, and on home asks before quitting.
+            if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame)OnBackKey();
             // F10 shows the level-up popup for the level the save is at (nothing changes), to look at it at any level.
             if(keyboard!=null&&keyboard.f10Key.wasPressedThisFrame&&session.Opening&&CurrentPage!=Page.Title)PreviewLevelUp(Mathf.Max(1,Progress.Player.Level-1),Mathf.Max(2,Progress.Player.Level));
             SignalAudio.Music(VerificationMode ? null : MusicFor(session));
@@ -60,13 +62,13 @@ namespace SignalHunter
             return session.Opening ? SignalAudio.MenuMusic : null;
         }
         void OnDestroy() { SignalSkin.Remove(); StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) session.FrontEnd = null; }
-        public void Navigate(Page page) { ClearPreviews(); CurrentPage = page; HuntMenuOpen = false; tab = 0; listScroll=Vector2.zero; notice=""; detail=null; selectedEntry=null; }
+        public void Navigate(Page page) { ClearPreviews(); CurrentPage = page; HuntMenuOpen = false; tab = 0; listScroll=Vector2.zero; notice=""; detail=null; selectedEntry=null; CloseCrafted(); }
         /// <summary>Home's hunt choice (탐험 / 토벌): a popup over the home screen, not a page of its own.</summary>
         public bool HuntMenuOpen { get; private set; }
         public void OpenHuntMenu() { if(CurrentPage==Page.Home){ HuntMenuOpen=true; notice=""; } }
         public void CloseHuntMenu() { HuntMenuOpen=false; notice=""; }
         /// <summary>Back to home. The boss stages were reached through the hunt choice, so that is where "뒤로" lands.</summary>
-        public void Back() { bool fromStages=CurrentPage==Page.BossStages; Navigate(Page.Home); HuntMenuOpen=fromStages; }
+        public void Back() { Navigate(Page.Home); }
         public void BeginExploration()
         {
             if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen) return;
@@ -118,13 +120,61 @@ namespace SignalHunter
             var color=TitleWashColor;color.a=t<1?t:2-t;
             CozyGui.Box(new Rect(-20,-20,w+40,h+40),color,0);
         }
+        bool quitAsked;
+        /// <summary>
+        /// The device's back key. In the menu: whatever is open closes first, then the page goes back to home, and
+        /// on home (or the title) the game asks before it quits. On a phone, in a hunt or a battle, it opens and
+        /// closes settings, where leaving is; on a PC Escape there only frees the pointer, as before.
+        /// </summary>
+        void OnBackKey()
+        {
+            if(!session.Opening||session.Boss.Active)
+            {
+                if(session.Desktop)return;
+                if(session.FlowHud.SettingsOpen)session.FlowHud.CloseSettings();else session.FlowHud.OpenSettings();
+                return;
+            }
+            if(quitAsked){quitAsked=false;return;}
+            if(session.FlowHud.SettingsOpen){session.FlowHud.CloseSettings();return;}
+            if(CraftedShowing){CloseCrafted();return;}
+            if(LevelUpShowing){CloseLevelUp();return;}
+            if(DetailShowing){CloseDetail();return;}
+            if(HuntMenuOpen){CloseHuntMenu();return;}
+            if(CurrentPage!=Page.Home&&CurrentPage!=Page.Title){Navigate(Page.Home);return;}
+            quitAsked=true;SignalAudio.Play("click");
+        }
+        static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying=false;
+#else
+            Application.Quit();
+#endif
+        }
+        /// <summary>The question before quitting: a small window (a question is not an entry to read), two answers.</summary>
+        void DrawQuitAsk(float w,float h)
+        {
+            if(!quitAsked)return;
+            if(!session.Opening||session.Boss.Active){quitAsked=false;return;}
+            if(Event.current.type==EventType.Repaint)CozyGui.Box(new Rect(-20,-20,w+40,h+40),new Color(.13f,.08f,.05f,.7f),0);
+            var panel=new Rect(48,(h-212)*.5f,w-96,212);
+            SignalSkin.Popup(panel);
+            CozyGui.Title(new Rect(panel.x+20,panel.y+26,panel.width-40,70),"게임을 종료하시겠습니까?",22,SignalSkin.Ink,TextAnchor.MiddleCenter,true);
+            float half=(panel.width-52)*.5f,by=panel.yMax-28-SignalSkin.ControlHeight-6;
+            if(SignalSkin.Button(new Rect(panel.x+20,by,half,SignalSkin.ControlHeight+6),"취소",SignalSkin.Tone.Wood,true,20)){quitAsked=false;return;}
+            if(SignalSkin.Button(new Rect(panel.x+32+half,by,half,SignalSkin.ControlHeight+6),"종료",SignalSkin.Tone.Red,true,20)){quitAsked=false;QuitGame();return;}
+            if(CozyGui.Clickable(new Rect(0,0,w,h),true,out _)&&!panel.Contains(Event.current.mousePosition))quitAsked=false;
+        }
         public void DrawHome(float w, float h)
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
             bool inert=CozyGui.Inert;
-            if(LevelUpShowing)CozyGui.Inert=true;
+            if(LevelUpShowing||CraftedShowing||DetailShowing||quitAsked)CozyGui.Inert=true;
             try{DrawPage(w,h);}finally{CozyGui.Inert=inert;}
+            DrawDetail(w,h);
             DrawLevelUp(w,h);
+            DrawCrafted(w,h);
+            DrawQuitAsk(w,h);
             DrawTitleWash(w,h);
         }
         void DrawPage(float w, float h)
@@ -225,7 +275,7 @@ namespace SignalHunter
                     // What the stage pays, one fact against each edge; a cleared or closed stage says only that.
                     string state=stage.stage<=cleared?"클리어":open?$"경험치 {stage.experienceReward}":$"{stage.stage-1}단계를 클리어하면 열려요";
                     SignalSkin.Text(new Rect(tx,card.y+62,tw,34),state,15,true,TextAnchor.UpperLeft);
-                    if(open&&stage.stage>cleared)SignalSkin.Text(new Rect(tx,card.y+62,tw,34),$"{stage.goldReward:N0} G",15,true,TextAnchor.UpperRight);
+                    if(open&&stage.stage>cleared)SignalSkin.Coins(new Rect(tx,card.y+60,tw,22),stage.goldReward.ToString("N0"),15,true,true);
                     // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
                     float bx=card.xMax-14-button;
                     if(open)
@@ -300,7 +350,6 @@ namespace SignalHunter
             if(Event.current.type==EventType.Repaint)CozyGui.Box(new Rect(-20,-20,w+40,h+40),new Color(.16f,.1f,.06f,.55f),0);
             SignalSkin.Panel(panel);
             SignalSkin.Text(new Rect(panel.x+pad,panel.y+pad,panel.width-pad*2,head),"어디로 갈까요?",22,false,TextAnchor.MiddleLeft,true);
-            if(SignalSkin.Close(new Rect(panel.xMax-pad-30,panel.y+pad+8,26,26))){CloseHuntMenu();return;}
             float half=(panel.width-pad*2-12)/2, cy=panel.y+pad+head+10;
             // The two places to go are the popup's whole point, so each is a big button of its own colour
             // (tried as plain pictures on the parchment on 2026-11-26: the buttons were liked better).

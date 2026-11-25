@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: Recipe_frost_wand
+  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
+  id: frost_wand_recipe
+  displayName: "\uC5BC\uC74C \uC9C0\uD321\uC774 \uC81C\uC791\uBC95"
+  description: 
+  icon: {fileID: 21300000, guid: 0afd7ccd7b266f1478cd517393b819ff, type: 3}
+  resultSpell: {fileID: 0}
+  resultItem: {fileID: 11400000, guid: 3f70418583d15154aace5e9b10327335, type: 2}
+  resultAmount: 1
+  goldCost: 50
+  ingredients:
+  - material: {fileID: 11400000, guid: 81125aa5e196c464caae5580b054eacf, type: 2}
+    amount: 3
+  - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
+    amount: 1

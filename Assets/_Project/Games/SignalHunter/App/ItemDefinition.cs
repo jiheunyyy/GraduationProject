@@ -16,6 +16,8 @@ namespace SignalHunter
         [Tooltip("장비 장착 위치. 콘텐츠 작성 전에는 비워 둘 수 있습니다.")]
         public EquipmentSlotDefinition equipmentSlot;
         [Range(0,100)] public float damageReductionPercent;
+        [Min(0),Tooltip("무기: 마법 피해에 더하는 비율(%). element가 있으면 그 속성의 마법에만, 없으면 모든 마법에 적용됩니다.")]
+        public float attackBonusPercent;
         [Min(0)] public int bonusHealth;
     }
 }

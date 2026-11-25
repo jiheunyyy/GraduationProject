@@ -12,6 +12,9 @@ namespace MoleHunt.Prototype
         [Range(0,100)] public float damageReductionPercent;
         [Min(1)] public int maximumCombo=5;
         [Min(BossBattleRules.MinimumAttackSeconds)] public float attackSeconds=.65f;
+        [Min(0),Tooltip("무기가 모든 마법 피해에 더하는 비율(%). 제품이 장착 상태에서 채웁니다.")] public float attackBonusPercent;
+        [Min(0),Tooltip("무기가 elementAttackBonusId 속성의 마법 피해에만 더하는 비율(%).")] public float elementAttackBonusPercent;
+        public string elementAttackBonusId;
     }
     [Serializable] public sealed class MonsterSurface
     {
@@ -154,7 +157,8 @@ namespace MoleHunt.Prototype
             // Copy nested values: asset edits affect the next battle only.
             var copy=JsonUtility.FromJson<MonsterDefinitionData>(JsonUtility.ToJson(this));
             return new BossBattleRules { counterattacks=counterattacks && !captured, bossHealth=health, playerHealth=player.health, maximumCombo=player.maximumCombo,
-                damageReductionPercent=player.damageReductionPercent,attackSeconds=player.attackSeconds, resultSeconds=interruptedSeconds, parts=copy.parts, attacks=copy.attacks };
+                damageReductionPercent=player.damageReductionPercent,attackBonusPercent=Mathf.Max(0,player.attackBonusPercent),
+                elementAttackBonusPercent=Mathf.Max(0,player.elementAttackBonusPercent),elementAttackBonusId=player.elementAttackBonusId,attackSeconds=player.attackSeconds, resultSeconds=interruptedSeconds, parts=copy.parts, attacks=copy.attacks };
         }
         [Serializable] sealed class MonsterDefinitionData { public MonsterPartRule[] parts; public MonsterAttackRule[] attacks; }
         public static string RelativePath(Transform t,Transform root)

@@ -81,6 +81,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3e871186dc6392642bfd8097e2f008f8, type: 2}
   - {fileID: 11400000, guid: f03867e554fafbb47bbe557370f2a8b5, type: 2}
   - {fileID: 11400000, guid: 06a940353e2899e4384cc7906a96228a, type: 2}
+  - {fileID: 11400000, guid: 0f4c6dc2131830544bcaf5fdba6fc5d6, type: 2}
+  - {fileID: 11400000, guid: dc43494e2b9f0d2408a14ad1dd6998f0, type: 2}
+  - {fileID: 11400000, guid: 3f70418583d15154aace5e9b10327335, type: 2}
+  - {fileID: 11400000, guid: efcf81f57ca6780448ce27a2bb8a83dc, type: 2}
+  - {fileID: 11400000, guid: 62268cd19f493414c8c27b4cc92c16ce, type: 2}
+  - {fileID: 11400000, guid: f632b847de69b6748a8336163a66e150, type: 2}
   recipes:
   - {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
   - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
@@ -97,11 +103,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2028ee09a09c14e4da28f47bdae7343e, type: 2}
   - {fileID: 11400000, guid: 34d3ba2cd1948964196e0d8492d88878, type: 2}
   - {fileID: 11400000, guid: 1b37cbeacd8380c4ea4ef2976a102523, type: 2}
+  - {fileID: 11400000, guid: cdbdce6e0af601e4fb9fc4c84451f48c, type: 2}
+  - {fileID: 11400000, guid: 1be03693f17c2744c8893de5caf93ed4, type: 2}
+  - {fileID: 11400000, guid: d687abc906e6f6d4d8af3be012ba697c, type: 2}
+  - {fileID: 11400000, guid: 6779480242f0ee7488110580dc9e3db7, type: 2}
+  - {fileID: 11400000, guid: 4913fa95b34842b41b2741aa08714a7a, type: 2}
+  - {fileID: 11400000, guid: d286812dc30981c49ab05c815821bd63, type: 2}
   equipmentSlots:
   - {fileID: 11400000, guid: 7a3c1e9b5d2f4a6c8e0b1d3f5a7c9e2b, type: 2}
+  - {fileID: 11400000, guid: d71d004a2359e6340bc19a1d56e78887, type: 2}
   startingRecipes:
   - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
   - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
+  - {fileID: 11400000, guid: cdbdce6e0af601e4fb9fc4c84451f48c, type: 2}
   effectVolume: 0.12
   musicVolume: 0.08
   monsters:
@@ -141,6 +155,8 @@ MonoBehaviour:
       chance: 0.2
     - recipe: {fileID: 11400000, guid: c83e1d6d0fc943647ade06718f52695d, type: 2}
       chance: 0.25
+    - recipe: {fileID: 11400000, guid: 1be03693f17c2744c8893de5caf93ed4, type: 2}
+      chance: 0.2
     description: "\uD480\uBC2D \uC544\uB798\uC5D0\uC11C \uBC14\uC2A4\uB77D \uC18C\uB9AC\uB97C \uB530\uB77C \uC6C0\uC9C1\uC774\uB294 \uBC84\uC12F. \uB298 \uC794\uB729 \uD654\uAC00 \uB098 \uC788\uB2E4."
     order: 1
   - monster: {fileID: 11400000, guid: c77b81c340fa5a747aa286b0fd47f9cb, type: 2}
@@ -161,6 +177,8 @@ MonoBehaviour:
       chance: 0.25
     - recipe: {fileID: 11400000, guid: 658b080fd2869d84d888b0d02b792d00, type: 2}
       chance: 0.15
+    - recipe: {fileID: 11400000, guid: d687abc906e6f6d4d8af3be012ba697c, type: 2}
+      chance: 0.2
     description: "\uCC28\uAC00\uC6B4 \uB545\uC18D\uC5D0\uC11C \uC870\uC6A9\uD788 \uC6C0\uC9C1\uC774\uB294 \uBA67\uB3FC\uC9C0. \uC11C\uB9AC \uB9DE\uC740 \uC194\uBC29\uC6B8\uC744 \uB4A4\uC9D1\uC5B4\uC4F0\uACE0 \uC788\uB2E4."
     order: 2
   - monster: {fileID: 11400000, guid: f17cbbfa1d1a84e418da9aa38d2d2ec3, type: 2}
@@ -181,6 +199,8 @@ MonoBehaviour:
       chance: 0.25
     - recipe: {fileID: 11400000, guid: 31f94da752cc67043968d576d6290226, type: 2}
       chance: 0.15
+    - recipe: {fileID: 11400000, guid: 6779480242f0ee7488110580dc9e3db7, type: 2}
+      chance: 0.2
     description: "\uB3CC \uD2C8\uC744 \uBC88\uAC1C\uCC98\uB7FC \uBE60\uB974\uAC8C \uC624\uAC00\uC9C0\uB9CC \uAE08\uBC29 \uC9C0\uCE58\uB294 \uD5C8\uC218\uC544\uBE44 \uC0C8."
     order: 3
   - monster: {fileID: 11400000, guid: 12777798b32434448bfa2b443d08e6e8, type: 2}
@@ -199,6 +219,8 @@ MonoBehaviour:
     recipeDrops:
     - recipe: {fileID: 11400000, guid: 00f19340fdc55094bb67ad0c35db8b70, type: 2}
       chance: 0.25
+    - recipe: {fileID: 11400000, guid: 4913fa95b34842b41b2741aa08714a7a, type: 2}
+      chance: 0.2
     description: "\uB530\uB73B\uD55C \uBAA8\uB798\uC640 \uB098\uBB34 \uBC14\uB2E5 \uC544\uB798\uC5D0\uC11C \uC27D\uAC8C \uB180\uB77C\uC9C0 \uC54A\uB294 \uAF43. \uBD88\uC528\uCC98\uB7FC \uBD89\uC740 \uC5F4\uB9E4\uB97C \uC8FC\uBA39\uCC98\uB7FC \uC950\uACE0 \uC788\uB2E4."
     order: 4
   bosses:
@@ -266,6 +288,8 @@ MonoBehaviour:
     - recipe: {fileID: 11400000, guid: 658b080fd2869d84d888b0d02b792d00, type: 2}
       chance: 1
     - recipe: {fileID: 11400000, guid: 34d3ba2cd1948964196e0d8492d88878, type: 2}
+      chance: 1
+    - recipe: {fileID: 11400000, guid: d286812dc30981c49ab05c815821bd63, type: 2}
       chance: 1
   - stage: 4
     boss: {fileID: 11400000, guid: 2335b6a92b4a77f4c8bd2095cd2aba23, type: 2}

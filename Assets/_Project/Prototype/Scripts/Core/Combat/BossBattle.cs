@@ -35,6 +35,12 @@ namespace MoleHunt.Prototype.Core
         public bool counterattacks;
         public int bossHealth, playerHealth;
         public float damageReductionPercent;
+        /// <summary>
+        /// What the player's weapon adds to spell damage, in percent: attackBonusPercent to every spell, and
+        /// elementAttackBonusPercent on top of it to spells of elementAttackBonusId only.
+        /// </summary>
+        public float attackBonusPercent, elementAttackBonusPercent;
+        public string elementAttackBonusId;
         public BattleElements elements=BattleElements.Neutral;
         public int maximumCombo;
         public MonsterPartRule[] parts;
@@ -122,7 +128,10 @@ namespace MoleHunt.Prototype.Core
         public AttackSpell Spell => spells.Find(combo);
         public bool CanAttack => Phase==BattlePhase.PlayerTurn && Spell!=null;
         public bool Finished => Phase==BattlePhase.Won || Phase==BattlePhase.Lost;
-        public int PreviewDamage => BattleElements.Damage(Spell?.Damage??0,SpellElementMultiplier);
+        /// <summary>The weapon's share of a spell's damage as a multiplier (1: no weapon, or one that does not apply to this spell).</summary>
+        public double AttackBonus(string spellElementId)
+            => 1+(Math.Max(0,rules.attackBonusPercent)+(!string.IsNullOrEmpty(rules.elementAttackBonusId)&&rules.elementAttackBonusId==spellElementId?Math.Max(0,rules.elementAttackBonusPercent):0))/100d;
+        public int PreviewDamage => BattleElements.Damage(Spell?.Damage??0,SpellElementMultiplier*AttackBonus(Spell?.ElementId));
         public string SpellName => Spell?.Name ?? "미정";
         public BossBattle(BossBattleRules configuration, int seed, AttackSpellCatalog catalog)
         {
@@ -149,7 +158,7 @@ namespace MoleHunt.Prototype.Core
             LastHitPart=part;
             LastSpell=SpellName;
             LastAttackElementMultiplier=SpellElementMultiplier;
-            LastDamage=part==BossPart.Miss?0:BattleElements.Damage(Spell.Damage,(double)Multiplier(part)*LastAttackElementMultiplier);
+            LastDamage=part==BossPart.Miss?0:BattleElements.Damage(Spell.Damage,(double)Multiplier(part)*LastAttackElementMultiplier*AttackBonus(Spell.ElementId));
             BossHealth=Math.Max(0,BossHealth-LastDamage);
             Interrupted=rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
             Message=part==BossPart.Miss ? $"{LastSpell}, MISS" : $"{LastSpell}, {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";

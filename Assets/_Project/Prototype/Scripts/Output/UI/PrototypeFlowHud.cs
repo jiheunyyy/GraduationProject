@@ -45,9 +45,11 @@ namespace MoleHunt.Prototype
             AudioListener.volume = SoundOn ? 1 : 0;
             if (app && app.Haptics) app.Haptics.Muted = !HapticsOn;
         }
+        int settingsTab;
         public void OpenSettings()
         {
             if (SettingsOpen || (app.Opening && app.FrontEnd == null) || app.DiagnosticsOpen) return;
+            settingsTab = 0;
             app.Sensors.CancelPractice();
             SettingsOpen = true; app.Pauses.Set(PauseReason.Settings, true);
         }
@@ -63,29 +65,47 @@ namespace MoleHunt.Prototype
         void DrawSettings(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
-            float cardHeight = Mathf.Min(640, h - CozyGui.SafeTop - CozyGui.SafeBottom);
-            var card = new Rect(CozyGui.Margin, (h - cardHeight) * .5f, w - CozyGui.Margin * 2, cardHeight);
+            // A skinned product: its popup window at its popups' one size, with two tabs - what can be set or done
+            // here, and the credits. The built-in look keeps one card with everything on it.
+            bool skinned = CozyGui.Skin != null;
+            float cardHeight = skinned ? Mathf.Min(640, h - CozyGui.SafeTop - CozyGui.SafeBottom - 110) : Mathf.Min(640, h - CozyGui.SafeTop - CozyGui.SafeBottom);
+            var card = skinned ? new Rect(24, (h - cardHeight) * .5f + 10, w - 48, cardHeight) : new Rect(CozyGui.Margin, (h - cardHeight) * .5f, w - CozyGui.Margin * 2, cardHeight);
             if (PrototypeHud.DismissOutside(card, Event.current))
             { if (settingsConfirm != null) settingsConfirm = null; else CloseSettings(); return; }
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-            CozyGui.Card(card, radius: CozyGui.ModalRadius);
+            if (skinned) CozyGui.Skin.Popup(card); else CozyGui.Card(card, radius: CozyGui.ModalRadius);
+            Color ink = CozyGui.Ink, soft = CozyGui.InkSoft;
             float x = card.x + CardPad, cw = card.width - CardPad * 2;
-            CozyGui.IconTitle(new Rect(x, card.y + CardPad, cw - 48, 40), "설정", CozyIcon.Gear);
-            if (CozyGui.IconButton(CozyGui.CloseRect(card), CozyIcon.Close, CozyGui.Sky, CozyGui.SkyDark))
+            CozyGui.IconTitle(new Rect(x, card.y + CardPad, cw - 48, 40), "설정", CozyIcon.Gear, color: ink);
+            if (skinned ? CozyGui.BareIconButton(new Rect(card.xMax - CardPad - 30, card.y + CardPad + 5, 30, 30), CozyIcon.Close, true, 8, ink)
+                : CozyGui.IconButton(CozyGui.CloseRect(card), CozyIcon.Close, CozyGui.Sky, CozyGui.SkyDark))
                 CloseSettings();
             float y = card.y + CardPad + 40 + CozyGui.Gap;
+            if (skinned)
+            {
+                // Two tabs as plain words: the one that is open is dark over a thick gold line.
+                string[] tabs = { "설정", "출처" }; float tabWidth = cw * .5f;
+                for (int i = 0; i < tabs.Length; i++)
+                {
+                    var tab = new Rect(x + i * tabWidth, y, tabWidth, 44); bool open = settingsTab == i;
+                    if (CozyGui.Clickable(tab, !open, out _)) { settingsTab = i; settingsConfirm = null; }
+                    CozyGui.Title(tab, tabs[i], 20, open ? ink : soft, TextAnchor.MiddleCenter, true);
+                    CozyGui.Box(new Rect(tab.x + 10, tab.yMax - 4, tab.width - 20, open ? 4 : 2), open ? CozyGui.Leaf : new Color(soft.r, soft.g, soft.b, .35f), 0);
+                }
+                y += 44 + CozyGui.Gap * 2;
+            }
             bool Toggle(string label, bool on, CozyIcon icon)
             {
-                CozyIcons.Draw(new Rect(x, y + (CozyGui.Touch - 24) * .5f, 24, 24), icon, CozyGui.InkSoft);
-                CozyGui.Text(new Rect(x + 32, y, cw - 168, CozyGui.Touch), label, CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft);
+                CozyIcons.Draw(new Rect(x, y + (CozyGui.Touch - 24) * .5f, 24, 24), icon, soft);
+                CozyGui.Text(new Rect(x + 32, y, cw - 168, CozyGui.Touch), label, CozyGui.BodySize, ink, TextAnchor.MiddleLeft);
                 bool clicked;
-                if (CozyGui.Skin != null)
+                if (skinned)
                 {
                     // A skinned product shows a switch instead of a button: the whole row takes the tap.
                     clicked = CozyGui.Clickable(new Rect(x, y, cw, CozyGui.Touch), true, out _);
                     var track = new Rect(x + cw - 62, y + (CozyGui.Touch - 26) * .5f, 62, 26);
                     float knob = on ? track.xMax - 30 : track.x;
-                    CozyGui.Text(new Rect(track.x - 80, y, 68, CozyGui.Touch), on ? "켜짐" : "꺼짐", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleRight);
+                    CozyGui.Text(new Rect(track.x - 80, y, 68, CozyGui.Touch), on ? "켜짐" : "꺼짐", CozyGui.BodySize, soft, TextAnchor.MiddleRight);
                     CozyGui.Box(track, CozyGui.Ink, 0);
                     CozyGui.Box(new Rect(track.x + 3, track.y + 3, track.width - 6, track.height - 6), on ? CozyGui.Leaf : CozyGui.Disabled, 0);
                     CozyGui.Box(new Rect(knob, track.y - 3, 30, track.height + 6), CozyGui.Ink, 0);
@@ -96,26 +116,33 @@ namespace MoleHunt.Prototype
                 y += CozyGui.Touch + CozyGui.Gap;
                 return clicked ? !on : on;
             }
-            bool sound = Toggle("소리", SoundOn, CozyIcon.Sound), haptics = Toggle("진동", HapticsOn, CozyIcon.Vibration);
-            if (sound != SoundOn || haptics != HapticsOn)
+            if (!skinned || settingsTab == 0)
             {
-                SoundOn = sound; HapticsOn = haptics;
-                PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
-                PlayerPrefs.Save();
-                ApplyOutputSettings();
+                bool sound = Toggle("소리", SoundOn, CozyIcon.Sound), haptics = Toggle("진동", HapticsOn, CozyIcon.Vibration);
+                if (sound != SoundOn || haptics != HapticsOn)
+                {
+                    SoundOn = sound; HapticsOn = haptics;
+                    PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0); PlayerPrefs.SetInt(HapticsKey, HapticsOn ? 1 : 0);
+                    PlayerPrefs.Save();
+                    ApplyOutputSettings();
+                }
             }
             // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.
             float half = (cw - CozyGui.Gap) * .5f;
             float buttons = card.yMax - CardPad - CozyGui.TouchSmall - CozyGui.Gap - CozyGui.Action;
-            float creditsWidth = cw - 20;
-            float creditsHeight = CozyGui.TextHeight(Credits, creditsWidth, CozyGui.SmallSize);
-            CozyGui.Title(new Rect(x, y, cw, 24), "모델과 소리 출처", CozyGui.BodySize);
-            // A product's home has nothing to put under the credits (its own screens show progress); they take the room.
             bool battle = app.BossActive, productHome = app.Opening && app.FrontEnd != null && !battle;
-            var creditView = new Rect(x, y + 24 + CozyGui.Gap, cw, Mathf.Max(24, productHome ? card.yMax - CardPad - (y + 24 + CozyGui.Gap) : buttons - 64 - y - 32));
-            creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
-            CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), Credits, CozyGui.SmallSize, CozyGui.InkSoft);
-            GUI.EndScrollView();
+            if (!skinned || settingsTab == 1)
+            {
+                float creditsWidth = cw - 20;
+                float creditsHeight = CozyGui.TextHeight(Credits, creditsWidth, CozyGui.SmallSize);
+                CozyGui.Title(new Rect(x, y, cw, 24), "모델과 소리 출처", CozyGui.BodySize, ink);
+                // On their own tab the credits take the whole window; on the one card they share it with the buttons.
+                var creditView = new Rect(x, y + 24 + CozyGui.Gap, cw, Mathf.Max(24, skinned || productHome ? card.yMax - CardPad - (y + 24 + CozyGui.Gap) : buttons - 64 - y - 32));
+                creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
+                CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), Credits, CozyGui.SmallSize, soft);
+                GUI.EndScrollView();
+                if (skinned) return;
+            }
             bool inRound = app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready;
             if (battle)
             {
@@ -123,7 +150,7 @@ namespace MoleHunt.Prototype
                 if (app.Boss.Battle == null || app.Boss.Battle.Finished) return;
                 if (settingsConfirm != null)
                 {
-                    CozyGui.Text(new Rect(x, buttons - 48, cw, 40), "전투를 포기하고 나갈까요? 보상은 받지 못해요.", CozyGui.HintSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
+                    CozyGui.Text(new Rect(x, buttons - 48, cw, 40), "전투를 포기하고 나갈까요? 보상은 받지 못해요.", CozyGui.HintSize, skinned ? ink : CozyGui.PeachDark, TextAnchor.MiddleLeft);
                     if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back)) settingsConfirm = null;
                     if (CozyGui.Button(new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action), "포기하기", CozyGui.AlertRed, new Color32(170, 45, 40, 255), true, 24, CozyIcon.Check))
                     { CloseSettings(); app.Boss.Exit(!app.Boss.Captured); }
@@ -131,7 +158,27 @@ namespace MoleHunt.Prototype
                 else if (CozyGui.Button(new Rect(x, buttons, cw, CozyGui.Action), "포기하기", CozyGui.AlertRed, new Color32(170, 45, 40, 255), true, 24, CozyIcon.Back)) settingsConfirm = "giveup";
                 return;
             }
-            if (productHome) return;
+            if (productHome)
+            {
+                // A product's home has nothing to leave but the game itself: asked once more before it quits.
+                if (!skinned) return;
+                if (settingsConfirm == "quit")
+                {
+                    CozyGui.Text(new Rect(x, buttons - 48, cw, 40), "게임을 종료하시겠습니까?", CozyGui.HintSize, ink, TextAnchor.MiddleLeft);
+                    if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back)) settingsConfirm = null;
+                    if (CozyGui.Button(new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action), "종료", CozyGui.AlertRed, new Color32(170, 45, 40, 255), true, 24, CozyIcon.Check))
+                    {
+                        CloseSettings();
+#if UNITY_EDITOR
+                        UnityEditor.EditorApplication.isPlaying = false;
+#else
+                        Application.Quit();
+#endif
+                    }
+                }
+                else if (CozyGui.Button(new Rect(x, buttons, cw, CozyGui.Action), "게임 종료", CozyGui.AlertRed, new Color32(170, 45, 40, 255), true, 24, CozyIcon.Power)) settingsConfirm = "quit";
+                return;
+            }
             if (app.Opening)
             {
                 if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), "내 기록", true, CozyIcon.Clock))
@@ -142,7 +189,7 @@ namespace MoleHunt.Prototype
                 string question = settingsConfirm == "retry"
                     ? (inRound ? "지금 판을 버리고 같은 배치로 다시 시작할까요?" : "스캔한 바닥을 버리고 처음부터 다시 스캔할까요?")
                     : "진행 중인 내용을 버리고 첫 화면으로 갈까요?";
-                CozyGui.Text(new Rect(x, buttons - 48, cw, 40), question, CozyGui.HintSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
+                CozyGui.Text(new Rect(x, buttons - 48, cw, 40), question, CozyGui.HintSize, skinned ? ink : CozyGui.PeachDark, TextAnchor.MiddleLeft);
                 if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back)) settingsConfirm = null;
                 if (CozyGui.Button(new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action), settingsConfirm == "retry" ? "재시도" : "처음으로", CozyGui.AlertRed,
                     new Color32(170, 45, 40, 255), true, 24, CozyIcon.Check))

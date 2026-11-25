@@ -27,6 +27,18 @@ public static class VerifySignalItems
         Check(!player.Apply(new ProgressEvent("use:3",ProgressEventKind.ItemUse,0,10002,"freeze")).Changed&&!player.Granted("use:3"),"Unowned item cannot be spent");
         Check(player.Apply(new ProgressEvent("use:4",ProgressEventKind.ItemUse,0,10003,"freeze"),true).Changed&&player.Granted("use:4")&&data.inventory.items.Count==0,"Replayed use of a missing item is recorded without going negative");
         bool rejected=false;try{player.Apply(new ProgressEvent("use:5",ProgressEventKind.ItemUse,0,10004));}catch(ArgumentException){rejected=true;}Check(rejected,"Item use requires an item ID");
+        // Carrying: up to four owned consumables go along on a hunt, in the order they were chosen.
+        var bag=new PlayerInventoryData();foreach(string id in new[]{"a","b","c","d","e"})bag.items.Add(new OwnedQuantity{id=id,quantity=1});
+        Check(Equipment.Carry(bag,"missing",true)==EquipStatus.NotOwned&&Equipment.Carry(bag," ",true)==EquipStatus.InvalidItem,"Only an owned item can be carried");
+        Check(Equipment.Carry(bag,"a",true)==EquipStatus.Completed&&Equipment.Carry(bag,"a",true)==EquipStatus.NoChange,"An item is carried once");
+        Check(Equipment.Carry(bag,"b",true)==EquipStatus.Completed&&Equipment.Carry(bag,"c",true)==EquipStatus.Completed&&Equipment.Carry(bag,"d",true)==EquipStatus.Completed,"Four items are carried");
+        Check(Equipment.Carry(bag,"e",true)==EquipStatus.Full&&bag.carried.Count==PlayerInventoryData.CarriedLimit,"A fifth item is refused");
+        Check(string.Join(",",bag.CarriedInStock())=="a,b,c,d","Carried items keep the order they were chosen in");
+        bag.items.RemoveAll(i=>i.id=="b");
+        Check(string.Join(",",bag.CarriedInStock())=="a,c,d","An item that ran out is not taken along");
+        Check(Equipment.Carry(bag,"e",true)==EquipStatus.Completed&&string.Join(",",bag.carried)=="a,c,d,e","An item that ran out makes room for another");
+        Check(Equipment.Carry(bag,"a",false)==EquipStatus.Completed&&Equipment.Carry(bag,"a",false)==EquipStatus.NoChange&&!bag.carried.Contains("a"),"An item is left at home again");
+        bag.carried.Add("c");bool duplicate=false;try{bag.NormalizeAndValidate();}catch(ArgumentException){duplicate=true;}Check(duplicate,"A save that carries one item twice is rejected");
         string dir=Path.GetFullPath(Path.Combine("Temp","ItemCore",Guid.NewGuid().ToString("N")));Directory.CreateDirectory(dir);
         try
         {
@@ -94,10 +106,14 @@ public static class VerifySignalItems
         front.Navigate(SignalHunterApp.Page.Crafting);
         Check(front.Craft(starter.id,"starter")==CraftStatus.Completed&&Owned(store,consumable.id)==3,"A starting recipe crafts a consumable from owned materials");
         Check(new ProgressStore(dir,catalog.levelThresholds).Player.Data.knownRecipeIds.Contains(starter.id),"Starting recipe is persisted with the next ordinary save");
+        Check(front.HuntSupplies().Items.Count==0,"An owned consumable that was not chosen stays at home");
+        front.Navigate(SignalHunterApp.Page.Inventory);
+        Check(front.Carry(gear.id,true)==EquipStatus.InvalidItem,"Equipment is not carried as a hunt item");
+        Check(front.Carry(consumable.id,true)==EquipStatus.Completed&&new ProgressStore(dir,catalog.levelThresholds).Player.Data.inventory.carried.Contains(consumable.id),"A chosen consumable is carried, and the choice is on disk");
         front.Navigate(SignalHunterApp.Page.Home);
         app.BeginScanning();app.Restart();Check(app.StartRound(),"Hunt starts");Play(app);
         var inventory=app.Round.Inventory;
-        Check(inventory.Items.Count==1&&inventory.Items[0].Id==consumable.id&&inventory.Count(consumable.id)==3,"Hunt inventory lists only owned consumables at their owned quantity");
+        Check(inventory.Items.Count==1&&inventory.Items[0].Id==consumable.id&&inventory.Count(consumable.id)==3,"Hunt inventory lists the carried consumables at their owned quantity");
         app.Tools.SetMode(ToolMode.Inventory,true);
         Check(app.Tools.UseItem(consumable.id)&&app.Simulation.FreezeRemaining>0,"Item takes effect in the hunt");
         Check(Owned(store,consumable.id)==2&&inventory.Count(consumable.id)==2&&!store.HasUnsaved,"Use spends one owned item immediately and saves it");

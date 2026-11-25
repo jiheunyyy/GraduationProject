@@ -5,8 +5,9 @@ namespace MoleHunt.Prototype
 {
     /// <summary>
     /// The one place a tap or left click ends up (plan stage 4): ① blocked by UI? ② hit a touchable object?
-    /// ③ PC floor click = obstacle request ④ nothing. Runs its OnGUI after every HUD (execution order), so a
-    /// MouseDown that is still unused with no hot control, outside every registered UI area, is a world tap.
+    /// ③ PC floor click = obstacle request ④ nothing. Runs its OnGUI after every HUD (it takes the deepest GUI
+    /// depth, so input reaches it last), so a MouseDown that is still unused with no hot control, outside every
+    /// registered UI area, is a world tap.
     /// State changes happen only in the MouseDown event; Layout/Repaint passes change nothing.
     /// </summary>
     [DefaultExecutionOrder(1000)]
@@ -28,6 +29,10 @@ namespace MoleHunt.Prototype
 
         void OnGUI()
         {
+            // Behind every HUD: input events reach the deepest script last. The script execution order alone does
+            // not keep it there - a HUD that is switched off and on again (every return from the menu or a battle)
+            // is queued after this router, which then took a press on a HUD button for a tap on the floor.
+            GUI.depth = 1000;
             var e = Event.current;
             if (!app || e == null || e.type != EventType.MouseDown || e.button != 0) return;
             if (app.FlowHud && app.FlowHud.RecordsOpen) { LastTap = "기록 화면"; return; }

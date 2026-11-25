@@ -25,6 +25,8 @@ namespace MoleHunt.Prototype
             get
             {
                 if (Cursor.lockState == CursorLockMode.Locked || Mouse.current == null) return false;
+                // The PC panels are not drawn while the phone's screens are shown on a PC: its own controls register their areas.
+                if (PhonePreview) return false;
                 if (bootstrap.Round == null || bootstrap.Round.Phase == RoundPhase.Ready || bootstrap.Round.Finished) return true;
                 Vector2 mouse = Mouse.current.position.ReadValue();
                 var point = new Vector2(mouse.x / Scale, (Screen.height - mouse.y) / Scale);

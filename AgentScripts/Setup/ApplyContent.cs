@@ -37,9 +37,12 @@ public static class ApplyContent
     // id, name, effect, seconds, description ({duration} is replaced by the seconds)
     static readonly (string id, string name, HuntItemEffect effect, float seconds, string text)[] Consumables =
     {
-        ("freeze_long", "서리 멈추기", HuntItemEffect.Freeze, 9, "굴 안에 있는 동안 {duration}초 움직임을 멈춰요"),
-        ("reveal_long", "밝은 등불", HuntItemEffect.Reveal, 18, "굴 안에 있는 동안 {duration}초 위치를 보여줘요"),
+        ("freeze_long", "서리 멈추기", HuntItemEffect.Freeze, 9, null),
+        ("reveal_long", "밝은 등불", HuntItemEffect.Reveal, 18, null),
     };
+    // What a consumable does, by its effect. Item texts are plain statements ("…한다") or noun phrases, not "…해요".
+    static string EffectText(HuntItemEffect effect) => effect == HuntItemEffect.Freeze
+        ? "굴 속에 있는 몬스터를 {duration}초 동안 멈춘다." : "굴 속에 있는 몬스터의 위치를 {duration}초 동안 보여 준다.";
     // id, name, element (null: none), damage reduction %, bonus health, description
     static readonly (string id, string name, string element, float reduction, int health, string text)[] Armour =
     {
@@ -50,6 +53,18 @@ public static class ApplyContent
         ("ember_tunic", "불씨 옷", "fire", 12, 10, "불씨 꽃봉오리로 물들인 옷. 불 속성 방어구."),
         ("skull_armor", "해골 갑옷", "earth", 18, 20, "낡은 해골과 화석으로 짠 갑옷. 대지 속성 방어구."),
         ("golem_armor", "골렘 갑옷", "lightning", 25, 40, "보스들의 재료를 모아 만든 갑옷. 번개 속성 방어구."),
+    };
+    // Weapons, worn in their own slot: a staff or wand adds to spell damage. One without an element sharpens every
+    // spell a little; one of an element sharpens that element's spells a lot and the others not at all.
+    // id, name, element (null: every spell), spell damage bonus %, description
+    static readonly (string id, string name, string element, float attack, string text)[] Weapons =
+    {
+        ("wood_staff", "나무 지팡이", null, 8, "손에 익은 나무 지팡이. 모든 마법이 조금 세진다."),
+        ("leaf_wand", "바람 지팡이", "wind", 20, "버섯 갓을 끝에 단 지팡이. 바람 마법이 세진다."),
+        ("frost_wand", "얼음 지팡이", "ice", 20, "서리 결정을 박은 지팡이. 얼음 마법이 세진다."),
+        ("spark_wand", "번개 지팡이", "lightning", 20, "번개 깃털을 감은 지팡이. 번개 마법이 세진다."),
+        ("ember_wand", "불 지팡이", "fire", 20, "불씨 꽃봉오리를 얹은 지팡이. 불 마법이 세진다."),
+        ("oni_club", "도깨비 방망이", null, 15, "푸른 도깨비의 뿔로 만든 방망이. 모든 마법이 세진다."),
     };
     // result item, gold, ingredients (material, amount)...
     static readonly (string item, int gold, (string material, int amount)[] needs)[] Recipes =
@@ -65,6 +80,12 @@ public static class ApplyContent
         ("ember_tunic", 40, new[] { ("ember_bud", 3), ("fur", 2) }),
         ("skull_armor", 80, new[] { ("old_skull", 3), ("fossil", 4), ("claw", 2) }),
         ("golem_armor", 200, new[] { ("golem_ore", 3), ("oni_horn", 2), ("ancient_branch", 2) }),
+        ("wood_staff", 20, new[] { ("fossil", 2), ("fur", 2) }),
+        ("leaf_wand", 50, new[] { ("mushroom_cap", 3), ("claw", 1) }),
+        ("frost_wand", 50, new[] { ("frost_crystal", 3), ("claw", 1) }),
+        ("spark_wand", 50, new[] { ("spark_feather", 3), ("claw", 1) }),
+        ("ember_wand", 50, new[] { ("ember_bud", 3), ("claw", 1) }),
+        ("oni_club", 180, new[] { ("oni_horn", 3), ("old_skull", 2), ("ancient_branch", 2) }),
     };
     // Spells learnt at the workbench instead of by level: one from each boss, of the boss's own element.
     // spell id, gold, ingredients. Every level still teaches at least one spell.
@@ -83,22 +104,22 @@ public static class ApplyContent
     // A boss stage pays a little more than an exploration.
     static readonly int[] BossExperience = { 150, 180, 210, 240 };
     // Known from the start (no drop needed).
-    static readonly string[] Starting = { "freeze", "reveal" };
+    static readonly string[] Starting = { "freeze", "reveal", "wood_staff" };
     // monster id -> materials (id, min, max, chance), recipes (result item, chance). The first material stays the
     // one the monster always dropped.
     static readonly (string monster, (string id, int min, int max, float chance)[] materials, (string item, float chance)[] recipes)[] Monsters =
     {
         ("mole", new[] { ("fur", 1, 2, 1f), ("fossil", 1, 2, .6f) }, new[] { ("leather_vest", .3f) }),
-        ("grass_mole", new[] { ("fur", 1, 1, 1f), ("mushroom_cap", 1, 2, 1f) }, new[] { ("leather_vest", .2f), ("leaf_tunic", .25f) }),
-        ("frost_mole", new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) }, new[] { ("frost_coat", .25f), ("freeze_long", .15f) }),
-        ("spark_mole", new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) }, new[] { ("spark_cape", .25f), ("reveal_long", .15f) }),
-        ("ember_mole", new[] { ("fur", 1, 2, 1f), ("ember_bud", 1, 2, 1f) }, new[] { ("ember_tunic", .25f) }),
+        ("grass_mole", new[] { ("fur", 1, 1, 1f), ("mushroom_cap", 1, 2, 1f) }, new[] { ("leather_vest", .2f), ("leaf_tunic", .25f), ("leaf_wand", .2f) }),
+        ("frost_mole", new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) }, new[] { ("frost_coat", .25f), ("freeze_long", .15f), ("frost_wand", .2f) }),
+        ("spark_mole", new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) }, new[] { ("spark_cape", .25f), ("reveal_long", .15f), ("spark_wand", .2f) }),
+        ("ember_mole", new[] { ("fur", 1, 2, 1f), ("ember_bud", 1, 2, 1f) }, new[] { ("ember_tunic", .25f), ("ember_wand", .2f) }),
     };
     static readonly (int stage, (string id, int min, int max, float chance)[] materials, (string item, float chance)[] recipes)[] Bosses =
     {
         (1, new[] { ("claw", 1, 2, 1f), ("old_skull", 1, 2, 1f) }, new[] { ("leather_vest", 1f), ("skull_armor", 1f), ("ATK-008", 1f) }),
         (2, new[] { ("claw", 2, 3, 1f), ("ancient_branch", 1, 2, 1f) }, new[] { ("reveal_long", 1f), ("ATK-011", 1f) }),
-        (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 1, 2, 1f) }, new[] { ("freeze_long", 1f), ("ATK-010", 1f) }),
+        (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 1, 2, 1f) }, new[] { ("freeze_long", 1f), ("ATK-010", 1f), ("oni_club", 1f) }),
         (4, new[] { ("claw", 4, 5, 1f), ("golem_ore", 1, 2, 1f) }, new[] { ("golem_armor", 1f), ("ATK-012", 1f) }),
     };
 
@@ -131,10 +152,13 @@ public static class ApplyContent
         foreach (var row in Consumables)
         {
             var effect = Make<HuntItemAsset>(Effects + row.id + ".asset");
-            effect.id = row.id; effect.displayName = row.name; effect.description = row.text; effect.effect = row.effect; effect.duration = row.seconds; EditorUtility.SetDirty(effect);
+            effect.id = row.id; effect.displayName = row.name; effect.description = row.text ?? EffectText(row.effect); effect.effect = row.effect; effect.duration = row.seconds; EditorUtility.SetDirty(effect);
             if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(Content + "Item_" + row.id + ".asset");
             item.id = row.id; item.displayName = row.name; item.kind = ItemKind.Consumable; item.consumable = effect; EditorUtility.SetDirty(item);
         }
+        // The two starting consumables keep their own effect assets: their texts follow the same wording.
+        foreach (var item in catalog.items.Where(i => i && i.kind == ItemKind.Consumable && i.consumable))
+        { item.consumable.description = EffectText(item.consumable.effect); EditorUtility.SetDirty(item.consumable); }
         var body = catalog.equipmentSlots.First(s => s && s.id == "body");
         foreach (var row in Armour)
         {
@@ -143,7 +167,18 @@ public static class ApplyContent
             item.element = row.element == null ? null : catalog.elements.First(e => e && e.id == row.element);
             item.damageReductionPercent = row.reduction; item.bonusHealth = row.health; EditorUtility.SetDirty(item);
         }
-        catalog.items = Listed(catalog.items, Consumables.Select(r => items[r.id]).Concat(Armour.Select(r => items[r.id])));
+        // The weapon slot does not count toward the armour's element (weight 0): a wand's element is what it casts, not what it wards off.
+        var hand = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == "weapon") ?? Make<EquipmentSlotDefinition>(Content + "WeaponSlot.asset");
+        hand.id = "weapon"; hand.displayName = "무기"; hand.elementWeight = 0; EditorUtility.SetDirty(hand);
+        catalog.equipmentSlots = Listed(catalog.equipmentSlots, new[] { hand });
+        foreach (var row in Weapons)
+        {
+            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(Content + "Item_" + row.id + ".asset");
+            item.id = row.id; item.displayName = row.name; item.description = row.text; item.kind = ItemKind.Equipment; item.equipmentSlot = hand;
+            item.element = row.element == null ? null : catalog.elements.First(e => e && e.id == row.element);
+            item.attackBonusPercent = row.attack; item.damageReductionPercent = 0; item.bonusHealth = 0; EditorUtility.SetDirty(item);
+        }
+        catalog.items = Listed(catalog.items, Consumables.Select(r => items[r.id]).Concat(Armour.Select(r => items[r.id])).Concat(Weapons.Select(r => items[r.id])));
 
         var recipes = new Dictionary<string, RecipeDefinition>();
         foreach (var row in Recipes)
@@ -214,7 +249,7 @@ public static class ApplyContent
             if (!catalog.startingRecipes.Contains(recipe) && !catalog.monsters.Any(m => m.recipeDrops.Any(d => d.recipe == recipe)) && !catalog.bosses.Any(b => b.recipeDrops.Any(d => d.recipe == recipe)))
                 throw new System.InvalidOperationException(recipe.id + " cannot be learnt");
         report.Add($"levels {string.Join("/", Levels)}, exploration {Capture + MonsterBattle}~{Capture + MonsterBattle + Quest * quests.questsPerRound} xp, bosses {string.Join("/", BossExperience)} xp, crafted spells {crafted.Length}");
-        report.Add($"materials {catalog.materials.Length}, items {catalog.items.Length} (consumable {catalog.items.Count(i => i.kind == ItemKind.Consumable)}, equipment {catalog.items.Count(i => i.kind == ItemKind.Equipment)}), recipes {catalog.recipes.Length}");
+        report.Add($"materials {catalog.materials.Length}, items {catalog.items.Length} (consumable {catalog.items.Count(i => i.kind == ItemKind.Consumable)}, armour {Armour.Length}, weapons {Weapons.Length}), recipes {catalog.recipes.Length}");
         return report.ToArray();
     }
 }

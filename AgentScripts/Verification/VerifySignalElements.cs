@@ -93,7 +93,9 @@ public static class VerifySignalElements
         catalog.strongMultiplier=1.5f;catalog.weakMultiplier=.5f;catalog.armorElementAggregation=ArmorElementAggregation.Average;
         EquipmentSlotDefinition Slot(string id){var s=scope.Own(ScriptableObject.CreateInstance<EquipmentSlotDefinition>());s.id=id;s.displayName=id;return s;}
         // The shipped equipment references the real body slot asset; reuse it (read-only here) so that item stays registered.
-        var head=Slot("head");var body=catalog.equipmentSlots.FirstOrDefault(s=>s&&s.id=="body")??Slot("body");var feet=Slot("feet");catalog.equipmentSlots=new[]{head,body,feet};
+        var head=Slot("head");var body=catalog.equipmentSlots.FirstOrDefault(s=>s&&s.id=="body")??Slot("body");var feet=Slot("feet");
+        // The shipped weapon slot stays registered (its weight is 0, so it takes no part in the armour element).
+        catalog.equipmentSlots=new[]{head,body,feet}.Concat(catalog.equipmentSlots.Where(s=>s&&s.id!="body")).ToArray();
         var template=catalog.items.First(i=>i.kind==ItemKind.Equipment);
         var hat=scope.Own(Object.Instantiate(template));hat.id="test_hat";hat.equipmentSlot=head;hat.element=ice;hat.bonusHealth=0;hat.damageReductionPercent=25;
         var vest=scope.Own(Object.Instantiate(template));vest.id="test_vest";vest.equipmentSlot=body;vest.element=earth;vest.bonusHealth=0;vest.damageReductionPercent=0;

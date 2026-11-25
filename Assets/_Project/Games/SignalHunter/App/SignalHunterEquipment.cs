@@ -11,14 +11,19 @@ namespace SignalHunter
         public PlayerBattleSettings EquippedPlayerRules(PlayerBattleSettings original)
         {
             if(VerificationMode)return original;
-            long health=Progress.Player.Health;double reduction=original.damageReductionPercent;
+            long health=Progress.Player.Health;double reduction=original.damageReductionPercent,attack=original.attackBonusPercent,elementAttack=0;string attackElement=null;
             foreach(var equipped in Progress.Player.Data.inventory.equipped)
             {
                 var item=catalog.EquippedItem(Progress.Player.Data.inventory,equipped.slotId);
                 if(!item)continue;
                 health=Math.Min(int.MaxValue,health+item.bonusHealth);reduction+=item.damageReductionPercent;
+                // A weapon of an element sharpens that element's spells only; one without an element, every spell.
+                if(item.attackBonusPercent<=0)continue;
+                if(!item.element)attack+=item.attackBonusPercent;
+                else if(item.attackBonusPercent>elementAttack){elementAttack=item.attackBonusPercent;attackElement=item.element.id;}
             }
-            return new PlayerBattleSettings{health=(int)health,damageReductionPercent=(float)Math.Min(100,reduction),maximumCombo=original.maximumCombo,attackSeconds=original.attackSeconds};
+            return new PlayerBattleSettings{health=(int)health,damageReductionPercent=(float)Math.Min(100,reduction),maximumCombo=original.maximumCombo,attackSeconds=original.attackSeconds,
+                attackBonusPercent=(float)attack,elementAttackBonusPercent=(float)elementAttack,elementAttackBonusId=attackElement};
         }
         public EquipStatus Equip(string slotId,string itemId)
         {
@@ -44,6 +49,61 @@ namespace SignalHunter
             };
             return result;
         }
+        /// <summary>Takes a consumable along on hunts (up to four), or leaves it at home. In the menu's inventory only.</summary>
+        public EquipStatus Carry(string itemId,bool carry)
+        {
+            if(VerificationMode||!session.Opening||session.Boss.Active||CurrentPage!=Page.Inventory||session.FlowHud.SettingsOpen||session.FlowHud.RecordsOpen)return EquipStatus.Unavailable;
+            var item=catalog.items.FirstOrDefault(i=>i&&i.id==itemId);
+            if(carry&&(!item||item.kind!=ItemKind.Consumable||!item.consumable))return EquipStatus.InvalidItem;
+            var result=Progress.TryCarry(itemId,carry);
+            SignalAudio.Play(result==EquipStatus.Completed?"equip":"error");
+            notice=result switch
+            {
+                EquipStatus.Completed=>carry?"장착 완료":"장착 해제",
+                EquipStatus.NoChange=>"이미 적용된 상태예요",
+                EquipStatus.NotOwned=>"소지하지 않은 아이템이에요",
+                EquipStatus.Full=>$"아이템은 {PlayerInventoryData.CarriedLimit}개까지 장착할 수 있어요",
+                EquipStatus.StorageUnavailable=>"저장 복구 대기 중",
+                EquipStatus.SaveFailed=>"저장하지 못해 장착 상태는 바뀌지 않았어요",
+                _=>"장착할 수 없어요"
+            };
+            return result;
+        }
+        /// <summary>
+        /// The consumables: on top the four places of the hunt's bag with what is taken along, below everything
+        /// owned. A tap opens the item, where it is taken along or left at home.
+        /// </summary>
+        void DrawItems(float x,float y,float width,float height)
+        {
+            var data=Progress.Player.Data;bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
+            var owned=catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
+            var carried=data.inventory.CarriedInStock().Select(id=>owned.FirstOrDefault(i=>i.id==id)).Where(i=>i).ToArray();
+            int Count(ItemDefinition item)=>data.inventory.items.Find(s=>s.id==item.id).quantity;
+            const float gap=CellGap, listTop=26+ItemCell+38;
+            string message=!canChange?"저장 복구 대기 중에는 아이템을 바꿀 수 없어요":!string.IsNullOrEmpty(notice)?notice:owned.Length==0?"아직 아이템이 없어요. 제작대에서 만들 수 있어요.":"";
+            float messageRoom=string.IsNullOrEmpty(message)?0:34;
+            int cells=FillCells(owned.Length,height-listTop-messageRoom,ItemCell);
+            float cell=CellWidth(width,height-listTop-messageRoom,cells,ItemCell);
+            SignalSkin.Text(new Rect(x,y,width,24),"장착 중",15,true,TextAnchor.MiddleLeft);
+            SignalSkin.Text(new Rect(x,y,width,24),$"{carried.Length} / {PlayerInventoryData.CarriedLimit}",15,true,TextAnchor.MiddleRight);
+            for(int i=0;i<PlayerInventoryData.CarriedLimit&&i<Columns;i++)
+            {
+                var r=new Rect(x+i*(cell+gap),y+26,cell,ItemCell);
+                if(i>=carried.Length){SignalSkin.Slot(r);continue;}
+                var item=carried[i];
+                if(Tile(r,item.displayName,sprite:item.icon,iconId:item.id,glyph:Glyph(item.displayName),glyphColor:new Color(.7f,.85f,.98f),badge:"×"+Count(item),selected:true))
+                    detail=ItemDetail(item);
+            }
+            SignalSkin.Text(new Rect(x,y+listTop-26,width,24),"가진 아이템",15,true,TextAnchor.MiddleLeft);
+            float below=Grid(x,y+listTop,width,height-listTop-messageRoom,cells,ItemCell,(i,r)=>
+            {
+                if(i>=owned.Length){SignalSkin.Slot(r);return;}
+                var item=owned[i];bool taken=carried.Contains(item);
+                if(Tile(r,item.displayName,sprite:item.icon,iconId:item.id,glyph:Glyph(item.displayName),glyphColor:new Color(.7f,.85f,.98f),badge:taken?"장착":"×"+Count(item),selected:taken))
+                    detail=ItemDetail(item);
+            });
+            if(messageRoom>0)SignalSkin.Text(new Rect(x,below+6,width,28),message,15,true,TextAnchor.MiddleCenter);
+        }
         void DrawEquipment(float x,float y,float width,float height)
         {
             var data=Progress.Player.Data;
@@ -51,6 +111,7 @@ namespace SignalHunter
             bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
             // Worn slots on top, the owned gear below; a tap opens the item with its stats and the equip action.
             SignalSkin.Text(new Rect(x,y,width,30),$"체력 {rules.health}",18,false,TextAnchor.MiddleLeft,true);
+            SignalSkin.Text(new Rect(x,y,width,30),AttackText(rules),18,false,TextAnchor.MiddleCenter,true);
             SignalSkin.Text(new Rect(x,y,width,30),$"받는 피해 -{rules.damageReductionPercent:0.#}%",18,false,TextAnchor.MiddleRight,true);
             var slots=catalog.equipmentSlots.Select(s=>s.id).Union(data.inventory.equipped.Select(e=>e.slotId)).ToArray();
             var owned=catalog.items.Where(i=>i.kind==ItemKind.Equipment&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
@@ -80,21 +141,34 @@ namespace SignalHunter
             });
             if(messageRoom>0)SignalSkin.Text(new Rect(x,below+6,width,28),message,15,true,TextAnchor.MiddleCenter);
         }
+        /// <summary>What the worn weapon adds to spell damage, in a few words ("마법 피해 +8%", "불 마법 +20%").</summary>
+        string AttackText(PlayerBattleSettings rules)
+        {
+            var element=string.IsNullOrEmpty(rules.elementAttackBonusId)?null:catalog.elements.FirstOrDefault(e=>e&&e.id==rules.elementAttackBonusId);
+            if(element&&rules.elementAttackBonusPercent>0)return $"{element.displayName} 마법 +{rules.attackBonusPercent+rules.elementAttackBonusPercent:0.#}%";
+            return $"마법 피해 +{rules.attackBonusPercent:0.#}%";
+        }
         void GearDetail(Rect a,ItemDefinition item,string itemId,string slotId,bool worn)
         {
             bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
             string slotName=catalog.equipmentSlots.FirstOrDefault(s=>s.id==slotId)?.displayName??"슬롯 없음";
-            DetailHeader(a,item?item.displayName:itemId,slotName,worn?"착용 중":null);
+            DetailHeader(a,item?item.displayName:itemId);
+            var frame=Frame(a,a.y+6,112);
+            float bottom=frame.yMax+14;
             if(item)
             {
-                ElementBadge(new Rect(a.x,a.y+86,96,32),item.element);
-                SignalSkin.Text(new Rect(a.x,a.y+132,a.width,90),$"체력 +{item.bonusHealth}\n받는 피해 -{item.damageReductionPercent:0.#}%",20,false,TextAnchor.UpperLeft,true);
-                if(!string.IsNullOrEmpty(item.description))SignalSkin.Text(new Rect(a.x,a.y+210,a.width,120),item.description,17,true);
+                SignalSkin.DrawIcon(Inset(frame,16),item.icon?item.icon.texture:SignalSkin.Icon(item.id));
+                bottom=Chips(a,bottom,(slotName,null),ElementChip(item.element),(worn?"착용 중":null,SignalSkin.Gold));
+                // A weapon says what it adds to spells; armour, what it takes off a blow and adds to health.
+                bottom=item.attackBonusPercent>0
+                    ?Stats(a,bottom,(SignalSkin.Icon("action_boss"),item.element?item.element.displayName+" 마법 피해":"모든 마법 피해",$"+{item.attackBonusPercent:0.#}%"))
+                    :Stats(a,bottom,(SignalSkin.Icon("slot_body"),"받는 피해",$"-{item.damageReductionPercent:0.#}%"),(SignalSkin.Icon("reward_health"),"최대 체력","+"+item.bonusHealth));
+                bottom=Paragraph(a,bottom,item.description);
             }
             bool wearable=item&&item.equipmentSlot&&catalog.equipmentSlots.Contains(item.equipmentSlot);
-            if(worn){if(SignalSkin.Button(new Rect(a.x,a.y+340,a.width,60),"해제",SignalSkin.Tone.Wood,canChange)){Equip(slotId,null);detail=null;}}
-            else if(SignalSkin.Button(new Rect(a.x,a.y+340,a.width,60),wearable?"장착":"장착할 수 없어요",SignalSkin.Tone.Gold,canChange&&wearable)){Equip(slotId,itemId);detail=null;}
-            SignalSkin.Text(new Rect(a.x,a.y+410,a.width,50),"전투가 시작될 때의 장비가 그 전투에 적용돼요.",15,true,TextAnchor.MiddleCenter);
+            var button=DetailButton(a);
+            if(worn){if(SignalSkin.Button(button,"해제",SignalSkin.Tone.Wood,canChange)){Equip(slotId,null);detail=null;}}
+            else if(SignalSkin.Button(button,wearable?"장착":"장착할 수 없어요",SignalSkin.Tone.Gold,canChange&&wearable)){Equip(slotId,itemId);detail=null;}
         }
         string LootText(LootReward loot)
         {

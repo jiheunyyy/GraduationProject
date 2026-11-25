@@ -21,4 +21,5 @@ MonoBehaviour:
   element: {fileID: 0}
   equipmentSlot: {fileID: 0}
   damageReductionPercent: 0
+  attackBonusPercent: 0
   bonusHealth: 0

@@ -120,7 +120,8 @@ namespace SignalHunter
                 const float tall = 84, small = 84, gap = 10;
                 // Starting over is the quieter of the two: an icon and a word on the scene, no box.
                 if (BareAction(new Rect(x, bottom - tall, small, tall), "다시", CozyIcon.Refresh, fight.Combo.Count > 0)) battle.ResetCombo();
-                var icon = spell && spell.icon ? spell.icon.texture : SignalSkin.Icon("action_boss");
+                // The spell that the signs make is shown in the slot above; the cast button keeps its own sword.
+                var icon = SignalSkin.Icon("action_boss");
                 if (ActionButton(new Rect(x + small + gap, bottom - tall, width - small - gap, tall), fight.CanAttack ? "발동!" : "손동작을 보여 주세요", icon,
                     SignalSkin.Tone.Gold, fight.CanAttack, fight.CanAttack ? 30 : 19)) battle.Attack();
             }
@@ -130,22 +131,29 @@ namespace SignalHunter
                 // another one (참참참). The three plates show which side the player is facing now.
                 Say(w, h * .5f - 132, fight.AttackName, 28);
                 Say(w, h * .5f - 92, $"{fight.Remaining:F1}", 34);
-                const float side3 = 96, gap3 = 26;
-                float px = w * .5f - (side3 * 3 + gap3 * 2) * .5f, py = h * .5f + 74;
-                for (int side = 0; side < 3; side++)
-                {
-                    bool facing = (int)battle.PlayerDirection == side;
-                    var rect = new Rect(px + side * (side3 + gap3), py, side3, 40);
-                    // The two sides are arrows pointing their way; the middle is a plain plate.
-                    SignalSkin.ArrowPlate(rect, side - 1, facing ? SignalSkin.Gold : new Color(.16f, .1f, .06f, .7f));
-                    CozyGui.Text(rect, AttackSpellCatalog.DirectionName((DodgeDirection)side), 18, facing ? SignalSkin.Ink : SignalSkin.Light, TextAnchor.MiddleCenter, true);
-                }
+                float py = h * .5f + 74;
+                DrawSides(w, py, (int)battle.PlayerDirection, SignalSkin.Gold);
                 SignalSkin.Outlined(new Rect(0, py - 40, w, 32), "피하려면 참참참!", 22, SignalSkin.Gold, TitleOutline, 2);
                 Say(w, py + 48, "타이머가 0이 될 때 보스가 치는 쪽을 보고 있으면 맞아요", 15);
             }
             else DrawOutcome(battle, fight, w, h);
         }
         static readonly Color Hurt = new Color32(255, 132, 110, 255), Faint = new Color32(206, 214, 226, 255);
+        /// <summary>
+        /// The three sides as plates in a row: the two outer ones arrows pointing their way, the middle one plain.
+        /// One of them is lit in the given colour (the side the player faces, or the side the boss struck).
+        /// </summary>
+        static void DrawSides(float w, float y, int lit, Color colour)
+        {
+            const float plate = 96, gap = 26;
+            float x = w * .5f - (plate * 3 + gap * 2) * .5f;
+            for (int side = 0; side < 3; side++)
+            {
+                var rect = new Rect(x + side * (plate + gap), y, plate, 40);
+                SignalSkin.ArrowPlate(rect, side - 1, side == lit ? colour : new Color(.16f, .1f, .06f, .7f));
+                CozyGui.Text(rect, AttackSpellCatalog.DirectionName((DodgeDirection)side), 18, side == lit ? SignalSkin.Ink : SignalSkin.Light, TextAnchor.MiddleCenter, true);
+            }
+        }
         /// <summary>
         /// What just happened, on two lines: who did what, then how it went, larger and in its own colour (gold for
         /// what went the player's way, red for damage taken). A third, smaller line adds the element's effect.
@@ -169,6 +177,8 @@ namespace SignalHunter
             Say(w, h * .5f - 132, what, 22);
             SignalSkin.Outlined(new Rect(0, h * .5f - 98, w, 46), result, 34, tone, TitleOutline, 3);
             if (note != null) Say(w, h * .5f - 50, note, 18);
+            // The boss's swing looks the same whichever side it strikes: the three plates show which one it was.
+            if (fight.Phase != BattlePhase.PlayerAttack && !fight.Interrupted) DrawSides(w, h * .5f + 74, (int)fight.BossDirection, Hurt);
         }
         /// <summary>What the hand signs shown so far make: the spell's icon and name once they match one, the signs themselves until then.</summary>
         void DrawSpellSlot(Rect rect, BossBattle fight, string signs, AttackSpellDefinition spell)

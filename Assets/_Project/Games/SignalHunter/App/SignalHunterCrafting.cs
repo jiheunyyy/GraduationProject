@@ -24,10 +24,9 @@ namespace SignalHunter
             if(!AtWorkbench)return CraftStatus.WorkbenchUnavailable;
             var recipe=FindRecipe(recipeId);
             var result=recipe?Progress.TryCraft(recipe.CraftRules(),operationId):CraftStatus.UnknownRecipe;
-            notice=result==CraftStatus.Completed
-                ? recipe.resultSpell?$"{recipe.resultSpell.displayName} 습득!":$"{recipe.resultItem.displayName} ×{recipe.resultAmount} 제작 완료"
-                : CraftStatusText(result);
-            SignalAudio.Play(result==CraftStatus.Completed?"craft":"error");
+            // Something made is a popup of its own (with its jingle); only what went wrong is said under the bench.
+            if(result==CraftStatus.Completed){notice="";ShowCrafted(recipe);}
+            else{notice=CraftStatusText(result);SignalAudio.Play("error");}
             return result;
         }
 
@@ -68,14 +67,16 @@ namespace SignalHunter
                 foreach(var ingredient in selectedRecipe.ingredients)
                 {
                     int have=data.inventory.materials.Find(m=>m.id==ingredient.material.id)?.quantity??0;bool enough=have>=ingredient.amount;
-                    // What it is against the left edge, how many against the right.
-                    SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),ingredient.material.displayName,17,!enough,TextAnchor.MiddleLeft);
+                    // Its picture and what it is against the left edge, how many against the right.
+                    SignalSkin.DrawIcon(new Rect(bench.x+22,line+1,24,24),ingredient.material.icon?ingredient.material.icon.texture:SignalSkin.Icon(ingredient.material.id),false,true);
+                    SignalSkin.Text(new Rect(bench.x+54,line,bench.width-78,26),ingredient.material.displayName,17,!enough,TextAnchor.MiddleLeft);
                     SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{have} / {ingredient.amount}"+(enough?"":" 부족"),17,!enough,TextAnchor.MiddleRight);
                     line+=26;
                 }
                 bool afford=selectedRecipe.CanAffordGold(data.gold);
-                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),"골드",17,!afford,TextAnchor.MiddleLeft);
-                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{data.gold:N0} / {selectedRecipe.goldCost:N0} G"+(afford?"":" 부족"),17,!afford,TextAnchor.MiddleRight);
+                SignalSkin.DrawIcon(new Rect(bench.x+22,line+1,24,24),SignalSkin.Icon("gold"),false,true);
+                SignalSkin.Text(new Rect(bench.x+54,line,bench.width-78,26),"골드",17,!afford,TextAnchor.MiddleLeft);
+                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{data.gold:N0} / {selectedRecipe.goldCost:N0}"+(afford?"":" 부족"),17,!afford,TextAnchor.MiddleRight);
             }
             else SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,bench.height-104),available.Length>0?"아래에서 만들 것을 고르세요.\n필요한 재료와 골드가 여기에 표시돼요.":"이 종류의 제작법이 아직 없어요.",18,true,TextAnchor.MiddleCenter);
             var status=selectedRecipe?CraftAvailability(selectedRecipe.id):CraftStatus.UnknownRecipe;

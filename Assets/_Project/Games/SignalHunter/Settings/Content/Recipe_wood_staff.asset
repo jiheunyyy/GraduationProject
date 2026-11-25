@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: Recipe_wood_staff
+  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
+  id: wood_staff_recipe
+  displayName: "\uB098\uBB34 \uC9C0\uD321\uC774 \uC81C\uC791\uBC95"
+  description: 
+  icon: {fileID: 21300000, guid: 171723b62229e5a429a4c0d3a118fd5b, type: 3}
+  resultSpell: {fileID: 0}
+  resultItem: {fileID: 11400000, guid: 0f4c6dc2131830544bcaf5fdba6fc5d6, type: 2}
+  resultAmount: 1
+  goldCost: 20
+  ingredients:
+  - material: {fileID: 11400000, guid: b37699cd4e45ce94eb9c4dbb6f52ba9a, type: 2}
+    amount: 2
+  - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
+    amount: 2

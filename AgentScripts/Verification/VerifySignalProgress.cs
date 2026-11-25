@@ -48,7 +48,7 @@ public static class VerifySignalProgress
         {
             Check(!product.BeginStage(2),"Stage 2 initially locked");
             app.Boss.SendMessage("OnApplicationFocus",true);app.Boss.SendMessage("OnApplicationPause",false);
-            product.Navigate(SignalHunterApp.Page.BossStages);product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Home&&product.HuntMenuOpen,"Boss stage back returns to the hunt choice on home");
+            product.Navigate(SignalHunterApp.Page.BossStages);product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Home&&!product.HuntMenuOpen,"Boss stage back goes straight home, without the hunt choice");
             product.CloseHuntMenu();Check(product.CurrentPage==SignalHunterApp.Page.Home&&!product.HuntMenuOpen,"Closing the hunt choice stays on home");
             var choose=app.SelectMonster;
             try
