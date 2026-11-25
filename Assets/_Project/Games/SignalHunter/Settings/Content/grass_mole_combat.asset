@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: grass_mole_combat
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterCombatProfile
   counterattacks: 0
-  prefab: {fileID: 3675223419562094035, guid: b88eb609aecde63458e984c00d0bacf4, type: 3}
+  prefab: {fileID: 6234834987690184996, guid: d5cd145f18aaf4e4a97f16ffa36c38ac, type: 3}
   health: 120
-  height: 0.8
+  height: 0.5
   spawnDistance: 2
   cameraHeightOffset: 1.2
   parts:
@@ -32,32 +32,15 @@ MonoBehaviour:
     multiplier: 0.5
     interruptsAttack: 0
   surfaces:
-  - rendererPath: Mole model/Corpo_fofo.001
+  - rendererPath: Model/MADCAP/grp_Madcap/Geo_Madcap
     part: 2
     splitHead: 1
-  - rendererPath: Mole model/Corpo_fofo.002
-    part: 2
-    splitHead: 1
-  - rendererPath: "Mole model/Garra_m\xE3o"
-    part: 3
-    splitHead: 0
-  - rendererPath: "Mole model/M\xE3o_fofo.001"
-    part: 3
-    splitHead: 0
-  - rendererPath: Mole model/Olho_fofo.001
-    part: 2
-    splitHead: 1
-  - rendererPath: "Mole model/P\xE9_fofo.001"
-    part: 4
-    splitHead: 0
-  - rendererPath: "Mole model/Unha_p\xE9.001"
-    part: 4
-    splitHead: 0
   headHeightFraction: 0.65
   attacks: []
+  attackPresentations: []
   interruptedSeconds: 1.1
   movement:
-    animation: 0
+    animation: 2
     enabled: 0
     translation: {x: 0.24, y: 0.025, z: 0.07}
     translationSpeed: {x: 1.2, y: 3, z: 0.8}
@@ -65,9 +48,9 @@ MonoBehaviour:
     rotationSpeed: {x: 0, y: 0.9, z: 1.5}
     armRotation: {x: 12, y: 0, z: 8}
     armSpeed: {x: 2.8, y: 0, z: 2}
-    leftArmPath: Mole model/Armature/quadril/tronco/ombro.L/braco.L
-    rightArmPath: Mole model/Armature/quadril/tronco/ombro.R/braco.R
-    useMoleRestPose: 1
+    leftArmPath: 
+    rightArmPath: 
+    useMoleRestPose: 0
   hitColor: {r: 1, g: 0.3, b: 0.2, a: 1}
   hitFlashSeconds: 0.22
   surfaceRefreshSeconds: 0.1

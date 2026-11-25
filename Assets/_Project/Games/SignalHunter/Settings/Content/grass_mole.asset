@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: grass_mole
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
   id: grass_mole
-  displayName: "\uD480\uB450\uB354\uC9C0"
-  prefab: {fileID: 3675223419562094035, guid: b88eb609aecde63458e984c00d0bacf4, type: 3}
-  portraitPrefab: {fileID: 3675223419562094035, guid: b88eb609aecde63458e984c00d0bacf4, type: 3}
+  displayName: "\uBC84\uB7ED\uBC84\uC12F"
+  prefab: {fileID: 6234834987690184996, guid: d5cd145f18aaf4e4a97f16ffa36c38ac, type: 3}
+  portraitPrefab: {fileID: 6234834987690184996, guid: d5cd145f18aaf4e4a97f16ffa36c38ac, type: 3}
   portrait:
-    customFraming: 0
+    customFraming: 1
     anchorPath: 
-    localOffset: {x: 0, y: 0, z: 0}
+    localOffset: {x: -0.000085666776, y: 0.039462302, z: 0}
     cameraEuler: {x: 0, y: 180, z: 0}
-    halfHeight: 0.2
+    halfHeight: 0.0516272
     distance: 2
   huntProfile: {fileID: 11400000, guid: 8670be7cb02752d40af0b02efa13a328, type: 2}
   combatProfile: {fileID: 11400000, guid: 9409407d9c70b1d45b45bd7ab567791b, type: 2}

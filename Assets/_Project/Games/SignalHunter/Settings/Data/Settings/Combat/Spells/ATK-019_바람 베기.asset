@@ -18,10 +18,21 @@ MonoBehaviour:
     endWidth: 0.05
     seconds: 0.25
     cameraOffset: {x: 0.1, y: -0.12, z: 0.2}
-    castSound: {fileID: 0}
-    volume: 1
+    castSound: {fileID: 8300000, guid: 2d8888c50437126459f93318e047a3e1, type: 3}
+    volume: 0.25
+    effectSheet: {fileID: 2800000, guid: 98a6a4cd74268d442a52c63246943af5, type: 3}
+    effectMaterial: {fileID: 2100000, guid: 99327c6d7f486dc4493aa7644d350757, type: 2}
+    effectColumns: 8
+    effectRows: 2
+    effectFrames: 9
+    effectSeconds: 0.72
+    effectSize: 1.083
+    effectPivot: {x: 0.5, y: 0.5}
+    effectOnGround: 0
   id: ATK-019
   displayName: "\uBC14\uB78C \uBCA0\uAE30"
+  description: 
+  icon: {fileID: 21300000, guid: 594822477de6e244882c5e70089498b2, type: 3}
   acquisitionMode: 0
   unlockLevel: 2
   elementId: 

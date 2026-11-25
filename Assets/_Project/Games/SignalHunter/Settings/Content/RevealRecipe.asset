@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
   id: reveal_recipe
   displayName: "\uC704\uCE58 \uACF5\uAC1C \uC81C\uC791\uBC95"
-  description:
-  icon: {fileID: 0}
+  description: 
+  icon: {fileID: 21300000, guid: 0fe4002f31f26c34ba52724fbeb41bbd, type: 3}
   resultSpell: {fileID: 0}
   resultItem: {fileID: 11400000, guid: 5b9fd47b0f3570a4193a9fda0c6e3f13, type: 2}
   resultAmount: 1

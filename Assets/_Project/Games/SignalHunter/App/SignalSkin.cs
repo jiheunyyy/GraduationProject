@@ -99,9 +99,10 @@ namespace SignalHunter
             {
                 float s = Mathf.Min(rect.height * .5f, 40);
                 float textWidth = CozyGui.Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
-                float start = face.center.x - (s + 12 + textWidth) * .5f;
+                // An icon alone sits in the middle; the gap belongs to the label.
+                float gap = label.Length > 0 ? 12 : 0, start = face.center.x - (s + gap + textWidth) * .5f;
                 CozyIcons.Draw(new Rect(start, face.center.y - s * .5f, s, s), icon.Value, content);
-                CozyGui.Title(new Rect(start + s + 12, face.y, textWidth + 6, face.height), label, size, content, TextAnchor.MiddleLeft, true);
+                CozyGui.Title(new Rect(start + s + gap, face.y, textWidth + 6, face.height), label, size, content, TextAnchor.MiddleLeft, true);
             }
             else CozyGui.Title(face, label, size, content, TextAnchor.MiddleCenter, true);
             if (clicked) SignalAudio.Play(tone == Tone.Grey ? "back" : "click");
@@ -159,7 +160,8 @@ namespace SignalHunter
             if (!icon) return Button(rect, label, tone, enabled, size);
             bool clicked = Button(rect, "", tone, enabled, size);
             Color content = !enabled ? new Color(1, 1, 1, .85f) : tone == Tone.Gold || tone == Tone.Wood ? Ink : Light;
-            float s = Mathf.Min(rect.height - 24, 64), middle = rect.center.y - 3;
+            // A control-height button has just enough room for the icon at twice its pixel size; less margin keeps it there.
+            float s = Mathf.Min(rect.height - (rect.height < 60 ? 14 : 24), 64), middle = rect.center.y - 3;
             float textWidth = CozyGui.Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
             float start = rect.center.x - (s + 14 + textWidth) * .5f;
             DrawIcon(new Rect(start, middle - s * .5f, s, s), icon, !enabled);
@@ -199,6 +201,17 @@ namespace SignalHunter
                 CozyGui.Title(new Rect(cell.x, start + s, cell.width, caption), labels[i], 16, here ? Ink : Light, TextAnchor.MiddleCenter, true);
             }
             return picked;
+        }
+        /// <summary>Text with a solid outline, for writing straight on the scenery where no panel is behind it.</summary>
+        public static void Outlined(Rect rect, string text, int size, Color fill, Color outline, float thickness = 2, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (dx != 0 || dy != 0) CozyGui.Title(new Rect(rect.x + dx * thickness, rect.y + dy * thickness, rect.width, rect.height), text, size, outline, anchor, true);
+            // A heavier drop under the letters, like a sign's shadow.
+            CozyGui.Title(new Rect(rect.x, rect.y + thickness * 2, rect.width, rect.height), text, size, outline, anchor, true);
+            CozyGui.Title(rect, text, size, fill, anchor, true);
         }
         public static void Text(Rect rect, string text, int size = 18, bool soft = false, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false)
             => CozyGui.Text(rect, text, size, soft ? InkSoft : Ink, anchor, bold);

@@ -176,9 +176,10 @@ namespace MoleHunt.Prototype
         void LateUpdate()
         {
             Initialize();
-            if (!initialized) return;
             float dt = Time.deltaTime;
             if (dt <= 0) return;
+            // A creature without the mole's head and arm bones still turns to the viewer; it only skips the poses.
+            if (!initialized) { TurnToViewer(transform.position, dt); return; }
             RestorePose();
             if (authoredAnimator && authoredAnimator.isActiveAndEnabled)
             {
@@ -189,13 +190,7 @@ namespace MoleHunt.Prototype
 
             if (viewer)
             {
-                Vector3 towardViewer = viewer.position - head.position;
-                Vector3 horizontal = Vector3.ProjectOnPlane(towardViewer, Vector3.up);
-                var facing = facingRoot ? facingRoot : transform;
-                if (horizontal.sqrMagnitude > 0.0001f)
-                    facing.rotation = Quaternion.RotateTowards(facing.rotation,
-                        Quaternion.LookRotation(horizontal, Vector3.up), bodyTurnSpeed * dt);
-
+                Vector3 towardViewer = TurnToViewer(head.position, dt);
                 Vector3 local = transform.InverseTransformDirection(towardViewer);
                 float yaw = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
                 float pitch = -Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
@@ -226,6 +221,19 @@ namespace MoleHunt.Prototype
                 leftArm.Pose(transform, cycle, diggingBlend, descending);
                 rightArm.Pose(transform, cycle + Mathf.PI, diggingBlend, descending);
             }
+        }
+
+        /// <summary>Turns the facing pivot towards the viewer around the vertical axis. Returns the direction to the viewer.</summary>
+        Vector3 TurnToViewer(Vector3 from, float dt)
+        {
+            if (!viewer) return Vector3.zero;
+            Vector3 towardViewer = viewer.position - from;
+            Vector3 horizontal = Vector3.ProjectOnPlane(towardViewer, Vector3.up);
+            var facing = facingRoot ? facingRoot : transform;
+            if (horizontal.sqrMagnitude > 0.0001f)
+                facing.rotation = Quaternion.RotateTowards(facing.rotation,
+                    Quaternion.LookRotation(horizontal, Vector3.up), bodyTurnSpeed * dt);
+            return towardViewer;
         }
 
         void LayerDigging(ArmPose arm, float cycle)

@@ -96,11 +96,20 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 메뉴 UI | Complete UI Essential Pack (색 변경·확대) | Crusenho | CC BY 4.0 |
 | 아이콘 | Shikashi's Fantasy Icons Pack | Matt Firth (shikashipx), game-icons.net 도안 기반 | CC BY 4.0 |
 | 배경 | Simple Nature Pixel Background (세로 화면용 재배치) | CraftPix.net | OGA-BY 3.0 |
-| 메뉴 효과음 | Universal UI Soundpack (편집) | Nathan Gibson | CC BY 4.0 |
-| 메뉴 효과음 | Fantasy Sound Effects Library | Little Robot Sound Factory | CC BY 3.0 |
-| 메뉴 효과음 | Inventory Sound Effects (편집) | artisticdude | CC BY 3.0 |
-| 메뉴 음악 | Medieval: The Old Tower Inn | RandomMind | CC0 |
+| 메뉴·전투 효과음 | 512 Sound Effects (8-bit style) (편집) | Juhani Junkala | CC0 |
+| 메뉴 효과음·징글 | 8-Bit Sound Effects Library (편집) | Little Robot Sound Factory | CC BY 3.0 |
+| 징글 | Chiptune SFX Pack (편집) | FrogPog | CC0 |
+| 버튼 효과음 | Interface Sounds (편집) | Kenney | CC0 |
+| 마법 이펙트 | PVFX Foundry (제작자가 AI 보조 사용을 밝힘) | nerijs (Pixel VFX Studio) | CC0 |
+| 마법 이펙트 | Gothicvania Magic Pack 9 | ansimuz (Luis Zuno) | CC0 |
+| 마법 이펙트 | Free Pixel Effects Pack | CodeManu | CC0 |
+| 메뉴 음악 | Apple Cider | Zane Little Music | CC0 |
+| 전투 음악 | Chiptune Adventures 네 곡 (전투마다 무작위) | Juhani Junkala | CC0 |
+| 보스전 음악 | Great Boss, 8-bit Danger!! Strong Boss (보스전마다 무작위) | Spring Spring, HydroGene | CC0 |
 | 모델 | 두더지 (Whack-A-Mole Animations, 색 변경) | gabrielmendesm (애니메이션), hugoolisanti (모델) | CC BY 4.0 |
+| 모델 | 성난 고목 (Tree Monster) | xJiyu | CC BY 4.0 |
+| 모델 | 푸른 도깨비·눈알 골렘 (Oni Yokai·Golem Yokai) | tranb95 | CC BY 4.0 |
+| 모델 | 버럭버섯·솔방울돼지·허수까마귀·주먹찔레 (Crazy Critter Crate의 Madcap·Swinecone·Deadweight·Rosehips, 전시용 바닥 제거) | Moped | CC BY 4.0 |
 | 모델 | 보스·오브젝트 | Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0) | 표기한 대로 |
 | 게임 효과음 | 몰이·오브젝트 소리 | rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0) | 표기한 대로 |
 | 라이브러리 | MediaPipeUnityPlugin, MediaPipe | homuler, Google | MIT, Apache 2.0 (`Assets/StreamingAssets/ThirdPartyNotices`) |

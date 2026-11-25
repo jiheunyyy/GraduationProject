@@ -13,6 +13,14 @@ $icons = [ordered]@{
   element_fire = @(9,3); element_ice = @(11,21); element_lightning = @(2,3)
   element_earth = @(13,3); element_wind = @(12,3); element_none = @(0,21)
   menu_inventory = @(0,10); menu_codex = @(4,13); menu_crafting = @(4,4); menu_hunting = @(9,5); menu_home = @(3,4)
+  action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10)
+  # One per attack spell (spell_<id>): wind, lightning, earth, fire, ice, then the blows without an element.
+  "spell_ATK-001" = @(12,3); "spell_ATK-002" = @(6,2); "spell_ATK-003" = @(9,5); "spell_ATK-011" = @(15,3)
+  "spell_ATK-004" = @(8,0); "spell_ATK-012" = @(2,3)
+  "spell_ATK-005" = @(6,10); "spell_ATK-006" = @(13,3); "spell_ATK-008" = @(1,17)
+  "spell_ATK-007" = @(9,3); "spell_ATK-009" = @(14,12); "spell_ATK-010" = @(11,21)
+  "spell_ATK-013" = @(15,5); "spell_ATK-014" = @(1,5); "spell_ATK-015" = @(0,8); "spell_ATK-016" = @(11,5); "spell_ATK-017" = @(0,21)
+  "spell_ATK-018" = @(11,3); "spell_ATK-019" = @(5,5); "spell_ATK-020" = @(0,6); "spell_ATK-021" = @(7,5)
 }
 foreach ($k in $icons.Keys) {
   $c = $icons[$k]

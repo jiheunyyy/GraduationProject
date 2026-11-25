@@ -67,7 +67,7 @@ namespace SignalHunter
             session.CapturedBattleUnavailable+=OnCapturedBattleUnavailable;
             session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
             session.HuntItemUsed+=OnHuntItemUsed;
-            session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경·확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0)\n효과음: Nathan Gibson - Universal UI Soundpack (CC BY 4.0, 편집), Little Robot Sound Factory - Fantasy Sound Effects Library (CC BY 3.0), artisticdude - Inventory Sound Effects (CC BY 3.0, 편집)\n음악: RandomMind - Medieval: The Old Tower Inn (CC0)";
+            session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경·확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0)\n효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
             session.Wording=text=>wording.TryGetValue(text,out var replaced)?replaced:null;
             EnsureStartingRecipes();
         }
@@ -201,7 +201,8 @@ namespace SignalHunter
             return y+shown;
         }
         /// <summary>One grid tile: picture area on top, caption below, optional corner badge. Returns true when tapped.</summary>
-        bool Tile(Rect r,string caption,Texture picture=null,bool silhouette=false,string iconId=null,string glyph=null,Color? glyphColor=null,string badge=null,Color? stripe=null,bool selected=false,bool dim=false,bool clickable=true)
+        // The icon is the sprite set on the content's own asset; iconId (a file of Resources/SignalIcons) is the fallback and names the fixed pictures (lock, empty slot).
+        bool Tile(Rect r,string caption,Texture picture=null,bool silhouette=false,Sprite sprite=null,string iconId=null,string glyph=null,Color? glyphColor=null,string badge=null,Color? stripe=null,bool selected=false,bool dim=false,bool clickable=true)
         {
             bool clicked=SignalSkin.Card(r,selected,clickable);
             // Picture on top, caption under it, both clear of the card's bottom lip.
@@ -212,7 +213,7 @@ namespace SignalHunter
             {
                 float s=Mathf.Min(art.width,art.height);var circle=new Rect(art.center.x-s/2,art.center.y-s/2,s,s);
                 // Colour pixel icons stand on the card by themselves; the tinted disc only backs the letter fallback.
-                var icon=SignalSkin.Icon(iconId);
+                var icon=sprite?sprite.texture:SignalSkin.Icon(iconId);
                 if(icon)SignalSkin.DrawIcon(circle,icon,dim);
                 else{CozyGui.Circle(circle,dim?new Color(.82f,.78f,.7f):glyphColor??SignalSkin.Gold);CozyGui.Title(circle,glyph,22,dim?SignalSkin.InkSoft:SignalSkin.Ink,TextAnchor.MiddleCenter,true);}
             }
@@ -247,10 +248,10 @@ namespace SignalHunter
             {
                 // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
                 var owned=tab==0
-                    ? data.inventory.materials.Select(m=>(id:m.id,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
+                    ? data.inventory.materials.Select(m=>(id:m.id,icon:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.icon,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
                         text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,use:"제작 재료 · 몬스터를 토벌하면 얻어요",color:new Color(.8f,.9f,.7f))).ToArray()
                     : catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0)
-                        .Select(i=>(id:i.id,name:i.displayName,count:data.inventory.items.Find(s=>s.id==i.id).quantity,
+                        .Select(i=>(id:i.id,icon:i.icon,name:i.displayName,count:data.inventory.items.Find(s=>s.id==i.id).quantity,
                             text:i.consumable?i.consumable.Snapshot().Description:i.description,use:"탐험 중 인벤토리에서 사용 · 쓰면 1개 소모",color:new Color(.7f,.85f,.98f))).ToArray();
                 int slots=Mathf.Max(12,(owned.Length+Columns-1)/Columns*Columns);
                 float hint=owned.Length==0?48:0;
@@ -258,7 +259,7 @@ namespace SignalHunter
                 {
                     if(i>=owned.Length){SignalSkin.Slot(r);return;}
                     var o=owned[i];
-                    if(Tile(r,o.name,iconId:o.id,glyph:Glyph(o.name),glyphColor:o.color,badge:"×"+o.count))
+                    if(Tile(r,o.name,sprite:o.icon,iconId:o.id,glyph:Glyph(o.name),glyphColor:o.color,badge:"×"+o.count))
                         detail=a=>{DetailHeader(a,o.name,"보유 "+o.count+"개");SignalSkin.Text(new Rect(a.x,a.y+86,a.width,200),(string.IsNullOrEmpty(o.text)?"":o.text+"\n\n")+o.use,18);};
                 });
                 if(owned.Length==0)
@@ -314,7 +315,8 @@ namespace SignalHunter
                 var s=spells[i];bool available=s.Available(Progress.Player.Level,data.craftedSpellIds);
                 var element=catalog.elements.FirstOrDefault(e=>e.id==s.elementId);var recipe=catalog.recipes.FirstOrDefault(c=>c.resultSpell==s);
                 string locked=s.acquisitionMode==SpellAcquisition.Level?"Lv."+s.unlockLevel:recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작":"레시피";
-                if(Tile(r,available?s.displayName:"???",iconId:available?(element?"element_"+element.id:"element_none"):"lock",glyph:available?s.sequence.Length.ToString():"?",glyphColor:element?element.color:new Color(.9f,.88f,.82f),badge:available?null:locked,dim:!available))
+                // A spell shows its own picture; the stripe keeps its element readable at a glance.
+                if(Tile(r,available?s.displayName:"???",sprite:available?s.icon:null,iconId:available?(element?"element_"+element.id:"element_none"):"lock",glyph:available?s.sequence.Length.ToString():"?",glyphColor:element?element.color:new Color(.9f,.88f,.82f),badge:available?null:locked,stripe:available&&element?element.color:(Color?)null,dim:!available))
                     detail=a=>
                     {
                         DetailHeader(a,available?s.displayName:"???",available?"습득한 마법":"아직 쓸 수 없는 마법");

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
+  m_Name: golem_boss
+  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
+  id: golem_boss
+  displayName: "\uB208\uC54C \uACE8\uB818"
+  prefab: {fileID: 4790500633778879756, guid: 8e4c49b616d68734db992734202ae1af, type: 3}
+  portraitPrefab: {fileID: 4790500633778879756, guid: 8e4c49b616d68734db992734202ae1af, type: 3}
+  portrait:
+    customFraming: 1
+    anchorPath: 
+    localOffset: {x: -0.028651118, y: 1.396277, z: 0}
+    cameraEuler: {x: 0, y: 180, z: 0}
+    halfHeight: 2.040504
+    distance: 7.5382233
+  huntProfile: {fileID: 0}
+  combatProfile: {fileID: 11400000, guid: 123d70e71a44aed4082620973054652a, type: 2}
+  experienceReward: 0
+  goldReward: 0

@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: frost_mole
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
   id: frost_mole
-  displayName: "\uC11C\uB9AC\uB450\uB354\uC9C0"
-  prefab: {fileID: 5579902615564695018, guid: 755cf029ac95dd441b092a86173e1172, type: 3}
-  portraitPrefab: {fileID: 5579902615564695018, guid: 755cf029ac95dd441b092a86173e1172, type: 3}
+  displayName: "\uC194\uBC29\uC6B8\uB3FC\uC9C0"
+  prefab: {fileID: 5779137971651851729, guid: f9182b63b1d429147bc98e530d62dda1, type: 3}
+  portraitPrefab: {fileID: 5779137971651851729, guid: f9182b63b1d429147bc98e530d62dda1, type: 3}
   portrait:
-    customFraming: 0
+    customFraming: 1
     anchorPath: 
-    localOffset: {x: 0, y: 0, z: 0}
+    localOffset: {x: 0.0000000037252903, y: 0.024624396, z: 0}
     cameraEuler: {x: 0, y: 180, z: 0}
-    halfHeight: 0.2
+    halfHeight: 0.04314844
     distance: 2
   huntProfile: {fileID: 11400000, guid: 1cc9ce5c66fdbb94a8a5a8c654ddcd89, type: 2}
   combatProfile: {fileID: 11400000, guid: f87bd142d234fdc479037d4e0e6eb12d, type: 2}

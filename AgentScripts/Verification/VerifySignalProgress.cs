@@ -20,7 +20,8 @@ public static class VerifySignalProgress
         try
         {
             foreach(var monster in product.catalog.monsters)isolated.Apply(new ProgressEvent("seen:"+monster.monster.id,ProgressEventKind.Seen,0,10000,monster.monster.id));
-            foreach(var page in new[]{SignalHunterApp.Page.Hunting,SignalHunterApp.Page.BossStages,SignalHunterApp.Page.Codex})
+            product.Navigate(SignalHunterApp.Page.Home);product.OpenHuntMenu();await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Hunting.png");
+            foreach(var page in new[]{SignalHunterApp.Page.BossStages,SignalHunterApp.Page.Codex})
             {product.Navigate(page);await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/"+page+".png");}
             var tab=typeof(SignalHunterApp).GetField("tab",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             tab.SetValue(product,2);await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Spells.png");
@@ -47,8 +48,8 @@ public static class VerifySignalProgress
         {
             Check(!product.BeginStage(2),"Stage 2 initially locked");
             app.Boss.SendMessage("OnApplicationFocus",true);app.Boss.SendMessage("OnApplicationPause",false);
-            product.Navigate(SignalHunterApp.Page.BossStages);product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Hunting,"Boss stage back returns to hunting");
-            product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Home,"Hunting back returns to home");
+            product.Navigate(SignalHunterApp.Page.BossStages);product.Back();Check(product.CurrentPage==SignalHunterApp.Page.Home&&product.HuntMenuOpen,"Boss stage back returns to the hunt choice on home");
+            product.CloseHuntMenu();Check(product.CurrentPage==SignalHunterApp.Page.Home&&!product.HuntMenuOpen,"Closing the hunt choice stays on home");
             var choose=app.SelectMonster;
             try
             {
@@ -233,7 +234,7 @@ public static class VerifySignalProgress
         VerifyRepeatedSave(Check);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         var settings=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
-        catalog.Validate(settings);Check(catalog.monsters.Length==5&&catalog.elements.All(e=>catalog.monsters.Any(m=>m.element==e))&&catalog.bosses.Length==2,"Content graph: every element has a monster");
+        catalog.Validate(settings);Check(catalog.monsters.Length==5&&catalog.elements.All(e=>catalog.monsters.Any(m=>m.element==e))&&catalog.bosses.Length==4,"Content graph: every element has a monster and there are four boss stages");
         Check(catalog.bosses.All(b=>b.boss&&!b.boss.huntProfile)&&catalog.bosses.Select(b=>b.boss).Distinct().Count()==catalog.bosses.Length&&catalog.bosses.Select(b=>b.boss.prefab).Distinct().Count()==catalog.bosses.Length,"Each product stage has its own boss definition and model");
         Check(settings.questDatabase.captureExperience>0&&settings.questDatabase.quests.All(q=>q.experience>0),"Positive capture and quest rewards in product assets");
         var questData=UnityEngine.Object.Instantiate(settings.questDatabase.quests.First(q=>q.condition==QuestKind.PerfectHunt));

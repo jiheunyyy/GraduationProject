@@ -1,47 +1,75 @@
-"""Trim silence and set the peak of short UI sounds; writes 16-bit WAV. Usage: build_audio.py <packs> <out>"""
-import sys, os, wave, struct
+"""Builds Signal Hunter's 8-bit style sound effects from the downloaded packs: mixes to mono, trims silence,
+sets a common loudness (RMS, with a peak ceiling) and writes 16-bit WAV.
+Usage: build_audio.py <unpacked pack folder>... <Assets/_Project/Games/SignalHunter>"""
+import sys, os, wave, struct, math
 
-packs, out = sys.argv[1], sys.argv[2]
+packs, game = sys.argv[1:-1], sys.argv[-1]
+
 
 def find(name):
-    for dp, dn, fn in os.walk(packs):
-        if name in fn and '__MACOSX' not in dp:
-            return os.path.join(dp, name)
+    for pack in packs:
+        for dp, dn, fn in os.walk(pack):
+            if name in fn and '__MACOSX' not in dp:
+                return os.path.join(dp, name)
     raise SystemExit('missing ' + name)
+
 
 def read(path):
     w = wave.open(path, 'rb')
     ch, sw, sr, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
     raw = w.readframes(n); w.close()
-    if sw == 2:
+    if sw == 1:
+        s = [(b - 128) / 128.0 for b in raw]
+    elif sw == 2:
         s = [v / 32768.0 for v in struct.unpack('<%dh' % (len(raw) // 2), raw)]
     elif sw == 3:
         s = [int.from_bytes(raw[i:i+3], 'little', signed=True) / 8388608.0 for i in range(0, len(raw) - 2, 3)]
     else:
         raise SystemExit('unsupported sample width in ' + path)
-    return ch, sr, [s[i:i+ch] for i in range(0, len(s) - ch + 1, ch)]
+    return sr, [sum(s[i:i+ch]) / ch for i in range(0, len(s) - ch + 1, ch)]
 
-def process(source, name, peak, tail=0.12):
-    ch, sr, frames = read(find(source))
-    top = max(abs(v) for f in frames for v in f)
-    loud = [i for i, f in enumerate(frames) if max(abs(v) for v in f) > top * 0.01]
-    a = max(0, loud[0] - int(sr * 0.005)); b = min(len(frames), loud[-1] + int(sr * tail))
-    frames = frames[a:b]; gain = peak / top
+
+def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
+    sr, mono = read(find(source))
+    top = max(abs(v) for v in mono)
+    loud = [i for i, v in enumerate(mono) if abs(v) > top * 0.01]
+    mono = mono[max(0, loud[0] - int(sr * 0.005)):min(len(mono), loud[-1] + int(sr * tail))]
+    rms = math.sqrt(sum(v * v for v in mono) / len(mono))
+    gain = min(10 ** (rms_db / 20.0) / rms, ceiling / top)
     fade = int(sr * 0.02)
     data = bytearray()
-    for i, f in enumerate(frames):
-        g = gain * min(1.0, (len(frames) - i) / float(fade))
-        for v in f:
-            data += struct.pack('<h', max(-32767, min(32767, int(round(v * g * 32767)))))
+    for i, v in enumerate(mono):
+        g = gain * min(1.0, (len(mono) - i) / float(fade))
+        data += struct.pack('<h', max(-32767, min(32767, int(round(v * g * 32767)))))
+    out = os.path.join(game, folder)
+    os.makedirs(out, exist_ok=True)
     w = wave.open(os.path.join(out, name + '.wav'), 'wb')
-    w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr); w.writeframes(bytes(data)); w.close()
-    print('%-8s <- %-24s %.2fs peak %.2f -> %.2f' % (name, source, len(frames) / float(sr), top, peak))
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(bytes(data)); w.close()
+    print('%-16s <- %-28s %.2fs rms %5.1f dB peak %.2f' % (name, source, len(mono) / float(sr), 20 * math.log10(rms * gain), top * gain))
 
-process('Wood Block1.wav', 'click', 0.55)
-process('Wood Block2.wav', 'back', 0.55)
-process('Modern4.wav', 'error', 0.6)
-process('Menu_Select_00.wav', 'confirm', 0.7)
-process('metal-clash.wav', 'craft', 0.8)
-process('leather_inventory.wav', 'equip', 0.8)
-process('Pickup_Gold_00.wav', 'coins', 0.75)
-process('turn_page.wav', 'book', 0.8)
+
+# Juhani Junkala: sfx_*   Little Robot Sound Factory (8-Bit): Craft/Open/Pickup/Jingle_*   FrogPog: level_up, level_passed
+# Kenney (Interface Sounds, OGG decoded to WAV by AgentScripts/Setup/OggToWav.cs): click_001, back_001
+MENU, HUNT, SPELLS = 'Resources/SignalAudio', 'Audio/Hunt', 'Audio/Spells'
+process(MENU, 'click', 'click_001.wav', -27)
+process(MENU, 'back', 'back_001.wav', -27)
+process(MENU, 'confirm', 'sfx_menu_select2.wav', -27)
+process(MENU, 'error', 'sfx_sounds_error2.wav', -27)
+process(MENU, 'coins', 'sfx_coin_double3.wav', -27)
+process(MENU, 'craft', 'Craft_00.wav', -27)
+process(MENU, 'equip', 'Pickup_00.wav', -27)
+process(MENU, 'book', 'Open_00.wav', -27)
+process(MENU, 'win', 'Jingle_Win_00.wav', -26, tail=0.2)
+process(MENU, 'lose', 'Jingle_Lose_00.wav', -26, tail=0.2)
+process(MENU, 'levelup', 'level_up.wav', -26, tail=0.2)
+process(HUNT, 'hunt_success', 'level_passed.wav', -26, tail=0.2)
+process(HUNT, 'hunt_failure', 'sfx_sounds_negative1.wav', -26, tail=0.2)
+process(HUNT, 'hunt_flash', 'sfx_sounds_button12.wav', -27)
+process(HUNT, 'hunt_startle', 'sfx_sounds_impact13.wav', -27)
+process(SPELLS, 'spell_wind', 'sfx_wpn_sword3.wav', -26)
+process(SPELLS, 'spell_lightning', 'sfx_wpn_laser9.wav', -26)
+process(SPELLS, 'spell_earth', 'sfx_exp_short_hard12.wav', -26)
+process(SPELLS, 'spell_fire', 'sfx_exp_short_soft1.wav', -26)
+process(SPELLS, 'spell_ice', 'sfx_sounds_high4.wav', -26)
+process(SPELLS, 'spell_punch', 'sfx_wpn_punch4.wav', -26)
+process(SPELLS, 'spell_cut', 'sfx_wpn_sword1.wav', -26)

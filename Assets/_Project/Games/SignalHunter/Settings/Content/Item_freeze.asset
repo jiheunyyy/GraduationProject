@@ -13,9 +13,12 @@ MonoBehaviour:
   m_Name: Item_freeze
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
   id: freeze
-  displayName: "몬스터 멈추기"
+  displayName: "\uBAAC\uC2A4\uD130 \uBA48\uCD94\uAE30"
+  description: 
   kind: 0
   consumable: {fileID: 11400000, guid: e2041f493bfa2a24c888727da0295ba8, type: 2}
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 57647cac8b2716240814aad7badf9e4c, type: 3}
+  element: {fileID: 0}
+  equipmentSlot: {fileID: 0}
   damageReductionPercent: 0
   bonusHealth: 0

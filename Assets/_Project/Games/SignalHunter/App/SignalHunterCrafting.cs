@@ -75,7 +75,7 @@ namespace SignalHunter
             }
             else SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,bench.height-104),available.Length>0?"아래에서 만들 것을 고르세요.\n필요한 재료와 골드가 여기에 표시돼요.":"이 종류의 제작법이 아직 없어요.",18,true,TextAnchor.MiddleCenter);
             var status=selectedRecipe?CraftAvailability(selectedRecipe.id):CraftStatus.UnknownRecipe;
-            if(SignalSkin.Button(new Rect(bench.x+24,bench.yMax-SignalSkin.ControlHeight-22,bench.width-48,SignalSkin.ControlHeight),CraftStatusText(status),SignalSkin.Tone.Gold,status==CraftStatus.Ready,22,CozyIcon.Hammer))
+            if(SignalSkin.IconButton(new Rect(bench.x+24,bench.yMax-SignalSkin.ControlHeight-22,bench.width-48,SignalSkin.ControlHeight),CraftStatusText(status),"action_craft",SignalSkin.Tone.Gold,status==CraftStatus.Ready,22))
                 Craft(selectedRecipe.id,Guid.NewGuid().ToString("N"));
             // The line under the bench is only there while it has something to say.
             float listTop=bench.yMax+12;
@@ -86,7 +86,7 @@ namespace SignalHunter
                 if(i>=available.Length){SignalSkin.Slot(r);return;}
                 var recipe=available[i];string name=recipe.resultSpell?recipe.resultSpell.displayName:recipe.resultItem.displayName;
                 bool ready=Progress.CraftAvailability(recipe.CraftRules())==CraftStatus.Ready;
-                if(Tile(r,name,iconId:recipe.resultSpell?"element_"+(string.IsNullOrEmpty(recipe.resultSpell.elementId)?"none":recipe.resultSpell.elementId):recipe.resultItem.id,glyph:Glyph(name),glyphColor:new Color(1f,.84f,.5f),badge:recipe.resultAmount>1?"×"+recipe.resultAmount:null,selected:selectedRecipe==recipe,dim:!ready)){selectedRecipe=recipe;notice="";}
+                if(Tile(r,name,sprite:recipe.icon?recipe.icon:recipe.resultSpell?recipe.resultSpell.icon:recipe.resultItem.icon,iconId:recipe.resultSpell?"element_"+(string.IsNullOrEmpty(recipe.resultSpell.elementId)?"none":recipe.resultSpell.elementId):recipe.resultItem.id,glyph:Glyph(name),glyphColor:new Color(1f,.84f,.5f),badge:recipe.resultAmount>1?"×"+recipe.resultAmount:null,selected:selectedRecipe==recipe,dim:!ready)){selectedRecipe=recipe;notice="";}
             });
         }
     }

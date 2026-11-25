@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SignalHunter
 {
     /// <summary>
-    /// Signal Hunter's menu sounds and music (CC BY packs listed in ModelSources/SignalHunter/README.md, RandomMind CC0 loop). Clips are loaded by name from
+    /// Signal Hunter's menu sounds and music (sources are listed in ModelSources/SignalHunter/README.md). Clips are loaded by name from
     /// Resources/SignalAudio. The hunt itself stays music-free: the player listens for the monster there.
     /// The global sound switch (AudioListener.volume) mutes all of it.
     /// </summary>
@@ -23,7 +23,7 @@ namespace SignalHunter
 
         void Awake()
         {
-            instance = this;
+            instance = this; musicSets.Clear(); soundingSet = null;
             effects = gameObject.AddComponent<AudioSource>(); effects.playOnAwake = false; effects.spatialBlend = 0;
             music = gameObject.AddComponent<AudioSource>(); music.playOnAwake = false; music.spatialBlend = 0; music.loop = true; music.volume = musicVolume;
         }
@@ -39,18 +39,37 @@ namespace SignalHunter
             var clip = Clip(name); if (!clip) return;
             LastPlayed = name; instance.effects.PlayOneShot(clip, Mathf.Clamp01(volume * EffectVolume));
         }
-        /// <summary>Menu music runs while the menus are shown and stops for scanning, hunting and battles.</summary>
-        public static void Music(bool on)
+        /// <summary>Music sets. A set is one file (music_menu) or numbered files (music_battle_1, music_battle_2, ...).</summary>
+        public const string MenuMusic = "music_menu", BattleMusic = "music_battle", BossMusic = "music_boss";
+        static readonly Dictionary<string, AudioClip[]> musicSets = new Dictionary<string, AudioClip[]>();
+        static readonly AudioClip[] noTracks = new AudioClip[0];
+        static string soundingSet;
+        public static AudioClip[] MusicSet(string name)
+        {
+            if (musicSets.TryGetValue(name, out var tracks)) return tracks;
+            var found = new List<AudioClip>();
+            var single = Clip(name);
+            if (single) found.Add(single);
+            else for (int number = 1; ; number++) { var clip = Clip(name + "_" + number); if (!clip) break; found.Add(clip); }
+            return musicSets[name] = found.ToArray();
+        }
+        /// <summary>The track that is sounding now, or null.</summary>
+        public static string MusicTrack => MusicPlaying ? instance.music.clip.name : null;
+        /// <summary>
+        /// One looping track at a time; null (or a set with no file) is silence. A set with several tracks plays a
+        /// random one from its beginning each time it starts. A one-track set resumes where it was paused.
+        /// </summary>
+        public static void Music(string set)
         {
             if (!instance) return;
             var source = instance.music;
-            if (on && !Muted)
-            {
-                if (source.isPlaying) return;
-                if (!source.clip) source.clip = Clip("music_menu");
-                if (source.clip) source.Play();
-            }
-            else if (source.isPlaying) source.Pause();
+            var tracks = Muted || set == null ? noTracks : MusicSet(set);
+            if (tracks.Length == 0) { if (source.isPlaying) source.Pause(); soundingSet = null; return; }
+            if (soundingSet == set) { if (!source.isPlaying) source.Play(); return; }
+            soundingSet = set;
+            var clip = tracks[Random.Range(0, tracks.Length)];
+            if (source.clip != clip || tracks.Length > 1) { source.Stop(); source.clip = clip; }
+            source.Play();
         }
     }
 }

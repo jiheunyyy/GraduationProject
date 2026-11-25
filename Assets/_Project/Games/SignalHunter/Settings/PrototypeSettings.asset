@@ -16,6 +16,7 @@ MonoBehaviour:
   huntTarget: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
   playerBattle:
     health: 100
+    damageReductionPercent: 0
     maximumCombo: 5
     attackSeconds: 0.65
   attackSpells: {fileID: 11400000, guid: ae669f2010326a64cbcfeee08ff1f316, type: 2}
@@ -183,10 +184,10 @@ MonoBehaviour:
   sensorSpacing: 0.3
   sensorVolume: 0.7
   sensorClip: {fileID: 8300000, guid: b23e72502f75bae4c8f10c7241dbc63d, type: 3}
-  scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
-  successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
-  failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}
-  flashClip: {fileID: 8300000, guid: ca27b7519e9ff534d82c156186d061e4, type: 3}
+  scareClip: {fileID: 8300000, guid: a7c893549cd46e0488503206d49a2a32, type: 3}
+  successClip: {fileID: 8300000, guid: 82b77332b3a7c1e46820fd93de2aea86, type: 3}
+  failureClip: {fileID: 8300000, guid: 71e28800124e4e14bae06b5afa9e5914, type: 3}
+  flashClip: {fileID: 8300000, guid: 56a95ed78eb2a414f87b91db7648fb30, type: 3}
   uiVolume: 0.3
   floorScanInterval: 0.2
   floorScanColumns: 40

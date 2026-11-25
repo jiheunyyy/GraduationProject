@@ -36,12 +36,12 @@ MonoBehaviour:
     emergenceSeconds: 0.6
     submergeSeconds: 0.5
     recoveredBreath: 0.6
-    modelReferenceDiameter: 0.75
+    modelReferenceDiameter: 0.13986124
     modelScaleMultiplier: 1
     modelEuler: {x: 0, y: 0, z: 0}
-    hiddenHeight: -0.84
-    surfaceHeight: -0.505
-    emergenceStretch: {x: 0.08, y: -0.05, z: 0.08}
+    hiddenHeight: -0.07371195
+    surfaceHeight: 0.0153847365
+    emergenceStretch: {x: 0.06, y: -0.04, z: 0.06}
     contactShadowDiameter: 0.16800001
     clipToBurrow: 1
     emergeClip: {fileID: 8300000, guid: ddf686c730c2c784db41ef0aa8712e01, type: 3}

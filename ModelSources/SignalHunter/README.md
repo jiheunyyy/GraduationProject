@@ -10,15 +10,12 @@
 
 ## 지금 게임에 쓰는 에셋
 
-### 2026-11-23 교체분 (출처 표기형 도트 아이콘·UI·효과음)
+### 2026-11-23 교체분 (출처 표기형 도트 아이콘·UI)
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Resources/SignalIcons/` 19장. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄(색·모양 수정 없음). 칸 위치는 `Tools/build_images.ps1`의 표 |
+| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Resources/SignalIcons/` 43장(2026-11-25에 버튼용 action_explore·action_boss·action_craft 3장과 마법별 `spell_<id>` 21장 추가). 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`AgentScripts/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄(색·모양 수정 없음). 칸 위치는 `Tools/build_images.ps1`의 표 |
 | `itch_crusenho-complete-ui-essential-free.7z` | Complete UI Essential Pack (무료판, Flat 테마) | Crusenho Agus Hennihuno | https://crusenho.itch.io/complete-ui-essential-pack | **CC BY 4.0** | 0.04 MB | `Resources/SignalUI/` 8장(panel·panel_dark·button·card·slot·banner·tab_on·tab_off). Frame01a·Button02a_1·Button01a_1·FrameSlot01a·Banner01a·FrameMarker01a의 **색을 나무·양피지·붉은 리본 색으로 바꾸고 2배로 확대**함. 버튼 두 장은 위쪽 빈 4픽셀을 잘라 냄 |
-| `itch_cyrex-universal-ui-soundpack.zip` | Universal UI/Menu Soundpack | Nathan Gibson (Cyrex Studios) | https://cyrex-studios.itch.io/universal-ui-soundpack | **CC BY 4.0** | 4.67 MB | `Resources/SignalAudio/` click(Wood Block1)·back(Wood Block2)·error(Modern4). **앞뒤 무음을 자르고 음량을 키움** |
-| `oga_fantasy-sound-effects-library.zip` | Fantasy Sound Effects Library | Little Robot Sound Factory | https://opengameart.org/content/fantasy-sound-effects-library | **CC BY 3.0** | 31.02 MB | `Resources/SignalAudio/` win(Jingle_Win_00.mp3)·lose(Jingle_Lose_00.mp3)·levelup(Jingle_Achievement_00.mp3)는 원본 그대로, confirm(Menu_Select_00)·coins(Pickup_Gold_00)는 **16비트로 바꾸고 무음을 자름** |
-| `oga_inventory-sound-effects.zip` | Inventory Sound Effects | artisticdude (게시: Ogrebane) | https://opengameart.org/content/inventory-sound-effects | **CC BY 3.0** (CC BY-SA 3.0·GPL 2.0/3.0 중 선택 가능, CC BY 3.0을 선택) | 0.52 MB | `Resources/SignalAudio/` craft(metal-clash)·equip(leather_inventory)·book(turn_page). **앞뒤 무음을 자르고 음량을 맞춤** |
 
 ### 2026-11-23 추가분 (글꼴·배경)
 
@@ -33,12 +30,68 @@ OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지�
 
 효과음은 직접 들어 보고 고른 것이 아니라 파일 이름과 길이·음높이 변화를 보고 골랐다. 어울리지 않는 소리는 같은 팩 안의 다른 파일로 바꾼다.
 
+### 2026-11-24 추가분 (몬스터 모델)
+
+| 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
+|---|---|---|---|---|---|---|
+| `sketchfab_moped-crazy-critter-crate-madcap.zip` | Crazy Critter Crate - Madcap | Moped | https://sketchfab.com/3d-models/crazy-critter-crate-madcap-3cd16b9c97ab4e6cae0cec9a19f1223b | **CC BY 4.0** | 3.75 MB | `Models/Monsters/Madcap/` → 버럭버섯(`grass_mole`, 바람 속성). 대기 Idle, 공격 Attack 1 (headbutt) |
+| `sketchfab_moped-crazy-critter-crate-swinecone.zip` | Crazy Critter Crate - Swinecone | Moped | https://sketchfab.com/3d-models/crazy-critter-crate-swinecone-bae685e5a9d9442a85e78b1525b08aaf | **CC BY 4.0** | 2.67 MB | `Models/Monsters/Swinecone/` → 솔방울돼지(`frost_mole`, 얼음 속성). 대기 Idle1, 공격 Attack2 (tusks) |
+| `sketchfab_moped-crazy-critter-crate-deadweight.zip` | Crazy Critter Crate - Deadweight | Moped | https://sketchfab.com/3d-models/crazy-critter-crate-deadweight-76e9f7d708ee4ad294428eaf7d0bee75 | **CC BY 4.0** | 4.83 MB | `Models/Monsters/Deadweight/` → 허수까마귀(`spark_mole`, 번개 속성). 대기 Idle (sit), 공격 Attack2 (lash). 전투 높이만 0.65 |
+| `sketchfab_moped-crazy-critter-crate-rosehips.zip` | Crazy Critter Crate - Rosehips | Moped | https://sketchfab.com/3d-models/crazy-critter-crate-rosehips-77105716f97341cebfe32f07ce6a18e3 | **CC BY 4.0** | 3.61 MB | `Models/Monsters/Rosehips/` → 주먹찔레(`ember_mole`, 불 속성). 대기 Idle, 공격 Attack1 (punch + slam) |
+
+네 모델 모두 Sketchfab에 로그인해 원본 형식(FBX와 텍스처 JPG)으로 받았다. 압축 안의 `source/Sketchfab_<이름>.fbx`와 `textures/tex_<이름>.jpg`(Rosehips만 `tex_Rosehip.jpg`)를 `<이름>.fbx`·`<이름>.jpg`로 이름만 바꿔 넣었고 모델·텍스처는 고치지 않았다. 프리팹을 만들 때 **전시용 바닥(`mdl_Ground_Mesh`)만 뺐다**. 재질·애니메이터·프리팹과 몬스터별 몰이·전투·초상화 설정은 `AgentScripts/Setup/ApplyCritter.cs`가 만든다(크기와 높이는 대기 동작의 자세를 재서 정한다). 대지 속성 두더지는 예전 모델 그대로다. 네 몬스터의 이름과 도감 설명은 모델에 맞춰 새로 지었고, 저장 데이터와 맞추기 위해 ID는 `*_mole` 그대로 둔다.
+
+### 2026-11-25 교체·추가분 (음악)
+
+| 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
+|---|---|---|---|---|---|---|
+| `oga_apple-cider.ogg` | Apple Cider | Zane Little Music | https://opengameart.org/content/apple-cider | CC0 | 3.09 MB | `Resources/SignalAudio/music_menu.ogg` 메뉴 음악. 파일 이름만 바꿨다(Vorbis 스트리밍으로 임포트). 도트풍 화면에 맞춰 칩튠으로 바꿨다 |
+| `oga_juhani-junkala-chiptune-adventures-ogg.zip` | 4 Chiptunes (Adventure) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/4-chiptunes-adventure | CC0 | 7.73 MB | 네 곡 모두 사용: `Resources/SignalAudio/music_battle_1`~`_4.ogg`(Stage 1·Stage 2·Boss Fight·Stage Select 순서). 잡은 몬스터와의 전투 음악. 파일 이름만 바꿨다 |
+| `oga_great-boss.ogg` | Great Boss | Spring Spring | https://opengameart.org/content/great-boss | CC0 | 2.57 MB | `Resources/SignalAudio/music_boss_1.ogg` 보스전 음악. 파일 이름만 바꿨다 |
+| `oga_8-bit-danger-strong-boss.mp3` | 8-bit Danger!! Strong Boss | HydroGene | https://opengameart.org/content/8-bit-danger-strong-boss | CC0 | 5.10 MB | `Resources/SignalAudio/music_boss_2.mp3` 보스전 음악. 파일 이름만 바꿨다 |
+
+음악은 상황마다 한 곡씩이다(`SignalHunterApp.MusicFor`): 메뉴 `music_menu`, 잡은 몬스터와의 전투 `music_battle_<번호>`, 보스전 `music_boss_<번호>`. 번호가 붙은 묶음은 전투가 시작될 때마다 그중 한 곡을 무작위로 고른다(`SignalAudio.Music`). 곡을 늘리려면 다음 번호 파일을 넣으면 된다. 탐색과 몰이에는 음악이 없다(몬스터 소리를 듣고 목소리를 인식하는 구간). 전투 승패가 정해지면 승리·패배 효과음을 위해 음악을 멈춘다. 일곱 곡 모두 메뉴 음악과 같은 설정(Vorbis 스트리밍)으로 임포트한다.
+
+### 2026-11-25 교체분 (8비트 효과음)
+
+| 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
+|---|---|---|---|---|---|---|
+| `oga_512-sound-effects-8-bit-style.zip` | 512 Sound Effects (8-bit style) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 | 19.63 MB | 메뉴: confirm(sfx_menu_select2)·error(sfx_sounds_error2)·coins(sfx_coin_double3). 몰이: hunt_failure(sfx_sounds_negative1)·hunt_flash(sfx_sounds_button12)·hunt_startle(sfx_sounds_impact13). 주문: spell_wind(sfx_wpn_sword3)·spell_lightning(sfx_wpn_laser9)·spell_earth(sfx_exp_short_hard12)·spell_fire(sfx_exp_short_soft1)·spell_ice(sfx_sounds_high4)·spell_punch(sfx_wpn_punch4)·spell_cut(sfx_wpn_sword1) |
+| `oga_8-bit-sound-effects-library.zip` | 8-Bit Sound Effects Library | Little Robot Sound Factory | https://opengameart.org/content/8-bit-sound-effects-library | **CC BY 3.0** | 5.36 MB | 메뉴: craft(Craft_00)·equip(Pickup_00)·book(Open_00)·win(Jingle_Win_00)·lose(Jingle_Lose_00) |
+| `oga_chiptune-sfx-pack/` (wav 12개) | Chiptune SFX Pack | FrogPog | https://opengameart.org/content/chiptune-sfx-pack | CC0 | 1.81 MB | levelup(level_up)·hunt_success(level_passed) |
+| `kenney_interface-sounds.zip` | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 | 0.83 MB | 버튼 소리: click(click_001)·back(back_001). "딸깍" 하는 소리로 바꿔 달라는 요청으로 다시 사용. OGG라서 `AgentScripts/Setup/OggToWav.cs`로 WAV로 푼 뒤 빌드한다 |
+
+22개 모두 `Tools/build_audio.py`가 **모노로 섞고, 앞뒤 무음을 자르고, 음량(RMS −26~−27 dBFS, 최대값 0.5 이하)을 맞춰** 16비트 WAV로 쓴다. 메뉴 소리 11개는 `Resources/SignalAudio/`, 몰이 알림음 4개는 `Audio/Hunt/`, 주문 소리 7개는 `Audio/Spells/`에 둔다. 몰이 알림음과 주문 21개의 시전 소리 연결은 `AgentScripts/Setup/ApplySignalSounds.cs`가 한다(주문은 속성별, 속성이 없으면 치기·베기로 나눔). 몬스터가 움직이는 소리와 오브젝트 소리(`Prototype/Audio/`)는 소리로 위치를 찾는 규칙에 쓰이므로 그대로 둔다.
+
+### 2026-11-25 추가분 (마법 이펙트)
+
+| 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
+|---|---|---|---|---|---|---|
+| `itch_nerijs-pvfx-foundry-1.2.0.zip` | PVFX Foundry 1.2.0 | nerijs (Pixel VFX Studio) | https://nerijs.itch.io/pvfx-foundry | CC0 1.0 (시트와 매니페스트. 압축 안 `LICENSE.txt`) | 28.26 MB | 253종 중 17종의 `lit/grid/sprite-sheet.png`를 그대로 사용(`pvfx_<분류>_<이름>.png`). 제작자가 페이지에 "AI Assisted"라고 밝혔다 |
+| `oga_gothicvania-magic-pack-9.zip` | Gothicvania Magic Pack 9 | ansimuz (Luis Zuno) | https://opengameart.org/content/gothicvania-magic-pack-9 | CC0 | 0.08 MB | `spritesheets/Lightning.png`(낙뢰)·`Fire-bomb.png`(화염탄)를 그대로 사용 |
+| `oga_codemanu-free-pixel-effects-pack.zip` | Free Pixel Effects Pack | CodeManu | https://opengameart.org/content/free-pixel-effects-pack | CC0 | 1.44 MB | `10_weaponhit`(충격파)·`19_freezing`(서리 폭풍) 시트를 그대로 사용 |
+
+시트는 고치지 않고 이름만 바꿔 `Effects/Spells/`에 둔다(21장, 0.5 MB). 주문별 배정과 칸 수·프레임 수·길이·크기는 `Tools/build_fx.py`가 `Tools/spell_fx.tsv`에 쓰고, `AgentScripts/Setup/ApplySpellEffects.cs`가 그 표를 읽어 주문에 연결한다. 전투는 정면에서 보므로 이펙트는 날아가지 않고 몬스터 위에 한 번 재생된다(`SpellEffects`). 번개·회오리·가시처럼 바닥에서 솟는 것은 발밑에, 나머지는 몸 가운데에 맞춘다.
+
+```powershell
+python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free Pixel Effects Pack을 푼 폴더> ..\..\Assets\_Project\Games\SignalHunter
+```
+
+### 2026-11-25 추가분 (보스 모델)
+
+| 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
+|---|---|---|---|---|---|---|
+| `sketchfab_xjiyu-tree-monster.zip` | Tree Monster | xJiyu | https://sketchfab.com/3d-models/tree-monster-62d04a4782664a7299ead06ddf9ff497 | **CC BY 4.0** | 6.03 MB | `Models/Monsters/TreeMonster/` → 보스 2단계 성난 고목(`tree_boss`, 바람). 대기 Idle01, 공격 Attack01, 피격 Hit01. `source/Tree Monster.rar` 안의 FBX와 `textures/TreePrefMat.png` |
+| `sketchfab_tranb95-oni-yokai.zip` | Oni Yokai | tranb95 | https://sketchfab.com/3d-models/oni-yokai-5d1d1a7069b54e5fa3e99243c3ce6052 | **CC BY 4.0** | 4.79 MB | `Models/Monsters/OniYokai/` → 보스 3단계 푸른 도깨비(`oni_boss`, 얼음). 대기 Idle, 공격 Jump Smash, 피격 Flinch |
+| `sketchfab_tranb95-golem-yokai.zip` | Golem Yokai | tranb95 | https://sketchfab.com/3d-models/golem-yokai-d0804ef0be404d2d85f338b63da153b1 | **CC BY 4.0** | 9.48 MB | `Models/Monsters/GolemYokai/` → 보스 4단계 눈알 골렘(`golem_boss`, 번개). 대기 Idle, 공격 SmashSwipe (R), 피격 Flinch |
+
+세 모델 모두 Sketchfab에 로그인해 원본 형식(FBX와 텍스처 PNG)으로 받아 `<이름>.fbx`·`<이름>.png`로 이름만 바꿔 넣었고 모델·텍스처는 고치지 않았다. 클립 이름의 `Armature|` 같은 앞머리를 떼고, 재질·애니메이터·프리팹과 보스 정의·전투 프로필·단계 항목을 `AgentScripts/Setup/ApplyBosses.cs`가 만든다. 1단계 해골 병사는 그대로이고, 2단계였던 강화 두더지는 보스에서 뺐다(`Boss2.asset`·`Boss2Profile.asset`은 참조가 없어진 채 남아 있다).
+
 ### 그대로 쓰는 것 (2026-11-11)
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용 |
 |---|---|---|---|---|---|---|
 | `quaternius_animated-monster-pack.zip` | Animated Monsters (박쥐·드래곤·해골·슬라임, 애니메이션 포함) | Quaternius | https://opengameart.org/content/lowpoly-animated-monsters | CC0 | 1.41 MB | 해골만 사용: `Models/Monsters/Skeleton.fbx` → `skeleton_boss.prefab`(보스 1단계, 높이 1로 맞추고 Idle·Attack 애니메이터 연결). 슬라임·드래곤은 적용해 봤으나 생김새가 징그럽다는 판단으로 제외, 박쥐는 비행형이라 제외 |
-| `oga_the-old-tower-inn_loop.wav` | Medieval: The Old Tower Inn (루프) | RandomMind | https://opengameart.org/content/medieval-the-old-tower-inn | CC0 | 8.81 MB | `Resources/SignalAudio/music_menu.wav` 메뉴 음악(Vorbis 스트리밍으로 임포트) |
 
 출처 표기는 게임 설정 화면의 출처 영역에 표시한다(`SignalHunterProgress`가 넣는 `ExtraCredits`).
 
@@ -48,10 +101,13 @@ OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지�
 |---|---|---|---|---|---|---|
 | `itch_kyrise-16x16-rpg-icons-v1.3.zip` | Kyrise's Free 16x16 RPG Icon Pack | Kyrise | https://kyrise.itch.io/kyrises-free-16x16-rpg-icon-pack | CC BY 4.0 | 0.90 MB | 재료 아이콘 보충용. 지금 재료 2종은 Shikashi 팩으로 충분해 미적용. 쓰게 되면 출처 문구에 추가한다 |
 | `kenney_ui-pack-adventure.zip` | UI Pack - Adventure | Kenney | https://kenney.nl/assets/ui-pack-adventure | CC0 | 0.58 MB | 2026-11-23 Crusenho UI로 교체되어 게임에서 뺌 |
-| `kenney_interface-sounds.zip` | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 | 0.83 MB | 2026-11-23 교체되어 게임에서 뺌 |
 | `kenney_rpg-audio.zip` | RPG Audio | Kenney | https://kenney.nl/assets/rpg-audio | CC0 | 0.96 MB | 2026-11-23 교체되어 게임에서 뺌 |
 | `kenney_music-jingles.zip` | Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | CC0 | 1.24 MB | 2026-11-23 교체되어 게임에서 뺌 |
 | `game-icons/*.png` (18장) | 흰색 실루엣 아이콘 | Lorc, Delapouite | https://game-icons.net | CC BY 3.0 | 0.14 MB | 2026-11-23 Shikashi 도트 아이콘으로 교체되어 게임에서 뺌 |
+| `itch_cyrex-universal-ui-soundpack.zip` | Universal UI/Menu Soundpack | Nathan Gibson (Cyrex Studios) | https://cyrex-studios.itch.io/universal-ui-soundpack | CC BY 4.0 | 4.67 MB | 2026-11-25 8비트 효과음으로 교체되어 게임에서 뺌 |
+| `oga_fantasy-sound-effects-library.zip` | Fantasy Sound Effects Library | Little Robot Sound Factory | https://opengameart.org/content/fantasy-sound-effects-library | CC BY 3.0 | 31.02 MB | 2026-11-25 8비트 효과음으로 교체되어 게임에서 뺌 |
+| `oga_inventory-sound-effects.zip` | Inventory Sound Effects | artisticdude (게시: Ogrebane) | https://opengameart.org/content/inventory-sound-effects | CC BY 3.0 (CC BY-SA 3.0·GPL 2.0/3.0 중 선택 가능, CC BY 3.0을 선택) | 0.52 MB | 2026-11-25 8비트 효과음으로 교체되어 게임에서 뺌 |
+| `oga_the-old-tower-inn_loop.wav` | Medieval: The Old Tower Inn (루프) | RandomMind | https://opengameart.org/content/medieval-the-old-tower-inn | CC0 | 8.81 MB | 2026-11-25 Apple Cider로 교체되어 게임에서 뺌 |
 | `oga_a-new-town.mp3` | A New Town (RPG Theme) | cynicmusic | https://opengameart.org/content/a-new-town-rpg-theme | CC0 | 0.77 MB | 미적용 |
 
 ## 받지 못한 것
@@ -74,7 +130,7 @@ powershell -File Tools\build_images.ps1 -Packs <푼 폴더> -Resources ..\..\Ass
 ```
 
 ```powershell
-python Tools\build_audio.py <푼 폴더> ..\..\Assets\_Project\Games\SignalHunter\Resources\SignalAudio
+python Tools\build_audio.py <512 팩을 푼 폴더> <8-Bit 팩을 푼 폴더> Downloads\oga_chiptune-sfx-pack <Kenney OGG를 WAV로 푼 폴더> ..\..\Assets\_Project\Games\SignalHunter
 ```
 
 배경은 CraftPix 압축을 `<푼 폴더>/craftpix_nature/`에 풀고 실행한다.

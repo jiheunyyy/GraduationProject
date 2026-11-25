@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: ember_mole
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
   id: ember_mole
-  displayName: "\uBD88\uB450\uB354\uC9C0"
-  prefab: {fileID: 2715965224289288018, guid: 58bfae4111ff7484c8ce26ea32e25cf9, type: 3}
-  portraitPrefab: {fileID: 2715965224289288018, guid: 58bfae4111ff7484c8ce26ea32e25cf9, type: 3}
+  displayName: "\uC8FC\uBA39\uCC14\uB808"
+  prefab: {fileID: 3736592727962639448, guid: 40647676c1f917041b035607548448a4, type: 3}
+  portraitPrefab: {fileID: 3736592727962639448, guid: 40647676c1f917041b035607548448a4, type: 3}
   portrait:
-    customFraming: 0
+    customFraming: 1
     anchorPath: 
-    localOffset: {x: 0, y: 0, z: 0}
+    localOffset: {x: -0.0010856539, y: 0.031924654, z: 0}
     cameraEuler: {x: 0, y: 180, z: 0}
-    halfHeight: 0.2
+    halfHeight: 0.051853094
     distance: 2
   huntProfile: {fileID: 11400000, guid: a9c0df21b4919a94393d5d1c46c6b56a, type: 2}
   combatProfile: {fileID: 11400000, guid: deaf31c76cc981a419279e19dac99a11, type: 2}

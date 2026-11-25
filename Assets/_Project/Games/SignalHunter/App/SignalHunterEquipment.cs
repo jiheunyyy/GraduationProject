@@ -66,7 +66,7 @@ namespace SignalHunter
                 var equipped=data.inventory.equipped.Find(e=>e.slotId==slot);
                 var item=equipped==null?null:catalog.items.FirstOrDefault(c=>c.id==equipped.itemId);
                 var r=new Rect(x+i*(cell+gap),y+62,cell,ItemCell);
-                if(Tile(r,item?item.displayName:label,iconId:item?item.id:"slot_"+slot,glyph:item?Glyph(item.displayName):"+",glyphColor:new Color(.82f,.86f,.95f),badge:item?label:null,selected:item,dim:!item,clickable:equipped!=null))
+                if(Tile(r,item?item.displayName:label,sprite:item?item.icon:catalog.equipmentSlots.FirstOrDefault(s=>s.id==slot)?.icon,iconId:item?item.id:"slot_"+slot,glyph:item?Glyph(item.displayName):"+",glyphColor:new Color(.82f,.86f,.95f),badge:item?label:null,selected:item,dim:!item,clickable:equipped!=null))
                     detail=a=>GearDetail(a,item,equipped.itemId,slot,true);
             }
             SignalSkin.Text(new Rect(x,y+listTop-26,width,24),"가진 장비",15,true,TextAnchor.MiddleLeft);
@@ -74,7 +74,7 @@ namespace SignalHunter
             {
                 if(i>=owned.Length){SignalSkin.Slot(r);return;}
                 var item=owned[i];bool worn=data.inventory.equipped.Any(e=>e.itemId==item.id);
-                if(Tile(r,item.displayName,iconId:item.id,glyph:Glyph(item.displayName),glyphColor:new Color(.82f,.86f,.95f),badge:worn?"착용":"×"+data.inventory.items.Find(s=>s.id==item.id).quantity,selected:worn))
+                if(Tile(r,item.displayName,sprite:item.icon,iconId:item.id,glyph:Glyph(item.displayName),glyphColor:new Color(.82f,.86f,.95f),badge:worn?"착용":"×"+data.inventory.items.Find(s=>s.id==item.id).quantity,selected:worn))
                     detail=a=>GearDetail(a,item,item.id,item.equipmentSlot?item.equipmentSlot.id:null,worn);
             });
             if(messageRoom>0)SignalSkin.Text(new Rect(x,below+6,width,28),message,15,true,TextAnchor.MiddleCenter);

@@ -51,7 +51,7 @@ public static class VerifyGameSeparation
             Check(app.StorageDirectory.EndsWith("SignalHunter"),"Product storage separated");
             foreach(SignalHunterApp.Page page in Enum.GetValues(typeof(SignalHunterApp.Page)))
             {front.Navigate(page);Check(front.CurrentPage==page,"Navigation "+page);}
-            front.Navigate(SignalHunterApp.Page.Hunting);front.BeginExploration();
+            front.Navigate(SignalHunterApp.Page.Home);front.OpenHuntMenu();Check(front.HuntMenuOpen,"Hunt choice opens on home");front.BeginExploration();
         }
         else
         {

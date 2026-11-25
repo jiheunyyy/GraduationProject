@@ -14,8 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
   id: reveal
   displayName: "\uC704\uCE58 \uACF5\uAC1C"
+  description: 
   kind: 0
   consumable: {fileID: 11400000, guid: 158c520b9d5356e4abf2938a4f6355a6, type: 2}
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 0fe4002f31f26c34ba52724fbeb41bbd, type: 3}
+  element: {fileID: 0}
+  equipmentSlot: {fileID: 0}
   damageReductionPercent: 0
   bonusHealth: 0

@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: spark_mole
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
   id: spark_mole
-  displayName: "\uBC88\uAC1C\uB450\uB354\uC9C0"
-  prefab: {fileID: 3826542846346302551, guid: 76aa219d637b5c046848050bcc07d616, type: 3}
-  portraitPrefab: {fileID: 3826542846346302551, guid: 76aa219d637b5c046848050bcc07d616, type: 3}
+  displayName: "\uD5C8\uC218\uAE4C\uB9C8\uADC0"
+  prefab: {fileID: 8484938851823648343, guid: d8fd9a75d3646a34c8cf5b6bb8f65b86, type: 3}
+  portraitPrefab: {fileID: 8484938851823648343, guid: d8fd9a75d3646a34c8cf5b6bb8f65b86, type: 3}
   portrait:
-    customFraming: 0
+    customFraming: 1
     anchorPath: 
-    localOffset: {x: 0, y: 0, z: 0}
+    localOffset: {x: 0.0009775683, y: 0.045882754, z: 0}
     cameraEuler: {x: 0, y: 180, z: 0}
-    halfHeight: 0.2
+    halfHeight: 0.069698215
     distance: 2
   huntProfile: {fileID: 11400000, guid: 962fbb6b88eb4d0469f912355cb31cd7, type: 2}
   combatProfile: {fileID: 11400000, guid: de9073e6a1957c343bef4896994e30cb, type: 2}

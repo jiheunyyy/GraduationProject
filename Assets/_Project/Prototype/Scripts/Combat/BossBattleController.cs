@@ -250,7 +250,7 @@ namespace MoleHunt.Prototype
             if(!Battle.Attack(AimPart)) return false;
             app.HandForeground.ResetGestureInput();
             if(AimPart!=BossPart.Miss) boss.Flash();
-            effects.Show(ray.origin+Camera.transform.TransformDirection(presentation.cameraOffset),hit,presentation);
+            effects.Show(ray.origin+Camera.transform.TransformDirection(presentation.cameraOffset),hit,presentation,boss.Bounds,Camera.transform);
             return true;
         }
         void Update()
@@ -259,7 +259,7 @@ namespace MoleHunt.Prototype
             if(Tracking && !paused && focused && !boss) Spawn();
             if(battleRoot) battleRoot.gameObject.SetActive(Tracking);
             if(boss && !app.Desktop) TrackAnchor();
-            effects.Tick(Time.unscaledDeltaTime);
+            effects.Tick(Time.unscaledDeltaTime,Camera?Camera.transform:null);
             bool available=Available;
             // Tracking or focus came back mid-tell: the camera may have jumped during relocalisation, so the
             // dodge reference is the direction the player is actually facing now, not the pre-loss one.
