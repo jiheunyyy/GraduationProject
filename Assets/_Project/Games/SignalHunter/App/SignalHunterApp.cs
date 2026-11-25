@@ -36,6 +36,7 @@ namespace SignalHunter
         void Update()
         {
             TickProgress();
+            TickFade();
             // Development aid on a PC: F9 opens everything on this save and leaves the crafting to do by hand;
             // Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
             var keyboard=UnityEngine.InputSystem.Keyboard.current;
@@ -69,11 +70,17 @@ namespace SignalHunter
         public void CloseHuntMenu() { HuntMenuOpen=false; notice=""; }
         /// <summary>Back to home. The boss stages were reached through the hunt choice, so that is where "뒤로" lands.</summary>
         public void Back() { Navigate(Page.Home); }
+        /// <summary>Whether a hunt can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
+        bool ExplorationAllowed()
+        {
+            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen) return false;
+            Progress.Player.Data.explorationCharges.Refresh(Now);
+            if(!VerificationMode&&catalog.chargesEnabled&&Progress.Player.Data.explorationCharges.current==0){notice=ChargeHint(Progress.Player.Data.explorationCharges,"AP");return false;}
+            return true;
+        }
         public void BeginExploration()
         {
-            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen) return;
-            Progress.Player.Data.explorationCharges.Refresh(Now);
-            if(!VerificationMode&&catalog.chargesEnabled&&Progress.Player.Data.explorationCharges.current==0){notice=ChargeHint(Progress.Player.Data.explorationCharges,"AP");return;}
+            if (!ExplorationAllowed()) return;
             session.FlowHud.StartGame();
         }
         public void BeginBoss()
@@ -128,6 +135,7 @@ namespace SignalHunter
         /// </summary>
         void OnBackKey()
         {
+            if(Fading)return;
             if(!session.Opening||session.Boss.Active)
             {
                 if(session.Desktop)return;
@@ -285,7 +293,7 @@ namespace SignalHunter
                         if(catalog.chargesEnabled)Cost(new Rect(bx+24,card.y+58,button-24,22),"charge_bp",SignalSkin.InkSoft);
                     }
                     else SignalSkin.DrawIcon(new Rect(bx+button-44,card.y+34,32,32),SignalSkin.Icon("lock"),true);
-                    if(chosen){BeginStage(stage.stage);break;}
+                    if(chosen){int entered=stage.stage;if(StageAllowed(entered))FadeThrough(()=>BeginStage(entered),()=>CameraSees);break;}
                 }
                 GUI.EndScrollView();
                 SignalSkin.Text(new Rect(ix,listTop+listHeight+8,iw,60),notice,17,true);
@@ -363,7 +371,7 @@ namespace SignalHunter
                 if(catalog.chargesEnabled)Cost(new Rect(rect.x,rect.y+108,rect.width,22),orb,ink);
                 return clicked;
             }
-            if(Choice(panel.x+pad,"탐험","action_explore","charge_ap",SignalSkin.Tone.Gold)){BeginExploration();return;}
+            if(Choice(panel.x+pad,"탐험","action_explore","charge_ap",SignalSkin.Tone.Gold)){if(ExplorationAllowed())FadeThrough(BeginExploration,()=>CameraSees);return;}
             if(Choice(panel.x+pad+half+12,"토벌","action_boss","charge_bp",SignalSkin.Tone.Red)){Navigate(Page.BossStages);return;}
             if(warn)SignalSkin.Text(new Rect(panel.x+pad,cy+choice+10,panel.width-pad*2,52),notice,17,true,TextAnchor.MiddleCenter);
             // A touch on the dimmed screen closes the choice. Asked last: the buttons above have had their turn.

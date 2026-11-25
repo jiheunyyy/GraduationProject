@@ -3,6 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using MoleHunt.Prototype.Core;
 using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -13,7 +15,9 @@ namespace MoleHunt.Prototype
     /// One bounded CPU job consumes a private snapshot of the AR camera. No second camera, no floor state.
     /// The recognizer and mask generator run serially off the Unity main thread. Rendering uses live camera color.
     /// Kept light for a phone: it runs only where hands are read (a battle, the test screens), slows down while
-    /// no hand is in view, and reuses its buffers from frame to frame.
+    /// no hand is in view, reuses its buffers from frame to frame, and does its own per-pixel work (setting the
+    /// picture upright, the mask) in Burst jobs. Status says where the time of a frame went: preparing the
+    /// picture (main thread), recognition (worker thread), the mask (a job thread).
     /// </summary>
     public sealed class ArHandForeground : MonoBehaviour
     {
@@ -27,7 +31,12 @@ namespace MoleHunt.Prototype
         // Where the hand was in the last two results, to draw the mask where the hand has moved to since (top-down, 0..1).
         Vector2 lastCentre, velocity; double lastCentreAt = double.NaN;
         const float MinimumSpeed = .2f, MaximumShift = .12f;
-        byte[] frame;
+        // The upright picture of the frame in work and the mask's arrays: this component's, on the main thread.
+        NativeArray<byte> frame; int frameWidth, frameHeight; bool frameMask, frameForearm;
+        readonly HandMaskBuffers maskBuffers = new HandMaskBuffers();
+        byte[] maskBytes;
+        // The frame whose mask is being built on a job thread; no new frame is taken until it is done.
+        Result masking; JobHandle maskHandle; double maskingSince;
         public event Action<HandSign> GestureRecognized;
         public double ProcessingMilliseconds { get; private set; }
         public bool HasMask => view && view.Visible;
@@ -48,15 +57,34 @@ namespace MoleHunt.Prototype
         Task<Result> pending;
         double pendingSince;
         bool paused, stopped;
-        // Failure policy: a worker that throws or stops answering is replaced and retried after a cooldown.
-        // Only repeated failures stop recognition for the session; a single native hiccup must not.
+        // Failure policy: a worker that throws or stops answering is replaced and retried after a cooldown that
+        // grows with repeated failures (2, 5, then 10 seconds). Failures alone never stop recognition for the
+        // session: only workers that could not be released do (below). A new battle starts with a clean count.
         int failures;
         // Workers abandoned while their task was still running. Decremented on the task's thread only after the
         // worker disposed successfully; a failed dispose keeps counting. At the limit no new worker is created.
         int abandonedWorkers;
         double retryAt = double.NegativeInfinity;
-        const double WorkerTimeoutSeconds = 3, RetryCooldownSeconds = 2;
-        const int MaximumFailures = 3, MaximumAbandonedWorkers = 2;
+        const double WorkerTimeoutSeconds = 3, UnansweredSeconds = 3;
+        const int MaximumAbandonedWorkers = 2;
+        static double Cooldown(int failures) => failures <= 1 ? 2 : failures == 2 ? 5 : 10;
+        // When recognition last became possible and when it last answered (with a hand or without).
+        double processingSince = double.NegativeInfinity, lastResultAt = double.NegativeInfinity;
+        bool wasProcessing;
+        /// <summary>
+        /// Whether a hand shown now would be read: false on a device without hand input (a PC), while recognition
+        /// is stopped or waiting to retry, and when it has not answered for a few seconds. A screen that needs the
+        /// signs offers another way to give them while this is false.
+        /// </summary>
+        public bool InputAvailable => manager && CanProcess
+            && Time.realtimeSinceStartupAsDouble - Math.Max(processingSince, lastResultAt) <= UnansweredSeconds;
+        /// <summary>A new battle: earlier failures are forgotten, and recognition that had stopped starts again when its workers were released.</summary>
+        public void Rearm()
+        {
+            failures = 0; retryAt = double.NegativeInfinity;
+            if (!stopped || modelBytes == null || Volatile.Read(ref abandonedWorkers) >= MaximumAbandonedWorkers) return;
+            stopped = false; worker ??= new Worker(modelBytes); Status = "손 영상 대기";
+        }
         public int AbandonedWorkers => Volatile.Read(ref abandonedWorkers);
         bool Suspended => Time.realtimeSinceStartupAsDouble < retryAt;
         int generation, gestureGeneration, screenWidth, screenHeight;
@@ -68,37 +96,42 @@ namespace MoleHunt.Prototype
         sealed class Result
         {
             public byte[] mask; public int width, height, generation, gestureGeneration;
-            public bool hand; public Vector2 centre;
-            public double capturedAt, milliseconds;
+            public bool hand; public Vector2 centre; public Vector2[] points;
+            // The hand's chroma range of the frame, when the edge is to be decided from the camera's picture.
+            public Vector4? chroma;
+            // milliseconds: the recognition on the worker thread. prepare and mask: the main thread's share.
+            public double capturedAt, milliseconds, prepareMilliseconds, maskMilliseconds;
             public string category; public float confidence;
         }
         sealed class Worker : IDisposable
         {
             readonly byte[] model;
             MediaPipeGestureDetector detector;
-            readonly HandForegroundMask segmentation = new HandForegroundMask();
-            // Kept between frames: the native copy of the picture and the hand's points.
+            // Kept between frames: this worker's own copy of the picture (it may outlive the component's when it is
+            // abandoned mid-frame) and the hand's points.
             NativeArray<byte> input; Vector2[] points = new Vector2[21];
             public Worker(byte[] bytes) { model = bytes; }
-            public Result Process(byte[] rgb, int width, int height, long timestamp, double time, int generation, int gestureGeneration, bool makeMask, bool forearm)
+            /// <summary>Main thread, while this worker is idle: takes the picture of the next frame.</summary>
+            public void Load(NativeArray<byte> picture)
+            {
+                if (!input.IsCreated || input.Length != picture.Length)
+                { if (input.IsCreated) input.Dispose(); input = new NativeArray<byte>(picture.Length, Allocator.Persistent, NativeArrayOptions.UninitializedMemory); }
+                input.CopyFrom(picture);
+            }
+            public Result Process(int width, int height, long timestamp, double time, int generation, int gestureGeneration, double prepare)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 detector ??= new MediaPipeGestureDetector(model);
-                if (!input.IsCreated || input.Length != rgb.Length)
-                { if (input.IsCreated) input.Dispose(); input = new NativeArray<byte>(rgb.Length, Allocator.Persistent, NativeArrayOptions.UninitializedMemory); }
-                input.CopyFrom(rgb);
                 var output = detector.Recognize(input, width, height, 3, timestamp);
-                var result = new Result { width = width, height = height, capturedAt = time, generation = generation, gestureGeneration = gestureGeneration };
+                var result = new Result { width = width, height = height, capturedAt = time, generation = generation, gestureGeneration = gestureGeneration, prepareMilliseconds = prepare };
                 if (output.handLandmarks != null && output.handLandmarks.Count > 0)
                 {
                     var hand = output.handLandmarks[0].landmarks;
                     if (points.Length != hand.Count) points = new Vector2[hand.Count];
                     var sum = Vector2.zero;
                     for (int i = 0; i < points.Length; i++) { points[i] = new Vector2(hand[i].x, hand[i].y); sum += points[i]; }
-                    result.hand = true; result.centre = points.Length > 0 ? sum / points.Length : Vector2.zero;
-                    segmentation.Forearm = forearm;
-                    // The mask is the segmenter's own buffer: it is uploaded on the main thread before the next frame is given to this worker.
-                    if(makeMask) result.mask = segmentation.Build(rgb, width, height, points);
+                    // The points are this worker's own array: the main thread reads them before it gives the worker its next frame.
+                    result.hand = true; result.centre = points.Length > 0 ? sum / points.Length : Vector2.zero; result.points = points;
                     if (output.gestures != null && output.gestures.Count > 0 && output.gestures[0].categories.Count > 0)
                     {
                         var category = output.gestures[0].categories[0];
@@ -142,7 +175,11 @@ namespace MoleHunt.Prototype
             if (!manager) return;
             if (screenWidth != Screen.width || screenHeight != Screen.height)
             { screenWidth = Screen.width; screenHeight = Screen.height; Invalidate(); }
-            if (!CanProcess)
+            bool processing = CanProcess;
+            if (processing && !wasProcessing) processingSince = Time.realtimeSinceStartupAsDouble;
+            wasProcessing = processing;
+            view.CopyCamera = processing && app.settings.handEdgeRefine && app.settings.handForeground;
+            if (!processing)
             {
                 Invalidate();
                 if (app && !stopped && !paused && !app.Opening && !Wanted) Status = "손 인식 쉬는 중 (전투에서만 사용)";
@@ -154,12 +191,27 @@ namespace MoleHunt.Prototype
             if (pending != null && pending.IsCompleted)
             {
                 var completed = pending; pending = null;
+                lastResultAt = Time.realtimeSinceStartupAsDouble;
                 try
                 {
-                    Consume(completed.GetAwaiter().GetResult(), Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge);
-                    failures = 0;
+                    var result = completed.GetAwaiter().GetResult();
+                    if (!StartMask(result)) { Consume(result, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge); failures = 0; }
                 }
                 catch (Exception e) { Fail("손 인식 오류", e, replaceWorker: true); }
+            }
+            if (masking != null && maskHandle.IsCompleted)
+            {
+                var result = masking; masking = null; maskHandle.Complete();
+                // Two bytes a pixel: the mask, and how much hand is around (the band the shader decides in).
+                int size = result.width * result.height * 2;
+                if (maskBytes == null || maskBytes.Length != size) maskBytes = new byte[size];
+                maskBuffers.Packed.CopyTo(maskBytes);
+                var range = maskBuffers.Range; float slack = app.settings.handEdgeSlack;
+                result.chroma = app.settings.handEdgeRefine && !float.IsNaN(range[0])
+                    ? new Vector4(range[0] - slack, range[1] + slack, range[2] - slack, range[3] + slack) : (Vector4?)null;
+                // From handing the job out to finding it done: the time of the job itself and the wait for this frame.
+                result.mask = maskBytes; result.maskMilliseconds = (Time.realtimeSinceStartupAsDouble - maskingSince) * 1000;
+                Consume(result, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge); failures = 0;
             }
             if (!Fresh(maskTime, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge)) view.Hide();
             else
@@ -174,15 +226,28 @@ namespace MoleHunt.Prototype
         public static bool Fresh(double captured, double now, double maximumAge) =>
             !double.IsNaN(captured) && !double.IsNaN(now) && now >= captured && now - captured <= maximumAge;
 
+        /// <summary>
+        /// Hands the mask of the frame just recognized to a Burst job on a job thread, from the picture this
+        /// component still holds (no new frame is taken while one is in work). False when the frame needs no mask
+        /// (no hand, masks switched off, a frame from before a reset): the caller then uses the result as it is.
+        /// </summary>
+        bool StartMask(Result result)
+        {
+            if (!result.hand || !frameMask || result.generation != generation || result.points == null || result.points.Length != 21
+                || !frame.IsCreated || result.width != frameWidth || result.height != frameHeight) return false;
+            maskHandle = maskBuffers.Schedule(frame, frameWidth, frameHeight, result.points, frameForearm);
+            masking = result; maskingSince = Time.realtimeSinceStartupAsDouble;
+            return true;
+        }
         void Consume(Result result, double now, double maximumAge)
         {
-            ProcessingMilliseconds = result.milliseconds;
+            ProcessingMilliseconds = result.prepareMilliseconds + result.milliseconds + result.maskMilliseconds;
             if (result.generation != generation) return;
             // Mask lifetime and gesture lifetime are independent. A late result must not paint a stale mask,
             // but it is still a correctly time-stamped pose sample: hold timing keeps accumulating, so a slow
             // device loses hand occlusion, not spell input. HandGestureInput handles sample gaps itself.
             bool fresh = Fresh(result.capturedAt, now, maximumAge);
-            string cost = $"{result.milliseconds:F0}ms";
+            string cost = $"준비 {result.prepareMilliseconds:F1} 인식 {result.milliseconds:F0} 마스크 {result.maskMilliseconds:F1}ms";
             // A combo reset invalidates gesture history, never a valid camera mask.
             // Render before notifying listeners, which may reset input or invalidate the camera.
             maskTime = fresh && result.mask != null ? result.capturedAt : double.NegativeInfinity;
@@ -199,7 +264,7 @@ namespace MoleHunt.Prototype
             if (!fresh) { view.Hide(); Status = $"손 결과 지연 {cost} · 가림 생략"; }
             else if (!app.settings.handForeground) { view.Hide(); Status = $"손동작 인식 {cost} · 가림 표시 꺼짐"; }
             else if (result.mask == null) { view.Hide(); Status = $"손 없음 · {cost}"; }
-            else { view.Show(result.mask, result.width, result.height); Status = $"손 가림 · {cost}"; }
+            else { view.Show(result.mask, result.width, result.height, result.chroma); Status = $"손 가림 · {cost}"; }
             if (result.gestureGeneration != gestureGeneration) return;
             signTime = result.capturedAt;
             LastSign = HandGestureInput.Map(result.category);
@@ -220,9 +285,9 @@ namespace MoleHunt.Prototype
             failures++; Invalidate();
             if (replaceWorker) ReplaceWorker();
             if (stopped) return;   // the abandoned-worker limit was reached while replacing
-            if (failures >= MaximumFailures) { stopped = true; Status = reason + " · 손 인식 중단 (앱 재시작 필요)"; return; }
-            retryAt = Time.realtimeSinceStartupAsDouble + RetryCooldownSeconds;
-            Status = $"{reason} · {RetryCooldownSeconds:F0}초 후 재시도 ({failures}/{MaximumFailures})";
+            double wait = Cooldown(failures);
+            retryAt = Time.realtimeSinceStartupAsDouble + wait;
+            Status = $"{reason} · {wait:F0}초 후 재시도 ({failures}번째)";
         }
 
         // A stuck or faulted detector is abandoned: its task cannot be cancelled, so it disposes itself when it
@@ -234,7 +299,7 @@ namespace MoleHunt.Prototype
             if (Volatile.Read(ref abandonedWorkers) >= MaximumAbandonedWorkers)
             {
                 // Every outstanding worker still holds a running task, its input buffer or native detector state.
-                stopped = true; Invalidate(); Status = "손 인식 중단 · 해제되지 않은 작업 누적 (앱 재시작 필요)";
+                stopped = true; Invalidate(); Status = "손 인식 중단 · 해제되지 않은 작업 누적";
                 return;
             }
             worker = modelBytes != null ? new Worker(modelBytes) : null;
@@ -261,11 +326,14 @@ namespace MoleHunt.Prototype
 
         void Capture(ARCameraFrameEventArgs args)
         {
-            if (!CanProcess || pending != null || !args.displayMatrix.HasValue) return;
+            if (!CanProcess || pending != null || masking != null || !args.displayMatrix.HasValue) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < nextFrame) return;
             nextFrame = now + Mathf.Max(.033f, FrameInterval);
             if (!mapping.Update(session, manager, app.arInput.playerCamera)) { Status = "손 영상 좌표 대기"; return; }
+            var activeWorker = worker;
+            if (activeWorker == null) return;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             if (!manager.TryAcquireLatestCpuImage(out var image)) return;
             using (image)
             {
@@ -277,12 +345,14 @@ namespace MoleHunt.Prototype
                 float aspect = Screen.width / (float)Mathf.Max(1, Screen.height);
                 int width = aspect <= 1 ? Mathf.Max(32, Mathf.RoundToInt(longEdge * aspect)) : longEdge;
                 int height = aspect <= 1 ? longEdge : Mathf.Max(32, Mathf.RoundToInt(longEdge / aspect));
-                int sourceWidth = Mathf.Min(640, image.width);
+                // The camera's picture is asked for no larger than the upright one needs (one and a half times its
+                // long edge): converting it is main-thread work, and the sampling below takes one pixel for one.
+                int sourceWidth = Mathf.Min(image.width, Mathf.Max(160, longEdge * 3 / 2));
                 int sourceHeight = Mathf.RoundToInt(sourceWidth * image.height / (float)image.width);
                 var conversion = new XRCpuImage.ConversionParams {
                     inputRect = new RectInt(0,0,image.width,image.height), outputDimensions = new Vector2Int(sourceWidth,sourceHeight),
                     outputFormat = TextureFormat.RGB24, transformation = XRCpuImage.Transformation.None };
-                using var source = new NativeArray<byte>(image.GetConvertedDataSize(conversion), Allocator.Temp);
+                using var source = new NativeArray<byte>(image.GetConvertedDataSize(conversion), Allocator.TempJob);
                 image.Convert(conversion, source);
                 // A separate, upright viewport snapshot: MediaPipe needs top-down pixels.
                 // This uses the same calibrated ARCore coordinate conversion as floor input, but a separate instance/buffer.
@@ -290,13 +360,17 @@ namespace MoleHunt.Prototype
                 var origin = mapping.CameraUv(DepthObjectDetector.ImageUv(display, Vector2.zero));
                 var right = mapping.CameraUv(DepthObjectDetector.ImageUv(display, Vector2.right)) - origin;
                 var up = mapping.CameraUv(DepthObjectDetector.ImageUv(display, Vector2.up)) - origin;
-                // One picture buffer for every frame: the worker has finished with the last one (pending is null here).
-                byte[] rgb = frame = Resample(source, sourceWidth, sourceHeight, width, height, origin, right, up, frame);
-                var activeWorker = worker; int revision = generation, gestureRevision = gestureGeneration;
-                bool makeMask=app.settings.handForeground, forearm=app.settings.handForearm;
-                if (activeWorker == null) return;
+                // One picture buffer for every frame: the last frame's mask was built before this one is taken (pending is null here).
+                if (!frame.IsCreated || frame.Length != width * height * 3)
+                { if (frame.IsCreated) frame.Dispose(); frame = new NativeArray<byte>(width * height * 3, Allocator.Persistent, NativeArrayOptions.UninitializedMemory); }
+                new HandResampleJob { Source = source, SourceWidth = sourceWidth, SourceHeight = sourceHeight, Width = width, Height = height,
+                    Origin = new float2(origin.x, origin.y), Right = new float2(right.x, right.y), Up = new float2(up.x, up.y), Output = frame }.Run();
+                frameWidth = width; frameHeight = height; frameMask = app.settings.handForeground; frameForearm = app.settings.handForearm;
+                activeWorker.Load(frame);
+                int revision = generation, gestureRevision = gestureGeneration;
+                double prepare = watch.Elapsed.TotalMilliseconds;
                 pendingSince = now;
-                pending = Task.Run(() => activeWorker.Process(rgb, width, height, timestamp, now, revision, gestureRevision, makeMask, forearm));
+                pending = Task.Run(() => activeWorker.Process(width, height, timestamp, now, revision, gestureRevision, prepare));
             }
         }
 
@@ -331,7 +405,14 @@ namespace MoleHunt.Prototype
                 var ownedWorker = worker; var stale = pending; worker = null; pending = null;
                 RetireWorker(ownedWorker, stale);
             }
-            finally { if (view) Destroy(view.gameObject); }
+            finally
+            {
+                if (view) Destroy(view.gameObject);
+                // This component's own arrays: no task reads them (a worker has its own copy of the picture), and the mask's job is waited for.
+                maskHandle.Complete(); masking = null;
+                if (frame.IsCreated) frame.Dispose();
+                maskBuffers.Dispose();
+            }
         }
     }
 }

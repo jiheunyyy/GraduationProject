@@ -100,7 +100,7 @@ namespace MoleHunt.Prototype
             if(mode==EncounterMode.Boss)app.BeginScanning();
             environment = new BattleEnvironmentScope(app, Camera);
             Active=true;
-            app.HandForeground.ResetGestureInput();app.UpdateHudVisibility();
+            app.HandForeground.Rearm();app.HandForeground.ResetGestureInput();app.UpdateHudVisibility();
             if(app.Desktop){app.desktopInput.ReleasePointer();Spawn();}
         }
         void PublishResult(EncounterOutcome outcome)

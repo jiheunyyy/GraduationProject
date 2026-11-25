@@ -60,17 +60,15 @@ namespace SignalHunter
             if (second < soundSecond && second > 0) SignalAudio.Play("battle_tick", 1.2f);
             soundSecond = second;
         }
-        // A battle does not just appear: the screen washes in from parchment, as the title does into home, and the
-        // words over it (the monster just caught, or the boss's name) are written like the title: outlined, no plate.
-        const float IntroWash = .5f, IntroBanner = 1.4f;
+        // A battle comes up out of black (SignalHunterFade), and for a moment the words over it (the monster just
+        // caught, or the boss's name) are written like the title: outlined, no plate.
+        const float IntroBanner = 1.4f;
         string introFor;
         float introAt, heldSince = -1;
         void DrawBattleIntro(BossBattleController battle, float w, float h)
         {
             float t = Time.unscaledTime - introAt;
             if (t >= IntroBanner || battle.Battle.Finished) return;
-            if (t < IntroWash && Event.current.type == EventType.Repaint)
-            { var wash = TitleWashColor; wash.a = 1 - t / IntroWash; CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), wash, 0); }
             SignalSkin.Outlined(new Rect(0, h * .29f, w, 66), battle.Captured ? "잡았다!" : battle.MonsterName, 48, SignalSkin.Light, TitleOutline, 3);
             SignalSkin.Outlined(new Rect(0, h * .29f + 64, w, 34), battle.Captured ? "토벌 시작" : "등장!", 24, SignalSkin.Gold, TitleOutline, 2);
         }
@@ -118,6 +116,18 @@ namespace SignalHunter
                 var spell = fight.CanAttack ? SpellAsset(fight.Spell.Id) : null;
                 DrawSpellSlot(new Rect(x, head.yMax + 10, width, 76), fight, battle.ComboText, spell);
                 const float tall = 84, small = 84, gap = 10;
+                // The signs as buttons, above the two actions: when the player asked for them in settings, and
+                // whenever the hand cannot be read just now (recognition waiting to retry or silent, or a PC),
+                // so that a battle is never stuck on a camera that does not answer.
+                bool readable = session.HandForeground && session.HandForeground.InputAvailable;
+                if (ManualSigns || !readable)
+                {
+                    const float signTall = 62; float signY = bottom - tall - gap - signTall, signWide = (width - gap * 2) / 3;
+                    if (!ManualSigns && !session.Desktop) Say(w, signY - 34, "손 인식이 잠시 멈췄어요. 버튼으로 입력하세요", 16);
+                    for (int i = 0; i < ManualOrder.Length; i++)
+                        if (SignalSkin.IconButton(new Rect(x + i * (signWide + gap), signY, signWide, signTall), AttackSpellCatalog.SignName(ManualOrder[i]), SignIcon(ManualOrder[i]), SignalSkin.Tone.Wood, true, 20))
+                            battle.Recognize(ManualOrder[i]);
+                }
                 // Starting over is the quieter of the two: an icon and a word on the scene, no box.
                 if (BareAction(new Rect(x, bottom - tall, small, tall), "다시", CozyIcon.Refresh, fight.Combo.Count > 0)) battle.ResetCombo();
                 // The spell that the signs make is shown in the slot above; the cast button keeps its own sword.
@@ -137,6 +147,14 @@ namespace SignalHunter
                 Say(w, py + 48, "타이머가 0이 될 때 보스가 치는 쪽을 보고 있으면 맞아요", 15);
             }
             else DrawOutcome(battle, fight, w, h);
+        }
+        static readonly HandSign[] ManualOrder = { HandSign.Scissors, HandSign.Rock, HandSign.Paper };
+        bool? manualSigns;
+        /// <summary>The player's choice (settings) to give the hand signs with buttons instead of the camera. Remembered on the device.</summary>
+        public bool ManualSigns
+        {
+            get { manualSigns ??= PlayerPrefs.GetInt(session.PreferenceKey("ManualSigns"), 0) == 1; return manualSigns.Value; }
+            set { if (ManualSigns == value) return; manualSigns = value; PlayerPrefs.SetInt(session.PreferenceKey("ManualSigns"), value ? 1 : 0); PlayerPrefs.Save(); }
         }
         static readonly Color Hurt = new Color32(255, 132, 110, 255), Faint = new Color32(206, 214, 226, 255);
         /// <summary>
@@ -362,13 +380,13 @@ namespace SignalHunter
             }
             if (hint) { SignalSkin.Text(new Rect(bx, y, bw, 28), battle.RetryHint, 16, true, TextAnchor.MiddleCenter); y += 34; }
             // A captured monster's battle is one step of an exploration: the exploration's own result comes next.
-            if (battle.Captured) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "탐험 결과 보기")) battle.Exit(false); }
-            else if (won) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "토벌 종료")) battle.Exit(); }
+            if (battle.Captured) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "탐험 결과 보기")) FadeThrough(() => battle.Exit(false)); }
+            else if (won) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "토벌 종료")) FadeThrough(() => battle.Exit()); }
             else
             {
-                if (DrawRetry(bx, y, bw, "BP", "charge_bp", Progress.Player.Data.bossCharges, "다시 도전", battle.CanRetry)) { battle.Retry(); return; }
+                if (DrawRetry(bx, y, bw, "BP", "charge_bp", Progress.Player.Data.bossCharges, "다시 도전", battle.CanRetry)) { FadeThrough(battle.Retry); return; }
                 // Leaving is the quieter choice: plain words, not a second button.
-                if (SignalSkin.Link(new Rect(bx, y + RetryHeight + 8, bw, SignalSkin.LinkHeight), "토벌 종료", CozyIcon.Back)) battle.Exit();
+                if (SignalSkin.Link(new Rect(bx, y + RetryHeight + 8, bw, SignalSkin.LinkHeight), "토벌 종료", CozyIcon.Back)) FadeThrough(() => battle.Exit());
             }
         }
         Vector2 scoreScroll;
@@ -417,8 +435,8 @@ namespace SignalHunter
                 y += 44;
             }
             if (hint) { SignalSkin.Text(new Rect(bx, y, bw, 28), blocked, 16, true, TextAnchor.MiddleCenter); y += 34; }
-            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.Player.Data.explorationCharges, "다시 도전", allowed)) { session.Restart(); return; }
-            if (SignalSkin.Link(new Rect(bx, y + RetryHeight + 8, bw, SignalSkin.LinkHeight), "탐험 종료", CozyIcon.Back)) session.ReturnToOpening();
+            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.Player.Data.explorationCharges, "다시 도전", allowed)) { FadeThrough(session.Restart); return; }
+            if (SignalSkin.Link(new Rect(bx, y + RetryHeight + 8, bw, SignalSkin.LinkHeight), "탐험 종료", CozyIcon.Back)) FadeThrough(session.ReturnToOpening);
         }
     }
 }

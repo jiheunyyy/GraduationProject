@@ -180,6 +180,10 @@ namespace MoleHunt.Prototype
         public bool handForearm = true;
         [Tooltip("인식이 늦은 만큼 손이 움직인 쪽으로 가림을 밀어 그립니다. 0이면 끕니다.")]
         [Range(0, 1.5f)] public float handMotionPrediction = 1f;
+        [Tooltip("손 가장자리를 화면 해상도의 카메라 색으로 다시 판정합니다(GPU). 끄면 낮은 해상도 마스크를 그대로 씁니다.")]
+        public bool handEdgeRefine = true;
+        [Tooltip("가장자리 판정에서 손 색 범위를 이만큼 넓힙니다. 화면에 그려진 카메라 색과 인식에 쓴 색의 작은 차이를 흡수합니다.")]
+        [Range(0, 10)] public float handEdgeSlack = 3f;
         [Range(.08f, .4f)] public float handMaskMaximumAge = .2f;
         [Tooltip("가림을 켤 때 굴 모델을 실제 바닥보다 이만큼 띄워 바닥 깊이 잡음에 깜빡이지 않게 합니다(m).")]
         [Range(0, .05f)] public float holeOcclusionLift = .015f;

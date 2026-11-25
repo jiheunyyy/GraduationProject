@@ -113,6 +113,11 @@ public static class VerifyHandAndModelIsolation
             type.GetMethod("Fail",flags).Invoke(hand,new object[]{"probe",null,true});
             Check((bool)type.GetField("stopped",flags).GetValue(hand) && !hand.HasMask && hand.LastSign==HandSign.None && hand.Status.Contains("중단"),"Abandoned worker limit stops recognition and releases mask and input");
             type.GetField("abandonedWorkers",flags).SetValue(hand,0);type.GetField("stopped",flags).SetValue(hand,false);type.GetField("failures",flags).SetValue(hand,0);
+            // Failures alone never end recognition for the session: it keeps retrying, reads as unavailable meanwhile, and a new battle clears the count.
+            for(int i=0;i<4;i++)type.GetMethod("Fail",flags).Invoke(hand,new object[]{"probe",null,false});
+            Check(!(bool)type.GetField("stopped",flags).GetValue(hand) && hand.Status.Contains("재시도") && !hand.InputAvailable,"Repeated failures keep retrying; hand input reads as unavailable meanwhile");
+            hand.Rearm();
+            Check((int)type.GetField("failures",flags).GetValue(hand)==0 && !(bool)type.GetField("stopped",flags).GetValue(hand),"A new battle clears the failure count");
 
             var root=New("Isolation model root");var model=New("Isolation model");model.transform.SetParent(root.transform,false);
             var independent=model.AddComponent<HandForegroundView>();

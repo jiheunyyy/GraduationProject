@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using MoleHunt.Prototype;
 using MoleHunt.Prototype.Core;
 using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -59,6 +61,18 @@ public static class VerifyHandForeground
         segmenter.Forearm=false;
         Check(segmenter.Build(arm,w,h,points)[90*w+48]==0,"Forearm can be switched off");
         segmenter.Forearm=true;
+        // The Burst job that the game runs does what the plain reference does.
+        using(var buffers=new HandMaskBuffers())
+        using(var synthetic=new NativeArray<byte>(arm,Allocator.TempJob))
+        {
+            var reference=(byte[])segmenter.Build(arm,w,h,points).Clone();
+            buffers.Build(synthetic,w,h,points,true);
+            int different=0;for(int i=0;i<reference.Length;i++)if(reference[i]!=buffers.Result[i])different++;
+            Check(different<=reference.Length/200,"Burst mask matches the reference on the synthetic hand and forearm ("+different+" of "+reference.Length+" pixels differ)");
+            buffers.Build(synthetic,w,h,null,true);
+            bool empty=true;for(int i=0;i<buffers.Result.Length;i++)empty&=buffers.Result[i]==0;
+            Check(empty,"Burst mask is empty without a hand");
+        }
         Check(Array.TrueForAll(segmenter.Build(rgb,w,h,null),v=>v==0),"Missing hand clears mask; no color history leaks");
         var invalid=(Vector2[])points.Clone();invalid[0]=new Vector2(float.NaN,0);
         Check(Array.TrueForAll(segmenter.Build(rgb,w,h,invalid),v=>v==0),"Invalid landmark cannot create full-screen occlusion");
@@ -70,6 +84,14 @@ public static class VerifyHandForeground
             Check(upright[0]==7 && upright[3]==10 && upright[6]==1,"Viewport is resampled top-down for MediaPipe");
             var rotated=ArHandForeground.Resample(pixels,2,2,2,2,Vector2.up,Vector2.down,Vector2.right);
             Check(rotated[0]==10 && rotated[3]==4 && rotated[6]==7,"Rotated camera affine mapping preserves corner order");
+        }
+        {
+            var noise=new byte[64*48*3];new System.Random(7).NextBytes(noise);
+            using var from=new NativeArray<byte>(noise,Allocator.TempJob);using var into=new NativeArray<byte>(40*90*3,Allocator.TempJob);
+            var plain=ArHandForeground.Resample(from,64,48,40,90,new Vector2(.9f,.1f),new Vector2(0,.8f),new Vector2(-.8f,0));
+            new HandResampleJob{Source=from,SourceWidth=64,SourceHeight=48,Width=40,Height=90,Origin=new float2(.9f,.1f),Right=new float2(0,.8f),Up=new float2(-.8f,0),Output=into}.Run();
+            bool same=true;for(int i=0;i<plain.Length;i++)same&=plain[i]==into[i];
+            Check(same,"Burst resampling matches the reference resampling byte for byte");
         }
         Render();
         var source=AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.github.homuler.mediapipe/Tests/Resources/thumb-up.jpg");
@@ -87,9 +109,21 @@ public static class VerifyHandForeground
             var p=new Vector2[21];for(int i=0;i<21;i++)p[i]=new Vector2(r.handLandmarks[0].landmarks[i].x,r.handLandmarks[0].landmarks[i].y);
             var clock=System.Diagnostics.Stopwatch.StartNew();
             var m=new HandForegroundMask().Build(input,iw,ih,p);int count=0;foreach(var v in m)if(v>0)count++;
-            return new { fraction=count/(double)m.Length, milliseconds=clock.Elapsed.TotalMilliseconds, mask=m };
+            return new { fraction=count/(double)m.Length, milliseconds=clock.Elapsed.TotalMilliseconds, mask=m, points=p };
         });
         Check(native.fraction>.01 && native.fraction<.85,"Real MediaPipe CPU worker result produces a bounded hand mask");
+        // The same photo through the Burst job, and how long each takes (the mean of 30 runs after a first one).
+        double plainMs,burstMs;int photoDifferent=0;
+        using(var buffers=new HandMaskBuffers())
+        using(var photo=new NativeArray<byte>(input,Allocator.TempJob))
+        {
+            buffers.Build(photo,iw,ih,native.points,true);
+            for(int i=0;i<native.mask.Length;i++)if((native.mask[i]>0)!=(buffers.Result[i]>0))photoDifferent++;
+            Check(photoDifferent<=native.mask.Length/200,"Burst mask matches the reference on a real hand photo ("+photoDifferent+" of "+native.mask.Length+" pixels differ)");
+            var managed=new HandForegroundMask();managed.Build(input,iw,ih,native.points);
+            var timer=System.Diagnostics.Stopwatch.StartNew();for(int n=0;n<30;n++)managed.Build(input,iw,ih,native.points);plainMs=timer.Elapsed.TotalMilliseconds/30;
+            timer.Restart();for(int n=0;n<30;n++)buffers.Build(photo,iw,ih,native.points,true);burstMs=timer.Elapsed.TotalMilliseconds/30;
+        }
         var preview=new Texture2D(iw*2,ih,TextureFormat.RGB24,false);
         try
         {
@@ -103,7 +137,7 @@ public static class VerifyHandForeground
             System.IO.File.WriteAllBytes("Temp/HandForeground/native-mask.png",preview.EncodeToPNG());
         }
         finally {Object.DestroyImmediate(preview);}
-        return new { passed=checks.Count,checks,native.fraction,native.milliseconds };
+        return new { passed=checks.Count,checks,native.fraction,firstManagedMs=native.milliseconds,managedMs=plainMs,burstMs,photoDifferent,photoPixels=native.mask.Length };
     }
 
     static void Render()
@@ -129,6 +163,31 @@ public static class VerifyHandForeground
             mat.SetFloat("_ZWrite",0);mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");mat.renderQueue=3000;
             Read();Check(readback.GetPixel(24,104).r<.05f && readback.GetPixel(104,104).r>.8f,"Transparent AR objects also stay behind the hand");
             mask.Hide();Read();Check(readback.GetPixel(24,104).r>.8f,"Clearing hand mask restores model visibility");
+            // The edge decided on the GPU. The camera's clear colour stands for the camera picture: deep inside the
+            // mask is hand whatever is seen there, with no hand near nothing is, and in the band between the colour
+            // seen at the pixel decides.
+            mat.SetFloat("_Surface",0);mat.SetFloat("_SrcBlend",(float)BlendMode.One);mat.SetFloat("_DstBlend",(float)BlendMode.Zero);
+            mat.SetFloat("_ZWrite",1);mat.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");mat.renderQueue=2000;
+            var two=new byte[128*128*2];
+            for(int y=0;y<128;y++)for(int x=0;x<128;x++)
+            { two[(y*128+x)*2]=(byte)(x<64&&y<64?255:0);two[(y*128+x)*2+1]=(byte)(x<60&&y<60?255:x<68&&y<68?128:0); }
+            Color32 skin=new Color32(185,110,80,255),other=new Color32(15,150,30,255);
+            Vector2 Chroma(Color32 c)
+            {
+                float L(byte b){float v=b/255f;return v<=.04045f?v/12.92f:Mathf.Pow((v+.055f)/1.055f,2.4f);}
+                float F(float v)=>v>.008856f?Mathf.Pow(v,1f/3):7.787f*v+16f/116;
+                float r=L(c.r),g=L(c.g),b=L(c.b);
+                float fx=F((.4124564f*r+.3575761f*g+.1804375f*b)/.95047f),fy=F(.2126729f*r+.7151522f*g+.072175f*b),fz=F((.0193339f*r+.119192f*g+.9503041f*b)/1.08883f);
+                return new Vector2(500*(fx-fy),200*(fy-fz));
+            }
+            var seen=Chroma(skin);var range=new Vector4(seen.x-5,seen.x+5,seen.y-5,seen.y+5);
+            bool Model(int x,int y){var c=readback.GetPixel(x,y);return c.r>.8f&&c.g<.1f;}
+            mask.CopyCamera=true;camera.backgroundColor=skin;mask.Show(two,128,128,range);Read();
+            Check(!Model(24,103)&&!Model(65,97)&&!Model(62,97)&&Model(100,97),"GPU edge: the band over hand-coloured camera pixels is hand, beyond it the model shows");
+            camera.backgroundColor=other;Read();
+            Check(!Model(24,103)&&Model(65,97)&&Model(62,97)&&Model(100,97),"GPU edge: the band over other-coloured camera pixels is not hand, even where the coarse mask said so; the core stays hand");
+            mask.CopyCamera=false;mask.Show(two,128,128,range);Read();
+            Check(!Model(62,97)&&Model(65,97),"Without the camera copy the coarse mask is taken as it is");
             void Read(){camera.Render();RenderTexture.active=rt;readback.ReadPixels(new Rect(0,0,128,128),0,0);readback.Apply();RenderTexture.active=previous;}
         }
         finally { RenderTexture.active=previous;Object.DestroyImmediate(root);Object.DestroyImmediate(mat);Object.DestroyImmediate(readback);rt.Release();Object.DestroyImmediate(rt); }

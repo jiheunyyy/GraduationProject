@@ -6,7 +6,7 @@ namespace SignalHunter
     /// <summary>
     /// The settings popup, the same wherever it is opened (the menu, a hunt, a battle) and in the look of the game's
     /// other centre popups: the sheet, the head (here the gear before the name), and the one action at the bottom.
-    /// Two tabs: what can be set (sound, vibration) with the one thing that can be done from here (quit the game on
+    /// Two tabs: what can be set (sound, vibration, hand signs by button) with the one thing that can be done from here (quit the game on
     /// the menu, give up in a hunt or a battle; asked once more before it is done), and the credits.
     /// Opening, closing and pausing stay with the shared PrototypeFlowHud; this only draws.
     /// </summary>
@@ -51,6 +51,8 @@ namespace SignalHunter
             }
             bool sound = Switch(a, ref y, "소리", hud.SoundOn, CozyIcon.Sound), haptics = Switch(a, ref y, "진동", hud.HapticsOn, CozyIcon.Vibration);
             hud.SetOutput(sound, haptics);
+            // For a place where the camera cannot read a hand (poor light, a hand that is busy): the signs as buttons in a battle.
+            ManualSigns = Switch(a, ref y, "버튼으로 손동작 입력", ManualSigns, CozyIcon.Target);
 
             // The one thing to do from here, against the bottom of the sheet; red, and asked once more.
             var battle = session.Boss; bool fighting = battle.Active;
@@ -69,8 +71,8 @@ namespace SignalHunter
             if (SignalSkin.Button(new Rect(button.x, button.y, half, button.height), "취소", SignalSkin.Tone.Wood, true, 20)) { settingsAsked = false; return; }
             if (!SignalSkin.Button(new Rect(button.x + half + 12, button.y, half, button.height), action, SignalSkin.Tone.Red, true, 20)) return;
             settingsAsked = false; hud.CloseSettings();
-            if (fighting) battle.Exit(!battle.Captured);
-            else if (hunting) session.AbandonHunt();
+            if (fighting) FadeThrough(() => battle.Exit(!battle.Captured));
+            else if (hunting) FadeThrough(session.AbandonHunt);
             else QuitGame();
         }
 

@@ -66,6 +66,7 @@ namespace SignalHunter
             session.HuntStarted+=OnHuntStarted;
             session.ExperienceRewardReady+=OnRoundReward;
             session.CapturedBattleUnavailable+=OnCapturedBattleUnavailable;
+            session.CapturedBattleHold=HoldCapturedBattle;
             session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
             session.HuntItemUsed+=OnHuntItemUsed;
             session.HuntAbandoned+=OnHuntAbandoned;
@@ -199,13 +200,19 @@ namespace SignalHunter
             if(c.bossStage>0)Apply("bossStage:"+c.encounterId,ProgressEventKind.BossStage,c.bossStage);
             Apply("battle:"+c.encounterId,ProgressEventKind.Experience,c.experience,gold:c.gold,loot:c.loot);
         }
-        public bool BeginStage(int stage)
+        /// <summary>Whether the stage can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
+        bool StageAllowed(int stage)
         {
             if(!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen || session.Boss.Active || stage<1||stage>catalog.bosses.Length)return false;
             if(!VerificationMode&&stage>Progress.Player.Data.bossStagesCleared+1)return false;
             if(!VerificationMode&&!Progress.CanSpend){notice=StorageHint;return false;}
             var charges=Progress.Player.Data.bossCharges;charges.Refresh(Now);
             if(!VerificationMode&&catalog.chargesEnabled&&charges.current==0){notice=ChargeHint(charges,"BP");return false;}
+            return true;
+        }
+        public bool BeginStage(int stage)
+        {
+            if(!StageAllowed(stage))return false;
             var selected=catalog.bosses[stage-1];
             if(!VerificationMode)Progress.ForgetResults("battle:");
             session.Boss.BeginStage(selected.boss,selected.stage,selected.experienceReward,selected.goldReward);

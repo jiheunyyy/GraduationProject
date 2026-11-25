@@ -297,9 +297,12 @@ namespace MoleHunt.Prototype
         MonsterDefinition activeHuntMonster, capturedMonster;
         HuntRound capturedBattleRound;
         public MonsterDefinition ActiveHuntMonster => activeHuntMonster;
+        /// <summary>A product may hold a caught monster's battle back for a moment (to show the catch, to fade): asked every frame until it answers false.</summary>
+        public System.Func<HuntRound,bool> CapturedBattleHold;
         public bool TryBeginCapturedBattle()
         {
             if(BossActive || Round==null || Round.Phase!=RoundPhase.Won || ReferenceEquals(capturedBattleRound,Round) || !capturedMonster)return false;
+            if(CapturedBattleHold!=null && CapturedBattleHold(Round))return false;
             // One attempt per captured round. A failed attempt (invalid combat data) is logged once and the
             // round continues to the ordinary result screen instead of retrying every frame.
             capturedBattleRound=Round;
