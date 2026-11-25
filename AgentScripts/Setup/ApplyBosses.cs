@@ -24,27 +24,67 @@ public static class ApplyBosses
 
     sealed class Boss
     {
-        public string name, id, displayName, description, element, idle, attack, hurt, die;
+        public string name, id, displayName, description, element, idle, attack, hurt, die, quickName, slamName;
+        // The bone that carries the body through the clips, from the model's root: held in place during a battle.
+        public string pin;
         public int stage, health, quick, slam, experience, gold, dropMinimum, dropMaximum;
         public float height, distance, yaw;
     }
     // Health is set from the weakest spell (16 damage on the body): about ten of those win stage 1, and each stage
     // after it takes a few more. Each stage also hits harder than the one before.
     const int FirstStageHealth = 160;
+    // A boss attack is named for what the boss does; dodging it (참참참: face another side than the one it strikes)
+    // is the player's part and not in the name. Every attack is told for the same three seconds.
+    const float TellSeconds = 3;
+    const string FirstStageAttack = "뼈 휘두르기";
+    const string FirstStagePin = "SkeletonArmature/Hips";
+    // How far a held body may still rise (metres): enough for a hop to read as one, not enough to leave the view.
+    const float PinRise = .2f;
+
+    /// <summary>
+    /// Holds every boss in place during a battle: writes the pinned bone of each stage's combat profile (the bone is
+    /// looked up under the model's animator, wherever that sits in the prefab). Light: no model is re-imported.
+    /// Run: unity command run_script --file AgentScripts/Setup/ApplyBosses.cs --entry ApplyBosses.ApplyPins
+    /// </summary>
+    public static object ApplyPins()
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunter.SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset");
+        var report = new List<string>();
+        foreach (var stage in catalog.bosses)
+        {
+            var combat = stage.boss.combatProfile; var prefab = combat.prefab;
+            string bone = stage.stage == 1 ? FirstStagePin : Bosses.First(b => b.stage == stage.stage).pin;
+            SetPin(combat, prefab, bone);
+            var errors = combat.ValidationErrors().ToArray();
+            if (errors.Length > 0) throw new InvalidOperationException(stage.displayName + ": " + string.Join(" / ", errors));
+            report.Add($"{stage.stage} {stage.displayName}: {combat.movement.pinPath}, rise {combat.movement.pinRise} m");
+        }
+        AssetDatabase.SaveAssets();
+        return report.ToArray();
+    }
+    static void SetPin(MonsterCombatProfile combat, GameObject prefab, string bone)
+    {
+        var animator = prefab.GetComponentInChildren<Animator>(true);
+        var target = animator ? animator.transform.Find(bone) : null;
+        if (!target) throw new InvalidOperationException(prefab.name + ": bone not found under the animator: " + bone);
+        combat.movement.pinPath = MonsterCombatProfile.RelativePath(target, prefab.transform); combat.movement.pinRise = PinRise;
+        EditorUtility.SetDirty(combat);
+    }
     static readonly Boss[] Bosses =
     {
         new Boss { name = "TreeMonster", id = "tree_boss", displayName = "성난 고목", stage = 2, element = "wind",
             description = "숲 가장자리에서 깨어난 늙은 나무. 뿌리를 다리 삼아 걸어 다니며 가지를 휘두른다.",
-            idle = "Idle01", attack = "Attack01", hurt = "Hit01", die = "Die", height = 1.35f, distance = 3.2f, yaw = 0,
-            health = 200, quick = 20, slam = 45, experience = 250, gold = 100, dropMinimum = 2, dropMaximum = 3 },
+            idle = "Idle01", attack = "Attack01", hurt = "Hit01", die = "Die", quickName = "가지 휘두르기", slamName = "뿌리 내려찍기", height = 1.35f, distance = 3.2f, yaw = 0,
+            health = 200, quick = 20, slam = 45, experience = 180, gold = 100, dropMinimum = 2, dropMaximum = 3, pin = "Armature/FullBodyControl/UpperBodyControl/Pelvic" },
         new Boss { name = "OniYokai", id = "oni_boss", displayName = "푸른 도깨비", stage = 3, element = "ice",
             description = "서리 낀 동굴에 사는 땅딸막한 도깨비. 높이 뛰어올라 내려찍는다.",
-            idle = "Idle", attack = "Jump Smash", hurt = "Flinch", die = "Death", height = 1.3f, distance = 3.2f, yaw = 0,
-            health = 240, quick = 25, slam = 55, experience = 400, gold = 160, dropMinimum = 3, dropMaximum = 4 },
+            // "Jump Smash" carries the body far out of the camera's view for most of the tell; "Alerted" rears up in place.
+            idle = "Idle", attack = "Alerted", hurt = "Flinch", die = "Death", quickName = "할퀴기", slamName = "내려찍기", height = 1.3f, distance = 3.2f, yaw = 0,
+            health = 240, quick = 25, slam = 55, experience = 210, gold = 160, dropMinimum = 3, dropMaximum = 4, pin = "Armature/Root/Hips" },
         new Boss { name = "GolemYokai", id = "golem_boss", displayName = "눈알 골렘", stage = 4, element = "lightning",
             description = "온몸에 눈이 달린 보랏빛 골렘. 번개 치는 밤에만 모습을 드러낸다.",
-            idle = "Idle", attack = "SmashSwipe (R)", hurt = "Flinch", die = "Death", height = 1.7f, distance = 3.6f, yaw = 0,
-            health = 280, quick = 30, slam = 65, experience = 600, gold = 240, dropMinimum = 4, dropMaximum = 5 },
+            idle = "Idle", attack = "SmashSwipe (R)", hurt = "Flinch", die = "Death", quickName = "주먹 휘두르기", slamName = "내려찍기", height = 1.7f, distance = 3.6f, yaw = 0,
+            health = 280, quick = 30, slam = 65, experience = 240, gold = 240, dropMinimum = 4, dropMaximum = 5, pin = "Golem Skeleton/Root/Hips" },
     };
 
     static Bounds Measure(GameObject model, SkinnedMeshRenderer[] skin, AnimationClip idle)
@@ -76,7 +116,9 @@ public static class ApplyBosses
         var template = AssetDatabase.LoadAssetAtPath<MonsterCombatProfile>(Content + "/skeleton_boss_combat.asset");
         if (!catalog || !template) throw new InvalidOperationException("Catalog or skeleton_boss_combat not found");
         var first = catalog.bosses[0];
-        first.boss.combatProfile.health = FirstStageHealth; EditorUtility.SetDirty(first.boss.combatProfile);
+        first.boss.combatProfile.health = FirstStageHealth;
+        foreach (var attack in first.boss.combatProfile.attacks) { attack.name = FirstStageAttack; attack.tellSeconds = TellSeconds; }
+        EditorUtility.SetDirty(first.boss.combatProfile);
         var stages = new List<BossStage> { first };
         var report = new List<string>();
         foreach (var boss in Bosses.OrderBy(b => b.stage))
@@ -182,16 +224,17 @@ public static class ApplyBosses
             combat.prefab = prefab; combat.health = boss.health; combat.height = boss.height; combat.spawnDistance = boss.distance;
             combat.surfaces = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)
                 .Select(r => new MonsterSurface { rendererPath = MonsterCombatProfile.RelativePath(r.transform, prefab.transform), part = BossPart.Body, splitHead = true }).ToArray();
-            // Two patterns, as the old second stage had: a quick one and a slow heavy one.
+            // Two patterns: a lighter blow that may come from any side, and a heavy one that favours the two sides.
             MonsterAttackRule Rule(string id, string name, int damage, float weight, float tell, float result, float angle, float side, float centre)
             {
                 var rule = JsonUtility.FromJson<MonsterAttackRule>(JsonUtility.ToJson(template.attacks[0]));
                 rule.id = id; rule.name = name; rule.damage = damage; rule.weight = weight; rule.tellSeconds = tell; rule.resultSeconds = result; rule.dodgeAngle = angle;
                 rule.leftWeight = rule.rightWeight = side; rule.centreWeight = centre; return rule;
             }
-            combat.attacks = new[] { Rule("quick", "빠른 참참참", boss.quick, 2, 1.2f, .9f, 15, 1, 1), Rule("slam", "내려찍기", boss.slam, 1, 2.2f, 1.3f, 20, 2, .5f) };
+            combat.attacks = new[] { Rule("quick", boss.quickName, boss.quick, 2, TellSeconds, .9f, 15, 1, 1), Rule("slam", boss.slamName, boss.slam, 1, TellSeconds, 1.3f, 20, 2, .5f) };
             combat.attackPresentations = combat.attacks.Select(a => new MonsterAttackPresentation { attackId = a.id, animationTrigger = "Attack" }).ToArray();
             combat.movement.animation = MonsterModelAnimation.PrefabAnimator; combat.movement.leftArmPath = combat.movement.rightArmPath = ""; combat.movement.useMoleRestPose = false;
+            SetPin(combat, prefab, boss.pin);
             EditorUtility.SetDirty(combat);
 
             var definition = AssetDatabase.LoadAssetAtPath<MonsterDefinition>(definitionPath);

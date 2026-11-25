@@ -25,5 +25,5 @@ MonoBehaviour:
     distance: 2
   huntProfile: {fileID: 11400000, guid: 1cc9ce5c66fdbb94a8a5a8c654ddcd89, type: 2}
   combatProfile: {fileID: 11400000, guid: f87bd142d234fdc479037d4e0e6eb12d, type: 2}
-  experienceReward: 30
+  experienceReward: 40
   goldReward: 10

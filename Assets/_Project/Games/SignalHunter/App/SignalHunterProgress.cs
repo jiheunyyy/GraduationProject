@@ -26,9 +26,9 @@ namespace SignalHunter
             {"몰이에 사용할 말을 등록해요.","몬스터를 놀라게 할 주문을 만들어요."},
             {"단어 칸을 누르면 다시 시험해요","주문 칸을 누르면 다시 시험해요"},
             {"단어 칸을 누르면 5초 동안 시험해요","주문 칸을 누르면 5초 동안 시험해요"},
-            {"쓸 수 있는 아이템이 없어요","쓸 수 있는 아이템이 없어요.\n제작대에서 멈추기·위치 공개를 만들 수 있어요."},
+            {"쓸 수 있는 아이템이 없어요","쓸 수 있는 아이템이 없어요.\n제작대에서 멈추기나 위치 공개를 만들 수 있어요."},
         };
-        const string StorageHint="저장 복구 대기 · 잠시 후 다시 시도";
+        const string StorageHint="저장 복구 중이에요. 잠시 후 다시 시도해 주세요";
         readonly Dictionary<string,MolePortrait> previews=new Dictionary<string,MolePortrait>();
         void ClearPreviews(){foreach(var p in previews.Values)if(p){p.gameObject.SetActive(false);Destroy(p.gameObject);}previews.Clear();}
         Texture Preview(MonsterDefinition monster)
@@ -57,8 +57,8 @@ namespace SignalHunter
             session.CanRetryBoss=()=>{Progress.Player.Data.bossCharges.Refresh(Now);return VerificationMode||(Progress.CanSpend&&(!catalog.chargesEnabled||Progress.Player.Data.bossCharges.current>0));};
             session.BossRetryHint=()=>!Progress.CanSpend?StorageHint:ChargeHint(Progress.Player.Data.bossCharges,"BP");
             session.HuntRetryHint=()=>!Progress.CanSpend?StorageHint:ChargeHint(Progress.Player.Data.explorationCharges,"AP");
-            session.HuntRetryText=()=>catalog.chargesEnabled?"다시 도전 · AP 1":"다시 도전";
-            session.BossRetryText=()=>catalog.chargesEnabled?"다시 도전 · BP 1":"다시 도전";
+            session.HuntRetryText=()=>"다시 도전";
+            session.BossRetryText=()=>"다시 도전";
             session.BossRestarted=id=>{if(catalog.chargesEnabled)Apply("bossSpend:"+id,ProgressEventKind.BossSpend);};
             session.CanStartHunt=round=>
             {Progress.Player.Data.explorationCharges.Refresh(Now);return VerificationMode||(Progress.CanSpend&&(!catalog.chargesEnabled||Progress.Player.Data.explorationCharges.current>0));};
@@ -67,7 +67,7 @@ namespace SignalHunter
             session.CapturedBattleUnavailable+=OnCapturedBattleUnavailable;
             session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
             session.HuntItemUsed+=OnHuntItemUsed;
-            session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경·확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0)\n효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
+            session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경, 확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0, 일부 색 변경)\n효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
             // This game's whole credits: its own lines first (it uses its own font, so the shared font line is left out),
             // then the shared lines for what it also ships (objects, the mole, hunt sounds, voice recognition).
             string shared=PrototypeFlowHud.ModelCredits;
@@ -102,11 +102,13 @@ namespace SignalHunter
             if(session.hud)session.hud.PhonePreview=true;
         }
         /// <summary>
-        /// Development aid: gives this save everything, through the same paths the game uses - top level (all level
-        /// spells), gold, every material and recipe, some of every craftable item, every boss stage and the whole codex.
-        /// The save file is copied aside first (once). F9 on a PC does the same.
+        /// Development aid: opens everything on this save, through the same paths the game uses - top level (all
+        /// level spells), gold, every material and recipe, every boss stage and the whole codex. With
+        /// <paramref name="craft"/> it also crafts every recipe once (consumables five times); without, the
+        /// workbench is left to try by hand, crafted spells included. The save file is copied aside first (once).
+        /// F9 on a PC opens without crafting, Shift+F9 with.
         /// </summary>
-        public string UnlockEverythingForTesting()
+        public string UnlockEverythingForTesting(bool craft=true)
         {
             if(VerificationMode||!Progress.CanSpend)return "지금은 저장할 수 없어요";
             string backup=Progress.Path+".before-unlock";
@@ -115,22 +117,22 @@ namespace SignalHunter
             var loot=new LootReward(catalog.materials.Where(m=>m).Select(m=>new LootStack(m.id,99)),catalog.recipes.Where(r=>r).Select(r=>r.id));
             Progress.Apply(new ProgressEvent("test-unlock:"+run,ProgressEventKind.Experience,catalog.levelThresholds[catalog.levelThresholds.Length-1],Now,null,99999,loot));
             int crafted=0;
-            foreach(var recipe in catalog.recipes.Where(r=>r))
+            if(craft)foreach(var recipe in catalog.recipes.Where(r=>r))
                 for(int n=0,times=recipe.resultSpell||recipe.resultItem&&recipe.resultItem.kind!=ItemKind.Consumable?1:5;n<times;n++)
                     if(Progress.TryCraft(recipe.CraftRules(),"test-unlock:"+run+":"+recipe.id+":"+n)==CraftStatus.Completed)crafted++;
             foreach(var stage in catalog.bosses)Progress.Apply(new ProgressEvent("bossStage:test-unlock:"+run+":"+stage.stage,ProgressEventKind.BossStage,stage.stage,Now));
             foreach(var entry in catalog.monsters)Progress.Apply(new ProgressEvent("seen:test-unlock:"+run+":"+entry.monster.id,ProgressEventKind.Seen,0,Now,entry.monster.id));
             var d=Progress.Player.Data;
-            return $"Lv.{Progress.Player.Level} · {d.gold:N0} G · 재료 {d.inventory.materials.Count}종 · 제작 {crafted}회 · 제작법 {d.knownRecipeIds.Count}개 · 보스 {d.bossStagesCleared}단계 · 도감 {d.codex.Count}종";
+            return $"Lv.{Progress.Player.Level}, {d.gold:N0} G, 재료 {d.inventory.materials.Count}종, 제작 {crafted}회, 제작법 {d.knownRecipeIds.Count}개, 보스 {d.bossStagesCleared}단계, 도감 {d.codex.Count}종";
         }
         string RewardText(string id)
         {
             if(!Progress.Results.TryGetValue(id,out var grant))return "";
             if(!grant.Changed)return "이미 지급된 보상";
-            return $"경험치 +{grant.Experience}"+(grant.LeveledUp?$" · 레벨 업! Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}":"")+(id.StartsWith("battle:")?$"\n골드 +{grant.Gold:N0} G":"")+LootText(grant.Loot);
+            return $"경험치 +{grant.Experience}"+(grant.LeveledUp?$"\n레벨 업! Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}":"")+(id.StartsWith("battle:")?$"\n골드 +{grant.Gold:N0} G":"")+LootText(grant.Loot);
         }
         static string ChargeHint(ActionCharges charges,string label)
-            => $"{label} 부족 · {(charges.SecondsToNextCharge(Now)+59)/60}분 후 충전";
+        {long seconds=charges.SecondsToNextCharge(Now);return $"{label}가 부족해요. {seconds/60:00}:{seconds%60:00} 뒤에 하나 충전돼요";}
         void TickProgress()
         {
             if(Progress==null||VerificationMode)return;
@@ -145,7 +147,7 @@ namespace SignalHunter
             if(session){session.HuntStarted-=OnHuntStarted;session.ExperienceRewardReady-=OnRoundReward;session.CapturedBattleUnavailable-=OnCapturedBattleUnavailable;session.HuntItemUsed-=OnHuntItemUsed;if(session.Boss)session.Boss.Completed-=OnBattleCompleted;}
         }
         ExperienceGrant Apply(string id,ProgressEventKind kind,int value=0,string monster=null,int gold=0,LootReward loot=null)
-        {if(VerificationMode)return default;return Progress.Apply(new ProgressEvent(id,kind,value,Now,monster,gold,loot));}
+        {if(VerificationMode)return default;var grant=Progress.Apply(new ProgressEvent(id,kind,value,Now,monster,gold,loot));NoteLevelUp(grant);return grant;}
         void OnHuntStarted(HuntRound round)
         {
             // The result screens that showed the previous round's rewards are gone.
@@ -205,18 +207,15 @@ namespace SignalHunter
             if(session.Boss.Active&&catalog.chargesEnabled)Apply("bossSpend:"+session.Boss.Encounter.Id,ProgressEventKind.BossSpend);
             return session.Boss.Active;
         }
-        string ProgressText()
-        {
-            var p=Progress.Player;var d=p.Data;
-            string Charges(ActionCharges c){long seconds=c.SecondsToNextCharge(Now);return $"{c.current}/{ActionCharges.Maximum}"+(seconds>0?$" ({(seconds+59)/60}분)":"");}
-            return $"Lv.{p.Level} · "+(p.AtMaxLevel?"최대 레벨":$"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}")+"\nAP "+Charges(d.explorationCharges)+" · BP "+Charges(d.bossCharges)+$"\n골드 {d.gold:N0} G"+(Progress.HasUnsaved||!Progress.CanWrite?" · 저장 대기":"");
-        }
         // A tapped tile opens its detail in place of the grid; the X returns to the grid.
         Action<Rect> detail;
         const int Columns=4;
         // Item cells are about as tall as they are wide on a phone (a bag of square slots); portraits get a little more room.
         const float CellGap=8, ScrollGutter=25, ItemCell=108, PortraitCell=128;
         static float GridHeight(int count,float cellHeight)=>(count+Columns-1)/Columns*(cellHeight+CellGap)-CellGap;
+        /// <summary>Cells of a bag that fills its room: what is owned, then empty slots down to the bottom of the sheet.</summary>
+        static int FillCells(int count,float height,float cellHeight)
+            =>Mathf.Max((count+Columns-1)/Columns,Mathf.FloorToInt((height+CellGap)/(cellHeight+CellGap)))*Columns;
         /// <summary>Cell width of a grid in the given room: full width while everything fits, a gutter for the scrollbar once it does not.</summary>
         static float CellWidth(float width,float height,int count,float cellHeight)
             =>(width-(GridHeight(count,cellHeight)>height+.5f?ScrollGutter:0)-CellGap*(Columns-1))/Columns;
@@ -225,7 +224,6 @@ namespace SignalHunter
         {
             float content=GridHeight(count,cellHeight), w=CellWidth(width,height,count,cellHeight);bool scrolls=content>height+.5f;
             float shown=scrolls?Mathf.Max(100,height):content;
-            Need(y+content);
             listScroll=GUI.BeginScrollView(new Rect(x,y,width,shown),listScroll,new Rect(0,0,scrolls?width-ScrollGutter:width,content));
             for(int i=0;i<count;i++)cell(i,new Rect(i%Columns*(w+CellGap),i/Columns*(cellHeight+CellGap),w,cellHeight));
             GUI.EndScrollView();
@@ -237,7 +235,8 @@ namespace SignalHunter
         {
             bool clicked=SignalSkin.Card(r,selected,clickable);
             // Picture on top, caption under it, both clear of the card's bottom lip.
-            var art=new Rect(r.x+6,r.y+6,r.width-12,r.height-44);
+            // With an element stripe on top, the picture starts below it with a little air between the two.
+            var art=stripe.HasValue?new Rect(r.x+8,r.y+20,r.width-16,r.height-58):new Rect(r.x+6,r.y+6,r.width-12,r.height-44);
             if(stripe.HasValue)CozyGui.Box(new Rect(r.x+8,r.y+8,r.width-16,6),stripe.Value,3);
             if(picture){var color=GUI.color;GUI.color=silhouette?Color.black:Color.white;GUI.DrawTexture(art,picture,ScaleMode.ScaleToFit,true);GUI.color=color;}
             else if(glyph!=null)
@@ -256,13 +255,14 @@ namespace SignalHunter
             return clicked;
         }
         static string Glyph(string name)=>string.IsNullOrEmpty(name)?"?":name.Substring(0,1);
-        void DetailHeader(Rect area,string title,string subtitle=null)
+        /// <summary>A detail's name, and one line of facts under it: against the left edge, the right edge and, with three, the middle.</summary>
+        void DetailHeader(Rect area,string title,string subtitle=null,string right=null,string middle=null)
         {
             SignalSkin.Text(new Rect(area.x,area.y,area.width-110,40),title,26,false,TextAnchor.MiddleLeft,true);
             if(subtitle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),subtitle,16,true,TextAnchor.MiddleLeft);
+            if(middle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),middle,16,true,TextAnchor.MiddleCenter);
+            if(right!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),right,16,true,TextAnchor.MiddleRight);
             if(SignalSkin.Close(new Rect(area.xMax-32,area.y+6,26,26))){detail=null;notice="";}
-            // Details differ in length; the longest (a monster with its drops) needs about this much.
-            Need(area.y+490);
         }
         void ElementBadge(Rect r,ElementDefinition element)
         {
@@ -280,12 +280,12 @@ namespace SignalHunter
                 // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
                 var owned=tab==0
                     ? data.inventory.materials.Select(m=>(id:m.id,icon:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.icon,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
-                        text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,use:"제작 재료 · 몬스터를 토벌하면 얻어요",color:new Color(.8f,.9f,.7f))).ToArray()
+                        text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,use:"제작 재료예요. 몬스터를 토벌하면 얻어요.",color:new Color(.8f,.9f,.7f))).ToArray()
                     : catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0)
                         .Select(i=>(id:i.id,icon:i.icon,name:i.displayName,count:data.inventory.items.Find(s=>s.id==i.id).quantity,
-                            text:i.consumable?i.consumable.Snapshot().Description:i.description,use:"탐험 중 인벤토리에서 사용 · 쓰면 1개 소모",color:new Color(.7f,.85f,.98f))).ToArray();
-                int slots=Mathf.Max(12,(owned.Length+Columns-1)/Columns*Columns);
+                            text:i.consumable?i.consumable.Snapshot().Description:i.description,use:"탐험 중 인벤토리에서 써요. 쓰면 1개가 줄어요.",color:new Color(.7f,.85f,.98f))).ToArray();
                 float hint=owned.Length==0?48:0;
+                int slots=FillCells(owned.Length,height-hint,ItemCell);
                 float below=Grid(x,y,width,height-hint,slots,ItemCell,(i,r)=>
                 {
                     if(i>=owned.Length){SignalSkin.Slot(r);return;}
@@ -296,7 +296,6 @@ namespace SignalHunter
                 if(owned.Length==0)
                 {
                     SignalSkin.Text(new Rect(x,below+8,width,40),tab==0?"아직 재료가 없어요. 몬스터를 토벌하면 얻어요.":"아직 아이템이 없어요. 제작대에서 만들 수 있어요.",16,true,TextAnchor.MiddleCenter);
-                    Need(y+GridHeight(slots,ItemCell)+hint);
                 }
                 return;
             }
@@ -311,7 +310,7 @@ namespace SignalHunter
                     if(Tile(r,entry==null?"???":m.monster.displayName,Preview(m.monster),entry==null,stripe:entry==null?(Color?)null:m.element?m.element.color:(Color?)null,dim:entry==null,clickable:entry!=null))
                         detail=a=>
                         {
-                            DetailHeader(a,m.monster.displayName,$"발견 {entry.seen} · 포획 {entry.captured} · 토벌 {entry.defeated}");
+                            DetailHeader(a,m.monster.displayName,$"발견 {entry.seen}",$"토벌 {entry.defeated}",$"포획 {entry.captured}");
                             GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(m.monster),ScaleMode.ScaleToFit,true);
                             ElementBadge(new Rect(a.x+190,a.y+92,96,32),m.element);
                             SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),"선호 바닥\n"+string.Join(", ",m.preferredFloors.Select(FloorMaterials.Korean)),17);
@@ -329,7 +328,7 @@ namespace SignalHunter
                     if(Tile(r,cleared||next?b.displayName:"???",Preview(b.boss),!cleared,badge:b.stage+"단계",stripe:cleared&&b.element?b.element.color:(Color?)null,dim:!cleared,clickable:cleared||next))
                         detail=a=>
                         {
-                            DetailHeader(a,$"{b.stage}단계 · {b.displayName}",cleared?"클리어":"도전 가능 · 헌팅 → 보스전에서 입장");
+                            DetailHeader(a,$"{b.stage}단계 {b.displayName}",cleared?"클리어":"도전 가능",cleared?null:"홈의 헌팅에서 토벌로 들어가요");
                             var color=GUI.color;GUI.color=cleared?Color.white:Color.black;GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(b.boss),ScaleMode.ScaleToFit,true);GUI.color=color;
                             if(cleared)ElementBadge(new Rect(a.x+190,a.y+92,96,32),b.element);
                             SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),$"보상\n경험치 {b.experienceReward}\n골드 {b.goldReward:N0} G",17);
@@ -345,7 +344,7 @@ namespace SignalHunter
             {
                 var s=spells[i];bool available=s.Available(Progress.Player.Level,data.craftedSpellIds);
                 var element=catalog.elements.FirstOrDefault(e=>e.id==s.elementId);var recipe=catalog.recipes.FirstOrDefault(c=>c.resultSpell==s);
-                string locked=s.acquisitionMode==SpellAcquisition.Level?"Lv."+s.unlockLevel:recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작":"레시피";
+                string locked=s.acquisitionMode==SpellAcquisition.Level?"Lv."+s.unlockLevel:"제작";
                 // A spell shows its own picture; the stripe keeps its element readable at a glance.
                 if(Tile(r,available?s.displayName:"???",sprite:available?s.icon:null,iconId:available?(element?"element_"+element.id:"element_none"):"lock",glyph:available?s.sequence.Length.ToString():"?",glyphColor:element?element.color:new Color(.9f,.88f,.82f),badge:available?null:locked,stripe:available&&element?element.color:(Color?)null,dim:!available))
                     detail=a=>
@@ -356,15 +355,23 @@ namespace SignalHunter
                             ElementBadge(new Rect(a.x,a.y+86,96,32),element);
                             SignalSkin.Text(new Rect(a.x+110,a.y+86,a.width-110,32),"기본 피해 "+s.damage,19,false,TextAnchor.MiddleLeft,true);
                             SignalSkin.Text(new Rect(a.x,a.y+136,a.width,30),"손동작",16,true);
-                            SignalSkin.Text(new Rect(a.x,a.y+164,a.width,44),string.Join("  →  ",s.sequence.Select(AttackSpellCatalog.SignName)),24,false,TextAnchor.MiddleLeft,true);
+                            DrawSigns(new Rect(a.x,a.y+164,a.width,44),s.sequence,24,false);
                             if(!string.IsNullOrEmpty(s.description))SignalSkin.Text(new Rect(a.x,a.y+224,a.width,200),s.description,18);
                         }
-                        else SignalSkin.Text(new Rect(a.x,a.y+90,a.width,160),s.acquisitionMode==SpellAcquisition.Level?$"레벨 {s.unlockLevel}이 되면 자동으로 배워요.":recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작법을 갖고 있어요. 제작대에서 만들면 영구히 배워요.":"몬스터가 떨어뜨리는 제작법을 얻은 뒤 제작대에서 만들어요.",18);
+                        else SignalSkin.Text(new Rect(a.x,a.y+90,a.width,160),s.acquisitionMode==SpellAcquisition.Level?$"레벨 {s.unlockLevel}이 되면 자동으로 배워요.":recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작법을 갖고 있어요. 제작대에서 만들면 영구히 배워요.":RecipeSource(recipe)+" 제작대에서 만들면 영구히 배워요.",18);
                     };
             });
         }
+        /// <summary>Where a recipe is learnt, as a sentence for the codex: the first boss stage that drops it, else the first monster.</summary>
+        string RecipeSource(RecipeDefinition recipe)
+        {
+            var stage=recipe?catalog.bosses.FirstOrDefault(b=>b.recipeDrops.Any(d=>d.recipe==recipe)):null;
+            if(stage!=null)return $"제작법은 토벌 {stage.stage}단계에서 얻어요.";
+            var entry=recipe?catalog.monsters.FirstOrDefault(m=>m.recipeDrops.Any(d=>d.recipe==recipe)):null;
+            return entry!=null?$"제작법은 {entry.monster.displayName} 토벌에서 얻어요.":"제작법은 몬스터 토벌에서 얻어요.";
+        }
         public string CraftGoldText(RecipeDefinition recipe)
-            => $"골드 {Progress.Player.Data.gold:N0} / {recipe.goldCost:N0} G"+(recipe.CanAffordGold(Progress.Player.Data.gold)?"":" · 부족");
+            => $"골드 {Progress.Player.Data.gold:N0} / {recipe.goldCost:N0} G"+(recipe.CanAffordGold(Progress.Player.Data.gold)?"":" 부족");
     }
 }
 

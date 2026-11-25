@@ -39,11 +39,11 @@ MonoBehaviour:
   attacks:
   - id: 
     elementId: 
-    name: "\uCC38\uCC38\uCC38"
+    name: "\uBF08 \uD718\uB450\uB974\uAE30"
     kind: 0
     damage: 25
     weight: 1
-    tellSeconds: 1.8
+    tellSeconds: 3
     resultSeconds: 1.1
     dodgeAngle: 15
     leftWeight: 1
@@ -63,6 +63,8 @@ MonoBehaviour:
     leftArmPath: 
     rightArmPath: 
     useMoleRestPose: 0
+    pinPath: Model/SkeletonArmature/Hips
+    pinRise: 0.2
   hitColor: {r: 1, g: 0.3, b: 0.2, a: 1}
   hitFlashSeconds: 0.22
   surfaceRefreshSeconds: 0.1

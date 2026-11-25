@@ -19,7 +19,7 @@ MonoBehaviour:
     seconds: 0.25
     cameraOffset: {x: 0.1, y: -0.12, z: 0.2}
     castSound: {fileID: 8300000, guid: 3da81b4afbc9c4d48aa0c5b02058154f, type: 3}
-    volume: 0.25
+    volume: 0.35
     effectSheet: {fileID: 2800000, guid: cd05e198d3ef0f843ab452bfb69d519d, type: 3}
     effectMaterial: {fileID: 2100000, guid: 99327c6d7f486dc4493aa7644d350757, type: 2}
     effectColumns: 8

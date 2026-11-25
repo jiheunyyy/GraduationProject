@@ -92,10 +92,14 @@ public static class VerifySignalCrafting
         spell.sequence=new[]{HandSign.Rock,HandSign.Scissors,HandSign.Rock,HandSign.Scissors};
         var spellRecipe=scope.Own(Object.Instantiate(equipment));spellRecipe.id="test_spell_recipe";spellRecipe.resultItem=null;spellRecipe.resultSpell=spell;spellRecipe.resultAmount=1;
         var spells=scope.Own(Object.Instantiate(originalSpells));spells.spells=originalSpells.spells.Concat(new[]{spell}).ToArray();
-        catalog.recipes=new[]{equipment,consumable,spellRecipe};catalog.startingRecipes=Array.Empty<RecipeDefinition>();
+        // The shipped crafted spells keep their recipes: a craft-only spell without one does not validate.
+        catalog.recipes=new[]{equipment,consumable,spellRecipe}.Concat(originalCatalog.recipes.Where(r=>r.resultSpell)).ToArray();catalog.startingRecipes=Array.Empty<RecipeDefinition>();
         // Shipped drop tables reference the original equipment recipe; point them at this test's copy.
         var originalEquipmentRecipe=originalCatalog.recipes.First(r=>r.resultItem&&r.resultItem.kind==ItemKind.Equipment);
         foreach(var drop in catalog.monsters.SelectMany(m=>m.recipeDrops).Concat(catalog.bosses.SelectMany(b=>b.recipeDrops)))if(drop.recipe==originalEquipmentRecipe)drop.recipe=equipment;
+        // The other shipped recipes are not in this test's catalog: their drops go with them.
+        foreach(var entry in catalog.monsters)entry.recipeDrops=entry.recipeDrops.Where(d=>catalog.recipes.Contains(d.recipe)).ToArray();
+        foreach(var stage in catalog.bosses)stage.recipeDrops=stage.recipeDrops.Where(d=>catalog.recipes.Contains(d.recipe)).ToArray();
         scope.Defer(()=>{front.VerificationMode=true;if(app.Boss.Active)app.Boss.Exit();front.catalog=originalCatalog;progressProperty.SetValue(front,previous);app.settings.attackSpells=originalSpells;});
         var seed=new PlayerProgressData{gold=200};seed.knownRecipeIds.AddRange(catalog.recipes.Select(r=>r.id));
         foreach(var ingredient in equipment.ingredients)seed.inventory.materials.Add(new OwnedQuantity{id=ingredient.material.id,quantity=ingredient.amount*6});

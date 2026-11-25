@@ -39,7 +39,9 @@ namespace MoleHunt.Prototype
             {
                 // Let the catch (or the escape) play out on the AR view first; the result card follows.
                 if (resultRound != round) { resultRound = round; resultShownAt = Time.unscaledTime + ResultDelay; revealSkipped = false; resultScroll = Vector2.zero; resultDragging = false; }
-                if (Time.unscaledTime >= resultShownAt) DrawPhoneResult(app, w, h, round);
+                if (Time.unscaledTime < resultShownAt) { }
+                else if (app.FrontEnd is IHuntResultFrontEnd product) product.DrawHuntResult(round, w, h);
+                else DrawPhoneResult(app, w, h, round);
             }
             else DrawPhonePlay(app, w, h, sim, round);
             if (app.Torch.ScreenAlpha > 0)
@@ -64,7 +66,7 @@ namespace MoleHunt.Prototype
             float x = card.x + CozyGui.Padding, cw = card.width - CozyGui.Padding * 2;
             CozyGui.Title(new Rect(x, card.y + CozyGui.Padding, cw, 32), "PC 시험 모드", CozyGui.TitleSize);
             CozyGui.Text(new Rect(x, card.y + CozyGui.Padding + 40, cw, 84),
-                "휴대폰에서는 바닥을 스캔한 뒤 몰이를 시작해요. PC에서는 시험용 바닥에서 바로 시작해요.\nWASD 이동 · 우클릭 시점 · Space 놀래키기 · F 빛", CozyGui.HintSize, CozyGui.InkSoft);
+                "휴대폰에서는 바닥을 스캔한 뒤 몰이를 시작해요. PC에서는 시험용 바닥에서 바로 시작해요.\nWASD 이동, 우클릭 시점, Space 놀래키기, F 빛", CozyGui.HintSize, CozyGui.InkSoft);
             bool ready = round != null && round.CanStart && (app.CanStartHunt?.Invoke(round) ?? true);
             if (CozyGui.Primary(new Rect(x, card.yMax - CozyGui.Padding - CozyGui.Action, cw, CozyGui.Action), "몰이 시작", ready, CozyIcon.Play)) app.StartRound();
             CozyGui.End();
@@ -213,15 +215,18 @@ namespace MoleHunt.Prototype
             CozyGui.Mole(new Rect(bar.x + 10, bar.center.y - slot * .5f, slot, slot), bar);
             bool tired = sim.Breath <= app.settings.exhaustedThreshold;
             float x = bar.x + 72, bw = bar.xMax - 18 - x;
-            var breath = new Rect(x, bar.y + 12, bw - 64, 22);
+            // The card is as tall as the two tools beside it. A skinned card also has a drawn rim at the bottom, so its
+            // two rows sit a little lower to stand in the middle of what is seen.
+            float rows = bar.y + (CozyGui.Skin != null ? 9 : 0);
+            var breath = new Rect(x, rows + 12, bw - 64, 22);
             CozyGui.Box(breath, CozyGui.Disabled);
             CozyGui.Box(new Rect(breath.x, breath.y, Mathf.Max(26, breath.width * Mathf.Clamp01(sim.Breath)), breath.height), tired ? CozyGui.Peach : CozyGui.Sun);
             CozyGui.Box(new Rect(breath.x + breath.width * app.settings.exhaustedThreshold - 2, breath.y - 4, 4, breath.height + 8), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .35f));
-            CozyGui.Numbers(new Rect(breath.xMax + 6, bar.y + 4, 58, 36), $"{sim.Breath * 100:F0}%", CozyGui.BodySize, tired ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true);
+            CozyGui.Numbers(new Rect(breath.xMax + 6, rows + 4, 58, 36), $"{sim.Breath * 100:F0}%", CozyGui.BodySize, tired ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.MiddleRight, true);
             float chip = (bw - 16) / 3;
-            CozyGui.Chip(new Rect(x, bar.y + 44, chip, 32), CozyIcon.Clock, $"{round.Elapsed:F0}");
-            CozyGui.Chip(new Rect(x + chip + 8, bar.y + 44, chip, 32), CozyIcon.Flashlight, $"{round.LightsRemaining}/{app.settings.flashUses}");
-            CozyGui.Chip(new Rect(x + (chip + 8) * 2, bar.y + 44, chip, 32), CozyIcon.Obstacle,
+            CozyGui.Chip(new Rect(x, rows + 44, chip, 32), CozyIcon.Clock, $"{round.Elapsed:F0}");
+            CozyGui.Chip(new Rect(x + chip + 8, rows + 44, chip, 32), CozyIcon.Flashlight, $"{round.LightsRemaining}/{app.settings.flashUses}");
+            CozyGui.Chip(new Rect(x + (chip + 8) * 2, rows + 44, chip, 32), CozyIcon.Obstacle,
                 $"{sim.Navigation.Obstacles.Count}/{app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count)}");
             PrototypeFlowHud.DrawToolColumn(app, w, top, app.FlowHud.OpenSettings);
             var depth = app.Tools;
@@ -312,7 +317,7 @@ namespace MoleHunt.Prototype
                 // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
                 const string empty = "쓸 수 있는 아이템이 없어요";
                 CozyGui.Text(new Rect(panel.x + 16, panel.y + 58, panel.width - 32, round.Inventory.Items.Count == 0 ? 60 : 28),
-                    round.Inventory.Items.Count == 0 ? (bootstrap.Wording?.Invoke(empty) ?? empty) : "일시정지 중 · 아이템을 누르면 사용해요", CozyGui.HintSize);
+                    round.Inventory.Items.Count == 0 ? (bootstrap.Wording?.Invoke(empty) ?? empty) : "일시정지 중이에요. 아이템을 누르면 사용해요", CozyGui.HintSize);
                 var viewport = new Rect(panel.x + 16, panel.y + 96, panel.width - 32, 208);
                 float rowWidth = viewport.width - 20;
                 inventoryScroll = GUI.BeginScrollView(viewport, inventoryScroll, new Rect(0, 0, rowWidth, round.Inventory.Items.Count * 100));
@@ -321,7 +326,7 @@ namespace MoleHunt.Prototype
                 {
                     float remaining = round.Inventory.Remaining(item,sim);
                     string label = $"{item.Name} ×{round.Inventory.Count(item.Id)}\n{item.Description}";
-                    if (remaining > 0) label += $" · {remaining:0.0}초 남음";
+                    if (remaining > 0) label += $" ({remaining:0.0}초 남음)";
                     if (CozyGui.Secondary(new Rect(0, index++ * 100, rowWidth, 92), label,
                         app.Ready && !app.Sensors.FreezeGame && remaining <= 0 && round.Inventory.Count(item.Id) > 0))
                     { app.Tools.UseItem(item.Id); }
@@ -381,10 +386,24 @@ namespace MoleHunt.Prototype
                 const float toolWidth = 96, toolHeight = 76;
                 // Reserve the entire bottom action strip, including the gaps around the buttons.
                 CozyGui.BlockWorldInput(new Rect(0, bottom - toolHeight - 16, w, h - bottom + toolHeight + 16));
-                if (CozyGui.Button(new Rect(w - CozyGui.Margin - toolWidth, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
-                    depth.CanDeliver, icon: CozyIcon.Hammer)) { installationMenuOpen = true; questsExpanded = false; }
-                if (CozyGui.Button(new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
-                    depth.CanDeliver, icon: CozyIcon.Bag)) { InventoryOpen = true; questsExpanded = false; }
+                if (CozyGui.Skin != null)
+                {
+                    // A skinned product shows the two tools as one labelled bar (its tab-bar look), not two bare buttons.
+                    var plank = new Rect(CozyGui.Margin, bottom - toolHeight, w - CozyGui.Margin * 2, toolHeight);
+                    CozyGui.Skin.Plank(plank);
+                    float half = (plank.width - 24) * .5f;
+                    if (PlankTool(new Rect(plank.x + 12, plank.y + 8, half, plank.height - 22), "인벤토리", CozyIcon.Bag, depth.CanDeliver)) { InventoryOpen = true; questsExpanded = false; }
+                    if (PlankTool(new Rect(plank.x + 12 + half, plank.y + 8, half, plank.height - 22), "설치", CozyIcon.Hammer, depth.CanDeliver)) { installationMenuOpen = true; questsExpanded = false; }
+                    // A divider between the two, as between the cells of a tab bar.
+                    CozyGui.Box(new Rect(plank.center.x - 1, plank.y + 14, 2, plank.height - 34), new Color(.3f, .2f, .12f, .6f));
+                }
+                else
+                {
+                    if (CozyGui.Button(new Rect(w - CozyGui.Margin - toolWidth, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
+                        depth.CanDeliver, icon: CozyIcon.Hammer)) { installationMenuOpen = true; questsExpanded = false; }
+                    if (CozyGui.Button(new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight), "", CozyGui.Sky, CozyGui.SkyDark,
+                        depth.CanDeliver, icon: CozyIcon.Bag)) { InventoryOpen = true; questsExpanded = false; }
+                }
             }
             // One short note at a time, under the status bar; the voice box, when there is one, goes under the note so nothing moves.
             string note = SelectNote(app, sim, round, depth, aiming, out Color accent);
@@ -419,6 +438,19 @@ namespace MoleHunt.Prototype
             GUIUtility.hotControl = 0;
             input.Use();
             return true;
+        }
+        /// <summary>One labelled tool on the plank: icon and name side by side, lit while pressed.</summary>
+        static bool PlankTool(Rect cell, string label, CozyIcon icon, bool enabled)
+        {
+            bool clicked = CozyGui.Clickable(cell, enabled, out bool hot);
+            if (hot) CozyGui.Box(cell, new Color(1, 1, 1, .14f));
+            Color ink = new Color(CozyGui.Cream.r, CozyGui.Cream.g, CozyGui.Cream.b, enabled ? 1 : .45f);
+            const float s = 32;
+            float textWidth = CozyGui.Style(20, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
+            float start = cell.center.x - (s + 10 + textWidth) * .5f;
+            CozyIcons.Draw(new Rect(start, cell.center.y - s * .5f, s, s), icon, ink);
+            CozyGui.Title(new Rect(start + s + 10, cell.y, textWidth + 6, cell.height), label, 20, ink, TextAnchor.MiddleLeft, true);
+            return clicked;
         }
         static bool ToolChoice(Rect rect, string name, string description, CozyIcon icon, int count, int limit, bool enabled, Color color)
         {
@@ -462,14 +494,14 @@ namespace MoleHunt.Prototype
             if (dismissOutside && questsExpanded)
             {
                 var popup = new Rect(CozyGui.Margin, notesTop, width,
-                    48 + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, width, h)), h * .32f));
+                    (CozyGui.Skin != null ? 58 : 48) + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, width, h)), h * .32f));
                 if (DismissOutside(popup, Event.current)) questsExpanded = false;
             }
             var progress = app.QuestProgress;
             if (progress.Length > 0)
             {
                 int achieved = 0; foreach (var quest in progress) if (quest.Achieved) achieved++;
-                var toggle = new Rect(CozyGui.Margin, notesTop, width, 40);
+                var toggle = new Rect(CozyGui.Margin, notesTop, width, CozyGui.Skin != null ? 50 : 40);
                 if (CozyGui.Button(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyGui.Cream, CozyGui.CreamEdge, interactive, 18, CozyIcon.Notebook)) questsExpanded = !questsExpanded;
                 notesTop = toggle.yMax + 8;
                 if (questsExpanded)
@@ -488,9 +520,11 @@ namespace MoleHunt.Prototype
             return notesTop;
         }
 
+        /// <summary>Space between a quest card's edge and its text; a skinned card has a drawn rim inside that space.</summary>
+        static float QuestPad => CozyGui.Skin != null ? CozyGui.Padding + 6 : CozyGui.Padding;
         static float QuestCardHeight(QuestProgress quest, float width)
         {
-            return CozyGui.Padding * 2 + Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 64, CozyGui.BodySize, true, true))
+            return QuestPad * 2 + Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 64, CozyGui.BodySize, true, true))
                 + CozyGui.Gap + CozyGui.TextHeight(quest.Quest.Description, width - 32, CozyGui.SmallSize)
                 + (quest.Quest.BiomeIds.Length > 0 ? CozyGui.Gap + CozyGui.TextHeight(quest.Detail, width - 32, CozyGui.SmallSize) : 0);
         }
@@ -510,10 +544,10 @@ namespace MoleHunt.Prototype
                 float height = QuestCardHeight(quest, bounds.width);
                 var card = new Rect(bounds.x, y, bounds.width, height);
                 CozyGui.Card(card, false, face: CozyGui.QuestFace); // The scroll viewport owns input blocking in screen coordinates.
-                float x = card.x + 16, width = card.width - 32;
+                float x = card.x + QuestPad, width = card.width - QuestPad * 2;
                 Color accent = quest.Achieved ? CozyGui.LeafDark : quest.Failed ? CozyGui.PeachDark : CozyGui.InkSoft;
                 float titleHeight = Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 32, CozyGui.BodySize, true, true));
-                float lineY = card.y + CozyGui.Padding;
+                float lineY = card.y + QuestPad;
                 CozyIcons.Draw(new Rect(x, lineY + 1, 24, 24), CozyIcon.Check,
                     quest.Achieved ? CozyGui.LeafDark : new Color32(150, 154, 150, 255));
                 CozyGui.Title(new Rect(x + 32, lineY, width - 32, titleHeight), quest.Quest.Name, CozyGui.BodySize, CozyGui.Ink, TextAnchor.UpperLeft, true);

@@ -38,13 +38,13 @@ namespace SignalHunter
                 case CraftStatus.Ready:return "제작";
                 case CraftStatus.Completed:return "제작 완료";
                 case CraftStatus.Duplicate:return "이미 처리한 제작 요청";
-                case CraftStatus.RecipeNotOwned:return "레시피 미획득";
+                case CraftStatus.RecipeNotOwned:return "제작법을 아직 몰라요";
                 case CraftStatus.AlreadyLearned:return "이미 습득한 마법";
                 case CraftStatus.InsufficientMaterials:return "재료 부족";
                 case CraftStatus.InsufficientGold:return "골드 부족";
                 case CraftStatus.InventoryFull:return "보유 수량 한도";
                 case CraftStatus.StorageUnavailable:return "저장 복구 대기 중";
-                case CraftStatus.SaveFailed:return "저장 실패 · 차감되지 않았어요. 다시 시도하세요";
+                case CraftStatus.SaveFailed:return "저장하지 못해 차감되지 않았어요. 다시 시도하세요";
                 case CraftStatus.WorkbenchUnavailable:return "제작대에서 제작할 수 있어요";
                 default:return "제작법을 선택하세요";
             }
@@ -59,7 +59,7 @@ namespace SignalHunter
             // Top: the workbench. The selected recipe, what it needs against what is owned, and the craft button.
             // Room for the result, two ingredients and the gold line above the button; a longer recipe makes it taller.
             int lines=selectedRecipe?selectedRecipe.ingredients.Length+1:0;
-            var bench=new Rect(x,y,width,204+Mathf.Max(0,lines-3)*26);SignalSkin.Panel(bench);
+            var bench=new Rect(x,y,width,210+Mathf.Max(0,lines-3)*26);SignalSkin.Panel(bench);
             if(selectedRecipe)
             {
                 string result=selectedRecipe.resultSpell?$"{selectedRecipe.resultSpell.displayName} 영구 습득":$"{selectedRecipe.resultItem.displayName} ×{selectedRecipe.resultAmount}";
@@ -68,10 +68,14 @@ namespace SignalHunter
                 foreach(var ingredient in selectedRecipe.ingredients)
                 {
                     int have=data.inventory.materials.Find(m=>m.id==ingredient.material.id)?.quantity??0;bool enough=have>=ingredient.amount;
-                    SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{ingredient.material.displayName}  {have} / {ingredient.amount}"+(enough?"":"  · 부족"),17,!enough,TextAnchor.MiddleLeft);
+                    // What it is against the left edge, how many against the right.
+                    SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),ingredient.material.displayName,17,!enough,TextAnchor.MiddleLeft);
+                    SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{have} / {ingredient.amount}"+(enough?"":" 부족"),17,!enough,TextAnchor.MiddleRight);
                     line+=26;
                 }
-                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),CraftGoldText(selectedRecipe),17,!selectedRecipe.CanAffordGold(data.gold),TextAnchor.MiddleLeft);
+                bool afford=selectedRecipe.CanAffordGold(data.gold);
+                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),"골드",17,!afford,TextAnchor.MiddleLeft);
+                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{data.gold:N0} / {selectedRecipe.goldCost:N0} G"+(afford?"":" 부족"),17,!afford,TextAnchor.MiddleRight);
             }
             else SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,bench.height-104),available.Length>0?"아래에서 만들 것을 고르세요.\n필요한 재료와 골드가 여기에 표시돼요.":"이 종류의 제작법이 아직 없어요.",18,true,TextAnchor.MiddleCenter);
             var status=selectedRecipe?CraftAvailability(selectedRecipe.id):CraftStatus.UnknownRecipe;
@@ -81,7 +85,7 @@ namespace SignalHunter
             float listTop=bench.yMax+12;
             if(!string.IsNullOrEmpty(notice)){SignalSkin.Text(new Rect(x,bench.yMax+4,width,30),notice,16,true,TextAnchor.MiddleCenter);listTop=bench.yMax+38;}
             // Known recipes as a grid; what can be crafted right now is lit, the rest is dimmed.
-            Grid(x,listTop,width,y+height-listTop,Mathf.Max(8,(available.Length+Columns-1)/Columns*Columns),ItemCell,(i,r)=>
+            Grid(x,listTop,width,y+height-listTop,FillCells(available.Length,y+height-listTop,ItemCell),ItemCell,(i,r)=>
             {
                 if(i>=available.Length){SignalSkin.Slot(r);return;}
                 var recipe=available[i];string name=recipe.resultSpell?recipe.resultSpell.displayName:recipe.resultItem.displayName;

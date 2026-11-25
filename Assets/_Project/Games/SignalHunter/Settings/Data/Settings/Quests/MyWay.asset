@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.QuestDefinition
   id: MyWay
   displayName: "\uAE38\uC740 \uB0B4\uAC00 \uC815\uD55C\uB2E4"
-  description: "\uB4F1\uB85D\uD55C \uBB3C\uAC74\uC73C\uB85C \uB450\uB354\uC9C0\uC758 \uAE38\uC744 \uBC14\uAFB8\uC138\uC694"
+  description: "\uB4F1\uB85D\uD55C \uBB3C\uAC74\uC73C\uB85C \uBAAC\uC2A4\uD130\uC758 \uAE38\uC744 \uBC14\uAFB8\uC138\uC694"
   condition: 4
   requiresCapture: 0
-  points: 100
-  experience: 10
+  points: 20
+  experience: 20
   stimulusLimit: 3
   allowedLightUses: 0
   requiredCount: 1

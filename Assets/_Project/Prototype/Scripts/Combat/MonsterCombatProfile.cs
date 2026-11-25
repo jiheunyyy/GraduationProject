@@ -34,6 +34,10 @@ namespace MoleHunt.Prototype
         public string leftArmPath, rightArmPath;
         [Tooltip("MolePrototype 모드에서만 사용하는 기존 두더지의 기본 자세.")]
         public bool useMoleRestPose=true;
+        [Tooltip("PrefabAnimator 모드: 제자리에 붙잡아 둘 뼈(보통 골반)의 경로. 클립이 몸을 옮기거나 뛰어올려도 모델은 선 자리에 남습니다. 비우면 클립대로 움직입니다.")]
+        public string pinPath;
+        [Min(0),Tooltip("붙잡은 뼈가 위로 올라갈 수 있는 한도(m). 아래로 웅크리는 것은 막지 않습니다.")]
+        public float pinRise=.2f;
     }
     [Serializable] public sealed class MonsterAttackPresentation
     {
@@ -103,6 +107,8 @@ namespace MoleHunt.Prototype
             else
             {
                 if(!Enum.IsDefined(typeof(MonsterModelAnimation),movement.animation)) yield return "movement.animation이 올바르지 않습니다.";
+                if(movement.animation==MonsterModelAnimation.PrefabAnimator && !string.IsNullOrEmpty(movement.pinPath) && (!prefab || !prefab.transform.Find(movement.pinPath)))
+                    yield return "movement.pinPath를 찾을 수 없습니다: "+movement.pinPath;
                 if(movement.animation!=MonsterModelAnimation.PrefabAnimator)
                 {
                     if(!Finite(movement.translation) || !Finite(movement.translationSpeed) || !Finite(movement.rotation)

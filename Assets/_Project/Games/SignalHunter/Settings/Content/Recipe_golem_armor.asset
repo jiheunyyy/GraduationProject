@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: Recipe_golem_armor
+  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
+  id: golem_armor_recipe
+  displayName: "\uACE8\uB818 \uAC11\uC637 \uC81C\uC791\uBC95"
+  description: 
+  icon: {fileID: 21300000, guid: a46b3abb2b3f7fd469338c7242db3a57, type: 3}
+  resultSpell: {fileID: 0}
+  resultItem: {fileID: 11400000, guid: 06a940353e2899e4384cc7906a96228a, type: 2}
+  resultAmount: 1
+  goldCost: 200
+  ingredients:
+  - material: {fileID: 11400000, guid: 9962a37fe8a9ef042a2f8d64459478c2, type: 2}
+    amount: 3
+  - material: {fileID: 11400000, guid: c4b11eff346a7d648a01a5b348b5682c, type: 2}
+    amount: 2
+  - material: {fileID: 11400000, guid: 2152bc73f8118b54e97b296912e9169e, type: 2}
+    amount: 2

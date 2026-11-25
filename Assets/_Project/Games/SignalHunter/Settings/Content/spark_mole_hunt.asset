@@ -37,7 +37,7 @@ MonoBehaviour:
     submergeSeconds: 0.5
     recoveredBreath: 0.6
     modelReferenceDiameter: 0.2500968
-    modelScaleMultiplier: 1
+    modelScaleMultiplier: 1.6
     modelEuler: {x: 0, y: 0, z: 0}
     hiddenHeight: -0.11442128
     surfaceHeight: 0.027510647

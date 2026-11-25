@@ -21,7 +21,7 @@
 3. **성장**: 이기면 경험치·골드·재료·제작법을 얻습니다. 제작대에서 소모품과 장비를 만들고, 속성 상성에 맞춰 장비를 갈아입습니다.
 4. **보스전**: 단계마다 다른 보스가 나오며, 보스는 반격합니다.
 
-탐험과 보스전은 각각 AP·BP를 쓰고 한 시간에 하나씩 충전됩니다.
+탐험과 보스전은 각각 AP·BP를 쓰고 10분에 하나씩 충전됩니다.
 
 ## 기술 구성
 
@@ -94,10 +94,10 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 글꼴 | 물마루 | Mushsooni | SIL OFL 1.1 |
 | 글꼴 | 메이플스토리체, Noto Sans CJK KR | 넥슨, Google | 각 글꼴의 라이선스 (`Assets/_Project/Shared/Resources/Fonts`) |
 | 메뉴 UI | Complete UI Essential Pack (색 변경·확대) | Crusenho | CC BY 4.0 |
-| 아이콘 | Shikashi's Fantasy Icons Pack | Matt Firth (shikashipx), game-icons.net 도안 기반 | CC BY 4.0 |
+| 아이콘 | Shikashi's Fantasy Icons Pack (두 장은 색 변경) | Matt Firth (shikashipx), game-icons.net 도안 기반 | CC BY 4.0 |
 | 배경 | Simple Nature Pixel Background (세로 화면용 재배치) | CraftPix.net | OGA-BY 3.0 |
-| 메뉴·전투 효과음 | 512 Sound Effects (8-bit style) (편집) | Juhani Junkala | CC0 |
-| 메뉴 효과음·징글 | 8-Bit Sound Effects Library (편집) | Little Robot Sound Factory | CC BY 3.0 |
+| 전투·몰이 효과음 | 512 Sound Effects (8-bit style) (편집) | Juhani Junkala | CC0 |
+| 징글 | 8-Bit Sound Effects Library (편집) | Little Robot Sound Factory | CC BY 3.0 |
 | 징글 | Chiptune SFX Pack (편집) | FrogPog | CC0 |
 | 버튼 효과음 | Interface Sounds (편집) | Kenney | CC0 |
 | 마법 이펙트 | PVFX Foundry (제작자가 AI 보조 사용을 밝힘) | nerijs (Pixel VFX Studio) | CC0 |

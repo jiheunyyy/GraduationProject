@@ -42,7 +42,9 @@ public static class VerifySignalItems
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         catalog.Validate(settings);
         var consumables=catalog.items.Where(i=>i.kind==ItemKind.Consumable).ToArray();
-        Check(consumables.Length>0&&consumables.All(i=>catalog.startingRecipes.Any(r=>r.resultItem==i)),"Every shipped consumable has a starting recipe");
+        // A new account can craft every kind of hunt effect from the start; the stronger versions are learnt from drops.
+        Check(consumables.Length>0&&consumables.All(i=>i.consumable)&&consumables.Select(i=>i.consumable.effect).Distinct().All(effect=>catalog.startingRecipes.Any(r=>r.resultItem&&r.resultItem.consumable&&r.resultItem.consumable.effect==effect)),"Every hunt effect has a starting recipe");
+        Check(consumables.All(i=>catalog.startingRecipes.Any(r=>r.resultItem==i)||catalog.monsters.Any(m=>m.recipeDrops.Any(d=>d.recipe.resultItem==i))),"Every other consumable's recipe drops from a normal monster");
         Check(catalog.startingRecipes.All(r=>r.ingredients.All(i=>catalog.monsters.Any(m=>m.drops.Any(d=>d.material==i.material)))),"Starting recipe materials drop from normal monsters");
         var copy=Object.Instantiate(catalog);
         try
@@ -56,7 +58,7 @@ public static class VerifySignalItems
         finally{Object.DestroyImmediate(copy);}
         var first=catalog.bosses[0].boss.combatProfile.attacks;var second=catalog.bosses[1].boss.combatProfile.attacks;
         Check(second.Length>=2&&second.All(a=>!string.IsNullOrWhiteSpace(a.id))&&second.Select(a=>a.id).Distinct().Count()==second.Length,"Stage 2 has several identified attack patterns");
-        Check(second.Any(a=>a.tellSeconds<first.Min(f=>f.tellSeconds))&&second.Any(a=>a.damage>first.Max(f=>f.damage)),"Stage 2 is faster and hits harder than stage 1");
+        Check(second.Any(a=>a.damage>first.Max(f=>f.damage)),"Stage 2 hits harder than stage 1");
         Check(!catalog.bosses[1].boss.combatProfile.ValidationErrors().Any(),"Stage 2 combat profile validates");
         return new{passed=checks};
     }

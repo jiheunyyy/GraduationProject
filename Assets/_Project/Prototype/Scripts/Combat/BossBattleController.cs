@@ -347,7 +347,7 @@ namespace MoleHunt.Prototype
         /// <summary>Retry exists for a lost or unfinished boss fight; a won stage is cleared and the player returns to the stage list.</summary>
         public bool CanRetry => Active && !Captured && Battle!=null && Battle.Phase!=BattlePhase.Won && (app.CanRetryBoss?.Invoke() ?? true);
         /// <summary>Element effectiveness of the last spell hit, for the HUD: >1 strong, <1 weak, 1 neutral.</summary>
-        public static string EffectivenessText(double multiplier) => multiplier>1 ? " · 효과적!" : multiplier<1 ? " · 효과 약함" : "";
+        public static string EffectivenessText(double multiplier) => multiplier>1 ? ", 효과적!" : multiplier<1 ? ", 효과 약함" : "";
         public string RetryHint => app.BossRetryHint?.Invoke() ?? "";
         public string RetryText => app.BossRetryText?.Invoke() ?? "다시 도전";
     }

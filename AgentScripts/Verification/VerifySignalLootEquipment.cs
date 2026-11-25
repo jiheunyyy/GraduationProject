@@ -96,10 +96,14 @@ public static class VerifySignalLootEquipment
         var vest=scope.Own(Object.Instantiate(recipe.resultItem));vest.equipmentSlot=chest;vest.bonusHealth=40;vest.damageReductionPercent=25;
         var hat=scope.Own(Object.Instantiate(vest));hat.id="test_hat";hat.displayName="검증 모자";hat.equipmentSlot=head;hat.bonusHealth=10;hat.damageReductionPercent=80;
         var alternate=scope.Own(Object.Instantiate(vest));alternate.id="test_alternate";alternate.bonusHealth=15;alternate.damageReductionPercent=10;
-        catalog.items=catalog.items.Where(i=>i.id!=vest.id).Concat(new[]{vest,hat,alternate}).ToArray();
+        // Only this test's equipment: the shipped pieces sit on the shipped slot, which this catalog does not have.
+        catalog.items=catalog.items.Where(i=>i.kind!=ItemKind.Equipment).Concat(new[]{vest,hat,alternate}).ToArray();
         recipe.resultItem=vest;recipe.goldCost=0;recipe.resultAmount=1;recipe.ingredients=new[]{new Ingredient{material=catalog.materials[0],amount=3}};
-        catalog.recipes=new[]{recipe};catalog.startingRecipes=Array.Empty<RecipeDefinition>();string material=catalog.materials[0].id;
+        // The shipped crafted spells keep their recipes: a craft-only spell without one does not validate.
+        catalog.recipes=new[]{recipe}.Concat(catalog.recipes.Where(r=>r.resultSpell)).ToArray();catalog.startingRecipes=Array.Empty<RecipeDefinition>();string material=catalog.materials[0].id;
         foreach(var entry in catalog.monsters){entry.drops=new[]{new MaterialDrop{material=catalog.materials[0],minimum=3,maximum=3,chance=1}};entry.recipeDrops=new[]{new RecipeDrop{recipe=recipe,chance=1}};}
+        // The later stages keep their material drops; the recipes they drop are not in this catalog.
+        foreach(var other in catalog.bosses)other.recipeDrops=Array.Empty<RecipeDrop>();
         var stage=catalog.bosses[0];stage.drops=new[]{new MaterialDrop{material=catalog.materials[0],minimum=5,maximum=5,chance=1}};stage.recipeDrops=new[]{new RecipeDrop{recipe=recipe,chance=1}};
         var target=scope.CopyMonster(catalog.monsters[0].monster);
         scope.Defer(()=>{front.VerificationMode=true;if(app.Boss.Active)app.Boss.Exit();front.catalog=oldCatalog;property.SetValue(front,previous);app.SelectMonster=oldSelect;});

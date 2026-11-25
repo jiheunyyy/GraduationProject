@@ -25,10 +25,12 @@ public static class VerifySignalContentSchema
         var slot=scope.Own(ScriptableObject.CreateInstance<EquipmentSlotDefinition>());slot.id="schema_body";slot.displayName="테스트 슬롯";
         var oldGear=source.items.First(i=>i.kind==ItemKind.Equipment);
         var originalGearSlot=oldGear.equipmentSlot;
-        var gear=scope.Own(Object.Instantiate(oldGear));gear.equipmentSlot=slot;gear.element=source.elements[0];
-        catalog.equipmentSlots=new[]{slot};catalog.items=source.items.Select(i=>i==oldGear?gear:i).ToArray();
+        // The catalog under test has only the test slot, so every piece of equipment moves to it; the first is the one examined.
+        var gearCopies=source.items.Where(i=>i.kind==ItemKind.Equipment).ToDictionary(i=>i,i=>{var moved=scope.Own(Object.Instantiate(i));moved.equipmentSlot=slot;return moved;});
+        var gear=gearCopies[oldGear];gear.element=source.elements[0];
+        catalog.equipmentSlots=new[]{slot};catalog.items=source.items.Select(i=>gearCopies.TryGetValue(i,out var moved)?moved:i).ToArray();
         catalog.recipes=source.recipes.Select(r=>
-        {var copy=scope.Own(Object.Instantiate(r));if(copy.resultItem==oldGear)copy.resultItem=gear;return copy;}).ToArray();
+        {var copy=scope.Own(Object.Instantiate(r));if(copy.resultItem&&gearCopies.TryGetValue(copy.resultItem,out var moved))copy.resultItem=moved;return copy;}).ToArray();
         // Drop tables in the shipped data reference the original recipe assets; point them at the copies.
         var recipeCopies=source.recipes.Zip(catalog.recipes,(original,copy)=>(original,copy)).ToDictionary(p=>p.original,p=>p.copy);
         foreach(var drop in catalog.monsters.SelectMany(m=>m.recipeDrops).Concat(catalog.bosses.SelectMany(b=>b.recipeDrops)))drop.recipe=recipeCopies[drop.recipe];

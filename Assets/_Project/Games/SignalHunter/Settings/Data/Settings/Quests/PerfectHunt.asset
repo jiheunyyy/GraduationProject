@@ -17,8 +17,8 @@ MonoBehaviour:
   description: "\uC190\uC804\uB4F1 \uC5C6\uC774 \uD3EC\uD68D\uD558\uC138\uC694"
   condition: 0
   requiresCapture: 1
-  points: 100
-  experience: 10
+  points: 20
+  experience: 20
   stimulusLimit: 3
   allowedLightUses: 0
   requiredCount: 1

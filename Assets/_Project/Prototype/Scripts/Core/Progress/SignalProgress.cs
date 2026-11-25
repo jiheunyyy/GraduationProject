@@ -6,7 +6,7 @@ namespace MoleHunt.Prototype.Core
 {
     [Serializable] public sealed class ActionCharges
     {
-        public const int Maximum=5, RefillSeconds=3600;
+        public const int Maximum=5, RefillSeconds=600;
         public int current=Maximum;
         public long lastRefillUtc;
         public void Refresh(long now)

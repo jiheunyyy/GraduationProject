@@ -108,6 +108,8 @@ namespace MoleHunt.Prototype.Core
         public int MaximumPlayerHealth => rules.playerHealth;
         public float DamageReductionPercent => rules.damageReductionPercent;
         public int LastReceivedDamage {get;private set;}
+        /// <summary>The boss's last strike went to a side the player was not facing.</summary>
+        public bool LastDodged {get;private set;}
         public double SpellElementMultiplier=>elements.Outgoing(Spell?.ElementId);
         public double IncomingElementMultiplier=>elements.Incoming(CurrentAttack?.elementId);
         public double LastAttackElementMultiplier {get;private set;}=1;
@@ -150,8 +152,8 @@ namespace MoleHunt.Prototype.Core
             LastDamage=part==BossPart.Miss?0:BattleElements.Damage(Spell.Damage,(double)Multiplier(part)*LastAttackElementMultiplier);
             BossHealth=Math.Max(0,BossHealth-LastDamage);
             Interrupted=rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
-            Message=part==BossPart.Miss ? $"{LastSpell} · MISS" : $"{LastSpell} · {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";
-            if(Interrupted) Message+=" · 다음 공격 차단";
+            Message=part==BossPart.Miss ? $"{LastSpell}, MISS" : $"{LastSpell}, {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";
+            if(Interrupted) Message+=", 다음 공격 차단";
             combo.Clear(); Phase=BossHealth==0 ? BattlePhase.Won : BattlePhase.PlayerAttack;
             Remaining=Math.Max(BossBattleRules.MinimumAttackSeconds,rules.attackSeconds); return true;
         }
@@ -179,7 +181,8 @@ namespace MoleHunt.Prototype.Core
                 bool hit=playerDirection==BossDirection;
                 LastReceivedDamage=hit?BattleElements.Damage(CurrentAttack.damage,IncomingElementMultiplier*(1-rules.damageReductionPercent/100d)):0;
                 if(hit) PlayerHealth=Math.Max(0,PlayerHealth-LastReceivedDamage);
-                Message=hit ? $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · {LastReceivedDamage} 피해" : $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격 · 회피 성공!";
+                LastDodged=!hit;
+                Message=hit ? $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격, {LastReceivedDamage} 피해" : $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격, 회피 성공!";
                 Phase=PlayerHealth==0 ? BattlePhase.Lost : BattlePhase.BossResult; Remaining=Math.Max(BossBattleRules.MinimumResultSeconds,CurrentAttack.resultSeconds);
             }
             else if(Phase==BattlePhase.BossResult) { Turn++; Interrupted=false; Phase=BattlePhase.PlayerTurn; Message="내 턴! 새 콤보를 만들어 주세요"; }

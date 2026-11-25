@@ -49,19 +49,30 @@ def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
 
 
 # Juhani Junkala: sfx_*   Little Robot Sound Factory (8-Bit): Craft/Open/Pickup/Jingle_*   FrogPog: level_up, level_passed
-# Kenney (Interface Sounds, OGG decoded to WAV by AgentScripts/Setup/OggToWav.cs): click_001, back_001
+# Kenney (Interface Sounds, OGG decoded to WAV by AgentScripts/Setup/OggToWav.cs): everything a button press makes -
+# click, back, confirm, equip and book are one family of plain clicks, not 8-bit blips. What the workbench answers
+# with is a clear tone, not a chirp or a buzz (those read as battle sounds): a glass ting when something is made
+# (craft), a soft low falling tone when it cannot be (error).
+# The battle's own sounds are 8-bit like the spells: a burst when a spell lands, a whoosh when it misses, a rising
+# alarm when the boss winds up, a blip for each second of its countdown, a heavy thud for a blow taken, a hop for a dodge.
 MENU, HUNT, SPELLS = 'Resources/SignalAudio', 'Audio/Hunt', 'Audio/Spells'
 process(MENU, 'click', 'click_001.wav', -27)
 process(MENU, 'back', 'back_001.wav', -27)
-process(MENU, 'confirm', 'sfx_menu_select2.wav', -27)
-process(MENU, 'error', 'sfx_sounds_error2.wav', -27)
+process(MENU, 'confirm', 'select_001.wav', -27)
+process(MENU, 'error', 'minimize_008.wav', -27)
 process(MENU, 'coins', 'sfx_coin_double3.wav', -27)
-process(MENU, 'craft', 'Craft_00.wav', -27)
-process(MENU, 'equip', 'Pickup_00.wav', -27)
-process(MENU, 'book', 'Open_00.wav', -27)
+process(MENU, 'craft', 'glass_001.wav', -27, tail=0.1)
+process(MENU, 'equip', 'drop_001.wav', -27)
+process(MENU, 'book', 'open_001.wav', -27)
 process(MENU, 'win', 'Jingle_Win_00.wav', -26, tail=0.2)
 process(MENU, 'lose', 'Jingle_Lose_00.wav', -26, tail=0.2)
 process(MENU, 'levelup', 'level_up.wav', -26, tail=0.2)
+process(MENU, 'battle_hit', 'sfx_exp_shortest_hard9.wav', -26)
+process(MENU, 'battle_miss', 'sfx_movement_jump12.wav', -27)
+process(MENU, 'battle_tell', 'sfx_sound_nagger1.wav', -27)
+process(MENU, 'battle_tick', 'sfx_sounds_Blip3.wav', -27)
+process(MENU, 'battle_hurt', 'sfx_sounds_impact11.wav', -26)
+process(MENU, 'battle_dodge', 'sfx_movement_jump2.wav', -27)
 process(HUNT, 'hunt_success', 'level_passed.wav', -26, tail=0.2)
 process(HUNT, 'hunt_failure', 'sfx_sounds_negative1.wav', -26, tail=0.2)
 process(HUNT, 'hunt_flash', 'sfx_sounds_button12.wav', -27)

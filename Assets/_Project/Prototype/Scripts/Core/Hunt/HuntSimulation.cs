@@ -468,7 +468,7 @@ namespace MoleHunt.Prototype.Core
             for (int a = 0; valid && a < candidate.Holes.Count; a++)
             for (int b = 0; valid && b < candidate.Holes.Count; b++)
                 if (a != b && candidate.Find(candidate.Holes[a], b) == null) valid = false;
-            return valid ? null : "물건 등록 불가 · 굴 또는 두더지가 고립되는 위치";
+            return valid ? null : "물건 등록 불가 · 굴 또는 몰이 대상이 고립되는 위치";
         }
         bool AcceptObstacle(Vector2 point, int installationId)
         {

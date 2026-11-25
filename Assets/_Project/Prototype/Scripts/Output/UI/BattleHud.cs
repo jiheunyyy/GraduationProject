@@ -8,6 +8,12 @@ namespace MoleHunt.Prototype
     {
         void DrawBattle(BossBattleController battle);
     }
+    /// <summary>A product front end that draws the end of a hunt itself; without one the shared result card is used.</summary>
+    public interface IHuntResultFrontEnd
+    {
+        /// <summary>Called inside the HUD's GUI pass (CozyGui units), once the catch or the escape has played out.</summary>
+        void DrawHuntResult(Core.HuntRound round, float width, float height);
+    }
     public sealed class BattleHud
     {
         Vector2 rewardScroll;
@@ -18,7 +24,7 @@ namespace MoleHunt.Prototype
             GUI.depth=-110; CozyGui.Begin(); float w=CozyGui.Width,h=CozyGui.Height;
             // A skinned panel has a drawn rim at the bottom: the lower bar gets that much more room.
             var top=new Rect(16,CozyGui.SafeTop,w-32,CozyGui.Skin!=null?114:106); CozyGui.Card(top);
-            CozyGui.Title(new Rect(32,top.y+10,w-112,28),$"{controller.MonsterName} · {controller.Battle.Turn}턴",22);
+            CozyGui.Title(new Rect(32,top.y+10,w-112,28),$"{controller.MonsterName}  {controller.Battle.Turn}턴",22);
             if(CozyGui.IconButton(new Rect(w-64,top.y+6,36,36),CozyIcon.Back,CozyGui.Sky,CozyGui.SkyDark,hitPadding:6)) { controller.Exit(!controller.Captured); CozyGui.End(); return; }
             Bar(new Rect(32,top.y+46,w-64,22),controller.Captured ? "몬스터" : "보스",controller.Battle.BossHealth,controller.Battle.MaximumBossHealth,CozyGui.AlertRed);
             Bar(new Rect(32,top.y+76,w-64,22),"나",controller.Battle.PlayerHealth,controller.Battle.MaximumPlayerHealth,CozyGui.Leaf);
@@ -26,7 +32,7 @@ namespace MoleHunt.Prototype
             if(controller.Battle.Finished)
             {
                 bool won=controller.Battle.Phase==BattlePhase.Won;
-                AimText(w,h*.5f-80,won ? (controller.Captured ? "토벌 성공" : "클리어!") : controller.Captured ? "토벌 실패 · 보상 없음" : "전투 패배",24);
+                AimText(w,h*.5f-80,won ? (controller.Captured ? "토벌 성공" : "클리어!") : controller.Captured ? "토벌 실패, 보상 없음" : "전투 패배",24);
                 if(rewardId!=controller.LastResult?.encounterId){rewardId=controller.LastResult?.encounterId;rewardScroll=Vector2.zero;}
                 if(!string.IsNullOrEmpty(controller.RewardText))
                 {

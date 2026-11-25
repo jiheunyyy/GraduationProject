@@ -14,7 +14,7 @@ public static class ApplySignalSounds
 {
     const string Game = "Assets/_Project/Games/SignalHunter", Hunt = Game + "/Audio/Hunt/", Spells = Game + "/Audio/Spells/";
     /// <summary>Cast sounds play on their own source at this level; the menu sounds play at the catalog's effectVolume.</summary>
-    const float SpellVolume = .25f;
+    const float SpellVolume = .35f;
     static readonly string[] CutWords = { "자르기", "베기", "참격", "휩쓸기" };
 
     public static object Apply()

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d8db4aa96529614b879a8b7aa4bcea8, type: 3}
+  m_Name: oni_horn
+  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.MaterialAsset
+  id: oni_horn
+  displayName: "\uB3C4\uAE68\uBE44 \uBFD4"
+  description: "\uD478\uB978 \uB3C4\uAE68\uBE44\uC758 \uBFD4. \uB2FF\uB294 \uAC83\uC744 \uCC28\uAC11\uAC8C \uC5BC\uB9B0\uB2E4."
+  icon: {fileID: 21300000, guid: 9518930040737654381917515e708908, type: 3}

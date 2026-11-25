@@ -58,6 +58,7 @@ namespace SignalHunter
             public void Panel(Rect rect, Color? face) => Draw(rect, "panel", 12, 12, 12, face ?? Color.white);
             public void Button(Rect rect, Color face) => Draw(rect, "button", 8, 8, 12, face);
             public float ButtonLip => 6;
+            public void Plank(Rect rect) => Draw(rect, "panel_dark", 12, 12, 12, Color.white);
             // The shared screens (exploration, settings) in this game's colours: gold for the main action, parchment
             // for the rest, brown ink, an earthy green for good news.
             static readonly System.Collections.Generic.Dictionary<Color, Color> tones = new System.Collections.Generic.Dictionary<Color, Color>
@@ -72,13 +73,20 @@ namespace SignalHunter
                 { CozyGui.BuiltIn.AlertRed, RedTint },
                 { CozyGui.BuiltIn.Disabled, new Color32(214, 204, 190, 255) }, { CozyGui.BuiltIn.DisabledDark, new Color32(168, 154, 138, 255) },
             };
-            public Color Tone(Color builtIn) => tones.TryGetValue(builtIn, out var own) ? own : builtIn;
+            // On the wooden bar: titles go light, the quieter text and the unlit parts take the wood's own tans.
+            static readonly System.Collections.Generic.Dictionary<Color, Color> onWood = new System.Collections.Generic.Dictionary<Color, Color>
+            {
+                { CozyGui.BuiltIn.TitleInk, Light }, { CozyGui.BuiltIn.InkSoft, new Color32(232, 208, 168, 255) },
+                { CozyGui.BuiltIn.CreamEdge, new Color32(120, 82, 46, 255) }, { CozyGui.BuiltIn.Disabled, new Color32(214, 184, 140, 255) },
+            };
+            public Color Tone(Color builtIn, bool onDark)
+                => onDark && onWood.TryGetValue(builtIn, out var wood) ? wood : tones.TryGetValue(builtIn, out var own) ? own : builtIn;
             // The shared screens' line icons that have a pixel picture in this game's icon set.
             static readonly System.Collections.Generic.Dictionary<CozyIcon, string> pictures = new System.Collections.Generic.Dictionary<CozyIcon, string>
             {
-                { CozyIcon.Bag, "menu_inventory" }, { CozyIcon.Hammer, "action_craft" }, { CozyIcon.Flashlight, "tool_light" },
-                { CozyIcon.Obstacle, "tool_obstacle" }, { CozyIcon.Sensor, "tool_sensor" }, { CozyIcon.Clock, "tool_time" },
-                { CozyIcon.Notebook, "tool_quest" }, { CozyIcon.Refresh, "action_reset" },
+                // Only where a label stands next to the picture: the hunt's own tools (light, obstacle, sensor, timer,
+                // quests, reset) stay line icons, which read at a glance during play.
+                { CozyIcon.Bag, "menu_inventory" }, { CozyIcon.Hammer, "action_craft" },
             };
             public bool DrawIcon(Rect rect, CozyIcon icon, Color color)
             {
@@ -151,6 +159,86 @@ namespace SignalHunter
             if (clicked) SignalAudio.Play(icon == CozyIcon.Close || icon == CozyIcon.Back ? "back" : "click");
             return clicked;
         }
+        /// <summary>The arrow that leaves a page: outlined, because it stands on the scenery.</summary>
+        public static bool Back(Rect rect)
+        {
+            bool clicked = CozyGui.BareIconButton(rect, CozyIcon.Back, true, 10, Light, new Color32(64, 40, 28, 255));
+            if (clicked) SignalAudio.Play("back");
+            return clicked;
+        }
+        /// <summary>
+        /// Action charges as orbs: one per charge, coloured while it is there and grey once spent, so a spend and a
+        /// recharge are seen as an orb going out and coming back. <paramref name="note"/> is the countdown to the
+        /// next one. Boxed, it is a parchment chip of its own; unboxed, it is written straight on the panel behind
+        /// it in <paramref name="ink"/>.
+        /// </summary>
+        public static void Charges(Rect rect, string caption, string orb, int have, int most, string note = null, bool boxed = true, Color? ink = null)
+        {
+            var face = rect; float inset = 0;
+            if (boxed) { Draw(rect, "card", 4, 4, 10, Color.white); face = new Rect(rect.x, rect.y, rect.width, rect.height - 6); inset = 12; }
+            Color label = ink ?? InkSoft;
+            // An orb is about as tall as the caption beside it.
+            const float size = OrbSize, gap = 3;
+            float row = most * size + (most - 1) * gap, start = face.x + inset + 30;
+            var full = Icon(orb); var spent = Icon("charge_empty");
+            if (!boxed)
+            {
+                // Unboxed: the caption and orbs on the first line, the countdown centred under the orbs.
+                const float line = 24;
+                CozyGui.Text(new Rect(face.x, face.y, 34, line), caption, 16, label, TextAnchor.MiddleLeft, true);
+                for (int i = 0; i < most; i++)
+                    DrawIcon(new Rect(start + i * (size + gap), face.y + (line - size) * .5f, size, size), i < have ? full : spent, false, true);
+                if (!string.IsNullOrEmpty(note)) CozyGui.Text(new Rect(start - 10, face.y + line + 1, row + 20, face.height - line - 1), note, 15, label, TextAnchor.MiddleCenter, true);
+                return;
+            }
+            CozyGui.Text(new Rect(face.x + inset, face.y, 34, face.height), caption, 16, label, TextAnchor.MiddleLeft, true);
+            for (int i = 0; i < most; i++)
+                DrawIcon(new Rect(start + i * (size + gap), face.center.y - size * .5f, size, size), i < have ? full : spent, false, true);
+            if (string.IsNullOrEmpty(note)) return;
+            // Boxed: the countdown against the chip's right edge.
+            if (boxed) CozyGui.Text(new Rect(face.x + 8, face.y, face.width - 22, face.height), note, 16, label, TextAnchor.MiddleRight, true);
+        }
+        public const float LinkHeight = 40;
+        /// <summary>
+        /// An action written as plain underlined words, with an optional line icon before them: the quieter of two
+        /// choices on a card (the louder one is the button).
+        /// </summary>
+        public static bool Link(Rect rect, string label, CozyIcon? icon = null, int size = 19)
+        {
+            bool clicked = CozyGui.Clickable(rect, true, out bool hot);
+            Color ink = hot ? Ink : InkSoft;
+            float textWidth = CozyGui.Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
+            float s = icon.HasValue ? 20 : 0, gap = icon.HasValue ? 8 : 0, start = rect.center.x - (s + gap + textWidth) * .5f;
+            if (icon.HasValue) CozyIcons.Draw(new Rect(start, rect.center.y - s * .5f, s, s), icon.Value, ink);
+            CozyGui.Title(new Rect(start + s + gap, rect.y, textWidth + 6, rect.height), label, size, ink, TextAnchor.MiddleLeft, true);
+            CozyGui.Box(new Rect(start + s + gap, rect.center.y + size * .5f + 4, textWidth, 2), new Color(ink.r, ink.g, ink.b, .45f), 0);
+            if (clicked) SignalAudio.Play("back");
+            return clicked;
+        }
+        /// <summary>
+        /// A plate with a stepped arrowhead on one side (direction -1: pointing left, 1: right, 0: no head), drawn
+        /// in pixel steps like the rest of the art.
+        /// </summary>
+        public static void ArrowPlate(Rect body, int direction, Color face)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            CozyGui.Box(body, face, 0);
+            if (direction == 0) return;
+            const int steps = 4; const float wide = 5; float step = body.height / (2f * (steps + 1));
+            for (int i = 0; i < steps; i++)
+            {
+                float inset = (i + 1) * step, x = direction < 0 ? body.x - (i + 1) * wide : body.xMax + i * wide;
+                CozyGui.Box(new Rect(x, body.y + inset, wide, body.height - inset * 2), face, 0);
+            }
+        }
+        /// <summary>A four-pointed pixel star: a plus of thin bars around a square heart. <paramref name="unit"/> is one art pixel.</summary>
+        public static void Star(Vector2 centre, float unit, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            CozyGui.Box(new Rect(centre.x - unit * .5f, centre.y - unit * 3.5f, unit, unit * 7), color, 0);
+            CozyGui.Box(new Rect(centre.x - unit * 3.5f, centre.y - unit * .5f, unit * 7, unit), color, 0);
+            CozyGui.Box(new Rect(centre.x - unit * 1.5f, centre.y - unit * 1.5f, unit * 3, unit * 3), color, 0);
+        }
         /// <summary>The X that closes a card or popup.</summary>
         public static bool Close(Rect rect) => BareIcon(rect, CozyIcon.Close, Ink);
         public static bool Main(Rect rect, string label, bool enabled = true) => Button(rect, label, Tone.Gold, enabled);
@@ -188,12 +276,19 @@ namespace SignalHunter
             if (!icons.TryGetValue(id, out var texture)) { texture = Resources.Load<Texture2D>("SignalIcons/" + id); icons[id] = texture; }
             return texture;
         }
-        /// <summary>Draws the icon centred in the rect at the largest whole number of screen pixels per art pixel that fits.</summary>
-        public static void DrawIcon(Rect rect, Texture2D icon, bool dim = false)
+        /// <summary>Side of an AP/BP orb, in GUI units: one and a half screen pixels per art pixel on a phone.</summary>
+        public const float OrbSize = 24;
+        /// <summary>
+        /// Draws the icon centred in the rect at the largest whole number of screen pixels per art pixel that fits.
+        /// <paramref name="fill"/> fills the rect instead, for the few small pictures (the orbs) whose right size
+        /// lies between two whole steps.
+        /// </summary>
+        public static void DrawIcon(Rect rect, Texture2D icon, bool dim = false, bool fill = false)
         {
             if (!icon || Event.current.type != EventType.Repaint) return;
             float scale = Mathf.Max(CozyGui.Scale, .01f);
-            int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(rect.width, rect.height) * scale / Mathf.Max(icon.width, icon.height) + .01f));
+            float factor = fill ? Mathf.Min(rect.width, rect.height) * scale / Mathf.Max(icon.width, icon.height)
+                : Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(rect.width, rect.height) * scale / Mathf.Max(icon.width, icon.height) + .01f));
             float w = icon.width * factor / scale, h = icon.height * factor / scale;
             var fitted = new Rect(Mathf.Round((rect.center.x - w * .5f) * scale) / scale, Mathf.Round((rect.center.y - h * .5f) * scale) / scale, w, h);
             var color = GUI.color; GUI.color = dim ? DimIcon : Color.white; GUI.DrawTexture(fitted, icon, ScaleMode.StretchToFill, true); GUI.color = color;

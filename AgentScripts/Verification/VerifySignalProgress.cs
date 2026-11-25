@@ -181,7 +181,7 @@ public static class VerifySignalProgress
         Check(p.Apply(new ProgressEvent("zero",ProgressEventKind.Experience,0,10000)).Changed,"Zero XP identity");
         bool rejected=false;try{p.Apply(new ProgressEvent("bad",ProgressEventKind.Experience,-1,10000));}catch(ArgumentException){rejected=true;}Check(rejected,"Negative XP");
         p.Apply(new ProgressEvent("cap",ProgressEventKind.Experience,int.MaxValue,10000));Check(p.Data.totalExperience==int.MaxValue&&p.AtMaxLevel&&p.ExperienceToNextLevel==0,"Saturation");
-        var c=new ActionCharges();Check(c.TrySpend(10000)&&c.current==4,"Spend");c.Refresh(13599);Check(c.current==4,"No early refill");c.Refresh(13600);Check(c.current==5,"Hourly refill");c.TrySpend(15000);c.Refresh(14000);Check(c.current==4&&c.lastRefillUtc==14000,"Backward clock");
+        var c=new ActionCharges();Check(c.TrySpend(10000)&&c.current==4,"Spend");c.Refresh(10000+ActionCharges.RefillSeconds-1);Check(c.current==4,"No early refill");c.Refresh(10000+ActionCharges.RefillSeconds);Check(c.current==5,"Refill after one interval");c.TrySpend(15000);c.Refresh(14000);Check(c.current==4&&c.lastRefillUtc==14000,"Backward clock");
         var replayData=new PlayerProgressData();replayData.explorationCharges.current=4;replayData.explorationCharges.lastRefillUtc=20000;
         new PlayerProgress(replayData,thresholds).Apply(new ProgressEvent("old-spend",ProgressEventKind.ExplorationSpend,0,10000),true);
         Check(replayData.explorationCharges.current==3&&replayData.explorationCharges.lastRefillUtc==20000,"Replaying an older spend keeps the newer refill clock");

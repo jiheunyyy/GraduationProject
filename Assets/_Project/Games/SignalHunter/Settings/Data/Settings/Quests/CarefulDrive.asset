@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.QuestDefinition
   id: CarefulDrive
   displayName: "\uC2E0\uC911\uD55C \uBAB0\uC774"
-  description: "\uB180\uB798\uD0A4\uAE30\xB7\uB04C\uAE30\uB97C {limit}\uBC88 \uC774\uD558\uB85C \uC4F0\uACE0 \uD3EC\uD68D\uD558\uC138\uC694"
+  description: "\uB180\uB798\uD0A4\uAE30\uC640 \uB04C\uAE30\uB97C {limit}\uBC88 \uC774\uD558\uB85C \uC4F0\uACE0 \uD3EC\uD68D\uD558\uC138\uC694"
   condition: 2
   requiresCapture: 1
-  points: 100
-  experience: 10
+  points: 20
+  experience: 20
   stimulusLimit: 3
   allowedLightUses: 0
   requiredCount: 1

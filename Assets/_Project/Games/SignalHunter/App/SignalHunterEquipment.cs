@@ -39,7 +39,7 @@ namespace SignalHunter
                 EquipStatus.NoChange=>"이미 적용된 상태예요",
                 EquipStatus.NotOwned=>"소지하지 않은 장비예요",
                 EquipStatus.StorageUnavailable=>"저장 복구 대기 중",
-                EquipStatus.SaveFailed=>"저장 실패 · 장착 상태는 바뀌지 않았어요",
+                EquipStatus.SaveFailed=>"저장하지 못해 장착 상태는 바뀌지 않았어요",
                 _=>"장착할 수 없어요"
             };
             return result;
@@ -50,14 +50,15 @@ namespace SignalHunter
             var rules=EquippedPlayerRules(session.settings.playerBattle);
             bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
             // Worn slots on top, the owned gear below; a tap opens the item with its stats and the equip action.
-            SignalSkin.Text(new Rect(x,y,width,30),$"체력 {rules.health} · 받는 피해 -{rules.damageReductionPercent:0.#}%",18,false,TextAnchor.MiddleLeft,true);
+            SignalSkin.Text(new Rect(x,y,width,30),$"체력 {rules.health}",18,false,TextAnchor.MiddleLeft,true);
+            SignalSkin.Text(new Rect(x,y,width,30),$"받는 피해 -{rules.damageReductionPercent:0.#}%",18,false,TextAnchor.MiddleRight,true);
             var slots=catalog.equipmentSlots.Select(s=>s.id).Union(data.inventory.equipped.Select(e=>e.slotId)).ToArray();
             var owned=catalog.items.Where(i=>i.kind==ItemKind.Equipment&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
-            int cells=Mathf.Max(8,(owned.Length+Columns-1)/Columns*Columns);
             // The worn row lines up with the owned grid under it, with or without that grid's scrollbar gutter.
             const float gap=CellGap, listTop=62+ItemCell+38;
             // The line under the grid is only there while it has something to say.
             string message=canChange?notice:"저장 복구 대기 중에는 장비를 바꿀 수 없어요";float messageRoom=string.IsNullOrEmpty(message)?0:34;
+            int cells=FillCells(owned.Length,height-listTop-messageRoom,ItemCell);
             float cell=CellWidth(width,height-listTop-messageRoom,cells,ItemCell);
             SignalSkin.Text(new Rect(x,y+36,width,24),"착용 중",15,true,TextAnchor.MiddleLeft);
             for(int i=0;i<slots.Length&&i<Columns;i++)
@@ -78,13 +79,12 @@ namespace SignalHunter
                     detail=a=>GearDetail(a,item,item.id,item.equipmentSlot?item.equipmentSlot.id:null,worn);
             });
             if(messageRoom>0)SignalSkin.Text(new Rect(x,below+6,width,28),message,15,true,TextAnchor.MiddleCenter);
-            Need(y+listTop+GridHeight(cells,ItemCell)+messageRoom);
         }
         void GearDetail(Rect a,ItemDefinition item,string itemId,string slotId,bool worn)
         {
             bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
             string slotName=catalog.equipmentSlots.FirstOrDefault(s=>s.id==slotId)?.displayName??"슬롯 없음";
-            DetailHeader(a,item?item.displayName:itemId,slotName+(worn?" · 착용 중":""));
+            DetailHeader(a,item?item.displayName:itemId,slotName,worn?"착용 중":null);
             if(item)
             {
                 ElementBadge(new Rect(a.x,a.y+86,96,32),item.element);

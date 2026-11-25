@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
   id: leather_vest
   displayName: "\uAC00\uC8FD \uC870\uB07C"
-  description: 
+  description: "\uD138\uC744 \uC5EE\uC5B4 \uB9CC\uB4E0 \uC870\uB07C. \uD5CC\uD130\uC758 \uCCAB \uBC29\uC5B4\uAD6C."
   kind: 1
   consumable: {fileID: 0}
   icon: {fileID: 21300000, guid: fbe85f913b4076545bf6d511c4d1213b, type: 3}

@@ -29,7 +29,9 @@ namespace MoleHunt.Prototype
             public static readonly Color AlertRed = new Color32(232, 72, 64, 255);
             public static readonly Color Disabled = new Color32(228, 232, 227, 255), DisabledDark = new Color32(196, 204, 197, 255);
         }
-        static Color Tone(Color builtIn) => Skin == null ? builtIn : Skin.Tone(builtIn);
+        /// <summary>Set while drawing on a dark card (DarkCard): the palette answers with colours that read on it.</summary>
+        public static bool OnDark { get; set; }
+        static Color Tone(Color builtIn) => Skin == null ? builtIn : Skin.Tone(builtIn, OnDark);
         public static Color Cream => Tone(BuiltIn.Cream); public static Color CreamEdge => Tone(BuiltIn.CreamEdge);
         public static Color ToolFace => Tone(BuiltIn.ToolFace); public static Color ToolShade => Tone(BuiltIn.ToolShade);
         public static Color Ink => Tone(BuiltIn.Ink); public static Color InkSoft => Tone(BuiltIn.InkSoft);
@@ -99,8 +101,13 @@ namespace MoleHunt.Prototype
             void Button(Rect rect, Color face);
             /// <summary>Height at the bottom of a button that is rim, not face: labels and icons centre above it.</summary>
             float ButtonLip { get; }
-            /// <summary>The product's colour for one of the built-in palette's (CozyGui.BuiltIn); the same colour to keep it.</summary>
-            Color Tone(Color builtIn);
+            /// <summary>Dark bar that holds a row of labelled tools (the product's tab-bar look).</summary>
+            void Plank(Rect rect);
+            /// <summary>
+            /// The product's colour for one of the built-in palette's (CozyGui.BuiltIn); the same colour to keep it.
+            /// <paramref name="onDark"/>: the colour is used on the product's dark bar (Plank), not on a card.
+            /// </summary>
+            Color Tone(Color builtIn, bool onDark);
             /// <summary>Draws the product's own picture for a line icon and returns true; false leaves the line icon.</summary>
             bool DrawIcon(Rect rect, CozyIcon icon, Color color);
         }
@@ -187,6 +194,14 @@ namespace MoleHunt.Prototype
             Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f), radius);
             Box(rect, CreamEdge, radius);
             Box(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), face ?? Cream, Mathf.Max(2, radius - 2));
+        }
+        /// <summary>
+        /// A header card. A skinned product draws it as its dark bar and returns true: set OnDark while drawing on it.
+        /// </summary>
+        public static bool DarkCard(Rect rect)
+        {
+            if (Skin == null) { Card(rect); return false; }
+            BlockWorldInput(rect); Skin.Plank(rect); return true;
         }
         public static GUIStyle Style(int size, TextAnchor anchor = TextAnchor.UpperLeft, bool bold = false, bool display = false)
         {
@@ -289,8 +304,9 @@ namespace MoleHunt.Prototype
         /// <summary>Round button holding one icon (tools, cancel, light…).</summary>
         public static bool IconButton(Rect rect, CozyIcon icon, Color face, Color shade, bool enabled = true, float hitPadding = 0)
         {
-            // A skinned product closes its cards with a plain X, not a button.
+            // A skinned product closes its cards with a plain X and leaves a screen with a plain arrow, not buttons.
             if (Skin != null && icon == CozyIcon.Close) return BareIconButton(rect, icon, enabled, Mathf.Max(hitPadding, 6));
+            if (Skin != null && icon == CozyIcon.Back) return BareIconButton(rect, icon, enabled, Mathf.Max(hitPadding, 6), Ink, Cream);
             var hit = new Rect(rect.x - hitPadding, rect.y - hitPadding, rect.width + hitPadding * 2, rect.height + hitPadding * 2);
             bool clicked = Clickable(hit, enabled, out bool hot);
             if (!enabled) { face = Disabled; shade = DisabledDark; }

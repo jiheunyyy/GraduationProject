@@ -10,12 +10,20 @@ $sheet = New-Object System.Drawing.Bitmap $sheetPath.FullName
 $icons = [ordered]@{
   fur = @(8,17); claw = @(9,17); leather_vest = @(6,7); slot_body = @(4,7)
   freeze = @(15,10); reveal = @(8,10); gold = @(7,12); lock = @(9,11)
+  # Materials: one from each hunt monster, one from each boss.
+  mushroom_cap = @(12,14); frost_crystal = @(14,12); spark_feather = @(10,17); ember_bud = @(1,12); fossil = @(13,16)
+  old_skull = @(0,0); ancient_branch = @(0,17); oni_horn = @(8,11); golem_ore = @(2,17)
+  # Crafted items: the stronger consumables and the body armour. ember_tunic is made below (the leaf tunic in red).
+  freeze_long = @(13,21); reveal_long = @(9,10)
+  leaf_tunic = @(9,7); frost_coat = @(8,7); spark_cape = @(14,7); skull_armor = @(7,7); golem_armor = @(5,7)
   element_fire = @(9,3); element_ice = @(11,21); element_lightning = @(2,3)
   element_earth = @(13,3); element_wind = @(12,3); element_none = @(0,21)
   menu_inventory = @(0,10); menu_codex = @(4,13); menu_crafting = @(4,4); menu_hunting = @(9,5); menu_home = @(3,4)
   action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10); action_reset = @(6,2)
-  # The exploration screen's tools: light, obstacle, sensor, timer, quests.
-  tool_light = @(9,10); tool_obstacle = @(1,17); tool_sensor = @(8,11); tool_time = @(15,10); tool_quest = @(11,13)
+  # Action charges: one orb each. charge_empty (a spent one) is made below from the AP orb without its colour.
+  charge_ap = @(3,18); charge_bp = @(0,18)
+  # Reward list: experience and a level up.
+  reward_exp = @(5,0); reward_level = @(0,2); reward_health = @(6,0)
   # One per attack spell (spell_<id>): wind, lightning, earth, fire, ice, then the blows without an element.
   "spell_ATK-001" = @(12,3); "spell_ATK-002" = @(6,2); "spell_ATK-003" = @(9,5); "spell_ATK-011" = @(15,3)
   "spell_ATK-004" = @(8,0); "spell_ATK-012" = @(2,3)
@@ -29,8 +37,22 @@ foreach ($k in $icons.Keys) {
   $cell = $sheet.Clone((New-Object System.Drawing.Rectangle ($c[0] * 32), ($c[1] * 32), 32, 32), [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $cell.Save((Join-Path $iconsOut "$k.png"), [System.Drawing.Imaging.ImageFormat]::Png); $cell.Dispose()
 }
+$spent = $sheet.Clone((New-Object System.Drawing.Rectangle (3 * 32), (18 * 32), 32, 32), [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+for ($y = 0; $y -lt 32; $y++) { for ($x = 0; $x -lt 32; $x++) {
+  $p = $spent.GetPixel($x, $y); if ($p.A -eq 0) { continue }
+  $l = [int](.3 * $p.R + .59 * $p.G + .11 * $p.B); $l = [int][math]::Min(255, 96 + $l * .5)
+  $spent.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($p.A, $l, [int]($l * .97), [int]($l * .92)))
+} }
+$spent.Save((Join-Path $iconsOut "charge_empty.png"), [System.Drawing.Imaging.ImageFormat]::Png); $spent.Dispose()
+# The fire armour: the sheet has no red garment, so the green tunic's red and green are swapped.
+$ember = $sheet.Clone((New-Object System.Drawing.Rectangle (9 * 32), (7 * 32), 32, 32), [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+for ($y = 0; $y -lt 32; $y++) { for ($x = 0; $x -lt 32; $x++) {
+  $p = $ember.GetPixel($x, $y); if ($p.A -eq 0) { continue }
+  $ember.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($p.A, $p.G, $p.R, $p.B))
+} }
+$ember.Save((Join-Path $iconsOut "ember_tunic.png"), [System.Drawing.Imaging.ImageFormat]::Png); $ember.Dispose()
 $sheet.Dispose()
-"icons: $($icons.Count)"
+"icons: $($icons.Count + 2)"
 
 # ---- UI: Crusenho Flat sprites, palette-swapped to wood/parchment and doubled ----
 $sprites = Get-ChildItem -LiteralPath (Join-Path $Packs "crusenho") -Recurse -Directory -Filter "Sprites" | Select-Object -First 1

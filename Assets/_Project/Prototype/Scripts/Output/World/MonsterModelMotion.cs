@@ -68,9 +68,15 @@ namespace MoleHunt.Prototype
         {
             readonly Animator[] animators;
             readonly MonsterMotion settings;
+            // The pinned bone (the hips): where it stands relative to the model while waiting, and how far the model
+            // is currently shifted to keep it there. Measured in the model's parent, whose up is the battle's up.
+            readonly Transform model, pin;
+            Vector3 pinRest, shift;
+            bool pinMeasured;
             public PrefabAnimation(GameObject model, MonsterMotion settings)
             {
-                this.settings=settings;
+                this.settings=settings; this.model=model.transform;
+                pin=string.IsNullOrEmpty(settings.pinPath) ? null : model.transform.Find(settings.pinPath);
                 // Tick explicitly so tracking loss, captured encounters and battle pauses freeze animation too.
                 animators=System.Array.FindAll(model.GetComponentsInChildren<Animator>(true),a=>a.enabled);
                 foreach(var animator in animators)
@@ -80,11 +86,20 @@ namespace MoleHunt.Prototype
                     animator.enabled=false;
                 }
             }
+            Vector3 PinOffset => model.parent.InverseTransformPoint(pin.position)-model.localPosition;
             public override void Advance(float delta)
             {
                 if(!settings.enabled || delta<=0) return;
+                // Before the first step the model still stands in its waiting pose, already scaled and placed by the view.
+                if(pin && !pinMeasured) { pinRest=PinOffset; pinMeasured=true; }
                 foreach(var animator in animators)
                     if(animator && animator.gameObject.activeInHierarchy) animator.Update(delta);
+                if(!pin) return;
+                // A clip may walk, lunge or leap: the model is moved back by as much, so the body stays where it
+                // stands. Sideways and forward travel is taken out whole; upward, anything past the allowed rise.
+                var travel=PinOffset-pinRest;
+                var wanted=new Vector3(-travel.x,-Mathf.Max(0,travel.y-Mathf.Max(0,settings.pinRise)),-travel.z);
+                model.localPosition+=wanted-shift; shift=wanted;
             }
         }
     }

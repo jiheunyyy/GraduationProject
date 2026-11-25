@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: Recipe_frost_coat
+  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
+  id: frost_coat_recipe
+  displayName: "\uC11C\uB9AC \uC678\uD22C \uC81C\uC791\uBC95"
+  description: 
+  icon: {fileID: 21300000, guid: 3a2d4cf8e327d564a92db5ed06ae2b29, type: 3}
+  resultSpell: {fileID: 0}
+  resultItem: {fileID: 11400000, guid: e7063dc5d9b5d7d489efa0f55a61b8a4, type: 2}
+  resultAmount: 1
+  goldCost: 40
+  ingredients:
+  - material: {fileID: 11400000, guid: 81125aa5e196c464caae5580b054eacf, type: 2}
+    amount: 3
+  - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
+    amount: 2

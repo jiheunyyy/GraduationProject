@@ -58,6 +58,8 @@ namespace MoleHunt.Prototype
         }
 
         Vector2 creditsScroll;
+        /// <summary>The settings popup, for a screen this HUD does not draw itself (a product's battle screen).</summary>
+        public void DrawSettingsPopup(float w, float h) => DrawSettings(w, h);
         void DrawSettings(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
@@ -76,7 +78,20 @@ namespace MoleHunt.Prototype
             {
                 CozyIcons.Draw(new Rect(x, y + (CozyGui.Touch - 24) * .5f, 24, 24), icon, CozyGui.InkSoft);
                 CozyGui.Text(new Rect(x + 32, y, cw - 168, CozyGui.Touch), label, CozyGui.BodySize, CozyGui.Ink, TextAnchor.MiddleLeft);
-                bool clicked = CozyGui.Button(new Rect(x + cw - 128, y, 128, CozyGui.Touch), on ? "켜짐" : "꺼짐",
+                bool clicked;
+                if (CozyGui.Skin != null)
+                {
+                    // A skinned product shows a switch instead of a button: the whole row takes the tap.
+                    clicked = CozyGui.Clickable(new Rect(x, y, cw, CozyGui.Touch), true, out _);
+                    var track = new Rect(x + cw - 62, y + (CozyGui.Touch - 26) * .5f, 62, 26);
+                    float knob = on ? track.xMax - 30 : track.x;
+                    CozyGui.Text(new Rect(track.x - 80, y, 68, CozyGui.Touch), on ? "켜짐" : "꺼짐", CozyGui.BodySize, CozyGui.InkSoft, TextAnchor.MiddleRight);
+                    CozyGui.Box(track, CozyGui.Ink, 0);
+                    CozyGui.Box(new Rect(track.x + 3, track.y + 3, track.width - 6, track.height - 6), on ? CozyGui.Leaf : CozyGui.Disabled, 0);
+                    CozyGui.Box(new Rect(knob, track.y - 3, 30, track.height + 6), CozyGui.Ink, 0);
+                    CozyGui.Box(new Rect(knob + 3, track.y, 24, track.height), CozyGui.Cream, 0);
+                }
+                else clicked = CozyGui.Button(new Rect(x + cw - 128, y, 128, CozyGui.Touch), on ? "켜짐" : "꺼짐",
                     on ? CozyGui.Leaf : CozyGui.Sky, on ? CozyGui.LeafDark : CozyGui.SkyDark, true, 24);
                 y += CozyGui.Touch + CozyGui.Gap;
                 return clicked ? !on : on;
@@ -96,12 +111,26 @@ namespace MoleHunt.Prototype
             float creditsHeight = CozyGui.TextHeight(Credits, creditsWidth, CozyGui.SmallSize);
             CozyGui.Title(new Rect(x, y, cw, 24), "모델과 소리 출처", CozyGui.BodySize);
             // A product's home has nothing to put under the credits (its own screens show progress); they take the room.
-            bool productHome = app.Opening && app.FrontEnd != null;
+            bool battle = app.BossActive, productHome = app.Opening && app.FrontEnd != null && !battle;
             var creditView = new Rect(x, y + 24 + CozyGui.Gap, cw, Mathf.Max(24, productHome ? card.yMax - CardPad - (y + 24 + CozyGui.Gap) : buttons - 64 - y - 32));
             creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
             CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), Credits, CozyGui.SmallSize, CozyGui.InkSoft);
             GUI.EndScrollView();
             bool inRound = app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready;
+            if (battle)
+            {
+                // In a battle the one thing to do here is to give it up (a finished one is left from its result card).
+                if (app.Boss.Battle == null || app.Boss.Battle.Finished) return;
+                if (settingsConfirm != null)
+                {
+                    CozyGui.Text(new Rect(x, buttons - 48, cw, 40), "전투를 포기하고 나갈까요? 보상은 받지 못해요.", CozyGui.HintSize, CozyGui.PeachDark, TextAnchor.MiddleLeft);
+                    if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back)) settingsConfirm = null;
+                    if (CozyGui.Button(new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action), "포기하기", CozyGui.AlertRed, new Color32(170, 45, 40, 255), true, 24, CozyIcon.Check))
+                    { CloseSettings(); app.Boss.Exit(!app.Boss.Captured); }
+                }
+                else if (CozyGui.Button(new Rect(x, buttons, cw, CozyGui.Action), "포기하기", CozyGui.AlertRed, new Color32(170, 45, 40, 255), true, 24, CozyIcon.Back)) settingsConfirm = "giveup";
+                return;
+            }
             if (productHome) return;
             if (app.Opening)
             {
@@ -262,7 +291,7 @@ namespace MoleHunt.Prototype
         /// <summary>Shared credits plus the running product's own (assets only that product ships).</summary>
         string Credits => !string.IsNullOrEmpty(app.ProductCredits) ? app.ProductCredits
             : string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits : ModelCredits + "\n" + app.ExtraCredits;
-        public const string ModelCredits = "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n두더지 모델: gabrielmendesm · hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
+        public const string ModelCredits = "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n두더지 모델: gabrielmendesm, hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
         void DrawOpening(float w, float h)
         {
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
@@ -315,9 +344,14 @@ namespace MoleHunt.Prototype
             int step = Step;
             // Same frame as the play status bar: the card spans exactly the settings and debug buttons on the right.
             var header = CozyGui.HeaderRect(w, CozyGui.SafeTop);
-            CozyGui.Card(CozyGui.HeaderFrameRect(w, CozyGui.SafeTop));
-            CozyGui.Steps(new Rect(header.x + 12, header.center.y - 28, header.width - 24, 56), StepNames, step);
-            DrawToolColumn(app, w, CozyGui.SafeTop, OpenSettings);
+            // The steps stand on the header card; a skinned product makes that its dark bar.
+            CozyGui.OnDark = CozyGui.DarkCard(CozyGui.HeaderFrameRect(w, CozyGui.SafeTop));
+            try
+            {
+                CozyGui.Steps(new Rect(header.x + 12, header.center.y - 28, header.width - 24, 56), StepNames, step);
+                DrawToolColumn(app, w, CozyGui.SafeTop, OpenSettings);
+            }
+            finally { CozyGui.OnDark = false; }
             if (step == 0) DrawScanStep(w, h);
             else if (step == 1) DrawVoiceStep(w, h);
             else DrawReadyStep(w, h);
@@ -364,9 +398,12 @@ namespace MoleHunt.Prototype
             var bug = new Rect(gear.x, top + inset + size + gap, size, size);
             if (CozyGui.Skin != null)
             {
-                // A skinned product shows these as plain outlined icons, like the gear on its home screen.
-                if (CozyGui.BareIconButton(gear, CozyIcon.Gear, true, 4, CozyGui.Ink, CozyGui.Cream)) openSettings();
-                if (CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? CozyGui.LeafDark : CozyGui.Ink, CozyGui.Cream)) app.ToggleDebug();
+                // A skinned product shows these as plain outlined icons, like the gear on its home screen: dark with a
+                // light outline on a card or the camera view, light with a dark outline on the dark header bar.
+                Color icon = CozyGui.OnDark ? CozyGui.Cream : CozyGui.Ink, outline = CozyGui.OnDark ? CozyGui.Ink : CozyGui.Cream;
+                Color lit = CozyGui.OnDark ? CozyGui.Leaf : CozyGui.LeafDark;
+                if (CozyGui.BareIconButton(gear, CozyIcon.Gear, true, 4, icon, outline)) openSettings();
+                if (CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline)) app.ToggleDebug();
                 return;
             }
             if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, CozyGui.ToolShade, hitPadding: 4)) openSettings();

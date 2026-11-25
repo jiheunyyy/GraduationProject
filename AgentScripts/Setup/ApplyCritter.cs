@@ -48,7 +48,8 @@ public static class ApplyCritter
     /// <param name="attackClip">Clip played by the "Attack" trigger.</param>
     /// <param name="battleHeight">Height in metres the model is scaled to in a battle.</param>
     /// <param name="yaw">Degrees to turn the model so that its face looks along +Z.</param>
-    public static object Apply(string name, string monsterId, string idleClip, string attackClip, float battleHeight, float yaw)
+    /// <param name="huntScale">Size in the burrow relative to "widest part fits the opening": above 1 for a creature whose width is mostly thin limbs (wings).</param>
+    public static object Apply(string name, string monsterId, string idleClip, string attackClip, float battleHeight, float yaw, float huntScale)
     {
         if (Application.isPlaying) throw new InvalidOperationException("Exit Play before editing assets.");
         string folder = Models + "/" + name, fbx = folder + "/" + name + ".fbx", texturePath = folder + "/" + name + ".jpg";
@@ -127,7 +128,7 @@ public static class ApplyCritter
             monster.portrait.halfHeight = Mathf.Max(pose.extents.x, pose.extents.y) * 1.3f; monster.portrait.distance = 2;
             // Hunt: sized so the body fits the burrow opening; it rises from fully below the floor to standing on the soil.
             var hunt = monster.huntProfile.settings;
-            hunt.modelReferenceDiameter = width / .62f; hunt.modelScaleMultiplier = 1; hunt.modelEuler = Vector3.zero;
+            hunt.modelReferenceDiameter = width / .62f; hunt.modelScaleMultiplier = huntScale; hunt.modelEuler = Vector3.zero;
             hunt.hiddenHeight = -height * 1.15f; hunt.surfaceHeight = hunt.modelReferenceDiameter * SoilTop; hunt.emergenceStretch = new Vector3(.06f, -.04f, .06f);
             // Combat: one skinned surface, split into head and body by height; the prefab's animator drives the pose.
             var combat = monster.combatProfile;
