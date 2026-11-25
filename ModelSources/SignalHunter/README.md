@@ -14,7 +14,7 @@
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Resources/SignalIcons/` 43장(2026-11-25에 버튼용 action_explore·action_boss·action_craft 3장과 마법별 `spell_<id>` 21장 추가). 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`AgentScripts/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄(색·모양 수정 없음). 칸 위치는 `Tools/build_images.ps1`의 표 |
+| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Resources/SignalIcons/` 49장(2026-11-25에 버튼용 action_explore·action_boss·action_craft·action_reset 4장, 마법별 `spell_<id>` 21장, 탐험 화면용 tool_light·tool_obstacle·tool_sensor·tool_time·tool_quest 5장 추가). 탐험 화면의 선 아이콘 가운데 그림이 있는 것은 스킨이 이 도트 그림으로 바꿔 그린다(`SignalSkin`의 `DrawIcon`). 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`AgentScripts/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄(색·모양 수정 없음). 칸 위치는 `Tools/build_images.ps1`의 표 |
 | `itch_crusenho-complete-ui-essential-free.7z` | Complete UI Essential Pack (무료판, Flat 테마) | Crusenho Agus Hennihuno | https://crusenho.itch.io/complete-ui-essential-pack | **CC BY 4.0** | 0.04 MB | `Resources/SignalUI/` 8장(panel·panel_dark·button·card·slot·banner·tab_on·tab_off). Frame01a·Button02a_1·Button01a_1·FrameSlot01a·Banner01a·FrameMarker01a의 **색을 나무·양피지·붉은 리본 색으로 바꾸고 2배로 확대**함. 버튼 두 장은 위쪽 빈 4픽셀을 잘라 냄 |
 
 ### 2026-11-23 추가분 (글꼴·배경)
@@ -85,7 +85,7 @@ python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free
 | `sketchfab_tranb95-oni-yokai.zip` | Oni Yokai | tranb95 | https://sketchfab.com/3d-models/oni-yokai-5d1d1a7069b54e5fa3e99243c3ce6052 | **CC BY 4.0** | 4.79 MB | `Models/Monsters/OniYokai/` → 보스 3단계 푸른 도깨비(`oni_boss`, 얼음). 대기 Idle, 공격 Jump Smash, 피격 Flinch |
 | `sketchfab_tranb95-golem-yokai.zip` | Golem Yokai | tranb95 | https://sketchfab.com/3d-models/golem-yokai-d0804ef0be404d2d85f338b63da153b1 | **CC BY 4.0** | 9.48 MB | `Models/Monsters/GolemYokai/` → 보스 4단계 눈알 골렘(`golem_boss`, 번개). 대기 Idle, 공격 SmashSwipe (R), 피격 Flinch |
 
-세 모델 모두 Sketchfab에 로그인해 원본 형식(FBX와 텍스처 PNG)으로 받아 `<이름>.fbx`·`<이름>.png`로 이름만 바꿔 넣었고 모델·텍스처는 고치지 않았다. 클립 이름의 `Armature|` 같은 앞머리를 떼고, 재질·애니메이터·프리팹과 보스 정의·전투 프로필·단계 항목을 `AgentScripts/Setup/ApplyBosses.cs`가 만든다. 1단계 해골 병사는 그대로이고, 2단계였던 강화 두더지는 보스에서 뺐다(`Boss2.asset`·`Boss2Profile.asset`은 참조가 없어진 채 남아 있다).
+세 모델 모두 Sketchfab에 로그인해 원본 형식(FBX와 텍스처 PNG)으로 받아 `<이름>.fbx`·`<이름>.png`로 이름만 바꿔 넣었고 모델·텍스처는 고치지 않았다. 클립 이름의 `Armature|` 같은 앞머리를 떼고, 재질·애니메이터·프리팹과 보스 정의·전투 프로필·단계 항목을 `AgentScripts/Setup/ApplyBosses.cs`가 만든다. 1단계 해골 병사는 그대로이고, 2단계였던 강화 두더지는 보스에서 빼고 자산(`Boss2.asset`·`Boss2Profile.asset`)도 지웠다.
 
 ### 그대로 쓰는 것 (2026-11-11)
 

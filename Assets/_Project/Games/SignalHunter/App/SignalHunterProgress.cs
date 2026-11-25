@@ -68,6 +68,10 @@ namespace SignalHunter
             session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
             session.HuntItemUsed+=OnHuntItemUsed;
             session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경·확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0)\n효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
+            // This game's whole credits: its own lines first (it uses its own font, so the shared font line is left out),
+            // then the shared lines for what it also ships (objects, the mole, hunt sounds, voice recognition).
+            string shared=PrototypeFlowHud.ModelCredits;
+            session.ProductCredits=session.ExtraCredits.Replace("시그널 헌터 글꼴:","글꼴:")+shared.Substring(shared.IndexOf('\n'));
             session.Wording=text=>wording.TryGetValue(text,out var replaced)?replaced:null;
             EnsureStartingRecipes();
         }
@@ -91,7 +95,34 @@ namespace SignalHunter
             var known=Progress.Player.Data.knownRecipeIds;
             foreach(var recipe in catalog.startingRecipes)if(recipe&&!known.Contains(recipe.id))known.Add(recipe.id);
         }
-        void Start(){session.Boss.Completed+=OnBattleCompleted;}
+        void Start()
+        {
+            session.Boss.Completed+=OnBattleCompleted;
+            // On a PC the exploration shows the phone's screens too (the bare developer overlay is not this game's UI).
+            if(session.hud)session.hud.PhonePreview=true;
+        }
+        /// <summary>
+        /// Development aid: gives this save everything, through the same paths the game uses - top level (all level
+        /// spells), gold, every material and recipe, some of every craftable item, every boss stage and the whole codex.
+        /// The save file is copied aside first (once). F9 on a PC does the same.
+        /// </summary>
+        public string UnlockEverythingForTesting()
+        {
+            if(VerificationMode||!Progress.CanSpend)return "지금은 저장할 수 없어요";
+            string backup=Progress.Path+".before-unlock";
+            if(System.IO.File.Exists(Progress.Path)&&!System.IO.File.Exists(backup))System.IO.File.Copy(Progress.Path,backup);
+            string run=Guid.NewGuid().ToString("N");
+            var loot=new LootReward(catalog.materials.Where(m=>m).Select(m=>new LootStack(m.id,99)),catalog.recipes.Where(r=>r).Select(r=>r.id));
+            Progress.Apply(new ProgressEvent("test-unlock:"+run,ProgressEventKind.Experience,catalog.levelThresholds[catalog.levelThresholds.Length-1],Now,null,99999,loot));
+            int crafted=0;
+            foreach(var recipe in catalog.recipes.Where(r=>r))
+                for(int n=0,times=recipe.resultSpell||recipe.resultItem&&recipe.resultItem.kind!=ItemKind.Consumable?1:5;n<times;n++)
+                    if(Progress.TryCraft(recipe.CraftRules(),"test-unlock:"+run+":"+recipe.id+":"+n)==CraftStatus.Completed)crafted++;
+            foreach(var stage in catalog.bosses)Progress.Apply(new ProgressEvent("bossStage:test-unlock:"+run+":"+stage.stage,ProgressEventKind.BossStage,stage.stage,Now));
+            foreach(var entry in catalog.monsters)Progress.Apply(new ProgressEvent("seen:test-unlock:"+run+":"+entry.monster.id,ProgressEventKind.Seen,0,Now,entry.monster.id));
+            var d=Progress.Player.Data;
+            return $"Lv.{Progress.Player.Level} · {d.gold:N0} G · 재료 {d.inventory.materials.Count}종 · 제작 {crafted}회 · 제작법 {d.knownRecipeIds.Count}개 · 보스 {d.bossStagesCleared}단계 · 도감 {d.codex.Count}종";
+        }
         string RewardText(string id)
         {
             if(!Progress.Results.TryGetValue(id,out var grant))return "";
@@ -180,7 +211,7 @@ namespace SignalHunter
             string Charges(ActionCharges c){long seconds=c.SecondsToNextCharge(Now);return $"{c.current}/{ActionCharges.Maximum}"+(seconds>0?$" ({(seconds+59)/60}분)":"");}
             return $"Lv.{p.Level} · "+(p.AtMaxLevel?"최대 레벨":$"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}")+"\nAP "+Charges(d.explorationCharges)+" · BP "+Charges(d.bossCharges)+$"\n골드 {d.gold:N0} G"+(Progress.HasUnsaved||!Progress.CanWrite?" · 저장 대기":"");
         }
-        // A tapped tile opens its detail in place of the grid; "닫기" returns to the grid.
+        // A tapped tile opens its detail in place of the grid; the X returns to the grid.
         Action<Rect> detail;
         const int Columns=4;
         // Item cells are about as tall as they are wide on a phone (a bag of square slots); portraits get a little more room.
@@ -229,7 +260,7 @@ namespace SignalHunter
         {
             SignalSkin.Text(new Rect(area.x,area.y,area.width-110,40),title,26,false,TextAnchor.MiddleLeft,true);
             if(subtitle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),subtitle,16,true,TextAnchor.MiddleLeft);
-            if(SignalSkin.Button(new Rect(area.xMax-100,area.y,100,44),"닫기",SignalSkin.Tone.Grey,true,18)){detail=null;notice="";}
+            if(SignalSkin.Close(new Rect(area.xMax-32,area.y+6,26,26))){detail=null;notice="";}
             // Details differ in length; the longest (a monster with its drops) needs about this much.
             Need(area.y+490);
         }

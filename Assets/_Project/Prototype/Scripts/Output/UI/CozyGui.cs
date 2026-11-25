@@ -15,16 +15,31 @@ namespace MoleHunt.Prototype
             width - Margin * 2 - ToolSize - Gap, HeaderHeight);
         public static Rect HeaderFrameRect(float width, float top) => new Rect(Margin, top, width - Margin * 2, HeaderHeight);
         public static Rect CloseRect(Rect card) => new Rect(card.xMax - Padding - ToolSize, card.y + Padding, ToolSize, ToolSize);
-        public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
-        public static readonly Color ToolFace = new Color32(210, 219, 211, 255), ToolShade = new Color32(174, 188, 177, 255);
-        public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(105, 115, 109, 255);
-        public static readonly Color TitleInk = new Color32(28, 47, 37, 255), QuestFace = new Color32(232, 239, 227, 255);
-        public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
-        public static readonly Color Sky = new Color32(227, 234, 235, 255), SkyDark = new Color32(105, 128, 136, 255);
-        public static readonly Color Sun = new Color32(220, 195, 140, 255), SunDark = new Color32(138, 109, 50, 255);
-        public static readonly Color Peach = new Color32(230, 207, 194, 255), PeachDark = new Color32(151, 99, 77, 255);
-        public static readonly Color AlertRed = new Color32(232, 72, 64, 255);
-        public static readonly Color Disabled = new Color32(228, 232, 227, 255), DisabledDark = new Color32(196, 204, 197, 255);
+        /// <summary>The built-in palette. The colours the screens use (below) are these, unless a product's skin answers with its own.</summary>
+        public static class BuiltIn
+        {
+            public static readonly Color Cream = new Color32(248, 249, 245, 248), CreamEdge = new Color32(220, 226, 220, 255);
+            public static readonly Color ToolFace = new Color32(210, 219, 211, 255), ToolShade = new Color32(174, 188, 177, 255);
+            public static readonly Color Ink = new Color32(38, 49, 45, 255), InkSoft = new Color32(105, 115, 109, 255);
+            public static readonly Color TitleInk = new Color32(28, 47, 37, 255), QuestFace = new Color32(232, 239, 227, 255);
+            public static readonly Color Leaf = new Color32(76, 112, 92, 255), LeafDark = new Color32(51, 83, 66, 255);
+            public static readonly Color Sky = new Color32(227, 234, 235, 255), SkyDark = new Color32(105, 128, 136, 255);
+            public static readonly Color Sun = new Color32(220, 195, 140, 255), SunDark = new Color32(138, 109, 50, 255);
+            public static readonly Color Peach = new Color32(230, 207, 194, 255), PeachDark = new Color32(151, 99, 77, 255);
+            public static readonly Color AlertRed = new Color32(232, 72, 64, 255);
+            public static readonly Color Disabled = new Color32(228, 232, 227, 255), DisabledDark = new Color32(196, 204, 197, 255);
+        }
+        static Color Tone(Color builtIn) => Skin == null ? builtIn : Skin.Tone(builtIn);
+        public static Color Cream => Tone(BuiltIn.Cream); public static Color CreamEdge => Tone(BuiltIn.CreamEdge);
+        public static Color ToolFace => Tone(BuiltIn.ToolFace); public static Color ToolShade => Tone(BuiltIn.ToolShade);
+        public static Color Ink => Tone(BuiltIn.Ink); public static Color InkSoft => Tone(BuiltIn.InkSoft);
+        public static Color TitleInk => Tone(BuiltIn.TitleInk); public static Color QuestFace => Tone(BuiltIn.QuestFace);
+        public static Color Leaf => Tone(BuiltIn.Leaf); public static Color LeafDark => Tone(BuiltIn.LeafDark);
+        public static Color Sky => Tone(BuiltIn.Sky); public static Color SkyDark => Tone(BuiltIn.SkyDark);
+        public static Color Sun => Tone(BuiltIn.Sun); public static Color SunDark => Tone(BuiltIn.SunDark);
+        public static Color Peach => Tone(BuiltIn.Peach); public static Color PeachDark => Tone(BuiltIn.PeachDark);
+        public static Color AlertRed => Tone(BuiltIn.AlertRed);
+        public static Color Disabled => Tone(BuiltIn.Disabled); public static Color DisabledDark => Tone(BuiltIn.DisabledDark);
         static Font font, headingFont, numberFont;
         // Screen pixels per design pixel row of a bitmap-style typeface (0: an outline font, any size is fine).
         static int pixelGrid; static float styledScale;
@@ -84,6 +99,10 @@ namespace MoleHunt.Prototype
             void Button(Rect rect, Color face);
             /// <summary>Height at the bottom of a button that is rim, not face: labels and icons centre above it.</summary>
             float ButtonLip { get; }
+            /// <summary>The product's colour for one of the built-in palette's (CozyGui.BuiltIn); the same colour to keep it.</summary>
+            Color Tone(Color builtIn);
+            /// <summary>Draws the product's own picture for a line icon and returns true; false leaves the line icon.</summary>
+            bool DrawIcon(Rect rect, CozyIcon icon, Color color);
         }
         /// <summary>The running product's skin; null draws the built-in rounded shapes.</summary>
         public static ISkin Skin { get; private set; }
@@ -270,6 +289,8 @@ namespace MoleHunt.Prototype
         /// <summary>Round button holding one icon (tools, cancel, light…).</summary>
         public static bool IconButton(Rect rect, CozyIcon icon, Color face, Color shade, bool enabled = true, float hitPadding = 0)
         {
+            // A skinned product closes its cards with a plain X, not a button.
+            if (Skin != null && icon == CozyIcon.Close) return BareIconButton(rect, icon, enabled, Mathf.Max(hitPadding, 6));
             var hit = new Rect(rect.x - hitPadding, rect.y - hitPadding, rect.width + hitPadding * 2, rect.height + hitPadding * 2);
             bool clicked = Clickable(hit, enabled, out bool hot);
             if (!enabled) { face = Disabled; shade = DisabledDark; }
@@ -281,13 +302,22 @@ namespace MoleHunt.Prototype
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
         }
-        public static bool BareIconButton(Rect rect, CozyIcon icon, bool enabled = true, float hitPadding = 0)
+        /// <summary>
+        /// An icon that is its own control. With an outline colour it is drawn outlined, so it reads over a card and
+        /// over the camera view alike.
+        /// </summary>
+        public static bool BareIconButton(Rect rect, CozyIcon icon, bool enabled = true, float hitPadding = 0, Color? color = null, Color? outline = null)
         {
             var hit = new Rect(rect.x - hitPadding, rect.y - hitPadding, rect.width + hitPadding * 2, rect.height + hitPadding * 2);
             bool clicked = Clickable(hit, enabled, out bool hot);
-            float size = rect.width * .6f;
-            CozyIcons.Draw(new Rect(rect.center.x - size * .5f, rect.center.y - 4 - size * .5f + (hot ? 1 : 0), size, size),
-                icon, enabled ? Ink : InkSoft);
+            float size = rect.width * (outline.HasValue ? .72f : .6f);
+            var place = outline.HasValue ? new Rect(rect.center.x - size * .5f, rect.center.y - size * .5f + (hot ? 2 : 0), size, size)
+                : new Rect(rect.center.x - size * .5f, rect.center.y - 4 - size * .5f + (hot ? 1 : 0), size, size);
+            if (outline.HasValue)
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        if (dx != 0 || dy != 0) CozyIcons.Draw(new Rect(place.x + dx * 2, place.y + dy * 2, size, size), icon, outline.Value, plain: true);
+            CozyIcons.Draw(place, icon, color ?? (enabled ? Ink : InkSoft), plain: outline.HasValue);
             return clicked;
         }
         /// <summary>The one crosshair used everywhere (scan, obstacle placement, flashlight, debug): white plus with a dark outline.</summary>
@@ -314,8 +344,13 @@ namespace MoleHunt.Prototype
             CozyIcons.Draw(new Rect(top.center.x - s * .5f, top.center.y - s * .5f, s, s), icon, !enabled ? InkSoft : face.grayscale > .72f ? Ink : Color.white);
             return clicked;
         }
+        /// <summary>
+        /// While set, controls are drawn but take no input: for the screen that stays visible under a popup.
+        /// </summary>
+        public static bool Inert { get; set; }
         public static bool Clickable(Rect rect, bool enabled, out bool hot)
         {
+            if (Inert) enabled = false;
             // Enabled or not, a button's area is UI: a tap on a greyed button must not reach the world.
             BlockWorldInput(rect);
             int id = GUIUtility.GetControlID(FocusType.Passive);
@@ -339,7 +374,7 @@ namespace MoleHunt.Prototype
         /// <summary>Small rounded chip: icon + short value, centred together in the chip.</summary>
         public static void Chip(Rect rect, CozyIcon icon, string value)
         {
-            Box(rect, new Color32(235, 239, 232, 255));
+            Box(rect, QuestFace);
             float s = rect.height * .62f, gap = 8;
             var style = Style(SmallSize, TextAnchor.MiddleLeft, true);
             float textWidth = style.CalcSize(new GUIContent(value)).x;

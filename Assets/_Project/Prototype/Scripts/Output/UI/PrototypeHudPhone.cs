@@ -47,6 +47,28 @@ namespace MoleHunt.Prototype
             CozyGui.End();
         }
 
+        /// <summary>
+        /// PC test shown with the phone screens: a phone prepares a hunt by scanning the floor, which a PC has no
+        /// camera for. This card stands in for those steps: it starts the round on the test floor.
+        /// </summary>
+        void DrawDesktopStart(PrototypeBootstrap app)
+        {
+            if (app.Simulation != null || app.Opening || app.BossActive) return;
+            if (app.FlowHud && (app.FlowHud.SettingsOpen || app.FlowHud.RecordsOpen)) return;
+            var round = app.Round;
+            CozyGui.Begin();
+            float w = CozyGui.Width, h = CozyGui.Height;
+            if (app.FlowHud) PrototypeFlowHud.DrawToolColumn(app, w, CozyGui.SafeTop, app.FlowHud.OpenSettings);
+            var card = new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 16 - 232, w - CozyGui.Margin * 2, 232);
+            CozyGui.Card(card);
+            float x = card.x + CozyGui.Padding, cw = card.width - CozyGui.Padding * 2;
+            CozyGui.Title(new Rect(x, card.y + CozyGui.Padding, cw, 32), "PC 시험 모드", CozyGui.TitleSize);
+            CozyGui.Text(new Rect(x, card.y + CozyGui.Padding + 40, cw, 84),
+                "휴대폰에서는 바닥을 스캔한 뒤 몰이를 시작해요. PC에서는 시험용 바닥에서 바로 시작해요.\nWASD 이동 · 우클릭 시점 · Space 놀래키기 · F 빛", CozyGui.HintSize, CozyGui.InkSoft);
+            bool ready = round != null && round.CanStart && (app.CanStartHunt?.Invoke(round) ?? true);
+            if (CozyGui.Primary(new Rect(x, card.yMax - CozyGui.Padding - CozyGui.Action, cw, CozyGui.Action), "몰이 시작", ready, CozyIcon.Play)) app.StartRound();
+            CozyGui.End();
+        }
         void DrawPhoneConfirm(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             var card = new Rect(w * .5f - 160, CozyGui.SafeTop, 320, 124);

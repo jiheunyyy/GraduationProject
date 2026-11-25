@@ -16,8 +16,10 @@ namespace MoleHunt.Prototype
         const float Stroke = .09f;
         static readonly Dictionary<CozyIcon, Texture2D> cache = new Dictionary<CozyIcon, Texture2D>();
 
-        public static void Draw(Rect rect, CozyIcon icon, Color color)
+        /// <param name="plain">Always the line icon, even when the product has its own picture for it.</param>
+        public static void Draw(Rect rect, CozyIcon icon, Color color, bool plain = false)
         {
+            if (!plain && CozyGui.Skin != null && CozyGui.Skin.DrawIcon(rect, icon, color)) return;
             var previous = GUI.color; GUI.color = color;
             GUI.DrawTexture(rect, Get(icon), ScaleMode.ScaleToFit, true);
             GUI.color = previous;

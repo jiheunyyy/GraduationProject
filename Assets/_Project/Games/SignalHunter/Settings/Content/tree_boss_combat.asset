@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterCombatProfile
   counterattacks: 1
   prefab: {fileID: 189359709112965003, guid: aaf2c57de84e13c4c9a23d1f168e1e6d, type: 3}
-  health: 650
+  health: 200
   height: 1.35
   spawnDistance: 3.2
   cameraHeightOffset: 1.2

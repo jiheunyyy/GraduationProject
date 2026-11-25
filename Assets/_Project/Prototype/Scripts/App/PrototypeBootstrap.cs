@@ -29,6 +29,8 @@ namespace MoleHunt.Prototype
         public System.Func<string,string> Wording;
         /// <summary>Credit lines for assets only this product uses; appended to the shared credits in settings.</summary>
         public string ExtraCredits;
+        /// <summary>A product's complete credits, shown instead of the shared text plus ExtraCredits (a product with its own font and art lists what it really ships).</summary>
+        public string ProductCredits;
         public event System.Action<HuntRound,string> HuntItemUsed;
         /// <summary>A won round whose captured battle could not start (round ID). The hunt result stands on its own.</summary>
         public event System.Action<string> CapturedBattleUnavailable;

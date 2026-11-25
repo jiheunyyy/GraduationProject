@@ -13,7 +13,9 @@ $icons = [ordered]@{
   element_fire = @(9,3); element_ice = @(11,21); element_lightning = @(2,3)
   element_earth = @(13,3); element_wind = @(12,3); element_none = @(0,21)
   menu_inventory = @(0,10); menu_codex = @(4,13); menu_crafting = @(4,4); menu_hunting = @(9,5); menu_home = @(3,4)
-  action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10)
+  action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10); action_reset = @(6,2)
+  # The exploration screen's tools: light, obstacle, sensor, timer, quests.
+  tool_light = @(9,10); tool_obstacle = @(1,17); tool_sensor = @(8,11); tool_time = @(15,10); tool_quest = @(11,13)
   # One per attack spell (spell_<id>): wind, lightning, earth, fire, ice, then the blows without an element.
   "spell_ATK-001" = @(12,3); "spell_ATK-002" = @(6,2); "spell_ATK-003" = @(9,5); "spell_ATK-011" = @(15,3)
   "spell_ATK-004" = @(8,0); "spell_ATK-012" = @(2,3)

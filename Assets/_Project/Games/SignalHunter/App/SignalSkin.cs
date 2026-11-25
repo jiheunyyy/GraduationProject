@@ -58,6 +58,38 @@ namespace SignalHunter
             public void Panel(Rect rect, Color? face) => Draw(rect, "panel", 12, 12, 12, face ?? Color.white);
             public void Button(Rect rect, Color face) => Draw(rect, "button", 8, 8, 12, face);
             public float ButtonLip => 6;
+            // The shared screens (exploration, settings) in this game's colours: gold for the main action, parchment
+            // for the rest, brown ink, an earthy green for good news.
+            static readonly System.Collections.Generic.Dictionary<Color, Color> tones = new System.Collections.Generic.Dictionary<Color, Color>
+            {
+                { CozyGui.BuiltIn.Leaf, GoldTint }, { CozyGui.BuiltIn.LeafDark, new Color32(92, 122, 52, 255) },
+                { CozyGui.BuiltIn.Sky, new Color32(255, 250, 238, 255) }, { CozyGui.BuiltIn.SkyDark, new Color32(132, 104, 76, 255) },
+                { CozyGui.BuiltIn.Cream, new Color32(255, 248, 232, 255) }, { CozyGui.BuiltIn.CreamEdge, new Color32(232, 204, 160, 255) },
+                { CozyGui.BuiltIn.ToolFace, new Color32(244, 226, 190, 255) }, { CozyGui.BuiltIn.ToolShade, new Color32(160, 120, 78, 255) },
+                { CozyGui.BuiltIn.Ink, Ink }, { CozyGui.BuiltIn.InkSoft, InkSoft }, { CozyGui.BuiltIn.TitleInk, Ink },
+                { CozyGui.BuiltIn.QuestFace, new Color32(255, 243, 218, 255) },
+                { CozyGui.BuiltIn.Peach, new Color32(244, 214, 186, 255) }, { CozyGui.BuiltIn.PeachDark, new Color32(172, 84, 58, 255) },
+                { CozyGui.BuiltIn.AlertRed, RedTint },
+                { CozyGui.BuiltIn.Disabled, new Color32(214, 204, 190, 255) }, { CozyGui.BuiltIn.DisabledDark, new Color32(168, 154, 138, 255) },
+            };
+            public Color Tone(Color builtIn) => tones.TryGetValue(builtIn, out var own) ? own : builtIn;
+            // The shared screens' line icons that have a pixel picture in this game's icon set.
+            static readonly System.Collections.Generic.Dictionary<CozyIcon, string> pictures = new System.Collections.Generic.Dictionary<CozyIcon, string>
+            {
+                { CozyIcon.Bag, "menu_inventory" }, { CozyIcon.Hammer, "action_craft" }, { CozyIcon.Flashlight, "tool_light" },
+                { CozyIcon.Obstacle, "tool_obstacle" }, { CozyIcon.Sensor, "tool_sensor" }, { CozyIcon.Clock, "tool_time" },
+                { CozyIcon.Notebook, "tool_quest" }, { CozyIcon.Refresh, "action_reset" },
+            };
+            public bool DrawIcon(Rect rect, CozyIcon icon, Color color)
+            {
+                if (!pictures.TryGetValue(icon, out var id)) return false;
+                var picture = Icon(id); if (!picture) return false;
+                // The picture keeps its own colours; only a faded request (a disabled control) fades it.
+                // A pixel picture needs more room than a line icon to read: it may spill a little past the slot.
+                float grow = rect.width * .15f;
+                SignalSkin.DrawIcon(new Rect(rect.x - grow, rect.y - grow, rect.width + grow * 2, rect.height + grow * 2), picture, color.a < .99f);
+                return true;
+            }
         }
         static Texture2D backdrop;
         /// <summary>
@@ -108,6 +140,19 @@ namespace SignalHunter
             if (clicked) SignalAudio.Play(tone == Tone.Grey ? "back" : "click");
             return clicked;
         }
+        /// <summary>An icon that is its own control, with no button face behind it (close, settings).</summary>
+        public static bool BareIcon(Rect rect, CozyIcon icon, Color color, float hitPadding = 10)
+        {
+            bool clicked = CozyGui.Clickable(new Rect(rect.x - hitPadding, rect.y - hitPadding, rect.width + hitPadding * 2, rect.height + hitPadding * 2), true, out bool hot);
+            float sink = hot ? 2 : 0;
+            // A dark copy underneath keeps the icon readable on wood and parchment alike.
+            CozyIcons.Draw(new Rect(rect.x, rect.y + sink + 2, rect.width, rect.height), icon, new Color(.2f, .12f, .06f, .35f));
+            CozyIcons.Draw(new Rect(rect.x, rect.y + sink, rect.width, rect.height), icon, hot ? color * new Color(.85f, .85f, .85f, 1) : color);
+            if (clicked) SignalAudio.Play(icon == CozyIcon.Close || icon == CozyIcon.Back ? "back" : "click");
+            return clicked;
+        }
+        /// <summary>The X that closes a card or popup.</summary>
+        public static bool Close(Rect rect) => BareIcon(rect, CozyIcon.Close, Ink);
         public static bool Main(Rect rect, string label, bool enabled = true) => Button(rect, label, Tone.Gold, enabled);
         public static bool Small(Rect rect, string label, bool enabled = true) => Button(rect, label, Tone.Wood, enabled, 20);
         /// <summary>Selectable parchment card; returns true when tapped.</summary>

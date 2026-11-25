@@ -80,7 +80,7 @@ namespace MoleHunt.Prototype
             var app = bootstrap; if (!app) return;
             if (app.FlowHud && app.FlowHud.RecordsOpen) return;
             if (app.FlowHud && app.FlowHud.Previewing) return; // editor preview of the phone screens
-            if (!app.Desktop || PhonePreview) { DrawPhone(app); return; }
+            if (!app.Desktop || PhonePreview) { DrawPhone(app); if (app.Desktop) DrawDesktopStart(app); return; }
             DemoGui.Begin(1000, 700); DemoGui.Panel(TopPanel);
             var sim = app.Simulation;
             var round = app.Round;

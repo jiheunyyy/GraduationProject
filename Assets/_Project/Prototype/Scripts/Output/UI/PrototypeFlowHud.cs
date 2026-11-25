@@ -95,11 +95,14 @@ namespace MoleHunt.Prototype
             float creditsWidth = cw - 20;
             float creditsHeight = CozyGui.TextHeight(Credits, creditsWidth, CozyGui.SmallSize);
             CozyGui.Title(new Rect(x, y, cw, 24), "모델과 소리 출처", CozyGui.BodySize);
-            var creditView = new Rect(x, y + 24 + CozyGui.Gap, cw, Mathf.Max(24, buttons - 64 - y - 32));
+            // A product's home has nothing to put under the credits (its own screens show progress); they take the room.
+            bool productHome = app.Opening && app.FrontEnd != null;
+            var creditView = new Rect(x, y + 24 + CozyGui.Gap, cw, Mathf.Max(24, productHome ? card.yMax - CardPad - (y + 24 + CozyGui.Gap) : buttons - 64 - y - 32));
             creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
             CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), Credits, CozyGui.SmallSize, CozyGui.InkSoft);
             GUI.EndScrollView();
             bool inRound = app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready;
+            if (productHome) return;
             if (app.Opening)
             {
                 if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), "내 기록", true, CozyIcon.Clock))
@@ -233,8 +236,18 @@ namespace MoleHunt.Prototype
                 MolePortrait.Instance.Moving = false;
                 MolePortrait.Instance.Startled = false;
             }
-            if (RecordsOpen) { RecordsPanel.Draw(app, w, h); CozyGui.End(); return; }
-            if (SettingsOpen) { DrawSettings(w, h); CozyGui.End(); return; }
+            // Records and settings are popups: on the product's home screen they open over it (drawn inert), not
+            // over the bare camera view.
+            if (RecordsOpen || SettingsOpen)
+            {
+                if (app.Opening && app.FrontEnd != null)
+                {
+                    CozyGui.Inert = true;
+                    try { app.FrontEnd.DrawHome(w, h); } finally { CozyGui.Inert = false; }
+                }
+                if (RecordsOpen) RecordsPanel.Draw(app, w, h); else DrawSettings(w, h);
+                CozyGui.End(); return;
+            }
             if (app.Opening) { if (app.FrontEnd != null) app.FrontEnd.DrawHome(w, h); else DrawOpening(w, h); CozyGui.End(); return; }
             if (app.DiagnosticsOpen)
             {
@@ -247,7 +260,8 @@ namespace MoleHunt.Prototype
 
         float quitArmedUntil = -10;
         /// <summary>Shared credits plus the running product's own (assets only that product ships).</summary>
-        string Credits => string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits : ModelCredits + "\n" + app.ExtraCredits;
+        string Credits => !string.IsNullOrEmpty(app.ProductCredits) ? app.ProductCredits
+            : string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits : ModelCredits + "\n" + app.ExtraCredits;
         public const string ModelCredits = "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n두더지 모델: gabrielmendesm · hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
         void DrawOpening(float w, float h)
         {
@@ -345,9 +359,18 @@ namespace MoleHunt.Prototype
         public static void DrawToolColumn(PrototypeBootstrap app, float w, float top, System.Action openSettings)
         {
             const float size = 44, gap = 8, inset = 8;
-            if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - inset - size, top + inset, size, size), CozyIcon.Gear, CozyGui.ToolFace, CozyGui.ToolShade, hitPadding: 4)) openSettings();
             bool debug = app.boardView.DebugVisible;
-            if (CozyGui.IconButton(new Rect(w - CozyGui.Margin - inset - size, top + inset + size + gap, size, size), CozyIcon.Bug,
+            var gear = new Rect(w - CozyGui.Margin - inset - size, top + inset, size, size);
+            var bug = new Rect(gear.x, top + inset + size + gap, size, size);
+            if (CozyGui.Skin != null)
+            {
+                // A skinned product shows these as plain outlined icons, like the gear on its home screen.
+                if (CozyGui.BareIconButton(gear, CozyIcon.Gear, true, 4, CozyGui.Ink, CozyGui.Cream)) openSettings();
+                if (CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? CozyGui.LeafDark : CozyGui.Ink, CozyGui.Cream)) app.ToggleDebug();
+                return;
+            }
+            if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, CozyGui.ToolShade, hitPadding: 4)) openSettings();
+            if (CozyGui.IconButton(bug, CozyIcon.Bug,
                 debug ? CozyGui.Leaf : CozyGui.ToolFace, debug ? CozyGui.LeafDark : CozyGui.ToolShade, hitPadding: 4)) app.ToggleDebug();
         }
 

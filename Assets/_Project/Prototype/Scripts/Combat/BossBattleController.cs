@@ -211,7 +211,7 @@ namespace MoleHunt.Prototype
         void DestroyBoss()
         {
             anchorGeneration++; anchorPending=false; anchorLostSince=-1; absorb=Vector3.zero; rootBase=Vector3.zero;
-            AttackEffect=null; if(attackAudio) attackAudio.Stop();
+            AttackEffect=null; dying=false; if(attackAudio) attackAudio.Stop();
             var top=anchor ? anchor.gameObject : battleRoot ? battleRoot.gameObject : null;
             if(top) { top.SetActive(false); Destroy(top); }
             anchor=null; battleRoot=null; boss=null;
@@ -250,6 +250,8 @@ namespace MoleHunt.Prototype
             if(!Battle.Attack(AimPart)) return false;
             app.HandForeground.ResetGestureInput();
             if(AimPart!=BossPart.Miss) boss.Flash();
+            // A hit shows on the model too: it flinches, or goes down when this was the last blow.
+            if(AimPart!=BossPart.Miss && !Captured) { if(Battle.Phase==BattlePhase.Won) dying=Trigger("Die"); else Trigger("Hurt"); }
             effects.Show(ray.origin+Camera.transform.TransformDirection(presentation.cameraOffset),hit,presentation,boss.Bounds,Camera.transform);
             return true;
         }
@@ -269,7 +271,8 @@ namespace MoleHunt.Prototype
             // so the reward is granted and shown now rather than only when the player leaves the screen.
             if(Battle.Finished)PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : EncounterOutcome.Lost);
             if(!available) return;
-            if(!Battle.Finished && !Captured) boss.Advance(Time.unscaledDeltaTime);
+            // A beaten boss keeps animating only to play its death clip to the end.
+            if(!Captured && (!Battle.Finished || dying)) boss.Advance(Time.unscaledDeltaTime);
             if(app.Desktop) BattleDesktopInput.Poll(this, app.settings.mouseSensitivity);
             AimPart=boss.Pick(Camera.ViewportPointToRay(new Vector3(.5f,.5f,0)),out _);
             var before=Battle.Phase;
@@ -291,6 +294,16 @@ namespace MoleHunt.Prototype
             }
         }
         BattlePhase presentedPhase;
+        bool dying;
+        /// <summary>Sets a trigger on the model's animator if its controller declares it (an unknown name would log a warning).</summary>
+        bool Trigger(string trigger)
+        {
+            var animator=boss ? boss.GetComponentInChildren<Animator>() : null;
+            if(!animator) return false;
+            foreach(var parameter in animator.parameters)
+                if(parameter.type==AnimatorControllerParameterType.Trigger && parameter.name==trigger) { animator.SetTrigger(trigger); return true; }
+            return false;
+        }
         AudioSource attackAudio;
         /// <summary>The effect instance of the attack being told or resolved (null when the pattern has none).</summary>
         public GameObject AttackEffect { get; private set; }
@@ -309,10 +322,7 @@ namespace MoleHunt.Prototype
             LastAttackPresentationId=id;
             if(!string.IsNullOrEmpty(entry.animationTrigger))
             {
-                var animator=boss.GetComponentInChildren<Animator>();
-                // Only a declared trigger is set: an unknown name would log a warning every attack.
-                if(animator) foreach(var parameter in animator.parameters)
-                    if(parameter.type==AnimatorControllerParameterType.Trigger && parameter.name==entry.animationTrigger) { animator.SetTrigger(entry.animationTrigger); break; }
+                Trigger(entry.animationTrigger);
             }
             // Parented to the battle root: hidden with it on tracking loss and destroyed with the boss.
             if(entry.effectPrefab) AttackEffect=Instantiate(entry.effectPrefab,boss.Bounds.center,battleRoot.rotation,battleRoot);
@@ -332,7 +342,7 @@ namespace MoleHunt.Prototype
             effects?.Dispose();
             DestroyBoss();
         }
-        void OnGUI() => hud.Draw(this);
+        void OnGUI() { if(Active && app.FrontEnd is IBattleFrontEnd product) product.DrawBattle(this); else hud.Draw(this); }
         public string RewardText=>LastResult==null?"":app.BattleResultText?.Invoke(LastResult.encounterId)??"";
         /// <summary>Retry exists for a lost or unfinished boss fight; a won stage is cleared and the player returns to the stage list.</summary>
         public bool CanRetry => Active && !Captured && Battle!=null && Battle.Phase!=BattlePhase.Won && (app.CanRetryBoss?.Invoke() ?? true);

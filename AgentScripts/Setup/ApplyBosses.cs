@@ -24,25 +24,27 @@ public static class ApplyBosses
 
     sealed class Boss
     {
-        public string name, id, displayName, description, element, idle, attack, hurt;
+        public string name, id, displayName, description, element, idle, attack, hurt, die;
         public int stage, health, quick, slam, experience, gold, dropMinimum, dropMaximum;
         public float height, distance, yaw;
     }
-    // Each stage has more health and hits harder than the one before; stage 2 keeps the numbers the old stage 2 had.
+    // Health is set from the weakest spell (16 damage on the body): about ten of those win stage 1, and each stage
+    // after it takes a few more. Each stage also hits harder than the one before.
+    const int FirstStageHealth = 160;
     static readonly Boss[] Bosses =
     {
         new Boss { name = "TreeMonster", id = "tree_boss", displayName = "성난 고목", stage = 2, element = "wind",
             description = "숲 가장자리에서 깨어난 늙은 나무. 뿌리를 다리 삼아 걸어 다니며 가지를 휘두른다.",
-            idle = "Idle01", attack = "Attack01", hurt = "Hit01", height = 1.35f, distance = 3.2f, yaw = 0,
-            health = 650, quick = 20, slam = 45, experience = 250, gold = 100, dropMinimum = 2, dropMaximum = 3 },
+            idle = "Idle01", attack = "Attack01", hurt = "Hit01", die = "Die", height = 1.35f, distance = 3.2f, yaw = 0,
+            health = 200, quick = 20, slam = 45, experience = 250, gold = 100, dropMinimum = 2, dropMaximum = 3 },
         new Boss { name = "OniYokai", id = "oni_boss", displayName = "푸른 도깨비", stage = 3, element = "ice",
             description = "서리 낀 동굴에 사는 땅딸막한 도깨비. 높이 뛰어올라 내려찍는다.",
-            idle = "Idle", attack = "Jump Smash", hurt = "Flinch", height = 1.3f, distance = 3.2f, yaw = 0,
-            health = 900, quick = 25, slam = 55, experience = 400, gold = 160, dropMinimum = 3, dropMaximum = 4 },
+            idle = "Idle", attack = "Jump Smash", hurt = "Flinch", die = "Death", height = 1.3f, distance = 3.2f, yaw = 0,
+            health = 240, quick = 25, slam = 55, experience = 400, gold = 160, dropMinimum = 3, dropMaximum = 4 },
         new Boss { name = "GolemYokai", id = "golem_boss", displayName = "눈알 골렘", stage = 4, element = "lightning",
             description = "온몸에 눈이 달린 보랏빛 골렘. 번개 치는 밤에만 모습을 드러낸다.",
-            idle = "Idle", attack = "SmashSwipe (R)", hurt = "Flinch", height = 1.7f, distance = 3.6f, yaw = 0,
-            health = 1200, quick = 30, slam = 65, experience = 600, gold = 240, dropMinimum = 4, dropMaximum = 5 },
+            idle = "Idle", attack = "SmashSwipe (R)", hurt = "Flinch", die = "Death", height = 1.7f, distance = 3.6f, yaw = 0,
+            health = 280, quick = 30, slam = 65, experience = 600, gold = 240, dropMinimum = 4, dropMaximum = 5 },
     };
 
     static Bounds Measure(GameObject model, SkinnedMeshRenderer[] skin, AnimationClip idle)
@@ -74,6 +76,7 @@ public static class ApplyBosses
         var template = AssetDatabase.LoadAssetAtPath<MonsterCombatProfile>(Content + "/skeleton_boss_combat.asset");
         if (!catalog || !template) throw new InvalidOperationException("Catalog or skeleton_boss_combat not found");
         var first = catalog.bosses[0];
+        first.boss.combatProfile.health = FirstStageHealth; EditorUtility.SetDirty(first.boss.combatProfile);
         var stages = new List<BossStage> { first };
         var report = new List<string>();
         foreach (var boss in Bosses.OrderBy(b => b.stage))
@@ -121,12 +124,13 @@ public static class ApplyBosses
         body.SetTexture("_BaseMap", texture); body.SetColor("_BaseColor", Color.white); body.SetFloat("_Smoothness", 0); EditorUtility.SetDirty(body);
         Material outline = null;
 
-        // Animator: waits in the idle clip; "Attack" and "Hurt" play once and return.
+        // Animator: waits in the idle clip; "Attack" and "Hurt" play once and return; "Die" plays once and stays down.
         string controllerPath = folder + "/" + boss.name + ".controller";
         AssetDatabase.DeleteAsset(controllerPath);
         var controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
         controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Hurt", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
         var machine = controller.layers[0].stateMachine;
         var idle = machine.AddState("Idle"); idle.motion = Clip(boss.idle); machine.defaultState = idle;
         void Once(string state, AnimationClip clip)
@@ -136,6 +140,8 @@ public static class ApplyBosses
             var exit = s.AddTransition(idle); exit.hasExitTime = true; exit.exitTime = .95f; exit.duration = .1f;
         }
         Once("Attack", Clip(boss.attack)); Once("Hurt", Clip(boss.hurt));
+        var down = machine.AddState("Die"); down.motion = Clip(boss.die);
+        var fall = machine.AddAnyStateTransition(down); fall.AddCondition(AnimatorConditionMode.If, 0, "Die"); fall.duration = .08f; fall.canTransitionToSelf = false;
 
         string prefabPath = folder + "/" + boss.id + ".prefab";
         var root = new GameObject(boss.id);

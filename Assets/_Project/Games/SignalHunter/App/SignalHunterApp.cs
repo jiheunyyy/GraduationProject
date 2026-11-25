@@ -36,6 +36,9 @@ namespace SignalHunter
         void Update()
         {
             TickProgress();
+            // Development aid on a PC: F9 unlocks everything on this save (see UnlockEverythingForTesting).
+            var keyboard=UnityEngine.InputSystem.Keyboard.current;
+            if(keyboard!=null&&keyboard.f9Key.wasPressedThisFrame&&session.Opening&&CurrentPage!=Page.Title){notice=UnlockEverythingForTesting();SignalAudio.Play("levelup");}
             SignalAudio.Music(VerificationMode ? null : MusicFor(session));
             if (session.Opening && !wasOpening && CurrentPage != Page.Title) { Navigate(afterOpening); afterOpening = Page.Home; }
             wasOpening = session.Opening;
@@ -130,11 +133,14 @@ namespace SignalHunter
             // Home, inventory, codex and crafting are the four places of the bottom bar. The boss stages are a
             // step into a hunt: entered from home's hunt choice, left with "뒤로", and shown without the bar.
             int place=System.Array.IndexOf(BarPages,CurrentPage);
+            // The hunt choice is a modal: everything of home under it is drawn but takes no input.
+            bool inert=CozyGui.Inert;
+            CozyGui.Inert=inert||HuntMenuOpen;
             if(place>=0)
             {
                 float barTop=bottom-BarHeight;
                 int picked=SignalSkin.NavBar(new Rect(-4,barTop-10,w+8,h-barTop+14),new Rect(x,barTop,width,BarHeight),BarLabels,BarIcons,place);
-                if(picked>=0&&picked!=place){Navigate(BarPages[picked]);return;}
+                if(picked>=0&&picked!=place){CozyGui.Inert=inert;Navigate(BarPages[picked]);return;}
                 bottom=barTop-22;
             }
             if(CurrentPage==Page.Home)
@@ -143,10 +149,12 @@ namespace SignalHunter
                 // in the middle, and the one large button within thumb reach opens the hunt choice in place.
                 DrawStatus(x,top,width);
                 DrawJournal(x,top+StatusHeight+10,width);
-                if(HuntMenuOpen)DrawHuntMenu(x,top+StatusHeight+4,width,bottom,w);
+                CozyGui.Inert=inert;
+                if(HuntMenuOpen)DrawHuntMenu(x,width,bottom,w,h);
                 else if(SignalSkin.IconButton(new Rect(x,bottom-SignalSkin.MainHeight,width,SignalSkin.MainHeight),"헌팅","menu_hunting",SignalSkin.Tone.Gold,true,30)) OpenHuntMenu();
                 return;
             }
+            CozyGui.Inert=inert;
             string title=CurrentPage==Page.Inventory?"인벤토리":CurrentPage==Page.Codex?"도감":CurrentPage==Page.Crafting?"제작대":"토벌";
             // The title ribbon is a label, not the loudest thing on the page: one control tall, no wider than it needs.
             const float bar=SignalSkin.ControlHeight;
@@ -235,7 +243,8 @@ namespace SignalHunter
             float barX=x+116, barW=right-gear-10-barX;
             SignalSkin.Bar(new Rect(barX,rowY+8,barW,row-16),p.AtMaxLevel?1:p.ExperienceIntoLevel/(float)Mathf.Max(1,p.ExperienceToNextLevel),SignalSkin.Experience,
                 p.AtMaxLevel?"최대 레벨":$"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}");
-            if(SignalSkin.Button(new Rect(right-gear,rowY,gear,row),"",SignalSkin.Tone.Grey,true,18,CozyIcon.Gear)) session.FlowHud.OpenSettings();
+            // Settings is the gear itself, not a button with a gear on it.
+            if(SignalSkin.BareIcon(new Rect(right-gear+8,rowY+7,30,30),CozyIcon.Gear,SignalSkin.Light)) session.FlowHud.OpenSettings();
             float third=(width-40-16)/3, cy=y+72;
             SignalSkin.Chip(new Rect(x+20,cy,third,40),"AP",ChargeText(d.explorationCharges));
             SignalSkin.Chip(new Rect(x+20+third+8,cy,third,40),"BP",ChargeText(d.bossCharges));
@@ -259,19 +268,19 @@ namespace SignalHunter
             if(Progress.HasUnsaved||!Progress.CanWrite)SignalSkin.Outlined(new Rect(x,y+JournalHeight+4,width,24),"저장 대기 중",15,SignalSkin.Light,TitleOutline,1);
         }
         /// <summary>
-        /// The hunt choice, opened in place over the home screen: 탐험 on the left, 토벌 on the right. The status
-        /// panel stays as it is above the dimmed scenery, so AP and BP are read where they always are.
+        /// The hunt choice, opened in place over the home screen: 탐험 on the left, 토벌 on the right. The whole
+        /// screen dims under it; the status panel stays where it is, so AP and BP are still read at the top.
         /// </summary>
-        void DrawHuntMenu(float x,float dimTop,float width,float bottom,float w)
+        void DrawHuntMenu(float x,float width,float bottom,float w,float h)
         {
             bool warn=!string.IsNullOrEmpty(notice);
             const float pad=18, head=44, choice=148;
             float height=pad+head+10+choice+(warn?10+52:0)+pad;
             var panel=new Rect(x,bottom-height,width,height);
-            if(Event.current.type==EventType.Repaint)CozyGui.Box(new Rect(-20,dimTop,w+40,bottom+12-dimTop),new Color(.16f,.1f,.06f,.55f),0);
+            if(Event.current.type==EventType.Repaint)CozyGui.Box(new Rect(-20,-20,w+40,h+40),new Color(.16f,.1f,.06f,.55f),0);
             SignalSkin.Panel(panel);
             SignalSkin.Text(new Rect(panel.x+pad,panel.y+pad,panel.width-pad*2,head),"어디로 갈까요?",22,false,TextAnchor.MiddleLeft,true);
-            if(SignalSkin.Button(new Rect(panel.xMax-pad-84,panel.y+pad,84,head),"닫기",SignalSkin.Tone.Grey,true,18)){CloseHuntMenu();return;}
+            if(SignalSkin.Close(new Rect(panel.xMax-pad-30,panel.y+pad+8,26,26))){CloseHuntMenu();return;}
             float half=(panel.width-pad*2-12)/2, cy=panel.y+pad+head+10;
             bool Choice(float cx,string label,string icon,string cost,SignalSkin.Tone tone)
             {
@@ -286,9 +295,8 @@ namespace SignalHunter
             if(Choice(panel.x+pad,"탐험","action_explore","AP 1",SignalSkin.Tone.Gold)){BeginExploration();return;}
             if(Choice(panel.x+pad+half+12,"토벌","action_boss","BP 1",SignalSkin.Tone.Red)){Navigate(Page.BossStages);return;}
             if(warn)SignalSkin.Text(new Rect(panel.x+pad,cy+choice+10,panel.width-pad*2,52),notice,17,true,TextAnchor.MiddleCenter);
-            // A touch on the dimmed scenery closes the choice. Asked last: the buttons above have had their turn.
-            var outside=new Rect(0,dimTop,w,panel.y-dimTop);
-            if(CozyGui.Clickable(outside,true,out _))CloseHuntMenu();
+            // A touch on the dimmed screen closes the choice. Asked last: the buttons above have had their turn.
+            if(CozyGui.Clickable(new Rect(0,0,w,h),true,out _)&&!panel.Contains(Event.current.mousePosition))CloseHuntMenu();
         }
     }
 }
