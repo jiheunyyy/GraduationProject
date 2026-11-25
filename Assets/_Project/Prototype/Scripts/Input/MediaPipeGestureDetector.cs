@@ -46,55 +46,26 @@ namespace MoleHunt.Prototype
 
         public void Dispose() { ((IDisposable)recognizer)?.Dispose(); recognizer = null; }
 
-        // World landmarks have the same scale on all three axes, even on a tall portrait display.
+        /// <summary>
+        /// The sign the hand's joints make (HandPoseClassifier): from the world landmarks, which have one scale on
+        /// all three axes even on a tall portrait picture, and for a flat open hand from the picture itself.
+        /// </summary>
         public static HandSign LandmarkSign(GestureRecognizerResult result, int width, int height)
         {
-            if (result.handWorldLandmarks == null || result.handWorldLandmarks.Count == 0) return HandSign.None;
-            var joints = result.handWorldLandmarks[0].landmarks;
-            if (joints == null || joints.Count != 21) return HandSign.None;
-            Vector3 Point(int index)
+            Vector3[] world = null; Vector2[] image = null;
+            if (result.handWorldLandmarks != null && result.handWorldLandmarks.Count > 0)
             {
-                var p = joints[index];
-                return new Vector3(p.x, p.y, p.z);
+                var joints = result.handWorldLandmarks[0].landmarks;
+                if (joints != null && joints.Count == 21)
+                { world = new Vector3[21]; for (int i = 0; i < 21; i++) world[i] = new Vector3(joints[i].x, joints[i].y, joints[i].z); }
             }
-            int Finger(int baseIndex)
+            if (result.handLandmarks != null && result.handLandmarks.Count > 0)
             {
-                var wrist = Point(0);
-                var knuckle = Point(baseIndex);
-                var middle = Point(baseIndex + 1);
-                var tip = Point(baseIndex + 3);
-                var first = middle - knuckle;
-                var end = tip - middle;
-                if (first.sqrMagnitude < .000001f || end.sqrMagnitude < .000001f) return 0;
-                float straight = Vector3.Dot(first.normalized, end.normalized);
-                float reach = Vector3.Distance(tip, wrist) - Vector3.Distance(middle, wrist);
-                if (straight > .78f && reach > first.magnitude * .35f) return 1;
-                if (straight < .35f && reach < first.magnitude * .2f) return -1;
-                return 0;
+                var joints = result.handLandmarks[0].landmarks;
+                if (joints != null && joints.Count == 21)
+                { image = new Vector2[21]; for (int i = 0; i < 21; i++) image[i] = new Vector2(joints[i].x * width, joints[i].y * height); }
             }
-            int index = Finger(5), middle = Finger(9), ring = Finger(13), little = Finger(17);
-            if (index == 1 && middle == 1 && ring == 1 && little == 1) return HandSign.Paper;
-            if (index == 1 && middle == 1 && ring == -1 && little == -1) return HandSign.Scissors;
-            if (index == -1 && middle == -1 && ring == -1 && little == -1
-                && Vector3.Distance(Point(4), Point(5)) < Vector3.Distance(Point(0), Point(9)) * .8f
-                && Vector3.Distance(Point(4), Point(17)) < Vector3.Distance(Point(5), Point(17)) * 1.35f)
-                return HandSign.Rock;
-
-            // For a hand facing the camera the image can show four straight fingers clearly
-            // even when the single-camera estimate of knuckle depth is poor.
-            if (result.handLandmarks == null || result.handLandmarks.Count == 0) return HandSign.None;
-            var image = result.handLandmarks[0].landmarks;
-            if (image == null || image.Count != 21) return HandSign.None;
-            Vector2 Pixel(int i) => new Vector2(image[i].x * width, image[i].y * height);
-            for (int finger = 5; finger <= 17; finger += 4)
-            {
-                var proximal = Pixel(finger + 1) - Pixel(finger);
-                var distal = Pixel(finger + 3) - Pixel(finger + 1);
-                float reach = Vector2.Distance(Pixel(finger + 3), Pixel(0)) - Vector2.Distance(Pixel(finger + 1), Pixel(0));
-                if (proximal.magnitude < 2 || distal.magnitude < 2 || Vector2.Dot(proximal.normalized, distal.normalized) < .8f
-                    || reach < proximal.magnitude * .4f) return HandSign.None;
-            }
-            return HandSign.Paper;
+            return HandPoseClassifier.Classify(world, image);
         }
     }
 }

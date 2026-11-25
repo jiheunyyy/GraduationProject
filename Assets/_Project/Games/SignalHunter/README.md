@@ -77,6 +77,8 @@ Android 활성 플랫폼, Play 모드 종료 상태에서:
 - 두더지: `Mole Hunt/Prototype/Build Integrated Android APK`
 - 시그널 헌터: `Signal Hunter/Build Android APK`
 
+시그널 헌터 빌드는 이름·패키지 식별자와 함께 **앱 아이콘**도 자기 것으로 바꿔 빌드한 뒤 두더지 게임의 것으로 되돌린다. 아이콘은 메뉴 배경 그림에서 잘라 만든 `Icon/app_icon*.png`이고(`ModelSources/SignalHunter/Tools/build_app_icon.ps1`), 적응형 아이콘은 배경 층만 쓰고 전경 층은 비워 둔다.
+
 CLI 예약 실행:
 
 ```powershell

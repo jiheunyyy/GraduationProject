@@ -4,7 +4,13 @@ namespace MoleHunt.Prototype.Core
 {
     public enum HandSign { None, Rock, Paper, Scissors }
 
-    /// <summary>One stable hand pose produces one combo token; holding a pose cannot spam spells.</summary>
+    /// <summary>
+    /// One stable hand pose produces one combo token; holding a pose cannot spam spells.
+    /// A reading is the model's answer when it is surely one of the three signs, and otherwise what the hand's
+    /// joints say (the model was trained on palms shown to a camera and is often wrong or silent about a hand seen
+    /// from behind). A held sign is let go only after the release time has passed over at least two readings
+    /// without it, so that one lost frame on a slow phone does not start the hold over.
+    /// </summary>
     public sealed class HandGestureInput
     {
         public float MinimumConfidence { get; }
@@ -16,6 +22,7 @@ namespace MoleHunt.Prototype.Core
         { MinimumConfidence=confidence; HoldSeconds=hold; ReleaseSeconds=release; MaximumSampleGap=gap; }
         HandSign candidate, emitted;
         double since, last = double.NaN, missingSince = double.NaN;
+        int missing;
 
         public static HandSign Map(string category) => category switch
         {
@@ -33,18 +40,19 @@ namespace MoleHunt.Prototype.Core
             if (gap) Reset();
             bool confident = confidence >= MinimumConfidence && float.IsFinite(confidence);
             bool unclassified = string.IsNullOrEmpty(category) || category == "None";
-            UsedLandmarks = landmarks != HandSign.None && (!confident || unclassified);
-            SampleSign = UsedLandmarks ? landmarks : confident ? Map(category) : HandSign.None;
+            var model = confident ? Map(category) : HandSign.None;
+            UsedLandmarks = landmarks != HandSign.None && model == HandSign.None;
+            SampleSign = UsedLandmarks ? landmarks : model;
             last = seconds;
             if (SampleSign == HandSign.None)
             {
                 if (double.IsNaN(missingSince)) missingSince = seconds;
-                if (seconds - missingSince >= ReleaseSeconds) candidate = emitted = HandSign.None;
+                missing++;
+                if (missing >= 2 && seconds - missingSince >= ReleaseSeconds) candidate = emitted = HandSign.None;
                 Decision = unclassified ? "동작 미분류" : confident ? "다른 동작" : "신뢰도 부족";
                 return HandSign.None;
             }
-            if (seconds - missingSince >= ReleaseSeconds) candidate = emitted = HandSign.None;
-            missingSince = double.NaN;
+            missingSince = double.NaN; missing = 0;
             if (candidate != SampleSign) { candidate = SampleSign; since = seconds; }
             if (candidate == emitted) { Decision = "이미 입력한 동작"; return HandSign.None; }
             if (seconds - since < HoldSeconds) { Decision = gap ? "프레임 간격 초과" : "유지 중"; return HandSign.None; }
@@ -55,7 +63,7 @@ namespace MoleHunt.Prototype.Core
         public void Reset()
         {
             candidate = emitted = SampleSign = HandSign.None;
-            last = missingSince = double.NaN; since = 0;
+            last = missingSince = double.NaN; since = 0; missing = 0;
             Decision = "입력 대기"; UsedLandmarks = false;
         }
     }

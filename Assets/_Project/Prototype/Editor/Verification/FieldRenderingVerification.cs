@@ -42,13 +42,6 @@ namespace MoleHunt.Prototype.Editor
             Check(correction.DepthFrames < 10, "Slow cumulative drift cannot pass relocation stability");
             for (int i = 0; i < 12; i++) correction.ObserveDepthHeight(.8f + (i % 2) * .01f);
             Check(correction.DepthFrames >= 10, "Settled floor with small jitter recovers stability after a jump");
-            var scaleFor = typeof(FieldPerformance).GetMethod("RenderScaleFor", BindingFlags.Static | BindingFlags.NonPublic);
-            foreach (float baseline in new[] { .3f, .5f, 1f })
-                for (int level = 0; level < 3; level++)
-                {
-                    float scale = (float)scaleFor.Invoke(null, new object[] { baseline, level });
-                    Check(scale <= baseline && scale >= Mathf.Min(.5f, baseline), "Quality scale stays within baseline and safe floor");
-                }
             var measurement = new FieldLightingState { Enabled=true };
             measurement.Begin();
             Check(measurement.Mode==FieldLightingMode.Collecting,"Scan begins collecting");

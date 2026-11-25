@@ -129,6 +129,12 @@ python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free
 powershell -File Tools\build_images.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Resources
 ```
 
+앱 아이콘은 위에서 만든 배경 그림(`Resources/SignalUI/backdrop.png`, CraftPix, OGA-BY 3.0)에서 산과 구름, 풀밭이 들어오게 잘라 만든다. 빌드할 때만 프로젝트 설정에 들어간다.
+
+```powershell
+powershell -File Tools\build_app_icon.ps1 -Backdrop ..\..\Assets\_Project\Games\SignalHunter\Resources\SignalUI\backdrop.png -Out ..\..\Assets\_Project\Games\SignalHunter\Icon
+```
+
 ```powershell
 python Tools\build_audio.py <512 팩을 푼 폴더> <8-Bit 팩을 푼 폴더> Downloads\oga_chiptune-sfx-pack <Kenney OGG를 WAV로 푼 폴더> ..\..\Assets\_Project\Games\SignalHunter
 ```
