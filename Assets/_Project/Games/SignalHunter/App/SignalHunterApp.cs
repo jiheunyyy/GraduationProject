@@ -28,6 +28,7 @@ namespace SignalHunter
             identity.Validate();
             session.gameIdentity = identity;
             session.FrontEnd = this;
+            session.CameraSignsAllowed = () => !ManualSigns;
             gameObject.AddComponent<SignalAudio>();
             SignalSkin.Apply();
             InitializeProgress();
@@ -62,7 +63,7 @@ namespace SignalHunter
                     : battle.Captured ? SignalAudio.BattleMusic : SignalAudio.BossMusic;
             return session.Opening ? SignalAudio.MenuMusic : null;
         }
-        void OnDestroy() { SignalSkin.Remove(); StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) session.FrontEnd = null; }
+        void OnDestroy() { SignalSkin.Remove(); StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) { session.CameraSignsAllowed = null; session.FrontEnd = null; } }
         public void Navigate(Page page) { ClearPreviews(); CurrentPage = page; HuntMenuOpen = false; tab = 0; listScroll=Vector2.zero; notice=""; detail=null; selectedEntry=null; CloseCrafted(); }
         /// <summary>Home's hunt choice (탐험 / 토벌): a popup over the home screen, not a page of its own.</summary>
         public bool HuntMenuOpen { get; private set; }

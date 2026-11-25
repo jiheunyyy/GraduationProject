@@ -123,5 +123,6 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 
 - 코드 작성과 수정, 검증 스크립트, 문서 초안, 무료 에셋 조사와 적용에 AI 도구를 썼습니다.
 - AI 도구와 함께 만든 커밋에는 `Co-Authored-By` 표기가 남아 있습니다.
-- `AgentScripts`는 AI 도구가 Unity CLI로 실행하는 검증·설정 스크립트이고, `.claude`와 `.agents`는 그 도구의 설정입니다.
+- `AgentScripts`는 Unity CLI로 실행하는 검증·설정 스크립트입니다. 검증과 에셋 생성 과정을 재현할 수 있도록 저장소에 포함합니다.
+- `.claude`, `.agents`, `.codex` 등의 에이전트 설정·스킬과 인수인계 메모는 로컬 개발용이며 Git 추적에서 제외합니다.
 - 게임 기획, 단계마다의 결정, 실기기 시험은 작성자가 했습니다. 그 과정은 [`Docs/Prototype/Archive`](Docs/Prototype/Archive)의 단계별 기록에 남아 있습니다.

@@ -41,7 +41,7 @@ SHA-256: 2EC4249801F6AA14154BB64B91FC66D33D702DF482B3F09E0E02C23EEB38E3D2
 
 ## Claude 검수 후 재검증 및 재빌드
 
-- 인계 원문: [Claude-ReviewHandoff.md](Claude-ReviewHandoff.md). 사용자와 확정된 빛 만회 대기 중 사용 및 두더지 위 물건의 바깥 이동 규칙을 유지했습니다.
+- 로컬 인계 메모를 반영해, 사용자와 확정된 빛 만회 대기 중 사용 및 두더지 위 물건의 바깥 이동 규칙을 유지했습니다.
 - Codex 재검증: Floor 26 / Depth 20 / Behaviour 44 / Round 28 / Torch 21 / Impact 19 / Haptic 20 / Rules 18, 총 196개 통과. C# 컴파일 오류 없음.
 - 인계문에서 폰 테스트 후로 미룬 중복 등록·실제 색 좌표·스캔 성능 등의 항목은 그대로 남아 있습니다. 실기기 검증은 수행하지 않았습니다.
 

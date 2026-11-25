@@ -55,7 +55,10 @@ namespace MoleHunt.Prototype
         public DodgeDirection PlayerDirection => BossBattle.Direction(Mathf.DeltaAngle(defenceYaw,Camera.transform.eulerAngles.y),Battle?.DodgeAngle ?? 15);
         public void Initialize(PrototypeBootstrap owner)
         { app=owner; effects=new SpellEffects(gameObject); app.HandForeground.GestureRecognized+=OnGesture; }
-        void OnGesture(HandSign sign) => Recognize(sign);
+        void OnGesture(HandSign sign)
+        {
+            if(app.CameraSignsAllowed?.Invoke() ?? true) Recognize(sign);
+        }
         public void Recognize(HandSign sign)
         {
             if(!Available || Battle.Phase!=BattlePhase.PlayerTurn || sign==HandSign.None) return;
@@ -239,7 +242,7 @@ namespace MoleHunt.Prototype
             app.BossRestarted?.Invoke(Encounter.Id);
             DestroyBoss();
             effects.Clear();
-            app.HandForeground.ResetGestureInput(); Spawn();
+            app.HandForeground.Rearm();app.HandForeground.ResetGestureInput(); Spawn();
         }
         public bool Attack()
         {

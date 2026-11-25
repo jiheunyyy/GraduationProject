@@ -17,6 +17,8 @@ namespace MoleHunt.Prototype
         public System.Func<MonsterDefinition,int,LootTable> BattleDrops;
         public System.Func<MonsterDefinition,int,BattleElements> BattleElementRules;
         public System.Func<AttackSpellDefinition,bool> SpellAvailable;
+        /// <summary>Whether camera gestures may feed battle combos. Null allows them; button input and hand rendering are independent.</summary>
+        public System.Func<bool> CameraSignsAllowed;
         public System.Func<string,string> BattleResultText;
         public System.Func<string,string> HuntResultText;
         public System.Func<bool> CanRetryBoss;

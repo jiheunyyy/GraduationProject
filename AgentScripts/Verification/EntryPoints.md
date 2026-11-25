@@ -4,6 +4,7 @@
 
 | 파일 | public static 진입점 |
 |---|---|
+| [VerifySignalHandInput.cs](VerifySignalHandInput.cs) | `VerifySignalHandInput.Runtime` (SignalHunter_Main PC Play, 버튼/카메라 입력 전환·재도전 시 손 인식 복구) |
 | [VerifySignalElements.cs](VerifySignalElements.cs) | `VerifySignalElements.Core`, `VerifySignalElements.Runtime` (SignalHunter_Main Play, 슬롯 평균/가중 평균·상성 피해·스냅샷) |
 | [VerifySignalLootEquipment.cs](VerifySignalLootEquipment.cs) | `VerifySignalLootEquipment.Core`, `VerifySignalLootEquipment.Runtime` (SignalHunter_Main Play, 드랍·저장 복구·장착·실제 전투 능력치) |
 | [VerifySignalCrafting.cs](VerifySignalCrafting.cs) | `VerifySignalCrafting.Core`, `VerifySignalCrafting.Runtime` (SignalHunter_Main Play, 제작·차감·저장 실패·마법 해금) |

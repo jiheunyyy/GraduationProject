@@ -39,7 +39,7 @@
 작업 원칙:
 
 - 구현을 시작하기 전에 현재 코드와 설정을 읽고, 0장의 현황이 여전히 맞는지 확인한다.
-- Unity를 제어할 때는 저장소의 `unity-cli` 스킬(`.claude/skills/unity-cli/SKILL.md`)을 먼저 읽는다. 검증·빌드 명령은 `AgentScripts/README.md`에 있다.
+- Unity 제어용 `unity-cli` 스킬은 로컬 개발 환경에 설치한다(Git 추적 제외). 검증·빌드 명령은 `AgentScripts/README.md`에 있다.
 - 각 단계를 구현·검증한 뒤 다음 단계로 간다. 실기기에서 확인하지 않은 항목을 "검증 완료"로 보고하지 않는다.
 - Unity 에셋을 추가하면 `.meta`도 함께 관리한다.
 - `FloorGrid`, `BoardFrame`, `HuntNavigation`, `PrototypeAudioOutput`, `CreateCellMesh`를 재사용한다. 같은 역할의 스캔·격자·좌표 변환·오디오를 다시 만들지 않는다.

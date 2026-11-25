@@ -154,7 +154,14 @@ namespace SignalHunter
         public bool ManualSigns
         {
             get { manualSigns ??= PlayerPrefs.GetInt(session.PreferenceKey("ManualSigns"), 0) == 1; return manualSigns.Value; }
-            set { if (ManualSigns == value) return; manualSigns = value; PlayerPrefs.SetInt(session.PreferenceKey("ManualSigns"), value ? 1 : 0); PlayerPrefs.Save(); }
+            set
+            {
+                if (ManualSigns == value) return;
+                manualSigns = value;
+                // Discard an in-flight pose from the previous input mode without hiding the hand mask.
+                if (session.HandForeground) session.HandForeground.ResetGestureInput();
+                PlayerPrefs.SetInt(session.PreferenceKey("ManualSigns"), value ? 1 : 0); PlayerPrefs.Save();
+            }
         }
         static readonly Color Hurt = new Color32(255, 132, 110, 255), Faint = new Color32(206, 214, 226, 255);
         /// <summary>
