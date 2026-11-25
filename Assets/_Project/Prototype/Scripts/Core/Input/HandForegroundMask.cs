@@ -9,6 +9,8 @@ namespace MoleHunt.Prototype.Core
     /// No floor classes, calibration, scene textures or shared color state are used or modified.
     /// Landmark-guided color sampling follows the approach of Sanchez-Brizuela et al. (2023);
     /// see StreamingAssets/ThirdPartyNotices/HandForeground.txt. This is a standalone C# implementation.
+    /// One instance serves one caller at a time and keeps its buffers between frames: the array Build returns is
+    /// its own and stays valid only until the next Build.
     /// </summary>
     public sealed class HandForegroundMask
     {
@@ -17,14 +19,28 @@ namespace MoleHunt.Prototype.Core
             5,9, 9,10, 10,11, 11,12, 9,13, 13,14, 14,15, 15,16,
             13,17, 0,17, 17,18, 18,19, 19,20 };
         static readonly float[] LinearRgb = MakeLinearRgb();
+        /// <summary>
+        /// Follows the hand's colour past the wrist, away from the fingers. MediaPipe gives no point past the wrist,
+        /// so the forearm is a band from the wrist, about as wide as the palm and ForearmLengths palm lengths long;
+        /// as on the hand, only pixels of the hand's colour that are connected to the hand are taken.
+        /// </summary>
+        public bool Forearm = true;
+        const float ForearmLengths = 3, ForearmRadius = .55f;
+        // Reused between frames (a frame used to allocate about half a megabyte here).
+        byte[] result; bool[] envelope, seed, accepted; int[] queue;
+        readonly Vector2[] p = new Vector2[21];
+        readonly List<float> chromaA = new List<float>(), chromaB = new List<float>();
 
         public byte[] Build(byte[] rgb, int width, int height, IReadOnlyList<Vector2> landmarks)
         {
             if (width < 1 || height < 1 || width > 2048 || height > 2048 || rgb == null
                 || rgb.Length != width * height * 3) throw new ArgumentException("Expected top-down RGB24.");
-            var result = new byte[width * height];
+            int size = width * height;
+            if (result == null || result.Length != size)
+            { result = new byte[size]; envelope = new bool[size]; seed = new bool[size]; accepted = new bool[size]; queue = new int[size]; }
+            else { Array.Clear(result, 0, size); Array.Clear(envelope, 0, size); Array.Clear(seed, 0, size); Array.Clear(accepted, 0, size); }
+            chromaA.Clear(); chromaB.Clear();
             if (landmarks == null || landmarks.Count != 21) return result;
-            var p = new Vector2[21];
             for (int i = 0; i < p.Length; i++)
             {
                 var v = landmarks[i];
@@ -39,19 +55,28 @@ namespace MoleHunt.Prototype.Core
             float seedRadiusSquared = seedRadius * seedRadius, envelopeRadiusSquared = envelopeRadius * envelopeRadius;
             float minX = width, minY = height, maxX = 0, maxY = 0;
             foreach (var v in p) { minX = Mathf.Min(minX, v.x); minY = Mathf.Min(minY, v.y); maxX = Mathf.Max(maxX, v.x); maxY = Mathf.Max(maxY, v.y); }
-            int x0 = Mathf.Clamp(Mathf.FloorToInt(minX - envelopeRadius), 0, width - 1);
-            int y0 = Mathf.Clamp(Mathf.FloorToInt(minY - envelopeRadius), 0, height - 1);
-            int x1 = Mathf.Clamp(Mathf.CeilToInt(maxX + envelopeRadius), 0, width - 1);
-            int y1 = Mathf.Clamp(Mathf.CeilToInt(maxY + envelopeRadius), 0, height - 1);
-            var envelope = new bool[result.Length]; var seed = new bool[result.Length];
-            var chromaA = new List<float>(); var chromaB = new List<float>();
+            // The forearm's band: from the wrist, straight on from the line of the middle finger's knuckle to the wrist.
+            var back = p[0] - p[9]; float palmLength = back.magnitude;
+            bool arm = Forearm && palmLength > 1;
+            var elbow = arm ? p[0] + back / palmLength * (palmLength * ForearmLengths) : p[0];
+            float armRadius = palmWidth * ForearmRadius, armRadiusSquared = armRadius * armRadius, reach = envelopeRadius;
+            if (arm)
+            {
+                minX = Mathf.Min(minX, elbow.x); minY = Mathf.Min(minY, elbow.y); maxX = Mathf.Max(maxX, elbow.x); maxY = Mathf.Max(maxY, elbow.y);
+                reach = Mathf.Max(envelopeRadius, armRadius);
+            }
+            int x0 = Mathf.Clamp(Mathf.FloorToInt(minX - reach), 0, width - 1);
+            int y0 = Mathf.Clamp(Mathf.FloorToInt(minY - reach), 0, height - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt(maxX + reach), 0, width - 1);
+            int y1 = Mathf.Clamp(Mathf.CeilToInt(maxY + reach), 0, height - 1);
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
             {
                 int index = y * width + x; var q = new Vector2(x + .5f, y + .5f);
                 float distance = float.PositiveInfinity;
                 for (int b = 0; b < Bones.Length; b += 2)
                     distance = Mathf.Min(distance, SegmentDistanceSquared(q, p[Bones[b]], p[Bones[b + 1]]));
-                envelope[index] = distance <= envelopeRadiusSquared || InPalm(q, p);
+                envelope[index] = distance <= envelopeRadiusSquared || InPalm(q, p)
+                    || arm && SegmentDistanceSquared(q, p[0], elbow) <= armRadiusSquared;
                 if (distance > seedRadiusSquared) continue;
                 seed[index] = true;
                 Chroma(rgb, index * 3, out float a, out float c);
@@ -63,7 +88,7 @@ namespace MoleHunt.Prototype.Core
             int lo = chromaA.Count / 4, hi = chromaA.Count * 3 / 4;
             float a0 = chromaA[lo] - 7, a1 = chromaA[hi] + 7;
             float b0 = chromaB[lo] - 7, b1 = chromaB[hi] + 7;
-            var accepted = new bool[result.Length]; var queue = new int[result.Length]; int head = 0, tail = 0;
+            int head = 0, tail = 0;
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
             {
                 int index = y * width + x;

@@ -114,8 +114,6 @@ namespace MoleHunt.Prototype
             bool DrawIcon(Rect rect, CozyIcon icon, Color color);
             /// <summary>Draws the product's picture of a hunt item (by its ID) and returns true; false when it has none.</summary>
             bool DrawItem(Rect rect, string itemId);
-            /// <summary>The window of a centre popup (dark: text on it is drawn with OnDark set).</summary>
-            void Popup(Rect rect);
         }
         /// <summary>The running product's skin; null draws the built-in rounded shapes.</summary>
         public static ISkin Skin { get; private set; }
@@ -454,24 +452,40 @@ namespace MoleHunt.Prototype
             }
         }
         static readonly List<(Rect slot, Rect? clip)> moles = new List<(Rect, Rect?)>();
+        static readonly List<(int below, Color color)> scrims = new List<(int, Color)>();
         /// <summary>
         /// The game's mole model at a fixed size: the body fills `rect`, arms may reach past it.
-        /// Drawn at End(), above every other element of this UI.
+        /// Drawn at End(), above every other element of this UI; a scrim laid after it still darkens it.
         /// </summary>
         public static void Mole(Rect rect, Rect? clip = null) { if (Event.current.type == EventType.Repaint) moles.Add((rect, clip)); }
+        /// <summary>
+        /// The wash over the whole screen under a sheet or a popup. Use this, not a plain box: the portraits are
+        /// drawn last of all, and only a scrim also darkens the ones that were on the screen before it.
+        /// </summary>
+        public static void Scrim(float width, float height, Color color)
+        {
+            Box(new Rect(-20, -20, width + 40, height + 40), color, 0);
+            if (Event.current.type == EventType.Repaint) scrims.Add((moles.Count, color));
+        }
         static void DrawMoles()
         {
             var portrait = MolePortrait.Instance;
             if (portrait && portrait.Texture)
-                foreach (var item in moles)
+                for (int i = 0; i < moles.Count; i++)
                 {
-                    var rect = item.slot;
+                    var item = moles[i]; var rect = item.slot;
+                    // What the scrims above this portrait would have made of it, had it been drawn in its turn.
+                    var tint = Color.white;
+                    foreach (var scrim in scrims)
+                        if (scrim.below > i) tint = Color.Lerp(tint, new Color(scrim.color.r, scrim.color.g, scrim.color.b, 1), scrim.color.a);
                     if (item.clip.HasValue) { GUI.BeginClip(item.clip.Value); rect.position -= item.clip.Value.position; }
                     float s = rect.width * portrait.DisplaySpread;
+                    var color = GUI.color; GUI.color = tint;
                     GUI.DrawTexture(new Rect(rect.center.x - s * .5f, rect.center.y - s * .5f, s, s), portrait.Use(), ScaleMode.ScaleToFit, true);
+                    GUI.color = color;
                     if (item.clip.HasValue) GUI.EndClip();
                 }
-            moles.Clear();
+            moles.Clear(); scrims.Clear();
         }
     }
 }

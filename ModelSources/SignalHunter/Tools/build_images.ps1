@@ -23,7 +23,7 @@ $icons = [ordered]@{
   wood_staff = @(7,6); frost_wand = @(8,6); ember_wand = @(9,6); leaf_wand = @(10,6); spark_wand = @(11,6); oni_club = @(13,5)
   slot_weapon = @(0,5)
   menu_inventory = @(0,10); menu_codex = @(4,13); menu_crafting = @(4,4); menu_hunting = @(9,5); menu_home = @(3,4)
-  action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10); menu_quest = @(11,13)
+  action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10); menu_quest = @(8,13)
   # Action charges: one orb each. charge_empty (a spent one) is made below from the AP orb without its colour.
   charge_ap = @(3,18); charge_bp = @(0,18)
   # Reward list: experience and a level up.

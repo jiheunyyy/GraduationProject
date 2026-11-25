@@ -59,7 +59,6 @@ namespace SignalHunter
             public void Button(Rect rect, Color face) => Draw(rect, "button", 8, 8, 12, face);
             public float ButtonLip => 6;
             public void Plank(Rect rect) => Draw(rect, "panel_dark", 12, 12, 12, Color.white);
-            public void Popup(Rect rect) => SignalSkin.Popup(rect);
             // The shared screens (exploration, settings) in this game's colours: gold for the main action, parchment
             // for the rest, brown ink, an earthy green for good news.
             static readonly System.Collections.Generic.Dictionary<Color, Color> tones = new System.Collections.Generic.Dictionary<Color, Color>

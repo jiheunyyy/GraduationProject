@@ -50,7 +50,8 @@ def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
 
 # Juhani Junkala: sfx_*   Little Robot Sound Factory (8-Bit): Craft/Open/Pickup/Jingle_*   FrogPog: level_up, level_passed
 # Kenney (Interface Sounds, OGG decoded to WAV by AgentScripts/Setup/OggToWav.cs): everything a button press makes -
-# click, back, confirm, equip and book are one family of plain clicks, not 8-bit blips. What the workbench answers
+# click, back, confirm, equip and book are one family of plain clicks, not 8-bit blips (back and close are a click
+# too, a little lower than the one that goes forward). What the workbench answers
 # with when something cannot be made is a clear soft tone, not a buzz (that read as a battle sound): a low falling
 # tone (error). Something made is a popup with a jingle of its own (craft: Little Robot Sound Factory's achievement
 # jingle), as a level up is (levelup).
@@ -58,7 +59,7 @@ def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
 # alarm when the boss winds up, a blip for each second of its countdown, a heavy thud for a blow taken, a hop for a dodge.
 MENU, HUNT, SPELLS = 'Resources/SignalAudio', 'Audio/Hunt', 'Audio/Spells'
 process(MENU, 'click', 'click_001.wav', -27)
-process(MENU, 'back', 'back_001.wav', -27)
+process(MENU, 'back', 'click_003.wav', -27)
 process(MENU, 'confirm', 'select_001.wav', -27)
 process(MENU, 'error', 'minimize_008.wav', -27)
 process(MENU, 'coins', 'sfx_coin_double3.wav', -27)

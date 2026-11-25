@@ -35,9 +35,12 @@ namespace MoleHunt.Prototype
                 mask = new Texture2D(width, height, TextureFormat.R8, false, true) { name = "Hand-only foreground mask", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 material.SetTexture("_HandMask", mask);
             }
-            mask.LoadRawTextureData(pixels); mask.Apply(false, false); view.enabled = true;
+            mask.LoadRawTextureData(pixels); mask.Apply(false, false); view.enabled = true; SetOffset(Vector2.zero);
         }
         public void Hide() { if (view) view.enabled = false; }
+        /// <summary>Draws the mask shifted by this much of the screen (x right, y down): where the hand has moved to since the mask's frame.</summary>
+        public void SetOffset(Vector2 offset) { if (material) material.SetVector(OffsetId, offset); }
+        static readonly int OffsetId = Shader.PropertyToID("_HandOffset");
         static void Release(Object value) { if (!value) return; if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
         void OnDestroy() { Release(mask); Release(material); Release(mesh); }
     }

@@ -14,6 +14,15 @@ namespace MoleHunt.Prototype
         /// <summary>Called inside the HUD's GUI pass (CozyGui units), once the catch or the escape has played out.</summary>
         void DrawHuntResult(Core.HuntRound round, float width, float height);
     }
+    /// <summary>
+    /// A product front end that draws the settings popup itself, wherever it is opened (its menu, a hunt, a battle);
+    /// without one the shared settings card is used. Opening, closing and pausing stay with PrototypeFlowHud.
+    /// </summary>
+    public interface ISettingsFrontEnd
+    {
+        /// <summary>Called inside a GUI pass (CozyGui units) while PrototypeFlowHud.SettingsOpen.</summary>
+        void DrawSettings(float width, float height);
+    }
     public sealed class BattleHud
     {
         Vector2 rewardScroll;

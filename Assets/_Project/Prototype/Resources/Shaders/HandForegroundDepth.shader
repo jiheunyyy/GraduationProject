@@ -1,6 +1,6 @@
 Shader "MoleHunt/HandForegroundDepth"
 {
-    Properties { _HandMask("Hand mask", 2D) = "black" {} }
+    Properties { _HandMask("Hand mask", 2D) = "black" {} _HandOffset("Mask offset (uv)", Vector) = (0,0,0,0) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry-100" }
@@ -14,6 +14,10 @@ Shader "MoleHunt/HandForegroundDepth"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_HandMask); SAMPLER(sampler_HandMask);
+            // How far the hand has moved since the mask's frame, in mask uv (top-down): the mask is read from where the hand was.
+            CBUFFER_START(UnityPerMaterial)
+            float4 _HandOffset;
+            CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             Varyings Vert(Attributes input)
@@ -26,7 +30,9 @@ Shader "MoleHunt/HandForegroundDepth"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                clip(SAMPLE_TEXTURE2D(_HandMask, sampler_HandMask, input.uv).r - .5);
+                float2 uv = input.uv - _HandOffset.xy;
+                clip(min(min(uv.x, uv.y), min(1 - uv.x, 1 - uv.y)));
+                clip(SAMPLE_TEXTURE2D(_HandMask, sampler_HandMask, uv).r - .5);
                 return 0;
             }
             ENDHLSL

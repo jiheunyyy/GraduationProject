@@ -31,22 +31,40 @@ namespace SignalHunter
             // One window, one size, for every entry: what it holds starts at the top and the rest stays empty.
             var panel = SignalSkin.PopupRect(w, h);
             SignalSkin.Popup(panel);
-            var head = new Rect(panel.x + 26, panel.y + 18, panel.width - 52, 44);
-            var area = new Rect(head.x, head.yMax + 14, head.width, panel.yMax - 32 - (head.yMax + 14));
-            var open = detail; open(area);
+            var open = detail; open(PopupArea(panel));
             // A button inside may have closed it (equip) or opened another.
             if (detail != open) return;
-            // The name on the sheet itself, a star on each side of it and a thin rule under it.
-            CozyGui.Title(head, detailTitle, 24, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
-            float name = CozyGui.Style(24, TextAnchor.MiddleCenter, true, true).CalcSize(new GUIContent(detailTitle)).x * .5f + 22;
-            SignalSkin.Star(new Vector2(head.center.x - name, head.center.y), 2, DetailStar);
-            SignalSkin.Star(new Vector2(head.center.x + name, head.center.y), 2, DetailStar);
-            CozyGui.Box(new Rect(head.x, head.yMax + 2, head.width, 2), DetailRule, 0);
-            if (SignalSkin.Close(new Rect(panel.xMax - 46, head.center.y - 11, 22, 22))) { CloseDetail(); return; }
+            if (PopupHead(panel, detailTitle)) { CloseDetail(); return; }
             // Asked last: what is on the card has had its turn. A touch on the dimmed page closes the card.
             if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _) && !panel.Contains(Event.current.mousePosition)) CloseDetail();
         }
 
+        /// <summary>
+        /// The head of every centre popup (an entry, settings): its name on the sheet itself, a thin rule under it
+        /// and the X against the right edge. An entry's name stands between two stars; a popup with a line icon of
+        /// its own (settings: the gear) shows that before its name instead. Returns true when the X is tapped.
+        /// </summary>
+        static bool PopupHead(Rect panel, string title, CozyIcon? icon = null)
+        {
+            var head = new Rect(panel.x + 26, panel.y + 18, panel.width - 52, 44);
+            float name = CozyGui.Style(24, TextAnchor.MiddleCenter, true, true).CalcSize(new GUIContent(title)).x;
+            if (icon.HasValue)
+            {
+                const float s = 26, gap = 10; float start = head.center.x - (s + gap + name) * .5f;
+                CozyIcons.Draw(new Rect(start, head.center.y - s * .5f, s, s), icon.Value, SignalSkin.Ink);
+                CozyGui.Title(new Rect(start + s + gap, head.y, name + 6, head.height), title, 24, SignalSkin.Ink, TextAnchor.MiddleLeft, true);
+            }
+            else
+            {
+                CozyGui.Title(head, title, 24, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
+                SignalSkin.Star(new Vector2(head.center.x - name * .5f - 22, head.center.y), 2, DetailStar);
+                SignalSkin.Star(new Vector2(head.center.x + name * .5f + 22, head.center.y), 2, DetailStar);
+            }
+            CozyGui.Box(new Rect(head.x, head.yMax + 2, head.width, 2), DetailRule, 0);
+            return SignalSkin.Close(new Rect(panel.xMax - 46, head.center.y - 11, 22, 22));
+        }
+        /// <summary>The room of a centre popup under its head.</summary>
+        static Rect PopupArea(Rect panel) => new Rect(panel.x + 26, panel.y + 76, panel.width - 52, panel.height - 76 - 32);
         static Rect Inset(Rect r, float margin) => new Rect(r.x + margin, r.y + margin, r.width - margin * 2, r.height - margin * 2);
         /// <summary>A recessed square for the entry's picture, centred in the card (or shifted sideways when two stand together).</summary>
         static Rect Frame(Rect area, float y, float size, float shift = 0)

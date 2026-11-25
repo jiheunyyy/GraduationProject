@@ -47,6 +47,18 @@ public static class VerifyHandForeground
         Check(mask[15*w+41]==0,"Gap between extended fingers remains visible");
         Check(mask[2*w+2]==0,"Background outside hand envelope is never masked");
         Check(System.Linq.Enumerable.SequenceEqual(before,rgb),"Source camera RGB remains byte-for-byte unchanged");
+        // The forearm: skin below the wrist is followed, a patch of the same colour that does not touch the hand is not.
+        var arm=(byte[])rgb.Clone();
+        void Skin(int x,int y){int i=(y*w+x)*3;arm[i]=185;arm[i+1]=110;arm[i+2]=80;}
+        for(int y=79;y<h;y++)for(int x=40;x<=56;x++)Skin(x,y);
+        for(int y=86;y<=92;y++)for(int x=62;x<=66;x++)Skin(x,y);
+        var armMask=segmenter.Build(arm,w,h,points);
+        Check(armMask[90*w+48]==255,"Forearm below the wrist is masked with the hand");
+        Check(armMask[89*w+64]==0,"Hand-coloured patch beside the forearm that does not touch it stays visible");
+        Check(armMask[2*w+2]==0&&armMask[15*w+41]==0,"Forearm leaves the rest of the mask as it was");
+        segmenter.Forearm=false;
+        Check(segmenter.Build(arm,w,h,points)[90*w+48]==0,"Forearm can be switched off");
+        segmenter.Forearm=true;
         Check(Array.TrueForAll(segmenter.Build(rgb,w,h,null),v=>v==0),"Missing hand clears mask; no color history leaks");
         var invalid=(Vector2[])points.Clone();invalid[0]=new Vector2(float.NaN,0);
         Check(Array.TrueForAll(segmenter.Build(rgb,w,h,invalid),v=>v==0),"Invalid landmark cannot create full-screen occlusion");

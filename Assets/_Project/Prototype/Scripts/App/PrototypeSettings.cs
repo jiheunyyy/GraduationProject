@@ -174,6 +174,12 @@ namespace MoleHunt.Prototype
         public bool handForeground = true;
         [Range(128, 640)] public int handImageLongEdge = 320;
         [Range(.033f, .2f)] public float handFrameInterval = .05f;
+        [Tooltip("손이 보이지 않는 동안의 인식 간격(초). 손이 다시 보이면 위 간격으로 돌아갑니다. 발열을 줄입니다.")]
+        [Range(.05f, .5f)] public float handIdleFrameInterval = .15f;
+        [Tooltip("손목 뒤로 팔뚝까지 가립니다(손과 이어진 같은 색만).")]
+        public bool handForearm = true;
+        [Tooltip("인식이 늦은 만큼 손이 움직인 쪽으로 가림을 밀어 그립니다. 0이면 끕니다.")]
+        [Range(0, 1.5f)] public float handMotionPrediction = 1f;
         [Range(.08f, .4f)] public float handMaskMaximumAge = .2f;
         [Tooltip("가림을 켤 때 굴 모델을 실제 바닥보다 이만큼 띄워 바닥 깊이 잡음에 깜빡이지 않게 합니다(m).")]
         [Range(0, .05f)] public float holeOcclusionLift = .015f;

@@ -49,6 +49,7 @@ namespace SignalHunter
             }
         }
 
+        Vector2 needsScroll;RecipeDefinition needsShown;
         void DrawCrafting(float x,float y,float width,float height)
         {
             var data=Progress.Player.Data;
@@ -56,35 +57,41 @@ namespace SignalHunter
                 &&(tab==2?r.resultSpell!=null:r.resultItem&&r.resultItem.kind==(tab==0?ItemKind.Consumable:ItemKind.Equipment))).ToArray();
             if(selectedRecipe&&!available.Contains(selectedRecipe))selectedRecipe=null;
             // Top: the workbench. The selected recipe, what it needs against what is owned, and the craft button.
-            // Room for the result, two ingredients and the gold line above the button; a longer recipe makes it taller.
-            int lines=selectedRecipe?selectedRecipe.ingredients.Length+1:0;
-            var bench=new Rect(x,y,width,210+Mathf.Max(0,lines-3)*26);SignalSkin.Panel(bench);
+            // The bench keeps one size whatever is chosen, so the list under it never moves: what a recipe needs
+            // stands in a recessed box of four lines (three materials and the gold), which scrolls when a recipe needs more.
+            const float needLine=28,needRoom=4*needLine+8;
+            var bench=new Rect(x,y,width,16+34+4+needRoom+12+SignalSkin.ControlHeight+22);SignalSkin.Panel(bench);
             if(selectedRecipe)
             {
                 string result=selectedRecipe.resultSpell?$"{selectedRecipe.resultSpell.displayName} 영구 습득":$"{selectedRecipe.resultItem.displayName} ×{selectedRecipe.resultAmount}";
                 SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,34),result,21,false,TextAnchor.MiddleLeft,true);
-                float line=bench.y+52;
-                foreach(var ingredient in selectedRecipe.ingredients)
+                var needs=new Rect(bench.x+20,bench.y+54,bench.width-40,needRoom);SignalSkin.Slot(needs);
+                int lines=selectedRecipe.ingredients.Length+1;bool scrolls=lines*needLine>needs.height-8+.5f;
+                float inner=needs.width-20-(scrolls?18:0);
+                if(needsShown!=selectedRecipe){needsShown=selectedRecipe;needsScroll=Vector2.zero;}
+                needsScroll=GUI.BeginScrollView(new Rect(needs.x+10,needs.y+4,needs.width-20,needs.height-8),needsScroll,new Rect(0,0,inner,lines*needLine));
+                // One line each: its picture and what it is against the left edge, how many against the right.
+                void Need(int index,Texture2D picture,string name,string amount,bool enough)
                 {
-                    int have=data.inventory.materials.Find(m=>m.id==ingredient.material.id)?.quantity??0;bool enough=have>=ingredient.amount;
-                    // Its picture and what it is against the left edge, how many against the right.
-                    SignalSkin.DrawIcon(new Rect(bench.x+22,line+1,24,24),ingredient.material.icon?ingredient.material.icon.texture:SignalSkin.Icon(ingredient.material.id),false,true);
-                    SignalSkin.Text(new Rect(bench.x+54,line,bench.width-78,26),ingredient.material.displayName,17,!enough,TextAnchor.MiddleLeft);
-                    SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{have} / {ingredient.amount}"+(enough?"":" 부족"),17,!enough,TextAnchor.MiddleRight);
-                    line+=26;
+                    float line=index*needLine;
+                    SignalSkin.DrawIcon(new Rect(0,line+2,24,24),picture,false,true);
+                    SignalSkin.Text(new Rect(32,line,inner-32,needLine),name,17,!enough,TextAnchor.MiddleLeft);
+                    SignalSkin.Text(new Rect(0,line,inner,needLine),amount+(enough?"":" 부족"),17,!enough,TextAnchor.MiddleRight);
                 }
-                bool afford=selectedRecipe.CanAffordGold(data.gold);
-                SignalSkin.DrawIcon(new Rect(bench.x+22,line+1,24,24),SignalSkin.Icon("gold"),false,true);
-                SignalSkin.Text(new Rect(bench.x+54,line,bench.width-78,26),"골드",17,!afford,TextAnchor.MiddleLeft);
-                SignalSkin.Text(new Rect(bench.x+24,line,bench.width-48,26),$"{data.gold:N0} / {selectedRecipe.goldCost:N0}"+(afford?"":" 부족"),17,!afford,TextAnchor.MiddleRight);
+                for(int i=0;i<selectedRecipe.ingredients.Length;i++)
+                {
+                    var ingredient=selectedRecipe.ingredients[i];
+                    int have=data.inventory.materials.Find(m=>m.id==ingredient.material.id)?.quantity??0;
+                    Need(i,ingredient.material.icon?ingredient.material.icon.texture:SignalSkin.Icon(ingredient.material.id),ingredient.material.displayName,$"{have} / {ingredient.amount}",have>=ingredient.amount);
+                }
+                Need(lines-1,SignalSkin.Icon("gold"),"골드",$"{data.gold:N0} / {selectedRecipe.goldCost:N0}",selectedRecipe.CanAffordGold(data.gold));
+                GUI.EndScrollView();
             }
             else SignalSkin.Text(new Rect(bench.x+24,bench.y+16,bench.width-48,bench.height-104),available.Length>0?"아래에서 만들 것을 고르세요.\n필요한 재료와 골드가 여기에 표시돼요.":"이 종류의 제작법이 아직 없어요.",18,true,TextAnchor.MiddleCenter);
             var status=selectedRecipe?CraftAvailability(selectedRecipe.id):CraftStatus.UnknownRecipe;
             if(SignalSkin.IconButton(new Rect(bench.x+24,bench.yMax-SignalSkin.ControlHeight-22,bench.width-48,SignalSkin.ControlHeight),CraftStatusText(status),"action_craft",SignalSkin.Tone.Gold,status==CraftStatus.Ready,22))
                 Craft(selectedRecipe.id,Guid.NewGuid().ToString("N"));
-            // The line under the bench is only there while it has something to say.
             float listTop=bench.yMax+12;
-            if(!string.IsNullOrEmpty(notice)){SignalSkin.Text(new Rect(x,bench.yMax+4,width,30),notice,16,true,TextAnchor.MiddleCenter);listTop=bench.yMax+38;}
             // Known recipes as a grid; what can be crafted right now is lit, the rest is dimmed.
             Grid(x,listTop,width,y+height-listTop,FillCells(available.Length,y+height-listTop,ItemCell),ItemCell,(i,r)=>
             {
@@ -93,6 +100,13 @@ namespace SignalHunter
                 bool ready=Progress.CraftAvailability(recipe.CraftRules())==CraftStatus.Ready;
                 if(Tile(r,name,sprite:recipe.icon?recipe.icon:recipe.resultSpell?recipe.resultSpell.icon:recipe.resultItem.icon,iconId:recipe.resultSpell?"element_"+(string.IsNullOrEmpty(recipe.resultSpell.elementId)?"none":recipe.resultSpell.elementId):recipe.resultItem.id,glyph:Glyph(name),glyphColor:new Color(1f,.84f,.5f),badge:recipe.resultAmount>1?"×"+recipe.resultAmount:null,selected:selectedRecipe==recipe,dim:!ready)){selectedRecipe=recipe;notice="";}
             });
+            // What a failed craft has to say lies over the top of the list for as long as it is said: it takes no room of its own.
+            if(!string.IsNullOrEmpty(notice)&&Event.current.type==EventType.Repaint)
+            {
+                float wide=Mathf.Min(width,CozyGui.Style(16,TextAnchor.MiddleCenter,true).CalcSize(new GUIContent(notice)).x+36);
+                var chip=new Rect(x+(width-wide)*.5f,listTop+6,wide,34);
+                CozyGui.Box(chip,SignalSkin.Track,8);CozyGui.Text(chip,notice,16,SignalSkin.Light,TextAnchor.MiddleCenter,true);
+            }
         }
     }
 }
