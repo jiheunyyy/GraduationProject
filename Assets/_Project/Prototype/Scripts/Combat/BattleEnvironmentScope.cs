@@ -1,5 +1,6 @@
 using MoleHunt.Prototype.Core;
 using UnityEngine;
+using UnityEngine.XR.ARFoundation;
 
 namespace MoleHunt.Prototype
 {
@@ -8,6 +9,9 @@ namespace MoleHunt.Prototype
     {
         readonly PrototypeBootstrap app;
         readonly bool depthEnabled, scannerEnabled, boardActive;
+        readonly ARPlaneManager planes;
+        readonly AROcclusionManager occlusion;
+        readonly bool planesEnabled, occlusionEnabled;
         readonly Camera camera;
         readonly Vector3 cameraPosition;
         readonly Quaternion cameraRotation;
@@ -18,6 +22,16 @@ namespace MoleHunt.Prototype
             cameraPosition = camera.transform.position; cameraRotation = camera.transform.rotation;
             depthEnabled = app.Depth.enabled; scannerEnabled = app.FloorScanner.enabled;
             boardActive = app.boardRoot.gameObject.activeSelf;
+            // A standalone arena uses a free world anchor and its own hand mask. A nearby
+            // wall or a plane visualization must not cover a boss placed in front of the camera.
+            if (!app.Desktop && app.Opening)
+            {
+                app.arInput.HidePlanes();
+                planes = app.arRig.GetComponent<ARPlaneManager>();
+                occlusion = camera.GetComponent<AROcclusionManager>();
+                if (planes) { planesEnabled = planes.enabled; planes.enabled = false; }
+                if (occlusion) { occlusionEnabled = occlusion.enabled; occlusion.enabled = false; }
+            }
             app.DiscardInputs("전투 시작"); app.Tools.Reset();
             app.Pauses.Set(PauseReason.Battle, true);
             app.Sensors.CancelPractice(); app.audioOutput.PauseOutputs();
@@ -30,6 +44,8 @@ namespace MoleHunt.Prototype
             if (disposed) return;
             disposed = true;
             if (!app) return;
+            if (planes) planes.enabled = planesEnabled;
+            if (occlusion) occlusion.enabled = occlusionEnabled;
             app.Pauses.Set(PauseReason.Battle, false);
             if (app.Depth) app.Depth.enabled = depthEnabled;
             if (app.FloorScanner) app.FloorScanner.enabled = scannerEnabled;

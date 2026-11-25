@@ -294,7 +294,7 @@ namespace SignalHunter
                         if(catalog.chargesEnabled)Cost(new Rect(bx+24,card.y+58,button-24,22),"charge_bp",SignalSkin.InkSoft);
                     }
                     else SignalSkin.DrawIcon(new Rect(bx+button-44,card.y+34,32,32),SignalSkin.Icon("lock"),true);
-                    if(chosen){int entered=stage.stage;if(StageAllowed(entered))FadeThrough(()=>BeginStage(entered),()=>CameraSees);break;}
+                    if(chosen){int entered=stage.stage;if(StageAllowed(entered))FadeThrough(()=>BeginStage(entered),()=>session.Boss.BattleRoot != null);break;}
                 }
                 GUI.EndScrollView();
                 SignalSkin.Text(new Rect(ix,listTop+listHeight+8,iw,60),notice,17,true);

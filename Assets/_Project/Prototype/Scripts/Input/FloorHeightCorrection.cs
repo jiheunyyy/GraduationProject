@@ -74,6 +74,8 @@ namespace MoleHunt.Prototype
             {
                 input.FloorOffset = offset;
                 softRebase(step);
+                // The frame count for relocating the anchor belongs to the old board coordinates.
+                DepthFloor = null; depthFloorFrames = 0; depthFloorReason = "board-moved";
                 Debug.Log($"[FloorScan] floor followed {step * 100:+0.0;-0.0}cm, offset {offset * 100:+0.0;-0.0}cm; planes:{input.PlaneSummary()}");
                 return;
             }

@@ -41,6 +41,8 @@ namespace MoleHunt.Prototype
         readonly BattleHud hud = new BattleHud();
         SpellEffects effects;
         BattleEnvironmentScope environment;
+        ARCameraManager arCamera;
+        bool trackedCameraFrame;
         public string MonsterName => monster ? monster.displayName : "";
         bool paused, focused=true, wasAvailable;
         const float MaximumBattleDelta=.1f;
@@ -57,7 +59,14 @@ namespace MoleHunt.Prototype
         { app=owner; effects=new SpellEffects(gameObject); app.HandForeground.GestureRecognized+=OnGesture; }
         void OnGesture(HandSign sign)
         {
-            if(app.CameraSignsAllowed?.Invoke() ?? true) Recognize(sign);
+            bool cameraAllowed = app.CameraSignsAllowed?.Invoke() ?? true;
+            bool ready = Available && Battle.Phase == BattlePhase.PlayerTurn;
+            bool added = cameraAllowed && ready && Battle.Add(sign);
+            if (Active && app.HandForeground.DiagnosticsEnabled)
+            {
+                string outcome = !cameraAllowed ? "버튼 입력 모드" : !ready ? "전투 입력 대기" : added ? "콤보 입력" : Battle.Message;
+                Debug.Log($"[HandTrace] {AttackSpellCatalog.SignName(sign)} · {outcome} ({Battle.Combo.Count})");
+            }
         }
         public void Recognize(HandSign sign)
         {
@@ -100,9 +109,15 @@ namespace MoleHunt.Prototype
         void Begin(MonsterDefinition definition,EncounterMode mode,string roundId,int stage=0,int? experience=null,int? gold=null)
         {
             Battle=CreateBattle(definition,mode,roundId,stage,experience,gold);
-            if(mode==EncounterMode.Boss)app.BeginScanning();
             environment = new BattleEnvironmentScope(app, Camera);
             Active=true;
+            if (!app.Desktop)
+            {
+                trackedCameraFrame = false;
+                arCamera = Camera.GetComponent<ARCameraManager>();
+                arCamera.frameReceived += OnCameraFrame;
+            }
+            if(mode==EncounterMode.Boss)app.BeginBossArena();
             app.HandForeground.Rearm();app.HandForeground.ResetGestureInput();app.UpdateHudVisibility();
             if(app.Desktop){app.desktopInput.ReleasePointer();Spawn();}
         }
@@ -114,7 +129,7 @@ namespace MoleHunt.Prototype
         }
         void Spawn()
         {
-            if(boss || !Tracking) return;
+            if(boss || !Tracking || (!app.Desktop && !trackedCameraFrame)) return;
 
             Vector3 forward=Vector3.ProjectOnPlane(Camera.transform.forward,Vector3.up).normalized;
             if(forward.sqrMagnitude<.5f) forward=Vector3.forward;
@@ -128,6 +143,15 @@ namespace MoleHunt.Prototype
             boss.transform.SetParent(battleRoot,false);
             boss.Initialize(monster.combatProfile);
             if(app.Desktop) Camera.transform.LookAt(boss.Bounds.center);
+            else
+            {
+                // Centre the actual mesh on the crosshair, including camera pitch and
+                // the AR projection's principal point, before fixing it to the world.
+                var target = Camera.ViewportToWorldPoint(new Vector3(.5f, .5f, monster.combatProfile.spawnDistance));
+                battleRoot.position += target - boss.Bounds.center;
+                pose.position = battleRoot.position;
+                Debug.Log($"[Battle] {MonsterName} placed at crosshair, distance={monster.combatProfile.spawnDistance:F1}m");
+            }
             Physics.SyncTransforms();
             // The boss is visible immediately at a world pose; a free anchor is requested for the same pose so that
             // ARCore keeps it on the real spot across drift and relocalisation. No floor plane is needed.
@@ -224,6 +248,7 @@ namespace MoleHunt.Prototype
             if(!Active) return;
             PublishResult(Battle.Phase==BattlePhase.Won ? EncounterOutcome.Won : Battle.Phase==BattlePhase.Lost ? EncounterOutcome.Lost : EncounterOutcome.Abandoned);
             Active=false; effects.Clear();
+            StopCameraFrames();
             DestroyBoss();
             app.HandForeground.ResetGestureInput();
             environment?.Dispose(); environment=null;
@@ -242,6 +267,7 @@ namespace MoleHunt.Prototype
             app.BossRestarted?.Invoke(Encounter.Id);
             DestroyBoss();
             effects.Clear();
+            trackedCameraFrame = false;
             app.HandForeground.Rearm();app.HandForeground.ResetGestureInput(); Spawn();
         }
         public bool Attack()
@@ -258,10 +284,24 @@ namespace MoleHunt.Prototype
             effects.Show(ray.origin+Camera.transform.TransformDirection(presentation.cameraOffset),hit,presentation,boss.Bounds,Camera.transform);
             return true;
         }
+        void OnCameraFrame(ARCameraFrameEventArgs _)
+        {
+            trackedCameraFrame = Tracking;
+        }
+        void StopCameraFrames()
+        {
+            if (arCamera) arCamera.frameReceived -= OnCameraFrame;
+            arCamera = null;
+            trackedCameraFrame = false;
+        }
+        void LateUpdate()
+        {
+            if (Active && !boss && !paused && focused) Spawn();
+        }
         void Update()
         {
             if(!Active) return;
-            if(Tracking && !paused && focused && !boss) Spawn();
+            if (!Tracking) trackedCameraFrame = false;
             if(battleRoot) battleRoot.gameObject.SetActive(Tracking);
             if(boss && !app.Desktop) TrackAnchor();
             effects.Tick(Time.unscaledDeltaTime,Camera?Camera.transform:null);
@@ -339,6 +379,7 @@ namespace MoleHunt.Prototype
         void OnApplicationFocus(bool value) { focused=value; if(app) app.HandForeground.ResetGestureInput(); }
         void OnDestroy()
         {
+            StopCameraFrames();
             if(app && app.HandForeground) app.HandForeground.GestureRecognized-=OnGesture;
             Encounter?.Dispose();Encounter=null;
             environment?.Dispose(); environment=null;

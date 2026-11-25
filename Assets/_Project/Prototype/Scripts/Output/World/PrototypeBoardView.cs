@@ -41,6 +41,7 @@ namespace MoleHunt.Prototype
         GameObject marker, requestMarker;
         LineRenderer route;
         GameObject holesRoot, surface, stompRing;
+        FloorGrid holeGround;
         float stompRingRadius;
         readonly List<GameObject> holeObjects = new List<GameObject>();
         int trap;
@@ -89,7 +90,7 @@ namespace MoleHunt.Prototype
                 if (nextMotion) nextMotion.SetFacingRoot(nextRoot);
                 nextClip = prefab && nextCreature.clipToBurrow ? nextSurface.AddComponent<BurrowMoleClip>() : null;
                 nextSurface.SetActive(false);
-                ContactShadow.Attach(nextSurface, transform, shadowDiameter, HoleLift + .004f);
+                ContactShadow.Attach(nextSurface, nextRoot, shadowDiameter, HoleLift + .004f);
             }
             catch { ReleaseSurface(nextRoot.gameObject); throw; }
             var oldRoot = facingRoot ? facingRoot.gameObject : surface;
@@ -164,8 +165,9 @@ namespace MoleHunt.Prototype
             if (stompRing) stompRing.SetActive(false);
         }
 
-        public void SetHoles(IReadOnlyList<Vector2> holes, int trapHole, float radius)
+        public void SetHoles(IReadOnlyList<Vector2> holes, int trapHole, float radius, FloorGrid ground = null)
         {
+            holeGround = ground;
             if (holesRoot) Destroy(holesRoot);
             holesRoot = new GameObject("Burrow locations"); holesRoot.transform.SetParent(transform, false);
             Placement.Reset();
@@ -174,16 +176,19 @@ namespace MoleHunt.Prototype
             characterScale = radius * 2 / creature.modelReferenceDiameter * creature.modelScaleMultiplier;
             for (int i = 0; i < holes.Count; i++)
             {
+                float floorY = ground?.SurfaceHeight(holes[i]) ?? 0;
                 if (!burrowPrefab)
                 {
-                    holeObjects.Add(Ring($"Hole {i + 1}" + (i == trap ? " - TRAP" : ""), holes[i], radius,
-                        i == trap ? requestMaterial : signalMaterial, holesRoot.transform));
+                    var ring = Ring($"Hole {i + 1}" + (i == trap ? " - TRAP" : ""), holes[i], radius,
+                        i == trap ? requestMaterial : signalMaterial, holesRoot.transform);
+                    ring.transform.localPosition = Vector3.up * floorY;
+                    holeObjects.Add(ring);
                     continue;
                 }
                 var hole = Instantiate(burrowPrefab, holesRoot.transform, false);
                 hole.name = $"Hole {i + 1}" + (i == trap ? " - TRAP" : "");
                 // Slightly above the real floor so noisy floor depth does not flicker over it; hands still cover it.
-                hole.transform.localPosition = new Vector3(holes[i].x, HoleLift, holes[i].y);
+                hole.transform.localPosition = new Vector3(holes[i].x, floorY + HoleLift, holes[i].y);
                 // The dirt prefab is one metre across; retain the configured AR footprint.
                 hole.transform.localScale = Vector3.one * radius * 2;
                 holeObjects.Add(hole);
@@ -261,9 +266,10 @@ namespace MoleHunt.Prototype
             if (molePrefab)
             {
                 Vector2 holeCenter = simulation.Navigation.Holes[simulation.CurrentHole];
-                if (moleClip) moleClip.SetOpening(transform, holeCenter, HoleLift, characterScale * creature.modelReferenceDiameter / creature.modelScaleMultiplier);
+                float floorY = holeGround?.SurfaceHeight(holeCenter) ?? 0;
+                if (moleClip) moleClip.SetOpening(transform, holeCenter, floorY + HoleLift, characterScale * creature.modelReferenceDiameter / creature.modelScaleMultiplier);
                 surface.transform.localScale = (Vector3.one + creature.emergenceStretch * emergence) * characterScale;
-                facingRoot.localPosition = new Vector3(holeCenter.x, 0, holeCenter.y);
+                facingRoot.localPosition = new Vector3(holeCenter.x, floorY, holeCenter.y);
                 surface.transform.localPosition = new Vector3(0,
                     Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence) * characterScale, 0);
                 float animationPhase = phase == RoundPhase.Emerging ? .12f : phase == RoundPhase.Submerging
@@ -277,7 +283,7 @@ namespace MoleHunt.Prototype
             {
                 float surfaceHeight = surface.transform.localScale.y * .5f + .01f;
                 surface.transform.localPosition = new Vector3(motion.Position.x,
-                    Mathf.Lerp(-surfaceHeight, surfaceHeight, emergence), motion.Position.y);
+                    (holeGround?.SurfaceHeight(motion.Position) ?? 0) + Mathf.Lerp(-surfaceHeight, surfaceHeight, emergence), motion.Position.y);
             }
             Placement.Present(simulation, obstacleRadius);
             marker.transform.localPosition = new Vector3(motion.Position.x, .09f, motion.Position.y);

@@ -76,7 +76,7 @@ MonoBehaviour:
   obstacleOutlineSeconds: 0.5
   arOcclusion: 1
   handForeground: 1
-  handImageLongEdge: 320
+  handImageLongEdge: 448
   handFrameInterval: 0.05
   handMaskMaximumAge: 0.2
   holeOcclusionLift: 0.015

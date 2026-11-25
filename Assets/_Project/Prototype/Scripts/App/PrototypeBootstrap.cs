@@ -86,7 +86,7 @@ namespace MoleHunt.Prototype
         public bool BiomesEnabled
         {
             get => biomesEnabled;
-            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations); soundSlot.Reset(); objectRuntime.Present(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
+            set { biomesEnabled = value; BiomeView.Show(Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations, confirmedGround); soundSlot.Reset(); objectRuntime.Present(0); Round?.SetBiomes(biomesEnabled ? Biomes : null); }
         }
         HolePlacementResult biomesPlacementFor; int biomeShuffle;
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
@@ -182,7 +182,7 @@ namespace MoleHunt.Prototype
         public bool ObjectsEnabled
         {
             get => objectsEnabled;
-            set { objectsEnabled = value; ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); objectRuntime.Present(0); }
+            set { objectsEnabled = value; ObjectView.Show(Objects, BiomeLift, objectsEnabled, confirmedGround ?? Grid); ObjectView.ResetClocks(); objectRuntime.Present(0); }
         }
         /// <summary>An object placed on a biome patch is inactive while biomes are off: hidden, untouchable, not counted. Its state is kept.</summary>
         public bool ObjectActive(int index) => objectRuntime.ObjectActive(index);
@@ -192,6 +192,8 @@ namespace MoleHunt.Prototype
         /// <summary>The hunt starts only with a registered voice word (the touch-only mode was removed 2026-11-01).</summary>
         public bool InputReady => Sensors != null && Sensors.VoiceReady;
         float BiomeLift => boardView.HoleLift + .002f;
+        // The chosen layout can predate the most recent vertical anchor correction.
+        FloorGrid confirmedGround;
         /// <summary>Reserve the complete decoration footprint around burrows, touch targets and object animations.</summary>
         bool DecorationBlocked(Vector2 point, float radius)
         {
@@ -220,8 +222,8 @@ namespace MoleHunt.Prototype
             Quests = settings.questsEnabled ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, database: settings.questDatabase) : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
             Biomes = field.Biomes; Objects = field.Objects; objectRuntime.Reset();
-            BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations);
-            ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); objectRuntime.Present(0);
+            BiomeView.Show(field.Grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations, confirmedGround);
+            ObjectView.Show(Objects, BiomeLift, objectsEnabled, confirmedGround ?? field.Grid); ObjectView.ResetClocks(); objectRuntime.Present(0);
             soundSlot.Reset();
         }
         /// <summary>Debug "같은 시드 / 새 시드": recomputes the layers on the current burrows (the prepared field keeps its own).</summary>
@@ -239,9 +241,9 @@ namespace MoleHunt.Prototype
             // is drawn once the objects exist so its decorations keep out of their touch targets.
             Objects = InteractiveObjectSpawner.Create(grid, navigation, biomesEnabled ? Biomes : null, settings.objectDefinitions, settings.ObjectRules, seed ^ ObjectSeedSalt);
             objectRuntime.Reset();
-            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations);
+            BiomeView.Show(grid, Biomes, BiomeLift, biomesEnabled, settings.biomeFeatherWidth, DecorationBlocked, settings.biomeDecorations, confirmedGround);
             Debug.Log($"[Object] seed={Objects.Seed} usable={Objects.Usable} {Objects.Summary}");
-            ObjectView.Show(Objects, BiomeLift, objectsEnabled); ObjectView.ResetClocks(); objectRuntime.Present(0);
+            ObjectView.Show(Objects, BiomeLift, objectsEnabled, confirmedGround ?? grid); ObjectView.ResetClocks(); objectRuntime.Present(0);
             soundSlot.Reset();
             // The round judges biome visits against the biomes it is told about: the rebuilt layout, not the prepared one.
             Round?.SetBiomes(biomesEnabled ? Biomes : null);
@@ -489,6 +491,14 @@ namespace MoleHunt.Prototype
             if (!Desktop) { ArSession.enabled = false; Debug.Log("[AR] session paused on the opening screen"); }
             UpdateHudVisibility();
         }
+        public void BeginBossArena()
+        {
+            Opening = false;
+            DiscardInputs("토벌 시작");
+            Pauses.Set(PauseReason.Manual, false);
+            Lighting.ClearMeasurement();
+            if (!Desktop) ArSession.enabled = true;
+        }
         public void BeginScanning()
         {
             Lighting.BeginScanMeasurement();
@@ -578,7 +588,7 @@ namespace MoleHunt.Prototype
             if (!DiagnosticsOpen) Pauses.Set(PauseReason.Manual, false);
             if (!Desktop) { FloorScanner.Freeze(); FloorScanner.LogMaterialSummary(Grid, true); }
             UpdateHudVisibility();
-            boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.holeVisualDiameter * .5f);
+            boardView.SetHoles(Simulation.Navigation.Holes, Simulation.TrapHole, settings.holeVisualDiameter * .5f, confirmedGround ?? Grid);
             HuntStarted?.Invoke(Round);
             return true;
         }
@@ -780,7 +790,7 @@ namespace MoleHunt.Prototype
         public void ShowPrepared()
         {
             boardView.ClearRound();
-            if (Prepared != null) boardView.SetHoles(Prepared.Holes, -1, settings.holeVisualDiameter * .5f);
+            if (Prepared != null) boardView.SetHoles(Prepared.Holes, -1, settings.holeVisualDiameter * .5f, confirmedGround ?? Grid);
             ApplyPrepared(Prepared);
         }
         /// <summary>Back to scanning: the burrows and layers leave the floor again (the prepared field itself is kept).</summary>
@@ -796,6 +806,7 @@ namespace MoleHunt.Prototype
             if (FloorScanner.PlayCoverage < settings.requiredRouteCoverage || Grid.PlayableArea + .0001f < settings.minimumArea) return false;
             // The game board is the snapshot the layout was made on (decision 5): burrows, biomes, speed, sound and
             // visits all read one grid. Newer floor is only used again by the next re-validation or re-placement.
+            confirmedGround = FloorScanner.RefreshSnapshot() ?? Grid;
             fields.Confirm(shown,Seed+roundNumber,biomesEnabled);
             boardView.SetGrid(Grid); Lighting.SetGrid(Grid);
             Lighting.LockMeasurement();
@@ -807,6 +818,7 @@ namespace MoleHunt.Prototype
         public void NewScan()
         {
             if (Desktop) return;
+            confirmedGround = null;
             boardView.SetDebug(false);
             Preparation.Reset();
             // Keep the established AR map and floor origin: a new scan only discards game observations.

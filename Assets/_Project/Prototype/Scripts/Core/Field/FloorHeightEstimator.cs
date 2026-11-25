@@ -55,7 +55,10 @@ namespace MoleHunt.Prototype.Core
         {
             step = 0;
             if (!TryCorrection(offset, out float correction)) return false;
-            float next = Mathf.Clamp(offset + correction, -limit, limit);
+            // A support window can be biased while a phone's depth settles. Take at
+            // most 4 cm on that evidence; the next window measures from the new height.
+            const float maxStep = .04f;
+            float next = Mathf.Clamp(offset + Mathf.Clamp(correction, -maxStep, maxStep), -limit, limit);
             step = next - offset; offset = next; Reset();
             return Mathf.Abs(step) > .0001f;
         }

@@ -33,7 +33,7 @@ namespace MoleHunt.Prototype
         public void Initialize() { lit = Shader.Find("MoleHunt/BiomeGround"); }
 
         /// <param name="blocked">Tests the final jittered centre and visual radius against objects and burrows.</param>
-        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float featherWidth = .02f, Func<Vector2, float, bool> blocked = null, BiomeDecorationSettings decorationSettings = null)
+        public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float featherWidth = .02f, Func<Vector2, float, bool> blocked = null, BiomeDecorationSettings decorationSettings = null, FloorGrid ground = null)
         {
             Clear(); Visible = visible;
             if (grid == null || layout == null || layout.Definitions == null || !visible) return;
@@ -46,7 +46,7 @@ namespace MoleHunt.Prototype
                 bool any = false; for (int i = 0; i < cells.Length; i++) if (cells[i] == b) { any = true; break; }
                 if (!any) continue;
                 bool Outside(int x, int z) => x < 0 || z < 0 || x >= grid.Width || z >= grid.Depth || cells[z * grid.Width + x] != b;
-                var fill = Create("Biome " + definition.Id, grid, i => cells[i] == b, lift, Outside);
+                var fill = Create("Biome " + definition.Id, grid, i => cells[i] == b, lift, Outside, ground ?? grid);
                 
                 var tile = new Material(lit) { name = "Biome tile " + definition.Id };
                 tile.SetColor("_BaseColor", definition.tileTexture ? Color.white : definition.tileColor);
@@ -55,12 +55,12 @@ namespace MoleHunt.Prototype
                 tile.SetFloat("_Feather", Mathf.Clamp(featherWidth / grid.CellSize, .05f, .45f));
                 materials.Add(tile);
                 if (fill) fill.GetComponent<MeshRenderer>().sharedMaterial = tile;
-                Decorate(grid, definition, b, layout.Seed, Outside, lift, blocked, decorationSettings);
+                Decorate(grid, definition, b, layout.Seed, Outside, lift, blocked, decorationSettings, ground ?? grid);
             }
         }
 
         /// <summary>One decoration on every decorationSpacing-th edge cell of the biome's patches, inset a little from the cell centre.</summary>
-        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, float, bool> blocked, BiomeDecorationSettings settings)
+        void Decorate(FloorGrid grid, BiomeDefinition definition, int biome, int seed, Func<int, int, bool> outside, float lift, Func<Vector2, float, bool> blocked, BiomeDecorationSettings settings, FloorGrid ground)
         {
             if(!float.IsFinite(definition.decorationsPerSquareMetre) || definition.decorationsPerSquareMetre<0 || definition.maximumDecorations<0)
                 throw new ArgumentException("바이옴 장식 밀도·최대 개수를 확인하세요.");
@@ -99,15 +99,15 @@ namespace MoleHunt.Prototype
                 if (overlap) continue;
                 var deco = Instantiate(prefab, transform, false);
                 deco.name = "Decoration " + definition.Id;
-                deco.transform.localPosition = new Vector3(p.x, lift, p.y); deco.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                deco.transform.localPosition = new Vector3(p.x, ground.SurfaceHeight(p) + lift, p.y); deco.transform.localRotation = Quaternion.Euler(0, yaw, 0);
                 footprints.Add((p, radius)); placed++;
                 objects.Add(deco); decorations.Add(deco); deco.SetActive((decorations.Count - 1) % (quality + 1) == 0);
             }
         }
 
-        GameObject Create(string name, FloorGrid grid, Func<int, bool> include, float y, Func<int, int, bool> outside)
+        GameObject Create(string name, FloorGrid grid, Func<int, bool> include, float y, Func<int, int, bool> outside, FloorGrid ground)
         {
-            var mesh = BuildSurfaceMesh(name, grid, include, y, outside);
+            var mesh = BuildSurfaceMesh(name, grid, include, y, outside, ground);
             if (!mesh) return null;
             meshes.Add(mesh);
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -139,7 +139,7 @@ namespace MoleHunt.Prototype
         }
 
         /// <summary>Clip convex cell corners inward; the logical layout and all exclusions remain untouched.</summary>
-        public static Mesh BuildSurfaceMesh(string name, FloorGrid grid, Func<int, bool> include, float y, Func<int, int, bool> outside)
+        public static Mesh BuildSurfaceMesh(string name, FloorGrid grid, Func<int, bool> include, float y, Func<int, int, bool> outside, FloorGrid ground = null)
         {
             var vertices = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
             var edges = new List<Vector4>(); var cellUvs = new List<Vector2>(); var cutData = new List<Vector4>();
@@ -168,7 +168,7 @@ namespace MoleHunt.Prototype
                 foreach (var local in polygon)
                 {
                     Vector2 world = p + (local - Vector2.one * .5f) * grid.CellSize;
-                    vertices.Add(new Vector3(world.x, y, world.y)); uvs.Add(world);
+                    vertices.Add(new Vector3(world.x, (ground ?? grid).SurfaceHeight(world) + y, world.y)); uvs.Add(world);
                     edges.Add(border); cellUvs.Add(local); cutData.Add(cuts);
                 }
                 for (int j = 1; j + 1 < polygon.Count; j++) { indices.Add(n); indices.Add(n + j); indices.Add(n + j + 1); }

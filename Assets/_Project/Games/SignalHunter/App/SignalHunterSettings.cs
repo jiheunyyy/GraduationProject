@@ -53,6 +53,11 @@ namespace SignalHunter
             hud.SetOutput(sound, haptics);
             // For a place where the camera cannot read a hand (poor light, a hand that is busy): the signs as buttons in a battle.
             ManualSigns = Switch(a, ref y, "버튼으로 손동작 입력", ManualSigns, CozyIcon.Target);
+            if (!session.Desktop && !settingsAsked)
+            {
+                var hand = session.HandForeground;
+                hand.DiagnosticsEnabled = Switch(a, ref y, "손 관절 진단", hand.DiagnosticsEnabled, CozyIcon.Target);
+            }
 
             // The one thing to do from here, against the bottom of the sheet; red, and asked once more.
             var battle = session.Boss; bool fighting = battle.Active;

@@ -15,4 +15,4 @@ MonoBehaviour:
   minimumConfidence: 0.7
   holdSeconds: 0.25
   releaseSeconds: 0.15
-  maximumSampleGap: 0.3
+  maximumSampleGap: 0.5

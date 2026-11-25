@@ -83,11 +83,39 @@ namespace SignalHunter
         }
         static void Say(float w, float y, string text, int size) => SignalSkin.Outlined(new Rect(0, y, w, size + 10), text, size, SignalSkin.Light, TitleOutline, 2);
 
+        static readonly Color[] FingerColors = { Color.yellow, Color.cyan, Color.green, new Color(1, .55f, .15f), Color.magenta };
+        void DrawHandTrace(float w, float h, float labelY)
+        {
+            var hand = session.HandForeground;
+            var points = hand.TracePoints;
+            if (points != null)
+            {
+                Vector2 Pixel(int i) => new Vector2(points[i].x * w, points[i].y * h);
+                for (int i = 1; i < points.Count; i++)
+                {
+                    var to = Pixel(i);
+                    var from = Pixel((i - 1) % 4 == 0 ? 0 : i - 1);
+                    var line = to - from;
+                    Color color = FingerColors[(i - 1) / 4];
+                    var matrix = GUI.matrix;
+                    GUIUtility.RotateAroundPivot(Mathf.Atan2(line.y, line.x) * Mathf.Rad2Deg, from);
+                    CozyGui.Box(new Rect(from.x, from.y - 1, line.magnitude, 2), color, 0);
+                    GUI.matrix = matrix;
+                    CozyGui.Circle(new Rect(to.x - 4, to.y - 4, 8, 8), color);
+                }
+                var wrist = Pixel(0);
+                CozyGui.Circle(new Rect(wrist.x - 5, wrist.y - 5, 10, 10), Color.white);
+            }
+            Say(w, labelY, hand.TraceLabel, 16);
+        }
+
         void DrawBattleScreen(BossBattleController battle, float w, float h)
         {
             var fight = battle.Battle;
             float x = 16, width = w - 32, top = CozyGui.SafeTop + 8, bottom = h - CozyGui.SafeBottom - 16;
             var head = new Rect(x, top, width, 120); SignalSkin.Panel(head, dark: true);
+            if (!fight.Finished && session.HandForeground.DiagnosticsEnabled && Event.current.type == EventType.Repaint)
+                DrawHandTrace(w, h, head.yMax + 90);
             // The name stands alone; the turn is its own small plate; the gear opens settings, where giving up is.
             const float gear = 28, plate = 58;
             float gearX = head.xMax - 18 - gear, plateX = gearX - 14 - plate;

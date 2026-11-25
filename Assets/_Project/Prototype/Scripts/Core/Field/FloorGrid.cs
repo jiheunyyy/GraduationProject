@@ -432,6 +432,25 @@ namespace MoleHunt.Prototype.Core
             return x < 0 || z < 0 || x >= Width || z >= Depth ? -1 : z * Width + x;
         }
         public bool IsWalkable(Vector2 point) { int index = Index(point); return index >= 0 && cells[index].Walkable; }
+        // Heights are measured at cell centres. Renormalize at the edge of observed ground so an
+        // unmeasured movement-only cell cannot pull an object down to the board's reference plane.
+        public float SurfaceHeight(Vector2 point)
+        {
+            var local = point / CellSize - new Vector2(Minimum.x + .5f, Minimum.y + .5f);
+            int x = Mathf.FloorToInt(local.x), z = Mathf.FloorToInt(local.y);
+            float fx = local.x - x, fz = local.y - z, sum = 0, weight = 0;
+            void Sample(int col, int row, float contribution)
+            {
+                if (col < 0 || row < 0 || col >= Width || row >= Depth) return;
+                var cell = cells[row * Width + col];
+                if (!cell.Observed) return;
+                sum += contribution * cell.Height;
+                weight += contribution;
+            }
+            Sample(x, z, (1-fx)*(1-fz)); Sample(x+1, z, fx*(1-fz));
+            Sample(x, z+1, (1-fx)*fz); Sample(x+1, z+1, fx*fz);
+            return weight > .0001f ? sum / weight : 0;
+        }
         public FloorMaterial MaterialAt(Vector2 point)
         {
             int index = Index(point);

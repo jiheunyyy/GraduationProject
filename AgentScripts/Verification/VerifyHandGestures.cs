@@ -28,6 +28,17 @@ public static class VerifyHandGestures
         input.Reset(); input.Observe("Victory", .9f, 2);
         Check(input.Observe("Victory", .9f, 4) == HandSign.None, "camera gap resets stabilization");
         Check(input.Observe("Victory", .2f, 4.1) == HandSign.None, "low confidence ignored");
+        input.Reset();
+        input.Observe("Open_Palm", .60f, 5, HandSign.Paper);
+        input.Observe(null, 0, 5.10);
+        input.Observe("None", .8f, 5.18, HandSign.Paper);
+        Check(input.Observe("Open_Palm", .60f, 5.26, HandSign.Paper) == HandSign.Paper && input.UsedLandmarks,
+            "A brief dropout between open-hand landmark samples still yields paper");
+        Check(input.Observe("Open_Palm", .60f, 5.30, HandSign.Paper) == HandSign.None, "Held fallback cannot repeat");
+        input.Reset();
+        input.Observe("Thumb_Up", .85f, 6, HandSign.Rock);
+        Check(input.Observe("Thumb_Up", .85f, 6.26, HandSign.Rock) == HandSign.None && !input.UsedLandmarks,
+            "A confident non-game pose keeps precedence");
 
         var model = Resources.Load<TextAsset>(MediaPipeGestureDetector.ModelResource);
         Check(model != null, "gesture model included in player Resources");

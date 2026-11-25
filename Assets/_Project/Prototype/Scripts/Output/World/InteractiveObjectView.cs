@@ -76,7 +76,7 @@ namespace MoleHunt.Prototype
             waterMaterial = new Material(lit) { name = "Bait bucket water" }; waterMaterial.SetColor("_BaseColor", new Color(.12f, .25f, .24f)); waterMaterial.SetFloat("_Smoothness", .45f);
         }
 
-        public void Show(InteractiveObjectLayout layout, float lift, bool visible)
+        public void Show(InteractiveObjectLayout layout, float lift, bool visible, FloorGrid ground = null)
         {
             Clear();
             if (layout == null || !visible) return;
@@ -88,7 +88,8 @@ namespace MoleHunt.Prototype
                 var placement = layout.Objects[i]; var definition = layout.DefinitionOf(i); if (definition == null) continue;
                 var root = new GameObject($"Object {i} {definition.Id}");
                 root.transform.SetParent(transform, false);
-                root.transform.localPosition = new Vector3(placement.Position.x, lift, placement.Position.y);
+                float height = lift + (ground?.SurfaceHeight(placement.Position) ?? 0);
+                root.transform.localPosition = new Vector3(placement.Position.x, height, placement.Position.y);
                 // Rotate the parent: local ringing/toppling animations cannot overwrite this placement direction.
                 root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
                 root.layer = TouchInputRouter.ObjectLayer;
@@ -108,7 +109,7 @@ namespace MoleHunt.Prototype
                 }
                 foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = TouchInputRouter.ObjectLayer;
                 ObjectTouchBounds.Attach(root, model, definition);
-                ContactShadow.AttachModel(root, transform, model, definition.presentation, lift);
+                ContactShadow.AttachModel(root, transform, model, definition.presentation, height);
                 // The fruit/food is its own model (the prefab is already at its real size, pivot on the ground, lying if the
                 // catalogue says so) or a placeholder sphere. It stays on the default layer so the touch raycast ignores it.
                 GameObject fruit;

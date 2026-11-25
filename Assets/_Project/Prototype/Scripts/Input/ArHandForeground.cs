@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using MoleHunt.Prototype.Core;
@@ -40,11 +42,33 @@ namespace MoleHunt.Prototype
         public event Action<HandSign> GestureRecognized;
         public double ProcessingMilliseconds { get; private set; }
         public bool HasMask => view && view.Visible;
+        bool diagnosticsEnabled;
+        public bool DiagnosticsEnabled
+        {
+            get => diagnosticsEnabled;
+            set { if (value != diagnosticsEnabled) { diagnosticsEnabled = value; ClearTrace(); } }
+        }
+        readonly Vector2[] tracePoints = new Vector2[21];
+        readonly StringBuilder traceLine = new StringBuilder(640);
+        double traceCapturedAt = double.NaN, nextTraceLog, traceSampleAt = double.NaN;
+        double nextTraceHeartbeat;
+        bool traceHasHand;
+        string traceLabel;
+        public string TraceLabel => Fresh(traceSampleAt, Time.realtimeSinceStartupAsDouble, 1) ? traceLabel : Status;
+        public System.Collections.Generic.IReadOnlyList<Vector2> TracePoints =>
+            traceHasHand && Fresh(traceCapturedAt, Time.realtimeSinceStartupAsDouble, .5) ? tracePoints : null;
+        void ClearTrace()
+        {
+            traceHasHand = false;
+            traceCapturedAt = traceSampleAt = double.NaN;
+            nextTraceLog = 0;
+        }
         public void ResetGestureInput()
         {
             gestureGeneration++;
             gestures?.Reset();
             LastSign = HandSign.None;
+            ClearTrace();
         }
         readonly ArCameraImageMapping mapping = new ArCameraImageMapping();
         HandGestureInput gestures;
@@ -101,7 +125,7 @@ namespace MoleHunt.Prototype
             public Vector4? chroma;
             // milliseconds: the recognition on the worker thread. prepare and mask: the main thread's share.
             public double capturedAt, milliseconds, prepareMilliseconds, maskMilliseconds;
-            public string category; public float confidence;
+            public string category; public float confidence; public HandSign landmarkSign;
         }
         sealed class Worker : IDisposable
         {
@@ -132,6 +156,7 @@ namespace MoleHunt.Prototype
                     for (int i = 0; i < points.Length; i++) { points[i] = new Vector2(hand[i].x, hand[i].y); sum += points[i]; }
                     // The points are this worker's own array: the main thread reads them before it gives the worker its next frame.
                     result.hand = true; result.centre = points.Length > 0 ? sum / points.Length : Vector2.zero; result.points = points;
+                    result.landmarkSign = MediaPipeGestureDetector.LandmarkSign(output, width, height);
                     if (output.gestures != null && output.gestures.Count > 0 && output.gestures[0].categories.Count > 0)
                     {
                         var category = output.gestures[0].categories[0];
@@ -176,6 +201,12 @@ namespace MoleHunt.Prototype
             if (screenWidth != Screen.width || screenHeight != Screen.height)
             { screenWidth = Screen.width; screenHeight = Screen.height; Invalidate(); }
             bool processing = CanProcess;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (DiagnosticsEnabled && app.BossActive && !Fresh(traceSampleAt, now, 2) && now >= nextTraceHeartbeat)
+            {
+                nextTraceHeartbeat = now + 2;
+                Debug.Log($"[HandTrace] 결과 대기 · {Status} · AR={ARSession.state}");
+            }
             if (processing && !wasProcessing) processingSince = Time.realtimeSinceStartupAsDouble;
             wasProcessing = processing;
             view.CopyCamera = processing && app.settings.handEdgeRefine && app.settings.handForeground;
@@ -267,9 +298,36 @@ namespace MoleHunt.Prototype
             else { view.Show(result.mask, result.width, result.height, result.chroma); Status = $"손 가림 · {cost}"; }
             if (result.gestureGeneration != gestureGeneration) return;
             signTime = result.capturedAt;
-            LastSign = HandGestureInput.Map(result.category);
-            var sign = gestures.Observe(result.category, result.confidence, result.capturedAt);
+            var sign = gestures.Observe(result.category, result.confidence, result.capturedAt, result.landmarkSign);
+            LastSign = gestures.SampleSign;
+            if (DiagnosticsEnabled) Trace(result, now, sign != HandSign.None);
             if (sign != HandSign.None) GestureRecognized?.Invoke(sign);
+        }
+
+        void Trace(Result result, double now, bool emitted)
+        {
+            double interval = (result.capturedAt - traceCapturedAt) * 1000;
+            traceCapturedAt = result.capturedAt;
+            traceSampleAt = now;
+            traceHasHand = result.hand && result.points?.Length == tracePoints.Length;
+            if (traceHasHand) Array.Copy(result.points, tracePoints, tracePoints.Length);
+            string source = gestures.UsedLandmarks ? "관절" : "모델";
+            traceLabel = result.hand
+                ? $"{result.category ?? "None"} {result.confidence:F2} · {source} {AttackSpellCatalog.SignName(LastSign)} · {gestures.Decision}"
+                : "손 미검출";
+            if (!emitted && now < nextTraceLog) return;
+            nextTraceLog = now + .5;
+            traceLine.Clear().Append("[HandTrace] ").Append(traceLabel);
+            traceLine.AppendFormat(CultureInfo.InvariantCulture,
+                " threshold={0:F2} jointsPose={1} intervalMs={2:F0} ageMs={3:F0} size={4}x{5}",
+                gestures.MinimumConfidence, result.landmarkSign, interval, (now - result.capturedAt) * 1000, result.width, result.height);
+            if (traceHasHand)
+            {
+                traceLine.Append(" joints(x,y)");
+                for (int i = 0; i < tracePoints.Length; i++)
+                    traceLine.AppendFormat(CultureInfo.InvariantCulture, " {0}=({1:F2},{2:F2})", i, tracePoints[i].x, tracePoints[i].y);
+            }
+            Debug.Log(traceLine.ToString());
         }
 
         void OnFrame(ARCameraFrameEventArgs args)

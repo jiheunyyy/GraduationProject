@@ -7,12 +7,15 @@ namespace MoleHunt.Prototype.Core
     /// <summary>One stable hand pose produces one combo token; holding a pose cannot spam spells.</summary>
     public sealed class HandGestureInput
     {
-        readonly float MinimumConfidence;
+        public float MinimumConfidence { get; }
         readonly double HoldSeconds, ReleaseSeconds, MaximumSampleGap;
+        public string Decision { get; private set; } = "입력 대기";
+        public bool UsedLandmarks { get; private set; }
+        public HandSign SampleSign { get; private set; }
         public HandGestureInput(float confidence, double hold, double release, double gap)
         { MinimumConfidence=confidence; HoldSeconds=hold; ReleaseSeconds=release; MaximumSampleGap=gap; }
         HandSign candidate, emitted;
-        double since, last = double.NaN;
+        double since, last = double.NaN, missingSince = double.NaN;
 
         public static HandSign Map(string category) => category switch
         {
@@ -22,23 +25,38 @@ namespace MoleHunt.Prototype.Core
             _ => HandSign.None
         };
 
-        public HandSign Observe(string category, float confidence, double seconds)
+        public HandSign Observe(string category, float confidence, double seconds, HandSign landmarks = HandSign.None)
         {
-            if (double.IsNaN(seconds) || double.IsInfinity(seconds)) return HandSign.None;
-            if (!double.IsNaN(last) && seconds <= last) return HandSign.None;
-            if (!double.IsNaN(last) && seconds - last > MaximumSampleGap) Reset();
-            var sign = confidence >= MinimumConfidence && !float.IsInfinity(confidence) ? Map(category) : HandSign.None;
-            if (double.IsNaN(last) || candidate != sign) { candidate = sign; since = seconds; }
+            if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds <= last)
+            { Decision = "이전 프레임"; return HandSign.None; }
+            bool gap = seconds - last > MaximumSampleGap;
+            if (gap) Reset();
+            bool confident = confidence >= MinimumConfidence && float.IsFinite(confidence);
+            bool unclassified = string.IsNullOrEmpty(category) || category == "None";
+            UsedLandmarks = landmarks != HandSign.None && (!confident || unclassified);
+            SampleSign = UsedLandmarks ? landmarks : confident ? Map(category) : HandSign.None;
             last = seconds;
-            if (candidate == HandSign.None)
+            if (SampleSign == HandSign.None)
             {
-                if (seconds - since >= ReleaseSeconds) emitted = HandSign.None;
+                if (double.IsNaN(missingSince)) missingSince = seconds;
+                if (seconds - missingSince >= ReleaseSeconds) candidate = emitted = HandSign.None;
+                Decision = unclassified ? "동작 미분류" : confident ? "다른 동작" : "신뢰도 부족";
                 return HandSign.None;
             }
-            if (candidate == emitted || seconds - since < HoldSeconds) return HandSign.None;
+            if (seconds - missingSince >= ReleaseSeconds) candidate = emitted = HandSign.None;
+            missingSince = double.NaN;
+            if (candidate != SampleSign) { candidate = SampleSign; since = seconds; }
+            if (candidate == emitted) { Decision = "이미 입력한 동작"; return HandSign.None; }
+            if (seconds - since < HoldSeconds) { Decision = gap ? "프레임 간격 초과" : "유지 중"; return HandSign.None; }
+            Decision = "입력";
             emitted = candidate; return candidate;
         }
 
-        public void Reset() { candidate = emitted = HandSign.None; last = double.NaN; since = 0; }
+        public void Reset()
+        {
+            candidate = emitted = SampleSign = HandSign.None;
+            last = missingSince = double.NaN; since = 0;
+            Decision = "입력 대기"; UsedLandmarks = false;
+        }
     }
 }

@@ -82,6 +82,16 @@ namespace MoleHunt.Prototype.Editor
                 estimator.TryFollow(ref offset, .15f, out _);
             }
             Check(Mathf.Abs(offset - .15f) < .0001f, "Soft following never exceeds its 15 cm limit");
+            estimator.Reset(); offset = 0;
+            for (int frame = 0; frame < 40; frame++)
+            {
+                estimator.BeginFrame();
+                for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++)
+                    estimator.Add(new Vector3(x * .11f, -.132f - offset, z * .11f));
+                if (estimator.TryFollow(ref offset, .15f, out float step))
+                    Check(Mathf.Abs(step) <= .04001f, "One supporting window cannot sink the board 13 cm");
+            }
+            Check(Mathf.Abs(offset + .132f) <= .03f, "A persistent height change is still followed");
             // Device log 2026-10-31: depth from motion wobbled a few centimetres between frames while the floor sat
             // 7 cm above the board; the old 1.5 cm restart rule never let the support reach eight frames.
             estimator.Reset();
