@@ -31,6 +31,8 @@ namespace MoleHunt.Prototype
         public string ExtraCredits;
         /// <summary>A product's complete credits, shown instead of the shared text plus ExtraCredits (a product with its own font and art lists what it really ships).</summary>
         public string ProductCredits;
+        /// <summary>A line or two a product shows while the player checks the field before the hunt (what the floor is, what that means).</summary>
+        public System.Func<string> FieldNote;
         public event System.Action<HuntRound,string> HuntItemUsed;
         /// <summary>The player gave the hunt up from settings (any time between leaving the opening screen and the result). Raised before the session returns to the opening screen.</summary>
         public event System.Action HuntAbandoned;

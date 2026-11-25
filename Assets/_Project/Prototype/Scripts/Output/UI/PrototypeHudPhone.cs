@@ -78,6 +78,13 @@ namespace MoleHunt.Prototype
             CozyGui.Mole(new Rect(card.x + 20, card.center.y - 42, 84, 84), card);
             CozyGui.Numbers(new Rect(card.x + 130, card.y + 8, 170, 66), Mathf.CeilToInt(round.Remaining).ToString(), 52, CozyGui.LeafDark, TextAnchor.MiddleCenter, true);
             CozyGui.Text(new Rect(card.x + 112, card.y + 78, 200, 28), "덫과 시작 굴 확인", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
+            // What the product has to say about this field (its floor, what lives on it), under the countdown.
+            string note = app.FieldNote?.Invoke();
+            if (!string.IsNullOrEmpty(note))
+            {
+                float width = w - CozyGui.Margin * 2, height = Mathf.Max(56, CozyGui.TextHeight(note, width - 40, CozyGui.BodySize) + 20);
+                Note(new Rect(CozyGui.Margin, card.yMax + CozyGui.Gap, width, height), note, CozyGui.Leaf);
+            }
 
         }
 

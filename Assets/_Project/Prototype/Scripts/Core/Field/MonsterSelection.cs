@@ -19,10 +19,13 @@ namespace MoleHunt.Prototype.Core
         public FloorMaterial Dominant { get; }
         public double Share { get; }
         public string Reason { get; }
-        public MonsterSelectionResult(string id, FloorMaterial dominant, double share, double weight, double total)
+        /// <summary>Cells that voted (their colour was decided or filled from neighbours) and all scanned walkable cells.</summary>
+        public int Known { get; }
+        public int Scanned { get; }
+        public MonsterSelectionResult(string id, FloorMaterial dominant, double share, double weight, double total, int known = 0, int scanned = 0)
         {
-            MonsterId = id; Dominant = dominant; Share = share;
-            Reason = $"최다 {dominant} {share:P0} · {id} 가중치 {weight:F1} / 합 {total:F1}";
+            MonsterId = id; Dominant = dominant; Share = share; Known = known; Scanned = scanned;
+            Reason = $"최다 {dominant} {share:P0} · 색을 아는 칸 {known}/{scanned} · {id} 가중치 {weight:F1} / 합 {total:F1}";
         }
     }
 
@@ -34,9 +37,17 @@ namespace MoleHunt.Prototype.Core
             if (candidates == null) throw new ArgumentNullException(nameof(candidates));
             if (grid == null) return null;
             var counts = new int[Enum.GetValues(typeof(FloorMaterial)).Length];
-            // Only observed cells vote. The walkable halo around the scan is filled with unobserved Earth cells,
-            // which would otherwise outnumber a small real floor and bias every selection towards Earth.
-            for (int i = 0; i < grid.Count; i++) if (grid[i].Walkable && grid[i].Observed) counts[(int)grid[i].Material]++;
+            // Only scanned cells whose colour is known vote. The walkable halo around the scan is filled with
+            // unobserved Earth cells, and a scanned cell whose colour was never decided also carries Earth as a
+            // stand-in: either would bias every selection towards Earth (many undecided cells made a floor of any
+            // colour count as soil).
+            int scanned = 0;
+            for (int i = 0; i < grid.Count; i++)
+            {
+                if (!grid[i].Walkable || !grid[i].Observed) continue;
+                scanned++;
+                if (grid[i].Source != MaterialSource.Unknown) counts[(int)grid[i].Material]++;
+            }
             int count = counts.Sum();
             if (count == 0) return null;
             var dominant = (FloorMaterial)Array.IndexOf(counts, counts.Max());
@@ -56,7 +67,7 @@ namespace MoleHunt.Prototype.Core
             {
                 draw -= weights[i];
                 if (weights[i] > 0 && draw < 0)
-                    return new MonsterSelectionResult(candidates[i].Id, dominant, (double)counts[(int)dominant] / count, weights[i], total);
+                    return new MonsterSelectionResult(candidates[i].Id, dominant, (double)counts[(int)dominant] / count, weights[i], total, count, scanned);
             }
             return null;
         }

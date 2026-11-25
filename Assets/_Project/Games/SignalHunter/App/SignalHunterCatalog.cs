@@ -124,10 +124,24 @@ namespace SignalHunter
             foreach(var s in settings.attackSpells.spells)if(s.acquisitionMode==SpellAcquisition.RecipeCraft)Need(recipes.Count(x=>x.resultSpell==s)==1,"Craft spell needs one recipe");
             Need(settings.attackSpells.spells.Any(x=>x.acquisitionMode==SpellAcquisition.Level&&x.unlockLevel==1),"Starter spell missing");
         }
-        public MonsterDefinition Select(FloorGrid grid,int seed,MonsterDefinition fallback)
+        public MonsterDefinition Select(FloorGrid grid,int seed,MonsterDefinition fallback)=>Select(grid,seed,fallback,out _);
+        /// <summary>The same, with how the floor decided it (null when the floor had no colour to go by and the fallback was taken).</summary>
+        public MonsterDefinition Select(FloorGrid grid,int seed,MonsterDefinition fallback,out MonsterSelectionResult result)
         {
-            var result=MonsterSelection.Select(grid,monsters.Select(m=>new MonsterSpawnCandidate(m.monster.id,m.preferredFloors,m.weight)).ToArray(),preferredFloorBonus,seed);
-            return monsters.FirstOrDefault(m=>m.monster.id==result?.MonsterId)?.monster??fallback;
+            result=MonsterSelection.Select(grid,monsters.Select(m=>new MonsterSpawnCandidate(m.monster.id,m.preferredFloors,m.weight)).ToArray(),preferredFloorBonus,seed);
+            string id=result?.MonsterId;
+            return monsters.FirstOrDefault(m=>m.monster.id==id)?.monster??fallback;
+        }
+        /// <summary>
+        /// What the floor means for the hunt, in words for the player: the most common floor, and the monsters that
+        /// are found there more often than elsewhere. Empty when the floor had no colour to go by.
+        /// </summary>
+        public string FloorTendency(MonsterSelectionResult result)
+        {
+            if(result==null)return "";
+            var favoured=monsters.Where(m=>m.monster&&m.preferredFloors.Contains(result.Dominant)).Select(m=>m.monster.displayName).ToArray();
+            string floor=$"이곳 바닥에서 가장 넓은 것: {FloorMaterials.Korean(result.Dominant)} ({result.Share*100:0}%)";
+            return favoured.Length==0?floor:floor+"\n잘 나오는 몬스터: "+string.Join(", ",favoured);
         }
         public LootTable DropsFor(string monsterId,int bossStage)
         {

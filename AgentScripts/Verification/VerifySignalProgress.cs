@@ -278,6 +278,13 @@ public static class VerifySignalProgress
         var halo=new FloorGridBuilder(.1f,voteRule:new MaterialVoteRule(1,1,1,0,0));halo.Observe(new Vector3(.05f,0,.05f),Color.green,1,1,FloorMaterial.Grass);
         var haloGrid=halo.Freeze(1f);var haloResult=MonsterSelection.Select(haloGrid,candidates,3,0);
         Check(haloGrid.Count>1&&haloResult.Dominant==FloorMaterial.Grass&&haloResult.Share==1,"Unobserved walkable halo cells do not vote");
+        // A scanned cell whose colour was never decided carries Earth only as a stand-in: it must not vote for the soil monster.
+        var unsure=new FloorGridBuilder(.1f,voteRule:new MaterialVoteRule(1,1,1,0,0));unsure.Observe(new Vector3(.05f,0,.05f),Color.green,1,1,FloorMaterial.Grass);
+        for(int i=1;i<=4;i++)unsure.Observe(new Vector3(.05f+i*.1f,0,.05f),Color.gray,1,1,null);
+        var unsureResult=MonsterSelection.Select(unsure.Freeze(0),candidates,3,0);
+        Check(unsureResult.Dominant==FloorMaterial.Grass&&unsureResult.Share==1&&unsureResult.Known==1&&unsureResult.Scanned==5,"Scanned cells without a decided colour do not vote as Earth");
+        var summary=unsure.VoteSummary();
+        Check(summary[(int)VoteOutcome.Decided]==1&&summary[(int)VoteOutcome.NoVote]==4,"The scan tells decided cells from cells no reading could vote on");
         builder.Observe(new Vector3(.15f,0,.05f),Color.blue,1,1,FloorMaterial.Water);
         Check(MonsterSelection.Select(builder.Freeze(0),candidates,3,0).Dominant==FloorMaterial.Water,"Tie uses enum order");
         return new{passed=n};

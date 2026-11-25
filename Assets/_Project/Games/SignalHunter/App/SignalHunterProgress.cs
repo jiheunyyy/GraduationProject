@@ -46,7 +46,15 @@ namespace SignalHunter
             foreach(var warning in catalog.ValidationWarnings())Debug.LogWarning(warning,catalog);
             Progress=new ProgressStore(identity.StorageDirectory,catalog.levelThresholds,catalog.baseHealth,catalog.healthPerLevel);
             var fallback=session.settings.huntTarget;FallbackMonster=fallback;
-            session.SelectMonster=(grid,seed)=>VerificationMode?null:catalog.Select(grid,seed,fallback);
+            session.SelectMonster=(grid,seed)=>
+            {
+                if(VerificationMode)return null;
+                var chosen=catalog.Select(grid,seed,fallback,out var how);
+                floorTendency=catalog.FloorTendency(how);
+                return chosen;
+            };
+            // Shown while the player checks the field: what the floor is, and whom it favours (the choice itself stays a draw).
+            session.FieldNote=()=>VerificationMode?null:floorTendency;
             session.PlayerRules=EquippedPlayerRules;
             session.BattleDrops=(monster,stage)=>VerificationMode?LootTable.Empty:catalog.DropsFor(monster.id,stage);
             session.BattleElementRules=(monster,stage)=>VerificationMode?BattleElements.Neutral:catalog.BattleElementsFor(monster.id,stage,Progress.Player.Data.inventory);
@@ -155,6 +163,7 @@ namespace SignalHunter
         {if(VerificationMode)return default;var grant=Progress.Apply(new ProgressEvent(id,kind,value,Now,monster,gold,loot));NoteLevelUp(grant);return grant;}
         // A hunt given up ends as a battle given up does: with the jingle of a loss, back on the menu.
         void OnHuntAbandoned()=>SignalAudio.Play("lose");
+        string floorTendency="";
         void OnHuntStarted(HuntRound round)
         {
             // The result screens that showed the previous round's rewards are gone.

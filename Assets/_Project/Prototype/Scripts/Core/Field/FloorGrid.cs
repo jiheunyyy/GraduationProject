@@ -74,6 +74,12 @@ namespace MoleHunt.Prototype.Core
     }
 
     /// <summary>
+    /// How a cell's colour vote stands. NoVote: the cell was seen but no reading of it could vote (a busy pattern,
+    /// too dark, blown out). FewVotes: fewer readings than a decision needs. Weak: enough readings, but so unsure
+    /// that their weights do not add up. Split: the readings disagree (no clear leader, or too close a runner-up).
+    /// </summary>
+    public enum VoteOutcome { Decided, NoVote, FewVotes, Weak, Split }
+    /// <summary>
     /// Ring buffer of the last N (material, confidence) votes of one cell. The window makes early misreads fall out
     /// instead of hardening; confirmation needs enough votes, a clear leader and a clear gap to the runner-up.
     /// </summary>
@@ -108,6 +114,14 @@ namespace MoleHunt.Prototype.Core
             int winners = 0; for (int i = 0; i < count; i++) if (materials[i] == (FloorMaterial)best) winners++;
             confidence = Mathf.Clamp01(scores[best] / Mathf.Max(1, winners)) * share;
             return (FloorMaterial)best;
+        }
+        /// <summary>Why this cell has no decision (Decided when it has one): the first rule of Decide that fails.</summary>
+        public VoteOutcome Outcome(MaterialVoteRule rule)
+        {
+            var scores = new float[MaterialCount]; Tally(scores, out float total);
+            if (count < rule.MinimumVotes) return VoteOutcome.FewVotes;
+            if (total < rule.MinimumWeight || total <= 0) return VoteOutcome.Weak;
+            return Decide(rule, out _).HasValue ? VoteOutcome.Decided : VoteOutcome.Split;
         }
         /// <summary>Top two (material, share) for diagnostics.</summary>
         public (FloorMaterial? first, float firstShare, FloorMaterial? second, float secondShare) Top()
@@ -284,6 +298,20 @@ namespace MoleHunt.Prototype.Core
             return changed;
         }
 
+        /// <summary>How many scanned cells stand at each vote outcome (indexed by VoteOutcome): why cells are left undecided.</summary>
+        public int[] VoteSummary()
+        {
+            var summary = new int[Enum.GetValues(typeof(VoteOutcome)).Length];
+            foreach (var pair in observations)
+            {
+                if (!InPlay(pair.Key)) continue;
+                var outcome = pair.Value.DirectMaterial.HasValue ? VoteOutcome.Decided
+                    : !votes.TryGetValue(pair.Key, out var v) || v.Count == 0 ? VoteOutcome.NoVote : v.Outcome(voteRule);
+                // A decision is taken when a vote arrives; a cell marked undecided whose votes now pass counts as decided.
+                summary[(int)outcome]++;
+            }
+            return summary;
+        }
         static readonly Vector2Int[] EightNeighbours = {
             new Vector2Int(-1, -1), new Vector2Int(0, -1), new Vector2Int(1, -1), new Vector2Int(-1, 0),
             new Vector2Int(1, 0), new Vector2Int(-1, 1), new Vector2Int(0, 1), new Vector2Int(1, 1) };

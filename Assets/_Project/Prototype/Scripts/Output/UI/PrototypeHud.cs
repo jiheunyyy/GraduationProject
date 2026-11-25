@@ -49,6 +49,13 @@ namespace MoleHunt.Prototype
                 : bootstrap.Grid[cellIndex].Source == MaterialSource.Unknown ? "색 미확정 · 소리용 기본 재질"
                 : bootstrap.Grid[cellIndex].Source == MaterialSource.Interpolated ? "주변 칸에서 보간" : "직접 색 판정";
             text.AppendLine($"재질 근거: {materialSource}");
+            // Why scanned cells have no colour: counted over the scan this field was made from.
+            var collected = bootstrap.FloorScanner ? bootstrap.FloorScanner.Collected : null;
+            if (collected != null)
+            {
+                var votes = collected.VoteSummary(); int all = 0; foreach (int n in votes) all += n;
+                if (all > 0) text.AppendLine($"바닥 색: 확정 {votes[(int)VoteOutcome.Decided]}/{all}칸 · 유보 = 못 읽음 {votes[(int)VoteOutcome.NoVote]}, 표 부족 {votes[(int)VoteOutcome.FewVotes]}, 확신 부족 {votes[(int)VoteOutcome.Weak]}, 엇갈림 {votes[(int)VoteOutcome.Split]}");
+            }
             text.AppendLine($"목적지 {Hole(sim.Destination)} · 현재/직전 {Hole(sim.CurrentHole)}/{Hole(sim.PreviousHole)}");
             text.AppendLine($"숨 참 원인: {Cause(sim.Cause)}");
             text.AppendLine($"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 놀래키기 {bootstrap.settings.stompRange:F1}m");
