@@ -11,11 +11,15 @@ namespace MoleHunt.Prototype
         [TextArea] public string description;
         public HuntItemEffect effect;
         [Min(.01f)] public float duration=1;
+        [Tooltip("How far the effect reaches, in metres. Used by Lure only; {range} in the description.")]
+        [Min(0)] public float range;
         public HuntItemDefinition Snapshot()
         {
-            if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(displayName)||!(duration>0)||float.IsInfinity(duration)||!Enum.IsDefined(typeof(HuntItemEffect),effect))
-                throw new InvalidOperationException(name+": 아이템 ID·이름·효과·시간을 확인하세요.");
-            return new HuntItemDefinition(id,displayName,(description ?? "").Replace("{duration}",duration.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)),effect,duration);
+            if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(displayName)||!(duration>0)||float.IsInfinity(duration)||!Enum.IsDefined(typeof(HuntItemEffect),effect)
+                ||(effect==HuntItemEffect.Lure&&(!(range>0)||float.IsInfinity(range))))
+                throw new InvalidOperationException(name+": 아이템 ID·이름·효과·시간·거리를 확인하세요.");
+            var culture=System.Globalization.CultureInfo.InvariantCulture;
+            return new HuntItemDefinition(id,displayName,(description ?? "").Replace("{duration}",duration.ToString("0.##",culture)).Replace("{range}",range.ToString("0.##",culture)),effect,duration,range);
         }
     }
 }

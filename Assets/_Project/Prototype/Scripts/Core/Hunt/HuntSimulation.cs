@@ -78,7 +78,7 @@ namespace MoleHunt.Prototype.Core
         // for the dwell time, then roams again. Not there within the lure's duration → it gives up and roams.
         // The stay ends at a deadline on the simulation clock, not by subtracting each tick: fifty 50 ms ticks do not
         // sum to exactly 2.5 s in float, and the dwell-done event then depended on the tick size (EventVerification 2026-11-01).
-        Vector2 lurePosition; float lureUntil, lureDwellSeconds, lureDwellUntil; LurePhase lurePhase;
+        Vector2 lurePosition; float lureUntil, lureDwellSeconds, lureDwellUntil; LurePhase lurePhase; RoundEventSource lureSource = RoundEventSource.Object;
         enum LurePhase { None, Travelling, Dwelling }
         public int LureCount { get; private set; }
         public int LureInputs { get; private set; }
@@ -372,28 +372,39 @@ namespace MoleHunt.Prototype.Core
         /// <paramref name="dwell"/> seconds of mole time, then roams again. Not there within <paramref name="duration"/>
         /// seconds it gives up (both timers run only inside Tick, so pauses pause them). A startled or tired mole
         /// ignores it; a newer lure replaces an older one; a spot with no route is ignored.
+        /// <paramref name="ignored"/> is why nothing came of it (the event's detail), or null.
         /// </summary>
-        bool Lure(Vector2 position, float radius, float duration, float dwell)
+        bool Lure(Vector2 position, float radius, float duration, float dwell, RoundEventSource source, out string ignored)
         {
+            ignored = null;
             float distance = Vector2.Distance(position, Motion.Position);
-            if (Surfaced) { LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "surfaced"); return false; }
-            if (State == MoleState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "startled"); return false; }
-            if (State == MoleState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "exhausted"); return false; }
-            if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, RoundEventLog.DistanceReason); return false; }
+            if (Surfaced) { LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "surfaced"); return false; }
+            if (State == MoleState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "startled"); return false; }
+            if (State == MoleState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "exhausted"); return false; }
+            if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = RoundEventLog.DistanceReason); return false; }
             var route = Navigation.Find(Motion.Position, position);
-            if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, RoundEventSource.Object, -1, position, "no-path"); return false; }
+            if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "no-path"); return false; }
             // A zero duration follows the object until arrival; slow biomes must not consume the stay.
             RecordLureEnd("replaced");
-            LureSourcePosition = position;
+            LureSourcePosition = position; lureSource = source;
             lurePosition = route.Target; lureUntil = duration > 0 ? Elapsed + duration : float.PositiveInfinity;
             lureDwellSeconds = Mathf.Max(0, dwell);
             lurePhase = LurePhase.Travelling; LureCount++;
-            Events.Record(Elapsed, RoundEventKind.LureAccepted, RoundEventSource.Object, -1, position, $"route:{route.Length:F2}");
+            Events.Record(Elapsed, RoundEventKind.LureAccepted, source, -1, position, $"route:{route.Length:F2}");
             LastLureResult = $"끌기 인정: 거리 {distance:F2}m · 유인 지점으로 ({(duration > 0 ? $"제한 {duration:F1}초" : "도착까지")} · 머무름 {dwell:F1}초)";
             LastDecision = LastLureResult;
             // Already on the spot: nothing to walk, the stay starts now.
             if (route.Length < .00001f) ArriveAtLure(); else Follow(route);
             return true;
+        }
+        /// <summary>
+        /// A hunt item's lure (the lure bell): the same rules as an object's, logged as the item's doing, with no
+        /// limit on the way there. Called between ticks, as the other item effects are.
+        /// </summary>
+        internal bool Lure(Vector2 position, float radius, float dwell, out string ignored)
+        {
+            ignored = "invalid";
+            return HuntNavigation.Finite(position) && Lure(position, radius, 0, dwell, RoundEventSource.Item, out ignored);
         }
         const float DwellTolerance = .0005f;   // half a millisecond: below the ±1 ms the event log is compared with
         void ClearLure() { lurePhase = LurePhase.None; }
@@ -408,7 +419,7 @@ namespace MoleHunt.Prototype.Core
         void RecordLureEnd(string detail)
         {
             if (!LureActive) return;
-            ClearLure(); Events.Record(Elapsed, RoundEventKind.LureExpired, RoundEventSource.Object, -1, lurePosition, detail);
+            ClearLure(); Events.Record(Elapsed, RoundEventKind.LureExpired, lureSource, -1, lurePosition, detail);
         }
         void EndLure(string detail)
         {
@@ -612,7 +623,7 @@ namespace MoleHunt.Prototype.Core
             foreach (var lure in lures)
             {
                 LureInputs++;
-                bool accepted = HuntNavigation.Finite(lure.GroundPosition) && Lure(lure.GroundPosition, lure.Radius, lure.Duration, lure.LureDwell);
+                bool accepted = HuntNavigation.Finite(lure.GroundPosition) && Lure(lure.GroundPosition, lure.Radius, lure.Duration, lure.LureDwell, RoundEventSource.Object, out _);
                 lure.Complete(accepted, HuntNavigation.Finite(lure.GroundPosition) ? LastLureResult : "유효하지 않은 위치");
             }
             // Split at state boundaries, arrivals and retry times so long frames cannot skip breath crossings.

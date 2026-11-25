@@ -13,8 +13,8 @@ $icons = [ordered]@{
   # Materials: one from each hunt monster, one from each boss.
   mushroom_cap = @(12,14); frost_crystal = @(4,17); spark_feather = @(10,17); ember_bud = @(1,12); fossil = @(13,16)
   old_skull = @(0,0); ancient_branch = @(0,17); oni_horn = @(8,11); golem_ore = @(2,17)
-  # Crafted items: the stronger consumables and the body armour. ember_tunic is made below (the leaf tunic in red).
-  freeze_long = @(13,21); reveal_long = @(9,10)
+  # Crafted items: the body armour. ember_tunic is made below (the leaf tunic in red). The lure bell is not on
+  # the sheet: it is drawn in build_pixel_art.py.
   leaf_tunic = @(9,7); frost_coat = @(8,7); spark_cape = @(14,7); skull_armor = @(7,7); golem_armor = @(5,7)
   # Elements: the ribboned scrolls, one colour each (the pictures of fire, ice and so on belong to the spells).
   element_wind = @(1,21); element_fire = @(2,21); element_lightning = @(3,21); element_ice = @(4,21)

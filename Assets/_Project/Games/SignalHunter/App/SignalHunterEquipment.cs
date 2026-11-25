@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MoleHunt.Prototype;
 using MoleHunt.Prototype.Core;
@@ -69,12 +70,25 @@ namespace SignalHunter
             };
             return result;
         }
+        readonly HashSet<string> retiredTried=new HashSet<string>();
+        /// <summary>
+        /// A save may still take along an item that an update removed from the game. It cannot be seen or used, so
+        /// it must not hold one of the four places: it is left at home (the stock itself stays in the save). Tried
+        /// once for each such ID, so a save that cannot be written is not retried every frame.
+        /// </summary>
+        void LeaveRetiredItems()
+        {
+            if(VerificationMode||!Progress.CanWrite||Progress.HasUnsaved)return;
+            foreach(var id in Progress.Player.Data.inventory.carried.ToArray())
+                if(!catalog.items.Any(i=>i&&i.id==id&&i.kind==ItemKind.Consumable&&i.consumable)&&retiredTried.Add(id))Progress.TryCarry(id,false);
+        }
         /// <summary>
         /// The consumables: on top the four places of the hunt's bag with what is taken along, below everything
         /// owned. A tap opens the item, where it is taken along or left at home.
         /// </summary>
         void DrawItems(float x,float y,float width,float height)
         {
+            LeaveRetiredItems();
             var data=Progress.Player.Data;bool canChange=Progress.CanWrite&&!Progress.HasUnsaved;
             var owned=catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
             var carried=data.inventory.CarriedInStock().Select(id=>owned.FirstOrDefault(i=>i.id==id)).Where(i=>i).ToArray();

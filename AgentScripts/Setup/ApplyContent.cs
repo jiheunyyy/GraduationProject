@@ -8,10 +8,11 @@ using UnityEngine;
 
 /// <summary>
 /// Signal Hunter's craft content and growth numbers, written from the tables below: materials (one from each hunt
-/// monster, one from each boss), the stronger consumables, the body armour of each element, the spells that are
+/// monster, one from each boss), the crafted consumables, the body armour of each element, the spells that are
 /// crafted instead of learnt by level, their recipes, who drops what, and how much experience everything pays.
 /// Existing assets are found by id and updated in place (their GUIDs and the order of the catalog lists stay), new
-/// ones are created next to them. Icons are set afterwards by ApplyIcons (files named after the ids).
+/// ones are created next to them; what the Retired table names is taken out of the lists and deleted.
+/// Icons are set afterwards by ApplyIcons (files named after the ids).
 /// Run: unity command run_script --file AgentScripts/Setup/ApplyContent.cs --entry ApplyContent.Apply
 /// then: unity command run_script --file AgentScripts/Setup/ApplyIcons.cs --entry ApplyIcons.Apply
 /// </summary>
@@ -34,15 +35,23 @@ public static class ApplyContent
         new[] { "oni_horn", "도깨비 뿔", "푸른 도깨비의 뿔. 닿는 것을 차갑게 얼린다." },
         new[] { "golem_ore", "골렘 광석", "눈알 골렘의 몸에서 떨어진 광석. 번개를 머금고 있다." },
     };
-    // id, name, effect, seconds, description ({duration} is replaced by the seconds)
-    static readonly (string id, string name, HuntItemEffect effect, float seconds, string text)[] Consumables =
+    // The consumables made at the workbench besides the two a new account starts with (freeze, reveal; their
+    // assets are made by the content setup). One item for each effect: the three do different things.
+    // id, name, effect, seconds, reach in metres (a lure only), description ({duration} and {range} are replaced)
+    static readonly (string id, string name, HuntItemEffect effect, float seconds, float range, string text)[] Consumables =
     {
-        ("freeze_long", "서리 멈추기", HuntItemEffect.Freeze, 9, null),
-        ("reveal_long", "밝은 등불", HuntItemEffect.Reveal, 18, null),
+        ("lure_bell", "유인 방울", HuntItemEffect.Lure, 4, 3, null),
     };
+    // Items that were in the game and are no longer: taken out of the catalog, their assets and pictures deleted.
+    // A save that still holds one keeps the stock under an ID nothing shows.
+    static readonly string[] Retired = { "freeze_long", "reveal_long" };
     // What a consumable does, by its effect. Item texts are plain statements ("…한다") or noun phrases, not "…해요".
-    static string EffectText(HuntItemEffect effect) => effect == HuntItemEffect.Freeze
-        ? "굴 속에 있는 몬스터를 {duration}초 동안 멈춘다." : "굴 속에 있는 몬스터의 위치를 {duration}초 동안 보여 준다.";
+    static string EffectText(HuntItemEffect effect) => effect switch
+    {
+        HuntItemEffect.Freeze => "굴 속에 있는 몬스터를 {duration}초 동안 멈춘다.",
+        HuntItemEffect.Reveal => "굴 속에 있는 몬스터의 위치를 {duration}초 동안 보여 준다.",
+        _ => "{range}m 안에 있는 굴 속 몬스터를 방울을 흔든 자리로 불러 {duration}초 동안 머물게 한다.",
+    };
     // id, name, element (null: none), damage reduction %, bonus health, description
     static readonly (string id, string name, string element, float reduction, int health, string text)[] Armour =
     {
@@ -72,8 +81,7 @@ public static class ApplyContent
         ("freeze", 10, new[] { ("fur", 2) }),
         ("reveal", 10, new[] { ("claw", 2) }),
         ("leather_vest", 25, new[] { ("fur", 3) }),
-        ("freeze_long", 30, new[] { ("frost_crystal", 2), ("oni_horn", 1) }),
-        ("reveal_long", 30, new[] { ("spark_feather", 2), ("ancient_branch", 1) }),
+        ("lure_bell", 30, new[] { ("claw", 2), ("spark_feather", 1) }),
         ("leaf_tunic", 40, new[] { ("mushroom_cap", 3), ("fur", 2) }),
         ("frost_coat", 40, new[] { ("frost_crystal", 3), ("fur", 2) }),
         ("spark_cape", 40, new[] { ("spark_feather", 3), ("claw", 2) }),
@@ -111,15 +119,15 @@ public static class ApplyContent
     {
         ("mole", new[] { ("fur", 1, 2, 1f), ("fossil", 1, 2, .6f) }, new[] { ("leather_vest", .3f) }),
         ("grass_mole", new[] { ("fur", 1, 1, 1f), ("mushroom_cap", 1, 2, 1f) }, new[] { ("leather_vest", .2f), ("leaf_tunic", .25f), ("leaf_wand", .2f) }),
-        ("frost_mole", new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) }, new[] { ("frost_coat", .25f), ("freeze_long", .15f), ("frost_wand", .2f) }),
-        ("spark_mole", new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) }, new[] { ("spark_cape", .25f), ("reveal_long", .15f), ("spark_wand", .2f) }),
+        ("frost_mole", new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) }, new[] { ("frost_coat", .25f), ("lure_bell", .15f), ("frost_wand", .2f) }),
+        ("spark_mole", new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) }, new[] { ("spark_cape", .25f), ("lure_bell", .15f), ("spark_wand", .2f) }),
         ("ember_mole", new[] { ("fur", 1, 2, 1f), ("ember_bud", 1, 2, 1f) }, new[] { ("ember_tunic", .25f), ("ember_wand", .2f) }),
     };
     static readonly (int stage, (string id, int min, int max, float chance)[] materials, (string item, float chance)[] recipes)[] Bosses =
     {
         (1, new[] { ("claw", 1, 2, 1f), ("old_skull", 1, 2, 1f) }, new[] { ("leather_vest", 1f), ("skull_armor", 1f), ("ATK-008", 1f) }),
-        (2, new[] { ("claw", 2, 3, 1f), ("ancient_branch", 1, 2, 1f) }, new[] { ("reveal_long", 1f), ("ATK-011", 1f) }),
-        (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 1, 2, 1f) }, new[] { ("freeze_long", 1f), ("ATK-010", 1f), ("oni_club", 1f) }),
+        (2, new[] { ("claw", 2, 3, 1f), ("ancient_branch", 1, 2, 1f) }, new[] { ("lure_bell", 1f), ("ATK-011", 1f) }),
+        (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 1, 2, 1f) }, new[] { ("ATK-010", 1f), ("oni_club", 1f) }),
         (4, new[] { ("claw", 4, 5, 1f), ("golem_ore", 1, 2, 1f) }, new[] { ("golem_armor", 1f), ("ATK-012", 1f) }),
     };
 
@@ -148,11 +156,17 @@ public static class ApplyContent
         }
         catalog.materials = Listed(catalog.materials, Materials.Select(r => materials[r[0]]));
 
+        // Retired items leave every list first; their files go once nothing points at them any more (below).
+        var retiredItems = catalog.items.Where(i => i && Retired.Contains(i.id)).ToArray();
+        catalog.items = catalog.items.Where(i => i && !retiredItems.Contains(i)).ToArray();
+        catalog.recipes = catalog.recipes.Where(r => r && !retiredItems.Contains(r.resultItem)).ToArray();
+        catalog.startingRecipes = catalog.startingRecipes.Where(r => r && !retiredItems.Contains(r.resultItem)).ToArray();
+
         var items = catalog.items.Where(i => i).ToDictionary(i => i.id);
         foreach (var row in Consumables)
         {
             var effect = Make<HuntItemAsset>(Effects + row.id + ".asset");
-            effect.id = row.id; effect.displayName = row.name; effect.description = row.text ?? EffectText(row.effect); effect.effect = row.effect; effect.duration = row.seconds; EditorUtility.SetDirty(effect);
+            effect.id = row.id; effect.displayName = row.name; effect.description = row.text ?? EffectText(row.effect); effect.effect = row.effect; effect.duration = row.seconds; effect.range = row.range; EditorUtility.SetDirty(effect);
             if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(Content + "Item_" + row.id + ".asset");
             item.id = row.id; item.displayName = row.name; item.kind = ItemKind.Consumable; item.consumable = effect; EditorUtility.SetDirty(item);
         }
@@ -237,6 +251,9 @@ public static class ApplyContent
         }
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
+        foreach (string id in Retired)
+            foreach (string path in new[] { Content + "Item_" + id + ".asset", Content + "Recipe_" + id + ".asset", Effects + id + ".asset", Game + "/Resources/SignalIcons/" + id + ".png" })
+                if (AssetDatabase.LoadMainAssetAtPath(path) && AssetDatabase.DeleteAsset(path)) report.Add("deleted " + path.Substring(Game.Length + 1));
         catalog.Validate(prototype);
         // Every material must have a use and a source, every recipe a way to be learnt.
         foreach (var material in catalog.materials)

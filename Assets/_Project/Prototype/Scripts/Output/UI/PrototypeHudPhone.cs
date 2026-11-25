@@ -473,7 +473,8 @@ namespace MoleHunt.Prototype
             CozyGui.Text(new Rect(x + 28 + CozyGui.Gap + words + 14, y + 3, 160, 40), "일시정지 중", CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleLeft);
             return CozyGui.IconButton(new Rect(panel.xMax - SheetPad - 30, y + 5, 30, 30), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge);
         }
-        string chosenItem;
+        string chosenItem, itemNote;
+        int inventoryFrame = -10;
         /// <summary>
         /// A skinned product's hunt inventory (the product may word it otherwise: a bag): a sheet at the bottom of
         /// the screen. The items are cards in rows of four, as in the product's menu (picture, name, how many); a
@@ -485,6 +486,9 @@ namespace MoleHunt.Prototype
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             CozyGui.Scrim(w, h, SheetScrim);
+            // Opened anew: what was said about the last try is forgotten.
+            if (Time.frameCount - inventoryFrame > 2) itemNote = null;
+            inventoryFrame = Time.frameCount;
             var items = round.Inventory.Items; int count = items.Count;
             HuntItemDefinition chosen = null;
             foreach (var item in items) if (item.Id == chosenItem && round.Inventory.Count(item.Id) > 0) chosen = item;
@@ -516,7 +520,7 @@ namespace MoleHunt.Prototype
                 CozyGui.Text(new Rect(r.x + 4, r.yMax - 40, r.width - 8, 26), item.Name, 14, owned > 0 ? CozyGui.Ink : CozyGui.InkSoft, TextAnchor.MiddleCenter, true);
                 var badge = new Rect(r.xMax - 42, r.y + 6, 36, 22);
                 CozyGui.Box(badge, CozyGui.Ink, 8); CozyGui.Text(badge, "×" + owned, 14, CozyGui.Cream, TextAnchor.MiddleCenter, true);
-                if (tapped) chosenItem = selected ? null : item.Id;
+                if (tapped) { chosenItem = selected ? null : item.Id; itemNote = null; }
             }
             for (; index < rows * columns; index++)
                 CozyGui.Box(new Rect(index % columns * (cellWidth + gap), index / columns * (cell + gap), cellWidth, cell), new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .08f), 6);
@@ -524,10 +528,12 @@ namespace MoleHunt.Prototype
             y += listHeight + 4;
             const string empty = "쓸 수 있는 아이템이 없어요";
             float remaining = chosen != null ? round.Inventory.Remaining(chosen, sim) : 0;
-            if (chosen != null) CozyGui.Text(new Rect(x, y, cw, note), chosen.Description + (remaining > 0 ? $"\n사용 중 ({remaining:0.0}초 남음)" : ""), CozyGui.SmallSize, CozyGui.Ink, TextAnchor.MiddleCenter);
+            // Why the item could not be used just now takes the description's place until another is chosen.
+            if (chosen != null && itemNote != null) CozyGui.Text(new Rect(x, y, cw, note), itemNote, CozyGui.SmallSize, CozyGui.AlertRed, TextAnchor.MiddleCenter, true);
+            else if (chosen != null) CozyGui.Text(new Rect(x, y, cw, note), chosen.Description + (remaining > 0 ? $"\n사용 중 ({remaining:0.0}초 남음)" : ""), CozyGui.SmallSize, CozyGui.Ink, TextAnchor.MiddleCenter);
             else CozyGui.Text(new Rect(x, y, cw, note), count == 0 ? bootstrap.Wording?.Invoke(empty) ?? empty : "아이템을 누르면 설명이 나와요", CozyGui.SmallSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
             if (CozyGui.Primary(new Rect(x, y + note + 6, cw, CozyGui.Action), "사용", chosen != null && app.Ready && !app.Sensors.FreezeGame && remaining <= 0) && chosen != null)
-                app.Tools.UseItem(chosen.Id);
+            { if (!app.Tools.UseItem(chosen.Id)) itemNote = round.Inventory.LastNote; }
         }
         int releaseTarget = -1;
         bool releaseSensor;

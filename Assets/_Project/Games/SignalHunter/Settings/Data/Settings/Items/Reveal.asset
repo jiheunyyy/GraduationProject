@@ -17,3 +17,4 @@ MonoBehaviour:
   description: "\uAD74 \uC18D\uC5D0 \uC788\uB294 \uBAAC\uC2A4\uD130\uC758 \uC704\uCE58\uB97C {duration}\uCD08 \uB3D9\uC548 \uBCF4\uC5EC \uC900\uB2E4."
   effect: 1
   duration: 10
+  range: 0

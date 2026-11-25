@@ -54,8 +54,12 @@ public static class VerifySignalItems
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         catalog.Validate(settings);
         var consumables=catalog.items.Where(i=>i.kind==ItemKind.Consumable).ToArray();
-        // A new account can craft every kind of hunt effect from the start; the stronger versions are learnt from drops.
-        Check(consumables.Length>0&&consumables.All(i=>i.consumable)&&consumables.Select(i=>i.consumable.effect).Distinct().All(effect=>catalog.startingRecipes.Any(r=>r.resultItem&&r.resultItem.consumable&&r.resultItem.consumable.effect==effect)),"Every hunt effect has a starting recipe");
+        // A new account can craft the two plain effects (freeze, reveal) from the start; the lure, which decides where
+        // the monster goes, is learnt from a drop. One item for each effect: no two do the same thing.
+        bool Starts(HuntItemEffect effect)=>catalog.startingRecipes.Any(r=>r.resultItem&&r.resultItem.consumable&&r.resultItem.consumable.effect==effect);
+        Check(consumables.Length>0&&consumables.All(i=>i.consumable)&&Starts(HuntItemEffect.Freeze)&&Starts(HuntItemEffect.Reveal)&&!Starts(HuntItemEffect.Lure),"Freeze and reveal have a starting recipe, the lure has none");
+        Check(consumables.Select(i=>i.consumable.effect).Distinct().Count()==consumables.Length&&consumables.Any(i=>i.consumable.effect==HuntItemEffect.Lure),"Each consumable has an effect of its own, the lure among them");
+        Check(!catalog.items.Any(i=>i.id=="freeze_long"||i.id=="reveal_long")&&!catalog.recipes.Any(r=>!r.resultItem&&!r.resultSpell),"The retired items and their recipes are gone");
         Check(consumables.All(i=>catalog.startingRecipes.Any(r=>r.resultItem==i)||catalog.monsters.Any(m=>m.recipeDrops.Any(d=>d.recipe.resultItem==i))),"Every other consumable's recipe drops from a normal monster");
         Check(catalog.startingRecipes.All(r=>r.ingredients.All(i=>catalog.monsters.Any(m=>m.drops.Any(d=>d.material==i.material)))),"Starting recipe materials drop from normal monsters");
         var copy=Object.Instantiate(catalog);

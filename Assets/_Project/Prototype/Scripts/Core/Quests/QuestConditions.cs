@@ -44,7 +44,7 @@ namespace MoleHunt.Prototype.Core
             public override QuestProgress Evaluate(Quest quest, RoundEventLog events)
             {
                 var p=new QuestProgress { Quest=quest };
-                int effects = events.CountOf(RoundEventKind.ScareAccepted, RoundEventSource.Object) + events.CountOf(RoundEventKind.LureAccepted);
+                int effects = events.CountOf(RoundEventKind.ScareAccepted, RoundEventSource.Object) + events.CountOf(RoundEventKind.LureAccepted, RoundEventSource.Object);
                 p.ConditionMet = effects >= quest.RequiredCount; p.Detail = $"물건 효과 {effects}회"; p.Achieved = p.ConditionMet;
                 return p;
             }

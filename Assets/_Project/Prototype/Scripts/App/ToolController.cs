@@ -83,6 +83,8 @@ namespace MoleHunt.Prototype
             var round=context().Round;
             if(Mode != ToolMode.Inventory || !CanDeliver || !round.TryUseItem(id)) return false;
             Close();
+            // Spent with nothing to show for it (a lure no monster heard): said once the bag has closed.
+            if(round.Inventory.LastNote != null) { Feedback=round.Inventory.LastNote; FeedbackUntil=Time.realtimeSinceStartupAsDouble+3; }
             try { ItemUsed?.Invoke(round,id); } catch(Exception error) { Debug.LogException(error); }
             return true;
         }

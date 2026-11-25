@@ -73,8 +73,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 345d97a1c51e0234d92c2823b43a42bd, type: 2}
   - {fileID: 11400000, guid: 790b2d0001077b24ead54e32ad23b1dc, type: 2}
   - {fileID: 11400000, guid: 5b9fd47b0f3570a4193a9fda0c6e3f13, type: 2}
-  - {fileID: 11400000, guid: f23674b14a93b17498ea88148de81bd7, type: 2}
-  - {fileID: 11400000, guid: e700a2fd9e487824abbe876ce29d7500, type: 2}
   - {fileID: 11400000, guid: 13378f7e496fa494cb8ad18d2c52b50e, type: 2}
   - {fileID: 11400000, guid: e7063dc5d9b5d7d489efa0f55a61b8a4, type: 2}
   - {fileID: 11400000, guid: f0e4de4b32c515c449f7a0d449611128, type: 2}
@@ -87,12 +85,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: efcf81f57ca6780448ce27a2bb8a83dc, type: 2}
   - {fileID: 11400000, guid: 62268cd19f493414c8c27b4cc92c16ce, type: 2}
   - {fileID: 11400000, guid: f632b847de69b6748a8336163a66e150, type: 2}
+  - {fileID: 11400000, guid: 2b135c771eb4c834595e35bef5e4e931, type: 2}
   recipes:
   - {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
   - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
   - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
-  - {fileID: 11400000, guid: 658b080fd2869d84d888b0d02b792d00, type: 2}
-  - {fileID: 11400000, guid: 31f94da752cc67043968d576d6290226, type: 2}
   - {fileID: 11400000, guid: c83e1d6d0fc943647ade06718f52695d, type: 2}
   - {fileID: 11400000, guid: 99f9ca6f4cbd8d944884969bd0cce8cc, type: 2}
   - {fileID: 11400000, guid: a9b9b7253f77de94eaeaf4d8520fa2a8, type: 2}
@@ -109,6 +106,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6779480242f0ee7488110580dc9e3db7, type: 2}
   - {fileID: 11400000, guid: 4913fa95b34842b41b2741aa08714a7a, type: 2}
   - {fileID: 11400000, guid: d286812dc30981c49ab05c815821bd63, type: 2}
+  - {fileID: 11400000, guid: e71d3791677e32140a7068107e5d03bd, type: 2}
   equipmentSlots:
   - {fileID: 11400000, guid: 7a3c1e9b5d2f4a6c8e0b1d3f5a7c9e2b, type: 2}
   - {fileID: 11400000, guid: d71d004a2359e6340bc19a1d56e78887, type: 2}
@@ -175,7 +173,7 @@ MonoBehaviour:
     recipeDrops:
     - recipe: {fileID: 11400000, guid: 99f9ca6f4cbd8d944884969bd0cce8cc, type: 2}
       chance: 0.25
-    - recipe: {fileID: 11400000, guid: 658b080fd2869d84d888b0d02b792d00, type: 2}
+    - recipe: {fileID: 11400000, guid: e71d3791677e32140a7068107e5d03bd, type: 2}
       chance: 0.15
     - recipe: {fileID: 11400000, guid: d687abc906e6f6d4d8af3be012ba697c, type: 2}
       chance: 0.2
@@ -197,7 +195,7 @@ MonoBehaviour:
     recipeDrops:
     - recipe: {fileID: 11400000, guid: a9b9b7253f77de94eaeaf4d8520fa2a8, type: 2}
       chance: 0.25
-    - recipe: {fileID: 11400000, guid: 31f94da752cc67043968d576d6290226, type: 2}
+    - recipe: {fileID: 11400000, guid: e71d3791677e32140a7068107e5d03bd, type: 2}
       chance: 0.15
     - recipe: {fileID: 11400000, guid: 6779480242f0ee7488110580dc9e3db7, type: 2}
       chance: 0.2
@@ -264,7 +262,7 @@ MonoBehaviour:
       maximum: 2
       chance: 1
     recipeDrops:
-    - recipe: {fileID: 11400000, guid: 31f94da752cc67043968d576d6290226, type: 2}
+    - recipe: {fileID: 11400000, guid: e71d3791677e32140a7068107e5d03bd, type: 2}
       chance: 1
     - recipe: {fileID: 11400000, guid: 2028ee09a09c14e4da28f47bdae7343e, type: 2}
       chance: 1
@@ -285,8 +283,6 @@ MonoBehaviour:
       maximum: 2
       chance: 1
     recipeDrops:
-    - recipe: {fileID: 11400000, guid: 658b080fd2869d84d888b0d02b792d00, type: 2}
-      chance: 1
     - recipe: {fileID: 11400000, guid: 34d3ba2cd1948964196e0d8492d88878, type: 2}
       chance: 1
     - recipe: {fileID: 11400000, guid: d286812dc30981c49ab05c815821bd63, type: 2}

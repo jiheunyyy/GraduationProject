@@ -17,8 +17,11 @@ namespace MoleHunt.Prototype.Core
         // Later stages: ObstacleRemoved (1), SensorEntered (4), BiomeEntered (5).
         ObstacleRemoved, SensorEntered, BiomeEntered, SensorPlaced, SensorRemoved
     }
-    /// <summary>Who caused it: the player's voice, a touched object, a registered obstacle, the light, or the game itself.</summary>
-    public enum RoundEventSource { None, Voice, Object, Obstacle, Light, System }
+    /// <summary>
+    /// Who caused it: the player's voice, a touched object, a registered obstacle, the light, the game itself, or an
+    /// item from the bag. An item is not a stimulus: it does not count toward StimulusCount or the object quests.
+    /// </summary>
+    public enum RoundEventSource { None, Voice, Object, Obstacle, Light, System, Item }
 
     public readonly struct RoundEvent
     {

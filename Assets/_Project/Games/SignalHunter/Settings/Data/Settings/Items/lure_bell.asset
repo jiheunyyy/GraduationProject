@@ -10,10 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e3e577b83203ef4d8b22235e1039f8d, type: 3}
-  m_Name: freeze_long
+  m_Name: lure_bell
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.HuntItemAsset
-  id: freeze_long
-  displayName: "\uC11C\uB9AC \uBA48\uCD94\uAE30"
-  description: "\uAD74 \uC18D\uC5D0 \uC788\uB294 \uBAAC\uC2A4\uD130\uB97C {duration}\uCD08 \uB3D9\uC548 \uBA48\uCD98\uB2E4."
-  effect: 0
-  duration: 9
+  id: lure_bell
+  displayName: "\uC720\uC778 \uBC29\uC6B8"
+  description: "{range}m \uC548\uC5D0 \uC788\uB294 \uAD74 \uC18D \uBAAC\uC2A4\uD130\uB97C \uBC29\uC6B8\uC744 \uD754\uB4E0 \uC790\uB9AC\uB85C \uBD88\uB7EC {duration}\uCD08 \uB3D9\uC548 \uBA38\uBB3C\uAC8C \uD55C\uB2E4."
+  effect: 2
+  duration: 4
+  range: 3

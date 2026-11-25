@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 6d49049d4483d9d42ae6a4d5876b6855
+guid: 7334d1256a8be06429b1ca333b9520cd
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5066341001499915594
-    second: freeze_long_0
+      213: 72427523545361990
+    second: lure_bell_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -128,7 +128,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: freeze_long_0
+      name: lure_bell_0
       rect:
         serializedVersion: 2
         x: 0
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6bac996a3bdb0b9b0800000000000000
-      internalID: -5066341001499915594
+      spriteID: 64ee1ece270510100800000000000000
+      internalID: 72427523545361990
       vertices: []
       indices: 
       edges: []

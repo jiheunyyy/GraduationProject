@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
-  m_Name: Item_freeze_long
+  m_Name: Item_lure_bell
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
-  id: freeze_long
-  displayName: "\uC11C\uB9AC \uBA48\uCD94\uAE30"
+  id: lure_bell
+  displayName: "\uC720\uC778 \uBC29\uC6B8"
   description: 
   kind: 0
-  consumable: {fileID: 11400000, guid: c43e220ecdf7b6c4696b5c74d45c7bd5, type: 2}
-  icon: {fileID: 21300000, guid: 6d49049d4483d9d42ae6a4d5876b6855, type: 3}
+  consumable: {fileID: 11400000, guid: 8c64efe6fbb53844ab6a6e4120cf0b72, type: 2}
+  icon: {fileID: 21300000, guid: 7334d1256a8be06429b1ca333b9520cd, type: 3}
   element: {fileID: 0}
   equipmentSlot: {fileID: 0}
   damageReductionPercent: 0

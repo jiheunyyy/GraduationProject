@@ -94,7 +94,7 @@ namespace SignalHunter
             var owned=Progress.Player.Data.inventory.items;
             var usable=Progress.Player.Data.inventory.CarriedInStock().Select(id=>catalog.items.FirstOrDefault(i=>i&&i.id==id))
                 .Where(i=>i&&i.kind==ItemKind.Consumable&&i.consumable).ToArray();
-            var inventory=new HuntInventory(usable.Select(i=>{var d=i.consumable.Snapshot();return new HuntItemDefinition(i.id,i.displayName,d.Description,d.Effect,d.Duration);}));
+            var inventory=new HuntInventory(usable.Select(i=>{var d=i.consumable.Snapshot();return new HuntItemDefinition(i.id,i.displayName,d.Description,d.Effect,d.Duration,d.Range);}));
             foreach(var item in usable)inventory.Add(item.id,owned.Find(s=>s.id==item.id).quantity);
             return inventory;
         }
