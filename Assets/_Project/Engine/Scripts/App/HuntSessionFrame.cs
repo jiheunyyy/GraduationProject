@@ -150,13 +150,7 @@ namespace ArHunt
             RetryRecordSave();
             UpdateHudVisibility();
             Tools.Tick();
-            boardView.ShowPlacementPreview(
-                Tools.PlacementPoint,
-                settings.obstacleRadius,
-                Tools.Mode == ToolMode.Placement && Tools.CanDeliver && Tools.HasPlacementPreview,
-                Tools.PlacementValid && !Tools.RegistrationPending,
-                Tools.PlacementOutline
-            );
+            PreviewPlacement();
             if (BossActive)
             {
                 DiscardInputs("보스전");
@@ -172,6 +166,48 @@ namespace ArHunt
                 DispatchDesktopCommands();
                 return;
             }
+            StepFieldPreparation();
+            PollPlatform();
+            Preparation.Tick();
+            Sensors.Poll();
+            bool torchTracking =
+                Desktop
+                || UnityEngine.XR.ARFoundation.ARSession.state
+                    == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
+            if (Round == null)
+            {
+                Torch.Present(null, torchTracking);
+                Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble);
+                DiscardInputs("판 없음");
+                return;
+            }
+            TickRound();
+            Torch.Present(Round, torchTracking);
+            if (Simulation == null)
+                return;
+            LabelLatestInput();
+            PresentMovementSound();
+            objectRuntime.Tick(roundTicked && !GameplayPaused ? Time.deltaTime : 0);
+            TickSensors();
+            TickQuests();
+            if (TryBeginCapturedBattle())
+                return;
+            PresentRound();
+        }
+
+        void PreviewPlacement()
+        {
+            boardView.ShowPlacementPreview(
+                Tools.PlacementPoint,
+                settings.obstacleRadius,
+                Tools.Mode == ToolMode.Placement && Tools.CanDeliver && Tools.HasPlacementPreview,
+                Tools.PlacementValid && !Tools.RegistrationPending,
+                Tools.PlacementOutline
+            );
+        }
+
+        void StepFieldPreparation()
+        {
             // Field preparation runs here, once per frame: a snapshot the flow HUD asked for is applied first (it steps the preparer itself).
             if (!Desktop && Simulation == null && arInput.Tracking && !DiagnosticsOpen)
             {
@@ -183,6 +219,11 @@ namespace ArHunt
                 else
                     StepPreparer();
             }
+        }
+
+        // Reads this frame's input from the PC rig or from AR, and tells the round where the player stands.
+        void PollPlatform()
+        {
             if (Desktop)
             {
                 desktopInput.Poll(
@@ -205,19 +246,10 @@ namespace ArHunt
                 if (Round != null)
                     Round.Player = arInput.Pose;
             }
-            Preparation.Tick();
-            Sensors.Poll();
-            bool torchTracking =
-                Desktop
-                || UnityEngine.XR.ARFoundation.ARSession.state
-                    == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
-            if (Round == null)
-            {
-                Torch.Present(null, torchTracking);
-                Haptics.Present(null, Grid, false, true, Time.realtimeSinceStartupAsDouble);
-                DiscardInputs("판 없음");
-                return;
-            }
+        }
+
+        void TickRound()
+        {
             // Do not deliver stale sensor events after a tracking pause.
             roundTicked = false;
             if (!Desktop && !arInput.Tracking)
@@ -235,9 +267,11 @@ namespace ArHunt
             }
             else
                 DiscardInputs(MaterialTrial.Running ? "재질 시험 중" : "게임 정지");
-            Torch.Present(Round, torchTracking);
-            if (Simulation == null)
-                return;
+        }
+
+        // Words for the last input the round took, for the debug overlay, and a mark on the floor where it landed.
+        void LabelLatestInput()
+        {
             if (Round.InputCount != lastInputCount)
             {
                 lastInputCount = Round.InputCount;
@@ -256,6 +290,10 @@ namespace ArHunt
                 if (input.Kind != HuntInputKind.ObstacleRequested)
                     boardView.ShowRequest(input.GroundPosition);
             }
+        }
+
+        void PresentMovementSound()
+        {
             // Sound: the biome of the mole's cell when there is one, else its real material; held briefly against border flapping.
             int requested = MovementSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
             int slot = soundSlot.Update(requested, Time.realtimeSinceStartupAsDouble, settings.soundSwitchHoldSeconds);
@@ -274,11 +312,11 @@ namespace ArHunt
                 slot
             );
             audioOutput.PresentCues(Round, Frame);
-            objectRuntime.Tick(roundTicked && !GameplayPaused ? Time.deltaTime : 0);
-            TickSensors();
-            TickQuests();
-            if (TryBeginCapturedBattle())
-                return;
+        }
+
+        // Haptics, the board and the startle range for the state the round is in now.
+        void PresentRound()
+        {
             Haptics.Present(
                 Round,
                 Grid,

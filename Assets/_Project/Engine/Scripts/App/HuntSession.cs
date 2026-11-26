@@ -81,6 +81,13 @@ namespace ArHunt
             private set => fields.Observe(value);
         }
         public bool Desktop { get; private set; }
+
+        /// <summary>Where the player stands and looks: the PC rig's pose or the phone's in AR.</summary>
+        PlayerPose ViewerPose => Desktop ? desktopInput.Pose : arInput.Pose;
+
+        /// <summary>The camera the player sees through: the PC rig's or the AR camera.</summary>
+        Camera ViewerCamera => Desktop ? desktopInput.playerCamera : arInput.playerCamera;
+
         public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
         public string SetupMessage => fields?.Message;
 

@@ -17,7 +17,7 @@ namespace ArHunt
                 return false;
             if (Depth)
                 Depth.ForgetOutline(sensor.Position);
-            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            var pose = ViewerPose;
             Inputs.Submit(
                 HuntInput.ReleaseSensor(
                     Desktop ? HuntInputSource.Desktop : HuntInputSource.PhoneButton,
@@ -33,7 +33,7 @@ namespace ArHunt
         {
             if (Round?.Detection == null)
                 return false;
-            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            var pose = ViewerPose;
             int best = -1;
             float bestDistance = float.PositiveInfinity;
             foreach (var s in Round.Detection.Sensors)
@@ -56,7 +56,7 @@ namespace ArHunt
                 return false;
             if (Depth)
                 Depth.ForgetOutline(obstacle.Value.Position);
-            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            var pose = ViewerPose;
             Inputs.Submit(
                 HuntInput.Release(
                     Desktop ? HuntInputSource.Desktop : HuntInputSource.PhoneButton,
@@ -73,7 +73,7 @@ namespace ArHunt
         {
             if (Simulation == null)
                 return false;
-            var pose = Desktop ? desktopInput.Pose : arInput.Pose;
+            var pose = ViewerPose;
             int best = -1;
             float bestDistance = float.PositiveInfinity;
             var nav = Simulation.Navigation;
@@ -107,7 +107,7 @@ namespace ArHunt
             }
             if (Grid == null)
                 return false;
-            var camera = Desktop ? desktopInput.playerCamera : arInput.playerCamera;
+            var camera = ViewerCamera;
             var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f, 0));
             if (!new Plane(Vector3.up, boardRoot.position).Raycast(ray, out float distance))
                 return false;
