@@ -212,7 +212,7 @@ namespace ArHunt
             if (!fields.Restart(Desktop, arInput.BoardPlaced, FloorScanner.Frozen, LayoutSeed, Seed + roundNumber))
             {
                 FloorScanner.EvaluatePlayArea(null, null);
-                ClearLayers();
+                Layers.Clear();
                 return;
             }
             var holes = Round.PreparedHoles == null ? null : new List<Vector2>(Round.PreparedHoles).ToArray();
@@ -226,8 +226,8 @@ namespace ArHunt
             }
             if (rerollBiomes && Prepared != null && Placement != null)
             {
-                int retrySeed = LayoutSeed + ++biomeShuffle * 31;
-                RebuildLayers(Grid, Placement, retrySeed, true);
+                int retrySeed = Layers.NextSeed(false, LayoutSeed);
+                Layers.Rebuild(Grid, Placement, retrySeed, true);
                 var field = new PreparedField(
                     Grid,
                     holes,
@@ -246,7 +246,7 @@ namespace ArHunt
                     : new QuestSet(System.Array.Empty<Quest>(), retrySeed);
             }
             // After the layers: the round judges biome visits against the biomes shown (a rebuilt layout included), not the prepared ones.
-            Round.SetBiomes(biomesEnabled ? Biomes : null);
+            Round.SetBiomes(Layers.ActiveBiomes);
             objectRuntime.Reset();
             soundSlot.Reset();
         }

@@ -95,26 +95,23 @@ namespace ArHunt
         public FieldPreparer Preparer => fields?.Preparer;
         public PreparedField Prepared => Preparer?.Prepared;
         public HolePlacementResult Placement => Prepared?.Placement;
-        PreparedField appliedField;
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없어요.";
         public PhoneVoiceInput Sensors { get; private set; }
         public TorchOutput Torch { get; private set; }
         public FieldLighting Lighting { get; private set; }
 
-        /// <summary>Virtual biome patches of the current field (null when the feature is off or no field exists).</summary>
-        public BiomeLayout Biomes { get; private set; }
+        /// <summary>The biome patches and interactive objects on the field: their layouts, switches and views.</summary>
+        public FieldLayers Layers { get; private set; }
+
+        /// <summary>Virtual biome patches of the current field (null when no field exists).</summary>
+        public BiomeLayout Biomes => Layers?.Biomes;
         public BiomeView BiomeView { get; private set; }
-        readonly IBiomeLayoutProvider biomeProvider = new RuleBasedBiomeLayoutProvider();
         readonly SoundSlotStabilizer soundSlot = new SoundSlotStabilizer();
         public int SoundSlot => soundSlot.Current;
-        bool biomesEnabled;
-
-        HolePlacementResult biomesPlacementFor;
-        int biomeShuffle;
 
         // Stage 4: touchable objects, their runtime states, the touch router and the input-method gate.
-        public InteractiveObjectLayout Objects { get; private set; }
+        public InteractiveObjectLayout Objects => Layers?.Objects;
         FieldObjectRuntime objectRuntime;
         public IReadOnlyList<InteractiveObjectState> ObjectStates => objectRuntime.States;
         public InteractiveObjectView ObjectView { get; private set; }
@@ -154,9 +151,7 @@ namespace ArHunt
         bool wasTracking = true,
             wasPaused;
 
-        bool objectsEnabled;
         bool roundTicked;
-        const int ObjectSeedSalt = 0x0B1EC7;
         public string LastObjectEvent => objectRuntime.LastObjectEvent;
 
         public bool ObjectsUsable => objectRuntime.ObjectsUsable;
@@ -167,8 +162,6 @@ namespace ArHunt
 
         // The chosen layout can predate the most recent vertical anchor correction.
         FloorGrid confirmedGround;
-
-        const int BiomeSeedSalt = 0x5B10A3;
 
         public PhoneDepthInput Depth { get; private set; }
         public HapticOutput Haptics { get; private set; }

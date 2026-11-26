@@ -124,12 +124,10 @@ namespace ArHunt
             BiomeView = new GameObject("Biome patches").AddComponent<BiomeView>();
             BiomeView.transform.SetParent(boardRoot, false);
             BiomeView.Initialize();
-            biomesEnabled = settings.biomesEnabled;
             ObjectView = new GameObject("Touch objects").AddComponent<InteractiveObjectView>();
             ObjectView.transform.SetParent(boardRoot, false);
             ObjectView.Initialize();
             ObjectView.SetFeedbackCamera(ViewerCamera);
-            objectsEnabled = settings.objectsEnabled;
             objectRuntime = new FieldObjectRuntime(
                 () =>
                     new FieldObjectContext(
@@ -145,6 +143,15 @@ namespace ArHunt
                 Inputs,
                 (point, clip, channel, volume) => audioOutput.PlayAt(Frame, point, clip, channel, volume),
                 boardView.ShowRequest
+            );
+            // The layers take both switches from the settings; a change of biomes resets the movement sound's slot.
+            Layers = new FieldLayers(
+                settings,
+                BiomeView,
+                ObjectView,
+                objectRuntime,
+                () => new FieldLayerContext(Grid, confirmedGround, Placement, Round, BiomeLift),
+                soundSlot.Reset
             );
         }
 

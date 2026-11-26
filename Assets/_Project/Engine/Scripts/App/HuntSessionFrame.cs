@@ -295,7 +295,7 @@ namespace ArHunt
         void PresentMovementSound()
         {
             // Sound: the biome of the mole's cell when there is one, else its real material; held briefly against border flapping.
-            int requested = MovementSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
+            int requested = MovementSoundResolver.Slot(Grid, Layers.ActiveBiomes, Simulation.Motion.Position);
             int slot = soundSlot.Update(requested, Time.realtimeSinceStartupAsDouble, settings.soundSwitchHoldSeconds);
             audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch
                 ? MovementSoundResolver.PitchFor(

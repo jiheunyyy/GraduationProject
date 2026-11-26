@@ -16,39 +16,18 @@ namespace ArHunt
         {
             if (field == null)
             {
-                ClearLayers();
-                appliedField = null;
+                Layers.ShowNothing();
                 Quests = null;
                 return;
             }
-            if (ReferenceEquals(appliedField, field))
+            if (Layers.Shows(field))
                 return;
-            appliedField = field;
-            biomesPlacementFor = field.Placement;
             Quests = settings.questsEnabled
                 ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, database: settings.questDatabase)
                 : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
-            Biomes = field.Biomes;
-            Objects = field.Objects;
-            objectRuntime.Reset();
-            BiomeView.Show(
-                field.Grid,
-                Biomes,
-                BiomeLift,
-                biomesEnabled,
-                settings.biomeFeatherWidth,
-                DecorationBlocked,
-                settings.biomeDecorations,
-                confirmedGround
-            );
-            ObjectView.Show(Objects, BiomeLift, objectsEnabled, confirmedGround ?? field.Grid);
-            ObjectView.ResetClocks();
-            objectRuntime.Present(0);
-            soundSlot.Reset();
+            Layers.Show(field);
         }
-
-        HuntRules Rules(int holes) => settings.CreateHuntRules(holes);
 
         /// <summary>
         /// Pick a new random burrow layout on the current field. While scanning the preview simply re-rolls; on a
@@ -142,7 +121,7 @@ namespace ArHunt
 
         void StepPreparerCore(double budgetMs)
         {
-            bool changed = fields.Step(LayoutSeed, Seed + roundNumber, budgetMs, FloorScanner.Frozen, biomesEnabled);
+            bool changed = fields.Step(LayoutSeed, Seed + roundNumber, budgetMs, FloorScanner.Frozen, BiomesEnabled);
             // Coverage of the prepared routes on the latest floor: once per (latest floor, field).
             if (!ReferenceEquals(coverageGrid, Grid) || !ReferenceEquals(coverageField, Prepared))
             {
@@ -216,7 +195,7 @@ namespace ArHunt
             // The game board is the snapshot the layout was made on (decision 5): burrows, biomes, speed, sound and
             // visits all read one grid. Newer floor is only used again by the next re-validation or re-placement.
             confirmedGround = FloorScanner.RefreshSnapshot() ?? Grid;
-            fields.Confirm(shown, Seed + roundNumber, biomesEnabled);
+            fields.Confirm(shown, Seed + roundNumber, BiomesEnabled);
             boardView.SetGrid(Grid);
             Lighting.SetGrid(Grid);
             Lighting.LockMeasurement();
@@ -241,7 +220,7 @@ namespace ArHunt
             Grid = null;
             boardView.SetGrid(null);
             Lighting.SetGrid(null);
-            ClearLayers();
+            Layers.Clear();
             FloorScanner.ResetScan();
             Depth.ClearBaseline();
             Restart();
