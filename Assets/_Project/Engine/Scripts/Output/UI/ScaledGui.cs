@@ -6,12 +6,15 @@ namespace ArHunt
     public static class ScaledGui
     {
         static Font koreanFont;
+
         public static string OnOff(bool value) => value ? "켜짐" : "꺼짐";
 
         public static float Begin(float referenceWidth, float referenceHeight)
         {
-            if (!koreanFont) koreanFont = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
-            if (koreanFont) GUI.skin.font = koreanFont;
+            if (!koreanFont)
+                koreanFont = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+            if (koreanFont)
+                GUI.skin.font = koreanFont;
             float scale = Mathf.Min(Screen.width / referenceWidth, Screen.height / referenceHeight);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             GUI.skin.label.fontSize = 18;
@@ -31,13 +34,21 @@ namespace ArHunt
 
         public static void Label(Rect rect, string text, int size = 18, Color? color = null)
         {
-            GUI.Label(rect, text, new GUIStyle(GUI.skin.label)
-            {
-                fontSize = size, wordWrap = true,
-                normal = { textColor = color ?? Color.white }
-            });
+            GUI.Label(
+                rect,
+                text,
+                new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = size,
+                    wordWrap = true,
+                    normal = { textColor = color ?? Color.white },
+                }
+            );
         }
 
-        public static void End() { GUI.matrix = Matrix4x4.identity; }
+        public static void End()
+        {
+            GUI.matrix = Matrix4x4.identity;
+        }
     }
 }

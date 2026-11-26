@@ -13,16 +13,22 @@ namespace ArHunt
         void Awake()
         {
             var shader = Resources.Load<Shader>("BurrowClippedLit");
-            if (!shader) { Debug.LogError("[MoleMaterial] Missing burrow clipping shader"); return; }
+            if (!shader)
+            {
+                Debug.LogError("[MoleMaterial] Missing burrow clipping shader");
+                return;
+            }
             renderers = GetComponentsInChildren<Renderer>(true);
             foreach (var renderer in renderers)
             {
                 var copies = renderer.sharedMaterials;
                 for (int i = 0; i < copies.Length; i++)
                 {
-                    if (!copies[i]) continue;
+                    if (!copies[i])
+                        continue;
                     var copy = new Material(copies[i]) { shader = shader, name = copies[i].name + " (burrow)" };
-                    copies[i] = copy; materials.Add(copy);
+                    copies[i] = copy;
+                    materials.Add(copy);
                 }
                 renderer.sharedMaterials = copies;
             }
@@ -30,7 +36,8 @@ namespace ArHunt
 
         public void SetOpening(Transform board, Vector2 centre, float floor, float diameter)
         {
-            if (renderers == null) return;
+            if (renderers == null)
+                return;
             properties ??= new MaterialPropertyBlock();
             var normal = board.up;
             var world = board.TransformPoint(new Vector3(centre.x, floor, centre.y));
@@ -46,6 +53,11 @@ namespace ArHunt
             }
         }
 
-        void OnDestroy() { foreach (var material in materials) if (material) Destroy(material); }
+        void OnDestroy()
+        {
+            foreach (var material in materials)
+                if (material)
+                    Destroy(material);
+        }
     }
 }

@@ -26,12 +26,21 @@ namespace ArHunt
 
         Transform viewer;
         Transform facingRoot;
+
         /// <summary>The board owns model-axis correction; this pivot owns accumulated facing only.</summary>
         public void SetFacingRoot(Transform root) => facingRoot = root;
-        BonePose headPose, neckPose, spinePose;
-        ArmPose leftArm, rightArm;
-        float gazeYaw, gazePitch, diggingBlend, diggingTime;
-        bool digging, descending;
+
+        BonePose headPose,
+            neckPose,
+            spinePose;
+        ArmPose leftArm,
+            rightArm;
+        float gazeYaw,
+            gazePitch,
+            diggingBlend,
+            diggingTime;
+        bool digging,
+            descending;
         bool initialized;
         Transform[] animatedBones;
         Quaternion[] animatedRotations;
@@ -52,15 +61,24 @@ namespace ArHunt
                 this.bone = bone;
                 localRest = bone.localRotation;
                 rootRest = Quaternion.Inverse(root.rotation) * bone.rotation;
-                if (tip) direction = root.InverseTransformDirection(tip.position - bone.position).normalized;
+                if (tip)
+                    direction = root.InverseTransformDirection(tip.position - bone.position).normalized;
             }
 
-            public void Reset() { bone.localRotation = localRest; }
+            public void Reset()
+            {
+                bone.localRotation = localRest;
+            }
 
             public void Aim(Transform root, Vector3 target)
             {
-                bone.rotation = Quaternion.FromToRotation(root.TransformDirection(direction),
-                    root.TransformDirection(target.normalized)) * root.rotation * rootRest;
+                bone.rotation =
+                    Quaternion.FromToRotation(
+                        root.TransformDirection(direction),
+                        root.TransformDirection(target.normalized)
+                    )
+                    * root.rotation
+                    * rootRest;
             }
 
             public void Offset(Transform root, Quaternion offset)
@@ -73,7 +91,9 @@ namespace ArHunt
 
         sealed class ArmPose
         {
-            public BonePose upper, lower, hand;
+            public BonePose upper,
+                lower,
+                hand;
             public float side;
 
             public ArmPose(Transform root, Transform upper, Transform lower, Transform hand)
@@ -82,10 +102,16 @@ namespace ArHunt
                 this.lower = new BonePose(lower, root, hand);
                 this.hand = new BonePose(hand, root);
                 side = Mathf.Sign(root.InverseTransformPoint(upper.position).x);
-                if (side == 0) side = 1;
+                if (side == 0)
+                    side = 1;
             }
 
-            public void Reset() { upper.Reset(); lower.Reset(); hand.Reset(); }
+            public void Reset()
+            {
+                upper.Reset();
+                lower.Reset();
+                hand.Reset();
+            }
 
             public void Pose(Transform root, float cycle, float blend, bool sinking)
             {
@@ -93,20 +119,22 @@ namespace ArHunt
                 float reach = Mathf.Sin(cycle);
                 float scoop = Mathf.Cos(cycle);
                 float direction = sinking ? -1 : 1;
-                Vector3 upperTarget = new Vector3(side * (0.28f + blend * 0.12f),
+                Vector3 upperTarget = new Vector3(
+                    side * (0.28f + blend * 0.12f),
                     -0.82f + blend * reach * 0.36f,
-                    0.23f + blend * (0.25f + direction * scoop * 0.23f));
-                Vector3 lowerTarget = new Vector3(side * 0.08f,
+                    0.23f + blend * (0.25f + direction * scoop * 0.23f)
+                );
+                Vector3 lowerTarget = new Vector3(
+                    side * 0.08f,
                     -0.3f + blend * direction * scoop * 0.38f,
-                    0.85f + blend * reach * 0.16f);
+                    0.85f + blend * reach * 0.16f
+                );
                 if (sinking)
                 {
                     // Tuck the arms down alongside the body before sinking past the rim.
                     // Keep a small alternating stroke without sweeping across the burrow wall.
-                    upperTarget = new Vector3(side * .08f,
-                        -.95f + blend * reach * .08f, .12f);
-                    lowerTarget = new Vector3(-side * .12f,
-                        -.7f + blend * scoop * .08f, .25f + blend * reach * .06f);
+                    upperTarget = new Vector3(side * .08f, -.95f + blend * reach * .08f, .12f);
+                    lowerTarget = new Vector3(-side * .12f, -.7f + blend * scoop * .08f, .25f + blend * reach * .06f);
                 }
                 upper.Aim(root, upperTarget);
                 lower.Aim(root, lowerTarget);
@@ -114,19 +142,43 @@ namespace ArHunt
             }
         }
 
-        void Awake() { Initialize(); }
+        void Awake()
+        {
+            Initialize();
+        }
 
         void Initialize()
         {
-            if (initialized || !head || !neck || !spine || !leftUpperArm || !leftForearm ||
-                !leftHand || !rightUpperArm || !rightForearm || !rightHand) return;
+            if (
+                initialized
+                || !head
+                || !neck
+                || !spine
+                || !leftUpperArm
+                || !leftForearm
+                || !leftHand
+                || !rightUpperArm
+                || !rightForearm
+                || !rightHand
+            )
+                return;
             headPose = new BonePose(head, transform);
             neckPose = new BonePose(neck, transform);
             spinePose = new BonePose(spine, transform);
             leftArm = new ArmPose(transform, leftUpperArm, leftForearm, leftHand);
             rightArm = new ArmPose(transform, rightUpperArm, rightForearm, rightHand);
-            animatedBones = new[] { spine, neck, head, leftUpperArm, leftForearm, leftHand,
-                rightUpperArm, rightForearm, rightHand };
+            animatedBones = new[]
+            {
+                spine,
+                neck,
+                head,
+                leftUpperArm,
+                leftForearm,
+                leftHand,
+                rightUpperArm,
+                rightForearm,
+                rightHand,
+            };
             animatedRotations = new Quaternion[animatedBones.Length];
             initialized = true;
         }
@@ -148,19 +200,24 @@ namespace ArHunt
 
         void RestorePose()
         {
-            if (!initialized) return;
+            if (!initialized)
+                return;
             if (authoredAnimator)
             {
                 RestoreAnimatedPose();
                 return;
             }
-            spinePose.Reset(); neckPose.Reset(); headPose.Reset();
-            leftArm.Reset(); rightArm.Reset();
+            spinePose.Reset();
+            neckPose.Reset();
+            headPose.Reset();
+            leftArm.Reset();
+            rightArm.Reset();
         }
 
         void RestoreAnimatedPose()
         {
-            if (!hasAnimatedPose) return;
+            if (!hasAnimatedPose)
+                return;
             for (int i = 0; i < animatedBones.Length; i++)
                 animatedBones[i].localRotation = animatedRotations[i];
             hasAnimatedPose = false;
@@ -170,16 +227,22 @@ namespace ArHunt
         {
             // Constant animation curves may not be rewritten by Animator every frame.
             // Remove last frame's procedural offsets before animation evaluation.
-            if (authoredAnimator) RestoreAnimatedPose();
+            if (authoredAnimator)
+                RestoreAnimatedPose();
         }
 
         void LateUpdate()
         {
             Initialize();
             float dt = Time.deltaTime;
-            if (dt <= 0) return;
+            if (dt <= 0)
+                return;
             // A creature without the mole's head and arm bones still turns to the viewer; it only skips the poses.
-            if (!initialized) { TurnToViewer(transform.position, dt); return; }
+            if (!initialized)
+            {
+                TurnToViewer(transform.position, dt);
+                return;
+            }
             RestorePose();
             if (authoredAnimator && authoredAnimator.isActiveAndEnabled)
             {
@@ -226,19 +289,24 @@ namespace ArHunt
         /// <summary>Turns the facing pivot towards the viewer around the vertical axis. Returns the direction to the viewer.</summary>
         Vector3 TurnToViewer(Vector3 from, float dt)
         {
-            if (!viewer) return Vector3.zero;
+            if (!viewer)
+                return Vector3.zero;
             Vector3 towardViewer = viewer.position - from;
             Vector3 horizontal = Vector3.ProjectOnPlane(towardViewer, Vector3.up);
             var facing = facingRoot ? facingRoot : transform;
             if (horizontal.sqrMagnitude > 0.0001f)
-                facing.rotation = Quaternion.RotateTowards(facing.rotation,
-                    Quaternion.LookRotation(horizontal, Vector3.up), bodyTurnSpeed * dt);
+                facing.rotation = Quaternion.RotateTowards(
+                    facing.rotation,
+                    Quaternion.LookRotation(horizontal, Vector3.up),
+                    bodyTurnSpeed * dt
+                );
             return towardViewer;
         }
 
         void LayerDigging(ArmPose arm, float cycle)
         {
-            if (diggingBlend <= 0) return;
+            if (diggingBlend <= 0)
+                return;
             var upper = arm.upper.bone.localRotation;
             var lower = arm.lower.bone.localRotation;
             var hand = arm.hand.bone.localRotation;
@@ -248,6 +316,9 @@ namespace ArHunt
             arm.hand.bone.localRotation = Quaternion.Slerp(hand, arm.hand.bone.localRotation, diggingBlend);
         }
 
-        void OnDisable() { ResetMotion(); }
+        void OnDisable()
+        {
+            ResetMotion();
+        }
     }
 }

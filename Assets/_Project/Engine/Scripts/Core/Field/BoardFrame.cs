@@ -16,8 +16,12 @@ namespace ArHunt.Core
         }
 
         public Vector3 ToWorld(Vector3 boardPoint) => Origin + Rotation * boardPoint;
+
         public Vector3 ToLocal(Vector3 worldPoint) => Quaternion.Inverse(Rotation) * (worldPoint - Origin);
-        public Vector3 ToWorld(Vector2 groundPoint, float height = 0) => ToWorld(new Vector3(groundPoint.x, height, groundPoint.y));
+
+        public Vector3 ToWorld(Vector2 groundPoint, float height = 0) =>
+            ToWorld(new Vector3(groundPoint.x, height, groundPoint.y));
+
         public Vector2 GroundPoint(Vector3 worldPoint)
         {
             Vector3 local = ToLocal(worldPoint);

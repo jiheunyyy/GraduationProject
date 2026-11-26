@@ -14,12 +14,21 @@ namespace ArHunt
         public string preferencePrefix;
         public string androidIdentifier;
         public string StorageDirectory => Path.Combine(Application.persistentDataPath, storageFolder);
+
         public void Validate()
         {
-            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(storageFolder)
-                || storageFolder == "." || storageFolder == ".." || storageFolder.IndexOfAny(new[] {'/', '\\', ':'}) >= 0
-                || string.IsNullOrWhiteSpace(preferencePrefix) || string.IsNullOrWhiteSpace(androidIdentifier))
-                throw new InvalidOperationException("Game identity requires a title, local storage folder, preference prefix and Android identifier.");
+            if (
+                string.IsNullOrWhiteSpace(title)
+                || string.IsNullOrWhiteSpace(storageFolder)
+                || storageFolder == "."
+                || storageFolder == ".."
+                || storageFolder.IndexOfAny(new[] { '/', '\\', ':' }) >= 0
+                || string.IsNullOrWhiteSpace(preferencePrefix)
+                || string.IsNullOrWhiteSpace(androidIdentifier)
+            )
+                throw new InvalidOperationException(
+                    "Game identity requires a title, local storage folder, preference prefix and Android identifier."
+                );
         }
     }
 

@@ -16,83 +16,199 @@ namespace SignalHunter
     /// </summary>
     public sealed partial class SignalHunterApp
     {
-        int levelUpFrom, levelUpTo;
-        float levelUpAt = -1, craftedAt = -1;
+        int levelUpFrom,
+            levelUpTo;
+        float levelUpAt = -1,
+            craftedAt = -1;
         Vector2 levelUpScroll;
         RecipeDefinition craftedRecipe;
-        readonly List<ResultRow> levelUpRows = new List<ResultRow>(), craftedRows = new List<ResultRow>();
+        readonly List<ResultRow> levelUpRows = new List<ResultRow>(),
+            craftedRows = new List<ResultRow>();
         bool OnMenu => session.Opening && CurrentPage != Page.Title && !session.Boss.Active;
         bool LevelUpShowing => levelUpTo > levelUpFrom && OnMenu;
         bool CraftedShowing => craftedRecipe && OnMenu;
+
         /// <summary>Remembers a reward's level up until the menu can show it.</summary>
         void NoteLevelUp(ExperienceGrant grant)
         {
-            if (!grant.LeveledUp) return;
-            if (levelUpTo <= levelUpFrom) levelUpFrom = grant.LevelBefore;
-            levelUpTo = Mathf.Max(levelUpTo, grant.LevelAfter); levelUpAt = -1;
+            if (!grant.LeveledUp)
+                return;
+            if (levelUpTo <= levelUpFrom)
+                levelUpFrom = grant.LevelBefore;
+            levelUpTo = Mathf.Max(levelUpTo, grant.LevelAfter);
+            levelUpAt = -1;
         }
+
         /// <summary>Shows the level-up popup for the given levels without changing anything (F10 on a PC, and reviews).</summary>
-        public void PreviewLevelUp(int from, int to) { levelUpFrom = from; levelUpTo = Mathf.Max(from + 1, to); levelUpAt = -1; }
-        public void CloseLevelUp() { levelUpFrom = levelUpTo = 0; levelUpAt = -1; }
+        public void PreviewLevelUp(int from, int to)
+        {
+            levelUpFrom = from;
+            levelUpTo = Mathf.Max(from + 1, to);
+            levelUpAt = -1;
+        }
+
+        public void CloseLevelUp()
+        {
+            levelUpFrom = levelUpTo = 0;
+            levelUpAt = -1;
+        }
+
         /// <summary>Shows what a recipe made (called when a craft succeeds; reviews call it to look at the popup).</summary>
-        public void ShowCrafted(RecipeDefinition recipe) { craftedRecipe = recipe; craftedAt = -1; }
-        public void CloseCrafted() { craftedRecipe = null; craftedAt = -1; }
+        public void ShowCrafted(RecipeDefinition recipe)
+        {
+            craftedRecipe = recipe;
+            craftedAt = -1;
+        }
+
+        public void CloseCrafted()
+        {
+            craftedRecipe = null;
+            craftedAt = -1;
+        }
 
         /// <summary>
         /// The level up's screen: the page dims, the picture drops in among stars that twinkle out of step, the
         /// title and the line under it are written like the game's title, and the rows stand in a list on a
         /// sheet. Returns true on the touch that closes it (not taken at once: the touch that opened it must not).
         /// </summary>
-        bool DrawCelebration(float w, float h, float age, Texture2D picture, string title, string subtitle, string caption, List<ResultRow> rows, ref Vector2 scroll)
+        bool DrawCelebration(
+            float w,
+            float h,
+            float age,
+            Texture2D picture,
+            string title,
+            string subtitle,
+            string caption,
+            List<ResultRow> rows,
+            ref Vector2 scroll
+        )
         {
             // Dark enough that a busy page under it (the workbench) does not show through the words.
-            if (Event.current.type == EventType.Repaint) CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .84f), 0);
+            if (Event.current.type == EventType.Repaint)
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .84f), 0);
             const float pad = ResultPad;
-            float x = 24, width = w - 48, list = ListHeight(rows.Count, 6), height = pad + list + pad + 6;
+            float x = 24,
+                width = w - 48,
+                list = ListHeight(rows.Count, 6),
+                height = pad + list + pad + 6;
             float top = Mathf.Max(CozyGui.SafeTop + 40, (h - (300 + height)) * .5f);
-            float drop = age < .35f ? (1 - age / .35f) * -40 : 0, centre = w * .5f, emblem = top + drop;
+            float drop = age < .35f ? (1 - age / .35f) * -40 : 0,
+                centre = w * .5f,
+                emblem = top + drop;
             SignalSkin.DrawIcon(new Rect(centre - 48, emblem, 96, 96), picture);
-            (float dx, float dy, float size, float phase)[] stars = { (-118, 14, 5, 0), (-84, 70, 3, 1.3f), (-150, 62, 3, 2.1f), (112, 8, 4, .7f), (88, 66, 3, 2.6f), (148, 50, 5, 1.8f), (-40, -14, 3, 3.1f), (46, -18, 3, .4f) };
+            (float dx, float dy, float size, float phase)[] stars =
+            {
+                (-118, 14, 5, 0),
+                (-84, 70, 3, 1.3f),
+                (-150, 62, 3, 2.1f),
+                (112, 8, 4, .7f),
+                (88, 66, 3, 2.6f),
+                (148, 50, 5, 1.8f),
+                (-40, -14, 3, 3.1f),
+                (46, -18, 3, .4f),
+            };
             foreach (var star in stars)
             {
                 float glow = .55f + .45f * Mathf.Sin(age * 5 + star.phase * 2);
-                SignalSkin.Star(new Vector2(centre + star.dx, emblem + 40 + star.dy), star.size * (.8f + .2f * glow), new Color(SignalSkin.Gold.r, SignalSkin.Gold.g, SignalSkin.Gold.b, glow));
+                SignalSkin.Star(
+                    new Vector2(centre + star.dx, emblem + 40 + star.dy),
+                    star.size * (.8f + .2f * glow),
+                    new Color(SignalSkin.Gold.r, SignalSkin.Gold.g, SignalSkin.Gold.b, glow)
+                );
             }
             SignalSkin.Outlined(new Rect(0, top + 104, w, 70), title, 56, SignalSkin.Gold, TitleOutline, 3);
             SignalSkin.Outlined(new Rect(0, top + 176, w, 40), subtitle, 28, SignalSkin.Light, TitleOutline, 2);
             if (rows.Count > 0)
             {
-                var panel = new Rect(x, top + 236, width, height); SignalSkin.Panel(panel);
+                var panel = new Rect(x, top + 236, width, height);
+                SignalSkin.Panel(panel);
                 DrawList(x + pad, panel.y + pad, width - pad * 2, caption, rows, 6, ref scroll);
             }
             float hint = top + 236 + (rows.Count > 0 ? height : 0) + 16;
-            if (age > .6f && Mathf.Repeat(age, 1.1f) < .75f) SignalSkin.Outlined(new Rect(0, hint, w, 34), "화면을 터치하면 닫혀요", 20, SignalSkin.Light, TitleOutline, 2);
+            if (age > .6f && Mathf.Repeat(age, 1.1f) < .75f)
+                SignalSkin.Outlined(
+                    new Rect(0, hint, w, 34),
+                    "화면을 터치하면 닫혀요",
+                    20,
+                    SignalSkin.Light,
+                    TitleOutline,
+                    2
+                );
             return CozyGui.Clickable(new Rect(0, 0, w, h), age > .5f, out _);
         }
 
         void DrawLevelUp(float w, float h)
         {
-            if (!LevelUpShowing || CraftedShowing) return;
-            if (levelUpAt < 0) { levelUpAt = Time.unscaledTime; levelUpScroll = Vector2.zero; SignalAudio.Play("levelup", 2.5f); }
+            if (!LevelUpShowing || CraftedShowing)
+                return;
+            if (levelUpAt < 0)
+            {
+                levelUpAt = Time.unscaledTime;
+                levelUpScroll = Vector2.zero;
+                SignalAudio.Play("levelup", 2.5f);
+            }
             if (Event.current.type == EventType.Layout)
             {
                 levelUpRows.Clear();
                 int health = catalog.healthPerLevel * (levelUpTo - levelUpFrom);
-                if (health > 0) levelUpRows.Add(new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + health));
-                foreach (var spell in session.settings.attackSpells.spells.Where(s => s && s.acquisitionMode == SpellAcquisition.Level && s.unlockLevel > levelUpFrom && s.unlockLevel <= levelUpTo).OrderBy(s => s.unlockLevel))
-                    levelUpRows.Add(new ResultRow(spell.icon ? spell.icon.texture : SignalSkin.Icon("spell_" + spell.id), spell.displayName, "해금!", true));
+                if (health > 0)
+                    levelUpRows.Add(new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + health));
+                foreach (
+                    var spell in session
+                        .settings.attackSpells.spells.Where(s =>
+                            s
+                            && s.acquisitionMode == SpellAcquisition.Level
+                            && s.unlockLevel > levelUpFrom
+                            && s.unlockLevel <= levelUpTo
+                        )
+                        .OrderBy(s => s.unlockLevel)
+                )
+                    levelUpRows.Add(
+                        new ResultRow(
+                            spell.icon ? spell.icon.texture : SignalSkin.Icon("spell_" + spell.id),
+                            spell.displayName,
+                            "해금!",
+                            true
+                        )
+                    );
             }
             var picture = SignalSkin.Icon("level_trophy") ?? SignalSkin.Icon("reward_level");
-            if (DrawCelebration(w, h, Time.unscaledTime - levelUpAt, picture, "레벨 업!", $"Lv.{levelUpFrom}  →  Lv.{levelUpTo}", "새로 얻은 것", levelUpRows, ref levelUpScroll))
-            { CloseLevelUp(); SignalAudio.Play("confirm"); }
+            if (
+                DrawCelebration(
+                    w,
+                    h,
+                    Time.unscaledTime - levelUpAt,
+                    picture,
+                    "레벨 업!",
+                    $"Lv.{levelUpFrom}  →  Lv.{levelUpTo}",
+                    "새로 얻은 것",
+                    levelUpRows,
+                    ref levelUpScroll
+                )
+            )
+            {
+                CloseLevelUp();
+                SignalAudio.Play("confirm");
+            }
         }
 
         void DrawCrafted(float w, float h)
         {
-            if (!CraftedShowing) return;
-            var recipe = craftedRecipe; var spell = recipe.resultSpell; var item = recipe.resultItem;
-            if (craftedAt < 0) { craftedAt = Time.unscaledTime; SignalAudio.Play("craft", 2f); }
-            var icon = recipe.icon ? recipe.icon.texture : spell && spell.icon ? spell.icon.texture : item && item.icon ? item.icon.texture : SignalSkin.Icon("action_craft");
+            if (!CraftedShowing)
+                return;
+            var recipe = craftedRecipe;
+            var spell = recipe.resultSpell;
+            var item = recipe.resultItem;
+            if (craftedAt < 0)
+            {
+                craftedAt = Time.unscaledTime;
+                SignalAudio.Play("craft", 2f);
+            }
+            var icon =
+                recipe.icon ? recipe.icon.texture
+                : spell && spell.icon ? spell.icon.texture
+                : item && item.icon ? item.icon.texture
+                : SignalSkin.Icon("action_craft");
             if (Event.current.type == EventType.Layout)
             {
                 // What it is worth: a spell's element and damage, an armour's protection, how many of an item are owned now.
@@ -100,51 +216,111 @@ namespace SignalHunter
                 if (spell)
                 {
                     var element = catalog.elements.FirstOrDefault(e => e && e.id == spell.elementId);
-                    craftedRows.Add(new ResultRow(SignalSkin.Icon("element_" + (element ? element.id : "none")), "속성", element ? element.displayName : "무속성"));
-                    craftedRows.Add(new ResultRow(SignalSkin.Icon("action_boss"), "기본 피해", spell.damage.ToString()));
+                    craftedRows.Add(
+                        new ResultRow(
+                            SignalSkin.Icon("element_" + (element ? element.id : "none")),
+                            "속성",
+                            element ? element.displayName : "무속성"
+                        )
+                    );
+                    craftedRows.Add(
+                        new ResultRow(SignalSkin.Icon("action_boss"), "기본 피해", spell.damage.ToString())
+                    );
                 }
                 else if (item)
                 {
                     int owned = Progress.Player.Data.inventory.items.Find(s => s.id == item.id)?.quantity ?? 0;
                     craftedRows.Add(new ResultRow(icon, "가진 수", owned + "개"));
                     if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
-                        craftedRows.Add(new ResultRow(SignalSkin.Icon("action_boss"), item.element ? item.element.displayName + " 마법 피해" : "모든 마법 피해", $"+{item.attackBonusPercent:0.#}%"));
+                        craftedRows.Add(
+                            new ResultRow(
+                                SignalSkin.Icon("action_boss"),
+                                item.element ? item.element.displayName + " 마법 피해" : "모든 마법 피해",
+                                $"+{item.attackBonusPercent:0.#}%"
+                            )
+                        );
                     else if (item.kind == ItemKind.Equipment)
                     {
-                        craftedRows.Add(new ResultRow(SignalSkin.Icon("slot_body"), "받는 피해", $"-{item.damageReductionPercent:0.#}%"));
-                        if (item.bonusHealth > 0) craftedRows.Add(new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + item.bonusHealth));
+                        craftedRows.Add(
+                            new ResultRow(
+                                SignalSkin.Icon("slot_body"),
+                                "받는 피해",
+                                $"-{item.damageReductionPercent:0.#}%"
+                            )
+                        );
+                        if (item.bonusHealth > 0)
+                            craftedRows.Add(
+                                new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + item.bonusHealth)
+                            );
                     }
                 }
             }
-            string made = spell ? spell.displayName : item ? item.displayName + (recipe.resultAmount > 1 ? " ×" + recipe.resultAmount : "") : recipe.displayName;
+            string made =
+                spell ? spell.displayName
+                : item ? item.displayName + (recipe.resultAmount > 1 ? " ×" + recipe.resultAmount : "")
+                : recipe.displayName;
             float age = Time.unscaledTime - craftedAt;
-            if (Event.current.type == EventType.Repaint) CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .7f), 0);
+            if (Event.current.type == EventType.Repaint)
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .7f), 0);
             // A small card, as tall as what it holds, that settles into place: the news, the thing in a golden
             // frame with stars twinkling at its corners, its name, then what it is worth.
-            const float pad = 24, frame = 124, row = 38;
+            const float pad = 24,
+                frame = 124,
+                row = 38;
             float stats = craftedRows.Count > 0 ? craftedRows.Count * row + 8 + 14 : 0;
             float height = pad + 40 + 32 + frame + 14 + 34 + 14 + stats + 30 + pad;
             var card = new Rect(48, (h - height) * .5f + (age < .22f ? (1 - age / .22f) * -18 : 0), w - 96, height);
             SignalSkin.Popup(card);
             var area = new Rect(card.x + pad, card.y + pad, card.width - pad * 2, height - pad * 2);
             string news = spell ? "마법 습득!" : "제작 완료!";
-            CozyGui.Title(new Rect(area.x, area.y, area.width, 40), news, 26, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
+            CozyGui.Title(
+                new Rect(area.x, area.y, area.width, 40),
+                news,
+                26,
+                SignalSkin.Ink,
+                TextAnchor.MiddleCenter,
+                true
+            );
             CozyGui.Box(new Rect(area.x, area.y + 46, area.width, 2), DetailRule, 0);
             var slot = new Rect(area.center.x - frame * .5f, area.y + 72, frame, frame);
             SignalSkin.Card(slot, true, false);
             SignalSkin.DrawIcon(new Rect(slot.x + 22, slot.y + 18, frame - 44, frame - 44), icon);
-            (float dx, float dy, float size, float phase)[] stars = { (-.5f, -.5f, 3, 0), (.5f, -.5f, 2, 1.7f), (-.5f, .5f, 2, 2.6f), (.5f, .5f, 3, .9f), (-.86f, 0, 2, 3.4f), (.86f, 0, 2, 1.2f) };
+            (float dx, float dy, float size, float phase)[] stars =
+            {
+                (-.5f, -.5f, 3, 0),
+                (.5f, -.5f, 2, 1.7f),
+                (-.5f, .5f, 2, 2.6f),
+                (.5f, .5f, 3, .9f),
+                (-.86f, 0, 2, 3.4f),
+                (.86f, 0, 2, 1.2f),
+            };
             foreach (var star in stars)
             {
                 float glow = .5f + .5f * Mathf.Sin(age * 5 + star.phase * 2);
-                SignalSkin.Star(new Vector2(slot.center.x + star.dx * (frame + 22), slot.center.y + star.dy * (frame + 14) - 3), star.size * (.8f + .2f * glow), new Color(DetailStar.r, DetailStar.g, DetailStar.b, .35f + .65f * glow));
+                SignalSkin.Star(
+                    new Vector2(slot.center.x + star.dx * (frame + 22), slot.center.y + star.dy * (frame + 14) - 3),
+                    star.size * (.8f + .2f * glow),
+                    new Color(DetailStar.r, DetailStar.g, DetailStar.b, .35f + .65f * glow)
+                );
             }
             float y = slot.yMax + 14;
             CozyGui.Title(new Rect(area.x, y, area.width, 34), made, 22, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
             y += 34 + 14;
-            if (craftedRows.Count > 0) y = Stats(area, y, craftedRows.Select(r => (r.Icon, r.Name, r.Amount)).ToArray()) + 2;
-            if (age > .6f) SignalSkin.Text(new Rect(area.x, y, area.width, 30), "화면을 터치하면 닫혀요", 15, true, TextAnchor.MiddleCenter);
-            if (CozyGui.Clickable(new Rect(0, 0, w, h), age > .5f, out _)) { CloseCrafted(); SignalAudio.Play("confirm"); }
+            if (craftedRows.Count > 0)
+                y = Stats(area, y, craftedRows.Select(r => (r.Icon, r.Name, r.Amount)).ToArray()) + 2;
+            if (age > .6f)
+                SignalSkin.Text(
+                    new Rect(area.x, y, area.width, 30),
+                    "화면을 터치하면 닫혀요",
+                    15,
+                    true,
+                    TextAnchor.MiddleCenter
+                );
+            if (CozyGui.Clickable(new Rect(0, 0, w, h), age > .5f, out _))
+            {
+                CloseCrafted();
+                SignalAudio.Play("confirm");
+            }
         }
     }
 }

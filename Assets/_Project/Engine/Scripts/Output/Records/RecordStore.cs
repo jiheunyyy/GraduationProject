@@ -25,9 +25,11 @@ namespace ArHunt
         public string BackupPath => Path + ".bak";
         public string LastError { get; private set; }
         public bool Loaded { get; private set; }
+
         /// <summary>The existing file could not be read at all (not parsed: not even read). Nothing is written until a read succeeds.</summary>
         public bool ReadFailed { get; private set; }
         public int Migrations { get; private set; }
+
         /// <summary>The main file read fine (so it may become the next backup).</summary>
         bool mainValid;
         readonly List<RoundRecord> records = new List<RoundRecord>();
@@ -36,95 +38,190 @@ namespace ArHunt
         public bool HasUnsaved => unsaved.Count > 0;
         public static string DefaultDirectory => System.IO.Path.Combine(Application.persistentDataPath, "MoleHunt");
 
-        public RecordStore(string directory = null) { Directory = directory ?? DefaultDirectory; }
+        public RecordStore(string directory = null)
+        {
+            Directory = directory ?? DefaultDirectory;
+        }
 
         public bool Load()
         {
-            records.Clear(); unsaved.Clear(); LastError = null; Loaded = false; mainValid = false; ReadFailed = false;
+            records.Clear();
+            unsaved.Clear();
+            LastError = null;
+            Loaded = false;
+            mainValid = false;
+            ReadFailed = false;
             bool ok = ReadInto();
-            Loaded = true; return ok;
+            Loaded = true;
+            return ok;
         }
+
         /// <summary>Reads the main file (or the backup) into the list, merging with what is already held. False when nothing usable could be read.</summary>
         bool ReadInto()
         {
-            string json = null; bool mainExists = File.Exists(Path);
+            string json = null;
+            bool mainExists = File.Exists(Path);
             if (mainExists)
             {
-                try { json = File.ReadAllText(Path, Encoding.UTF8); }
+                try
+                {
+                    json = File.ReadAllText(Path, Encoding.UTF8);
+                }
                 catch (Exception e)
                 {
                     // Could not even read it: keep hands off the file until it can be read again.
-                    ReadFailed = true; LastError = "기록 파일을 읽지 못했어요: " + e.Message; return false;
+                    ReadFailed = true;
+                    LastError = "기록 파일을 읽지 못했어요: " + e.Message;
+                    return false;
                 }
                 var file = Parse(json);
-                if (file != null) { Adopt(file); mainValid = true; ReadFailed = false; return true; }
+                if (file != null)
+                {
+                    Adopt(file);
+                    mainValid = true;
+                    ReadFailed = false;
+                    return true;
+                }
                 try
                 {
                     string aside = Path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
                     File.Copy(Path, aside, true);
                     LastError = "기록 파일을 읽을 수 없어 " + System.IO.Path.GetFileName(aside) + "로 보관했어요";
                 }
-                catch (Exception e) { ReadFailed = true; LastError = "손상된 기록 파일을 보관하지 못했어요: " + e.Message; return false; }
+                catch (Exception e)
+                {
+                    ReadFailed = true;
+                    LastError = "손상된 기록 파일을 보관하지 못했어요: " + e.Message;
+                    return false;
+                }
             }
             // No main file (a save was interrupted between the swap steps, or the file is gone) or an unreadable one: the backup counts.
             if (File.Exists(BackupPath))
             {
                 string backupJson = null;
-                try { backupJson = File.ReadAllText(BackupPath, Encoding.UTF8); }
-                catch (Exception e) { ReadFailed = true; LastError = (LastError != null ? LastError + " · " : "") + "백업도 읽지 못했어요: " + e.Message; return false; }
+                try
+                {
+                    backupJson = File.ReadAllText(BackupPath, Encoding.UTF8);
+                }
+                catch (Exception e)
+                {
+                    ReadFailed = true;
+                    LastError = (LastError != null ? LastError + " · " : "") + "백업도 읽지 못했어요: " + e.Message;
+                    return false;
+                }
                 if (Parse(backupJson) is RecordFile backup)
                 {
-                    Adopt(backup); ReadFailed = false;
-                    LastError = (LastError != null ? LastError + " · 백업에서 복구" : "기록 파일이 없어 백업에서 복구했어요");
+                    Adopt(backup);
+                    ReadFailed = false;
+                    LastError = (
+                        LastError != null ? LastError + " · 백업에서 복구" : "기록 파일이 없어 백업에서 복구했어요"
+                    );
                     // Make the recovered records the main file again right away (the backup stays as it is).
-                    if (WriteMain()) mainValid = true; else LastError += " · 다시 쓰기 실패";
+                    if (WriteMain())
+                        mainValid = true;
+                    else
+                        LastError += " · 다시 쓰기 실패";
                     return true;
                 }
             }
             ReadFailed = false;
             return LastError == null;
         }
+
         void Adopt(RecordFile file)
         {
-            if (file.formatVersion < RoundRecord.FormatVersion) { Migrate(file); Migrations++; }
-            foreach (var r in file.records) if (r != null && !string.IsNullOrEmpty(r.roundId) && Find(r.roundId) == null) records.Add(r);
+            if (file.formatVersion < RoundRecord.FormatVersion)
+            {
+                Migrate(file);
+                Migrations++;
+            }
+            foreach (var r in file.records)
+                if (r != null && !string.IsNullOrEmpty(r.roundId) && Find(r.roundId) == null)
+                    records.Add(r);
         }
+
         /// <summary>Format conversions, oldest first. Version 0 files (no version field) carry the same fields; nothing to change yet.</summary>
         public static void Migrate(RecordFile file)
         {
             if (file.formatVersion < 1)
             {
-                foreach (var r in file.records) if (r != null) { if (r.quests == null) r.quests = Array.Empty<QuestRecord>(); if (r.scoreRuleVersion <= 0) r.scoreRuleVersion = QuestCatalog.ScoreRuleVersion; r.formatVersion = 1; }
+                foreach (var r in file.records)
+                    if (r != null)
+                    {
+                        if (r.quests == null)
+                            r.quests = Array.Empty<QuestRecord>();
+                        if (r.scoreRuleVersion <= 0)
+                            r.scoreRuleVersion = QuestCatalog.ScoreRuleVersion;
+                        r.formatVersion = 1;
+                    }
             }
             file.formatVersion = RoundRecord.FormatVersion;
         }
+
         static RecordFile Parse(string json)
         {
-            if (string.IsNullOrWhiteSpace(json)) return null;
-            try { var file = JsonUtility.FromJson<RecordFile>(json); return file?.records == null ? null : file; }
-            catch { return null; }
+            if (string.IsNullOrWhiteSpace(json))
+                return null;
+            try
+            {
+                var file = JsonUtility.FromJson<RecordFile>(json);
+                return file?.records == null ? null : file;
+            }
+            catch
+            {
+                return null;
+            }
         }
-        public RoundRecord Find(string roundId) { foreach (var r in records) if (r.roundId == roundId) return r; return null; }
+
+        public RoundRecord Find(string roundId)
+        {
+            foreach (var r in records)
+                if (r.roundId == roundId)
+                    return r;
+            return null;
+        }
+
         public bool IsSaved(string roundId) => Find(roundId) != null && !unsaved.Contains(roundId);
 
         /// <summary>Adds the record (unless already present) and writes the file. True only when the record is on disk; a later call retries an unsaved one.</summary>
         public bool Add(RoundRecord record)
         {
-            if (record == null || string.IsNullOrEmpty(record.roundId)) { LastError = "라운드 ID 없음"; return false; }
-            if (!Loaded) Load();
-            if (Find(record.roundId) == null) { records.Add(record); unsaved.Add(record.roundId); }
-            else if (!unsaved.Contains(record.roundId)) { LastError = null; return true; }
+            if (record == null || string.IsNullOrEmpty(record.roundId))
+            {
+                LastError = "라운드 ID 없음";
+                return false;
+            }
+            if (!Loaded)
+                Load();
+            if (Find(record.roundId) == null)
+            {
+                records.Add(record);
+                unsaved.Add(record.roundId);
+            }
+            else if (!unsaved.Contains(record.roundId))
+            {
+                LastError = null;
+                return true;
+            }
             return Save();
         }
+
         /// <summary>Writes whatever is unsaved; true when nothing is left unsaved.</summary>
         public bool Retry() => !HasUnsaved || Save();
+
         public bool Save()
         {
             // After a failed read, the file on disk is the truth we have not seen: read it first and merge our unsaved records into it.
-            if (ReadFailed && !ReadInto()) return false;
-            if (!WriteMain()) return false;
-            unsaved.Clear(); mainValid = true; LastError = null; return true;
+            if (ReadFailed && !ReadInto())
+                return false;
+            if (!WriteMain())
+                return false;
+            unsaved.Clear();
+            mainValid = true;
+            LastError = null;
+            return true;
         }
+
         bool WriteMain()
         {
             try
@@ -136,13 +233,19 @@ namespace ArHunt
                 if (File.Exists(Path))
                 {
                     // Only a file that was read successfully may become the backup: a corrupt main file never overwrites a good one.
-                    if (mainValid) File.Copy(Path, BackupPath, true);
+                    if (mainValid)
+                        File.Copy(Path, BackupPath, true);
                     File.Replace(temp, Path, null);
                 }
-                else File.Move(temp, Path);
+                else
+                    File.Move(temp, Path);
                 return true;
             }
-            catch (Exception e) { LastError = "기록 저장 실패: " + e.Message; return false; }
+            catch (Exception e)
+            {
+                LastError = "기록 저장 실패: " + e.Message;
+                return false;
+            }
         }
     }
 }

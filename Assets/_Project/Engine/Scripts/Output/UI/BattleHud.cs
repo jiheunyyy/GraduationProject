@@ -1,5 +1,5 @@
-using UnityEngine;
 using ArHunt.Core;
+using UnityEngine;
 
 namespace ArHunt
 {
@@ -8,12 +8,14 @@ namespace ArHunt
     {
         void DrawBattle(BossBattleController battle);
     }
+
     /// <summary>A product front end that draws the end of a hunt itself; without one the shared result card is used.</summary>
     public interface IHuntResultFrontEnd
     {
         /// <summary>Called inside the HUD's GUI pass (CozyGui units), once the catch or the escape has played out.</summary>
         void DrawHuntResult(Core.HuntRound round, float width, float height);
     }
+
     /// <summary>
     /// A product front end that draws the settings popup itself, wherever it is opened (its menu, a hunt, a battle);
     /// without one the shared settings card is used. Opening, closing and pausing stay with FlowHud.
@@ -23,87 +25,188 @@ namespace ArHunt
         /// <summary>Called inside a GUI pass (CozyGui units) while FlowHud.SettingsOpen.</summary>
         void DrawSettings(float width, float height);
     }
+
     public sealed class BattleHud
     {
         Vector2 rewardScroll;
         string rewardId;
+
         public void Draw(BossBattleController controller)
         {
-            if(!controller.Active) return;
-            GUI.depth=-110; CozyGui.Begin(); float w=CozyGui.Width,h=CozyGui.Height;
+            if (!controller.Active)
+                return;
+            GUI.depth = -110;
+            CozyGui.Begin();
+            float w = CozyGui.Width,
+                h = CozyGui.Height;
             // A skinned panel has a drawn rim at the bottom: the lower bar gets that much more room.
-            var top=new Rect(16,CozyGui.SafeTop,w-32,CozyGui.Skin!=null?114:106); CozyGui.Card(top);
-            CozyGui.Title(new Rect(32,top.y+10,w-112,28),$"{controller.MonsterName}  {controller.Battle.Turn}턴",22);
-            if(CozyGui.IconButton(new Rect(w-64,top.y+6,36,36),CozyIcon.Back,CozyGui.Sky,CozyGui.SkyDark,hitPadding:6)) { controller.Exit(!controller.Captured); CozyGui.End(); return; }
-            Bar(new Rect(32,top.y+46,w-64,22),controller.Captured ? "몬스터" : "보스",controller.Battle.BossHealth,controller.Battle.MaximumBossHealth,CozyGui.AlertRed);
-            Bar(new Rect(32,top.y+76,w-64,22),"나",controller.Battle.PlayerHealth,controller.Battle.MaximumPlayerHealth,CozyGui.Leaf);
-            if(!controller.Battle.Finished)CozyGui.Crosshair(new Vector2(w*.5f,h*.5f));
-            if(controller.Battle.Finished)
+            var top = new Rect(16, CozyGui.SafeTop, w - 32, CozyGui.Skin != null ? 114 : 106);
+            CozyGui.Card(top);
+            CozyGui.Title(
+                new Rect(32, top.y + 10, w - 112, 28),
+                $"{controller.MonsterName}  {controller.Battle.Turn}턴",
+                22
+            );
+            if (
+                CozyGui.IconButton(
+                    new Rect(w - 64, top.y + 6, 36, 36),
+                    CozyIcon.Back,
+                    CozyGui.Sky,
+                    CozyGui.SkyDark,
+                    hitPadding: 6
+                )
+            )
             {
-                bool won=controller.Battle.Phase==BattlePhase.Won;
-                AimText(w,h*.5f-80,won ? (controller.Captured ? "토벌 성공" : "클리어!") : controller.Captured ? "토벌 실패, 보상 없음" : "전투 패배",24);
-                if(rewardId!=controller.LastResult?.encounterId){rewardId=controller.LastResult?.encounterId;rewardScroll=Vector2.zero;}
-                if(!string.IsNullOrEmpty(controller.RewardText))
+                controller.Exit(!controller.Captured);
+                CozyGui.End();
+                return;
+            }
+            Bar(
+                new Rect(32, top.y + 46, w - 64, 22),
+                controller.Captured ? "몬스터" : "보스",
+                controller.Battle.BossHealth,
+                controller.Battle.MaximumBossHealth,
+                CozyGui.AlertRed
+            );
+            Bar(
+                new Rect(32, top.y + 76, w - 64, 22),
+                "나",
+                controller.Battle.PlayerHealth,
+                controller.Battle.MaximumPlayerHealth,
+                CozyGui.Leaf
+            );
+            if (!controller.Battle.Finished)
+                CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
+            if (controller.Battle.Finished)
+            {
+                bool won = controller.Battle.Phase == BattlePhase.Won;
+                AimText(
+                    w,
+                    h * .5f - 80,
+                    won ? (controller.Captured ? "토벌 성공" : "클리어!")
+                        : controller.Captured ? "토벌 실패, 보상 없음"
+                        : "전투 패배",
+                    24
+                );
+                if (rewardId != controller.LastResult?.encounterId)
                 {
-                    float areaHeight=Mathf.Max(60,h*.5f-CozyGui.SafeBottom-100);
-                    float textHeight=CozyGui.Style(18,TextAnchor.UpperCenter).CalcHeight(new GUIContent(controller.RewardText),w-64)+8;
-                    rewardScroll=GUI.BeginScrollView(new Rect(16,h*.5f-44,w-32,areaHeight),rewardScroll,new Rect(0,0,w-52,textHeight));
-                    AimText(w-52,0,controller.RewardText,18,textHeight);GUI.EndScrollView();
+                    rewardId = controller.LastResult?.encounterId;
+                    rewardScroll = Vector2.zero;
                 }
-                if(controller.Captured)
+                if (!string.IsNullOrEmpty(controller.RewardText))
                 {
-                    if(CozyGui.Primary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-80,280,56),"몰이 결과")) controller.Exit(false);
+                    float areaHeight = Mathf.Max(60, h * .5f - CozyGui.SafeBottom - 100);
+                    float textHeight =
+                        CozyGui
+                            .Style(18, TextAnchor.UpperCenter)
+                            .CalcHeight(new GUIContent(controller.RewardText), w - 64) + 8;
+                    rewardScroll = GUI.BeginScrollView(
+                        new Rect(16, h * .5f - 44, w - 32, areaHeight),
+                        rewardScroll,
+                        new Rect(0, 0, w - 52, textHeight)
+                    );
+                    AimText(w - 52, 0, controller.RewardText, 18, textHeight);
+                    GUI.EndScrollView();
                 }
-                else if(won)
+                if (controller.Captured)
+                {
+                    if (CozyGui.Primary(new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56), "몰이 결과"))
+                        controller.Exit(false);
+                }
+                else if (won)
                 {
                     // A cleared stage is not replayed from here; the stage list decides what opens next.
-                    if(CozyGui.Primary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-80,280,56),"돌아가기")) controller.Exit();
+                    if (CozyGui.Primary(new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56), "돌아가기"))
+                        controller.Exit();
                 }
                 else
                 {
-                    bool retryEnabled=controller.CanRetry;
-                    if(!retryEnabled)AimText(w,h-CozyGui.SafeBottom-118,controller.RetryHint,18);
-                    if(CozyGui.Primary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-80,280,56),controller.RetryText,retryEnabled)) controller.Retry();
-                    if(CozyGui.Secondary(new Rect(w*.5f-140,h-CozyGui.SafeBottom-144,280,48),"돌아가기")) controller.Exit();
+                    bool retryEnabled = controller.CanRetry;
+                    if (!retryEnabled)
+                        AimText(w, h - CozyGui.SafeBottom - 118, controller.RetryHint, 18);
+                    if (
+                        CozyGui.Primary(
+                            new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56),
+                            controller.RetryText,
+                            retryEnabled
+                        )
+                    )
+                        controller.Retry();
+                    if (CozyGui.Secondary(new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 144, 280, 48), "돌아가기"))
+                        controller.Exit();
                 }
             }
-            else if(!controller.Available) AimText(w,h*.5f-60,"추적 대기",18);
-            else if(controller.Battle.Phase==BattlePhase.PlayerTurn)
+            else if (!controller.Available)
+                AimText(w, h * .5f - 60, "추적 대기", 18);
+            else if (controller.Battle.Phase == BattlePhase.PlayerTurn)
             {
-                if(controller.Battle.Combo.Count>0) AimText(w,top.yMax+16,controller.ComboText,18);
-                if(controller.Battle.CanAttack) AimText(w,top.yMax+44,controller.Battle.Spell.Name,20);
-                const float action=96, reset=48;
-                float bottom=h-CozyGui.SafeBottom;
-                var attackRect=new Rect(w*.5f-action*.5f,bottom-action-110,action,action);
-                if(CozyGui.CircleButton(attackRect,CozyIcon.Target,CozyGui.Leaf,CozyGui.LeafDark,controller.Battle.CanAttack)) controller.Attack();
-                if(CozyGui.CircleButton(new Rect(w*.5f-reset*.5f,bottom-reset-16,reset,reset),CozyIcon.Refresh,CozyGui.Sky,CozyGui.SkyDark,controller.Battle.Combo.Count>0)) controller.ResetCombo();
+                if (controller.Battle.Combo.Count > 0)
+                    AimText(w, top.yMax + 16, controller.ComboText, 18);
+                if (controller.Battle.CanAttack)
+                    AimText(w, top.yMax + 44, controller.Battle.Spell.Name, 20);
+                const float action = 96,
+                    reset = 48;
+                float bottom = h - CozyGui.SafeBottom;
+                var attackRect = new Rect(w * .5f - action * .5f, bottom - action - 110, action, action);
+                if (
+                    CozyGui.CircleButton(
+                        attackRect,
+                        CozyIcon.Target,
+                        CozyGui.Leaf,
+                        CozyGui.LeafDark,
+                        controller.Battle.CanAttack
+                    )
+                )
+                    controller.Attack();
+                if (
+                    CozyGui.CircleButton(
+                        new Rect(w * .5f - reset * .5f, bottom - reset - 16, reset, reset),
+                        CozyIcon.Refresh,
+                        CozyGui.Sky,
+                        CozyGui.SkyDark,
+                        controller.Battle.Combo.Count > 0
+                    )
+                )
+                    controller.ResetCombo();
             }
-            else if(controller.Battle.Phase==BattlePhase.BossTell)
+            else if (controller.Battle.Phase == BattlePhase.BossTell)
             {
-                AimText(w,h*.5f-82,$"{controller.Battle.AttackName} {controller.Battle.Remaining:F1}",20);
-                AimText(w,h*.5f-54,AttackSpellCatalog.DirectionName(controller.PlayerDirection),18);
+                AimText(w, h * .5f - 82, $"{controller.Battle.AttackName} {controller.Battle.Remaining:F1}", 20);
+                AimText(w, h * .5f - 54, AttackSpellCatalog.DirectionName(controller.PlayerDirection), 18);
             }
             else
             {
-                string result=controller.Battle.Phase==BattlePhase.PlayerAttack
-                    ? AttackResultText(controller.Battle)
-                    : controller.Battle.Interrupted ? "공격 차단" : controller.Battle.Message;
-                AimText(w,h*.5f-60,result,18);
+                string result =
+                    controller.Battle.Phase == BattlePhase.PlayerAttack ? AttackResultText(controller.Battle)
+                    : controller.Battle.Interrupted ? "공격 차단"
+                    : controller.Battle.Message;
+                AimText(w, h * .5f - 60, result, 18);
             }
             CozyGui.End();
         }
-        public static string AttackResultText(BossBattle battle) => battle.LastHitPart==BossPart.Miss ? "MISS" : $"{battle.LastDamage} 피해"+BossBattleController.EffectivenessText(battle.LastAttackElementMultiplier);
-        static void AimText(float width,float y,string text,int size,float height=26)
+
+        public static string AttackResultText(BossBattle battle) =>
+            battle.LastHitPart == BossPart.Miss
+                ? "MISS"
+                : $"{battle.LastDamage} 피해"
+                    + BossBattleController.EffectivenessText(battle.LastAttackElementMultiplier);
+
+        static void AimText(float width, float y, string text, int size, float height = 26)
         {
-            var rect=new Rect(16,y,width-32,height);
-            var shadow=rect; shadow.position+=new Vector2(1,1);
-            CozyGui.Text(shadow,text,size,new Color(0,0,0,.85f),TextAnchor.MiddleCenter);
-            CozyGui.Text(rect,text,size,Color.white,TextAnchor.MiddleCenter);
+            var rect = new Rect(16, y, width - 32, height);
+            var shadow = rect;
+            shadow.position += new Vector2(1, 1);
+            CozyGui.Text(shadow, text, size, new Color(0, 0, 0, .85f), TextAnchor.MiddleCenter);
+            CozyGui.Text(rect, text, size, Color.white, TextAnchor.MiddleCenter);
         }
-        static void Bar(Rect rect,string label,int value,int max,Color color)
+
+        static void Bar(Rect rect, string label, int value, int max, Color color)
         {
-            CozyGui.Box(rect,CozyGui.Sky); var fill=rect; fill.width*=Mathf.Clamp01(value/(float)Mathf.Max(1,max)); CozyGui.Box(fill,color);
-            CozyGui.Text(rect,$"{label}  {value} / {max}",18,CozyGui.Ink,TextAnchor.MiddleCenter);
+            CozyGui.Box(rect, CozyGui.Sky);
+            var fill = rect;
+            fill.width *= Mathf.Clamp01(value / (float)Mathf.Max(1, max));
+            CozyGui.Box(fill, color);
+            CozyGui.Text(rect, $"{label}  {value} / {max}", 18, CozyGui.Ink, TextAnchor.MiddleCenter);
         }
     }
 }

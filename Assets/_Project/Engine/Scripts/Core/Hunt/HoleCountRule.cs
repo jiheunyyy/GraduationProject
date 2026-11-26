@@ -18,13 +18,18 @@ namespace ArHunt.Core
         public int CountFor(float area)
         {
             const float epsilon = .0001f;
-            if (AreaSteps == null || AreaSteps.Length == 0 || float.IsNaN(area) || area + epsilon < AreaSteps[0]) return 0;
+            if (AreaSteps == null || AreaSteps.Length == 0 || float.IsNaN(area) || area + epsilon < AreaSteps[0])
+                return 0;
             int count = FirstCount - 1;
-            foreach (float step in AreaSteps) if (area + epsilon >= step) count++;
+            foreach (float step in AreaSteps)
+                if (area + epsilon >= step)
+                    count++;
             return count;
         }
+
         /// <summary>The area the given count needs; 0 for counts below the first.</summary>
-        public float AreaFor(int count) => count < FirstCount || count > MaximumCount ? 0 : AreaSteps[count - FirstCount];
+        public float AreaFor(int count) =>
+            count < FirstCount || count > MaximumCount ? 0 : AreaSteps[count - FirstCount];
 
         /// <summary>
         /// Minimum distance between burrows for a count on an area: a fixed 2 m cannot hold seven burrows in 15 ㎡, so
@@ -33,9 +38,11 @@ namespace ArHunt.Core
         /// </summary>
         public static float SpacingFor(int count, float area, float factor, float minimum, float maximum)
         {
-            if (count <= 0 || area <= 0) return maximum;
+            if (count <= 0 || area <= 0)
+                return maximum;
             return Mathf.Clamp(factor * Mathf.Sqrt(area / count), minimum, maximum);
         }
+
         /// <summary>
         /// Clearance between a burrow and the edge of the scanned floor: the full margin on a field of the recommended
         /// area or larger, proportionally less on a smaller one, never below the burrow's own footprint. A rule by area,
@@ -43,7 +50,8 @@ namespace ArHunt.Core
         /// </summary>
         public static float EdgeMarginFor(float area, float margin, float minimum, float recommendedArea)
         {
-            if (recommendedArea <= 0 || area <= 0) return margin;
+            if (recommendedArea <= 0 || area <= 0)
+                return margin;
             return Mathf.Clamp(margin * area / recommendedArea, Mathf.Min(minimum, margin), margin);
         }
     }

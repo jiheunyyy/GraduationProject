@@ -7,14 +7,25 @@ namespace ArHunt.Core
     /// shapes the mole's routes, or (stage 4) a detection sensor, which never does. Ids are unique for the life of the
     /// navigation they belong to and never reused, so a removed-and-replaced installation is a different one.
     /// </summary>
-    public enum InstallationKind { Obstacle, Sensor }
+    public enum InstallationKind
+    {
+        Obstacle,
+        Sensor,
+    }
 
     public readonly struct Installation
     {
         public readonly int Id;
         public readonly InstallationKind Kind;
         public readonly Vector2 Position;
-        public Installation(int id, InstallationKind kind, Vector2 position) { Id = id; Kind = kind; Position = position; }
+
+        public Installation(int id, InstallationKind kind, Vector2 position)
+        {
+            Id = id;
+            Kind = kind;
+            Position = position;
+        }
+
         public override string ToString() => $"{Kind} #{Id} @ ({Position.x:F2}, {Position.y:F2})";
     }
 }

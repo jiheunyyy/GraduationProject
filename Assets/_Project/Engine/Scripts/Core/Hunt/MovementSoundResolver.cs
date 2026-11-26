@@ -15,19 +15,30 @@ namespace ArHunt.Core
         /// </summary>
         public static float PitchFor(float scale, float minimum, float maximum)
         {
-            if (float.IsNaN(scale) || minimum > 1 || maximum < 1) return 1;
-            return scale <= 1 ? Mathf.Lerp(minimum, 1, Mathf.InverseLerp(.5f, 1, scale)) : Mathf.Lerp(1, maximum, Mathf.InverseLerp(1, 1.5f, scale));
+            if (float.IsNaN(scale) || minimum > 1 || maximum < 1)
+                return 1;
+            return scale <= 1
+                ? Mathf.Lerp(minimum, 1, Mathf.InverseLerp(.5f, 1, scale))
+                : Mathf.Lerp(1, maximum, Mathf.InverseLerp(1, 1.5f, scale));
         }
+
         public const int MaterialSlots = 6;
+
         public static int Slot(FloorGrid grid, BiomeLayout biomes, Vector2 position)
         {
-            if (grid == null) return (int)FloorMaterial.Earth;
+            if (grid == null)
+                return (int)FloorMaterial.Earth;
             int biome = biomes != null ? biomes.BiomeAt(grid, position) : -1;
             return biome >= 0 ? MaterialSlots + biome : (int)grid.MaterialAt(position);
         }
+
         public static bool IsBiome(int slot) => slot >= MaterialSlots;
-        public static string Name(int slot, BiomeLayout biomes) => !IsBiome(slot) ? ((FloorMaterial)slot).ToString()
-            : biomes?.Definitions != null && slot - MaterialSlots < biomes.Definitions.Count ? "biome:" + biomes.Definitions[slot - MaterialSlots].Id : "biome:" + (slot - MaterialSlots);
+
+        public static string Name(int slot, BiomeLayout biomes) =>
+            !IsBiome(slot) ? ((FloorMaterial)slot).ToString()
+            : biomes?.Definitions != null && slot - MaterialSlots < biomes.Definitions.Count
+                ? "biome:" + biomes.Definitions[slot - MaterialSlots].Id
+            : "biome:" + (slot - MaterialSlots);
     }
 
     /// <summary>
@@ -37,15 +48,36 @@ namespace ArHunt.Core
     public sealed class SoundSlotStabilizer
     {
         public int Current { get; private set; } = -1;
-        int candidate = -1; double candidateSince;
+        int candidate = -1;
+        double candidateSince;
+
         public int Update(int requested, double now, double holdSeconds)
         {
-            if (Current < 0) { Current = candidate = requested; candidateSince = now; return Current; }
-            if (requested == Current) { candidate = Current; return Current; }
-            if (requested != candidate) { candidate = requested; candidateSince = now; return Current; }
-            if (now - candidateSince >= holdSeconds) Current = requested;
+            if (Current < 0)
+            {
+                Current = candidate = requested;
+                candidateSince = now;
+                return Current;
+            }
+            if (requested == Current)
+            {
+                candidate = Current;
+                return Current;
+            }
+            if (requested != candidate)
+            {
+                candidate = requested;
+                candidateSince = now;
+                return Current;
+            }
+            if (now - candidateSince >= holdSeconds)
+                Current = requested;
             return Current;
         }
-        public void Reset() { Current = candidate = -1; }
+
+        public void Reset()
+        {
+            Current = candidate = -1;
+        }
     }
 }

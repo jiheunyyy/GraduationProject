@@ -18,7 +18,12 @@ using UnityEngine;
 /// </summary>
 public static class ApplyContent
 {
-    const string Game = "Assets/_Project/Games/SignalHunter", SettingsFolder = Game + "/Settings/", MaterialFolder = SettingsFolder + "CraftMaterials/", ItemFolder = SettingsFolder + "Items/", SlotFolder = SettingsFolder + "EquipmentSlots/", RecipeFolder = SettingsFolder + "Recipes/";
+    const string Game = "Assets/_Project/Games/SignalHunter",
+        SettingsFolder = Game + "/Settings/",
+        MaterialFolder = SettingsFolder + "CraftMaterials/",
+        ItemFolder = SettingsFolder + "Items/",
+        SlotFolder = SettingsFolder + "EquipmentSlots/",
+        RecipeFolder = SettingsFolder + "Recipes/";
 
     // id, name, description
     static readonly string[][] Materials =
@@ -35,23 +40,32 @@ public static class ApplyContent
         new[] { "oni_horn", "도깨비 뿔", "푸른 도깨비의 뿔. 닿는 것을 차갑게 얼린다." },
         new[] { "golem_ore", "골렘 광석", "눈알 골렘의 몸에서 떨어진 광석. 번개를 머금고 있다." },
     };
+
     // The consumables made at the workbench besides the two a new account starts with (freeze, reveal; their
     // assets are made by the content setup). One item for each effect: the three do different things.
     // id, name, effect, seconds, reach in metres (a lure only), description ({duration} and {range} are replaced)
-    static readonly (string id, string name, HuntItemEffect effect, float seconds, float range, string text)[] Consumables =
-    {
-        ("lure_bell", "유인 방울", HuntItemEffect.Lure, 4, 3, null),
-    };
+    static readonly (
+        string id,
+        string name,
+        HuntItemEffect effect,
+        float seconds,
+        float range,
+        string text
+    )[] Consumables = { ("lure_bell", "유인 방울", HuntItemEffect.Lure, 4, 3, null) };
+
     // Items that were in the game and are no longer: taken out of the catalog, their assets and pictures deleted.
     // A save that still holds one keeps the stock under an ID nothing shows.
     static readonly string[] Retired = { "freeze_long", "reveal_long" };
+
     // What a consumable does, by its effect. Item texts are plain statements ("…한다") or noun phrases, not "…해요".
-    static string EffectText(HuntItemEffect effect) => effect switch
-    {
-        HuntItemEffect.Freeze => "굴 속에 있는 몬스터를 {duration}초 동안 멈춘다.",
-        HuntItemEffect.Reveal => "굴 속에 있는 몬스터의 위치를 {duration}초 동안 보여 준다.",
-        _ => "{range}m 안에 있는 굴 속 몬스터를 방울을 흔든 자리로 불러 {duration}초 동안 머물게 한다.",
-    };
+    static string EffectText(HuntItemEffect effect) =>
+        effect switch
+        {
+            HuntItemEffect.Freeze => "굴 속에 있는 몬스터를 {duration}초 동안 멈춘다.",
+            HuntItemEffect.Reveal => "굴 속에 있는 몬스터의 위치를 {duration}초 동안 보여 준다.",
+            _ => "{range}m 안에 있는 굴 속 몬스터를 방울을 흔든 자리로 불러 {duration}초 동안 머물게 한다.",
+        };
+
     // id, name, element (null: none), damage reduction %, bonus health, description
     static readonly (string id, string name, string element, float reduction, int health, string text)[] Armour =
     {
@@ -63,6 +77,7 @@ public static class ApplyContent
         ("skull_armor", "해골 갑옷", "earth", 18, 20, "낡은 해골과 화석으로 짠 갑옷. 대지 속성 방어구."),
         ("golem_armor", "골렘 갑옷", "lightning", 25, 40, "보스들의 재료를 모아 만든 갑옷. 번개 속성 방어구."),
     };
+
     // Weapons, worn in their own slot: a staff or wand adds to spell damage. One without an element sharpens every
     // spell a little; one of an element sharpens that element's spells a lot and the others not at all.
     // id, name, element (null: every spell), spell damage bonus %, description
@@ -75,6 +90,7 @@ public static class ApplyContent
         ("ember_wand", "불 지팡이", "fire", 20, "불씨 꽃봉오리를 얹은 지팡이. 불 마법이 세진다."),
         ("oni_club", "도깨비 방망이", null, 15, "푸른 도깨비의 뿔로 만든 방망이. 모든 마법이 세진다."),
     };
+
     // result item, gold, ingredients (material, amount)...
     static readonly (string item, int gold, (string material, int amount)[] needs)[] Recipes =
     {
@@ -95,37 +111,72 @@ public static class ApplyContent
         ("ember_wand", 50, new[] { ("ember_bud", 3), ("claw", 1) }),
         ("oni_club", 180, new[] { ("oni_horn", 3), ("old_skull", 2), ("ancient_branch", 2) }),
     };
+
     // Spells learnt at the workbench instead of by level: one from each boss, of the boss's own element.
     // spell id, gold, ingredients. Every level still teaches at least one spell.
     static readonly (string spell, int gold, (string material, int amount)[] needs)[] SpellRecipes =
     {
-        ("ATK-008", 60, new[] { ("old_skull", 2), ("fossil", 3) }),            // 암석 낙하 (earth, 40)
+        ("ATK-008", 60, new[] { ("old_skull", 2), ("fossil", 3) }), // 암석 낙하 (earth, 40)
         ("ATK-011", 100, new[] { ("ancient_branch", 2), ("mushroom_cap", 3) }), // 충격파 (wind, 48)
-        ("ATK-010", 100, new[] { ("oni_horn", 2), ("frost_crystal", 3) }),      // 서리 폭풍 (ice, 48)
-        ("ATK-012", 150, new[] { ("golem_ore", 2), ("spark_feather", 3) }),     // 연쇄 번개 (lightning, 56)
+        ("ATK-010", 100, new[] { ("oni_horn", 2), ("frost_crystal", 3) }), // 서리 폭풍 (ice, 48)
+        ("ATK-012", 150, new[] { ("golem_ore", 2), ("spark_feather", 3) }), // 연쇄 번개 (lightning, 56)
     };
+
     // Growth. An exploration that succeeds pays at least Capture + MonsterBattle = the second level's threshold, so
     // the first one always reaches level 2; each quest adds a little. The hunt's score is this experience: points
     // and experience are the same number. Level 3 takes two or three more explorations, and so on.
     static readonly int[] Levels = { 0, 100, 350, 750, 1300, 2000 };
-    const int Capture = 60, Quest = 20, MonsterBattle = 40;
+    const int Capture = 60,
+        Quest = 20,
+        MonsterBattle = 40;
+
     // A boss stage pays a little more than an exploration.
     static readonly int[] BossExperience = { 150, 180, 210, 240 };
+
     // Known from the start (no drop needed).
     static readonly string[] Starting = { "freeze", "reveal", "wood_staff" };
+
     // monster id -> materials (id, min, max, chance), recipes (result item, chance). The first material stays the
     // one the monster always dropped.
-    static readonly (string monster, (string id, int min, int max, float chance)[] materials, (string item, float chance)[] recipes)[] Monsters =
+    static readonly (
+        string monster,
+        (string id, int min, int max, float chance)[] materials,
+        (string item, float chance)[] recipes
+    )[] Monsters =
     {
         ("mole", new[] { ("fur", 1, 2, 1f), ("fossil", 1, 2, .6f) }, new[] { ("leather_vest", .3f) }),
-        ("grass_mole", new[] { ("fur", 1, 1, 1f), ("mushroom_cap", 1, 2, 1f) }, new[] { ("leather_vest", .2f), ("leaf_tunic", .25f), ("leaf_wand", .2f) }),
-        ("frost_mole", new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) }, new[] { ("frost_coat", .25f), ("lure_bell", .15f), ("frost_wand", .2f) }),
-        ("spark_mole", new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) }, new[] { ("spark_cape", .25f), ("lure_bell", .15f), ("spark_wand", .2f) }),
-        ("ember_mole", new[] { ("fur", 1, 2, 1f), ("ember_bud", 1, 2, 1f) }, new[] { ("ember_tunic", .25f), ("ember_wand", .2f) }),
+        (
+            "grass_mole",
+            new[] { ("fur", 1, 1, 1f), ("mushroom_cap", 1, 2, 1f) },
+            new[] { ("leather_vest", .2f), ("leaf_tunic", .25f), ("leaf_wand", .2f) }
+        ),
+        (
+            "frost_mole",
+            new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) },
+            new[] { ("frost_coat", .25f), ("lure_bell", .15f), ("frost_wand", .2f) }
+        ),
+        (
+            "spark_mole",
+            new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) },
+            new[] { ("spark_cape", .25f), ("lure_bell", .15f), ("spark_wand", .2f) }
+        ),
+        (
+            "ember_mole",
+            new[] { ("fur", 1, 2, 1f), ("ember_bud", 1, 2, 1f) },
+            new[] { ("ember_tunic", .25f), ("ember_wand", .2f) }
+        ),
     };
-    static readonly (int stage, (string id, int min, int max, float chance)[] materials, (string item, float chance)[] recipes)[] Bosses =
+    static readonly (
+        int stage,
+        (string id, int min, int max, float chance)[] materials,
+        (string item, float chance)[] recipes
+    )[] Bosses =
     {
-        (1, new[] { ("claw", 1, 2, 1f), ("old_skull", 1, 2, 1f) }, new[] { ("leather_vest", 1f), ("skull_armor", 1f), ("ATK-008", 1f) }),
+        (
+            1,
+            new[] { ("claw", 1, 2, 1f), ("old_skull", 1, 2, 1f) },
+            new[] { ("leather_vest", 1f), ("skull_armor", 1f), ("ATK-008", 1f) }
+        ),
         (2, new[] { ("claw", 2, 3, 1f), ("ancient_branch", 1, 2, 1f) }, new[] { ("lure_bell", 1f), ("ATK-011", 1f) }),
         (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 1, 2, 1f) }, new[] { ("ATK-010", 1f), ("oni_club", 1f) }),
         (4, new[] { ("claw", 4, 5, 1f), ("golem_ore", 1, 2, 1f) }, new[] { ("golem_armor", 1f), ("ATK-012", 1f) }),
@@ -136,23 +187,33 @@ public static class ApplyContent
         var report = new List<string>();
         var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SettingsFolder + "Catalog.asset");
         var prototype = AssetDatabase.LoadAssetAtPath<GameSettings>(Game + "/Settings/GameSettings.asset");
-        if (!catalog || !prototype) throw new System.InvalidOperationException("Signal Hunter catalog or settings not found");
-        T Make<T>(string path) where T : ScriptableObject
+        if (!catalog || !prototype)
+            throw new System.InvalidOperationException("Signal Hunter catalog or settings not found");
+        T Make<T>(string path)
+            where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset) return asset;
-            asset = ScriptableObject.CreateInstance<T>(); AssetDatabase.CreateAsset(asset, path); report.Add("created " + path.Substring(Game.Length + 1));
+            if (asset)
+                return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            report.Add("created " + path.Substring(Game.Length + 1));
             return asset;
         }
         // Keeps what is already listed in its place and appends the rest in table order.
-        T[] Listed<T>(T[] current, IEnumerable<T> wanted) where T : Object
-            => current.Where(a => a).Concat(wanted.Where(a => !current.Contains(a))).ToArray();
+        T[] Listed<T>(T[] current, IEnumerable<T> wanted)
+            where T : Object => current.Where(a => a).Concat(wanted.Where(a => !current.Contains(a))).ToArray();
 
         var materials = new Dictionary<string, MaterialAsset>();
         foreach (var row in Materials)
         {
-            var asset = catalog.materials.FirstOrDefault(m => m && m.id == row[0]) ?? Make<MaterialAsset>(MaterialFolder + row[0] + ".asset");
-            asset.id = row[0]; asset.displayName = row[1]; asset.description = row[2]; EditorUtility.SetDirty(asset); materials[row[0]] = asset;
+            var asset = catalog.materials.FirstOrDefault(m => m && m.id == row[0])
+                ?? Make<MaterialAsset>(MaterialFolder + row[0] + ".asset");
+            asset.id = row[0];
+            asset.displayName = row[1];
+            asset.description = row[2];
+            EditorUtility.SetDirty(asset);
+            materials[row[0]] = asset;
         }
         catalog.materials = Listed(catalog.materials, Materials.Select(r => materials[r[0]]));
 
@@ -160,113 +221,227 @@ public static class ApplyContent
         var retiredItems = catalog.items.Where(i => i && Retired.Contains(i.id)).ToArray();
         catalog.items = catalog.items.Where(i => i && !retiredItems.Contains(i)).ToArray();
         catalog.recipes = catalog.recipes.Where(r => r && !retiredItems.Contains(r.resultItem)).ToArray();
-        catalog.startingRecipes = catalog.startingRecipes.Where(r => r && !retiredItems.Contains(r.resultItem)).ToArray();
+        catalog.startingRecipes = catalog
+            .startingRecipes.Where(r => r && !retiredItems.Contains(r.resultItem))
+            .ToArray();
 
         var items = catalog.items.Where(i => i).ToDictionary(i => i.id);
         foreach (var row in Consumables)
         {
             var effect = Make<HuntItemAsset>(ItemFolder + row.id + ".asset");
-            effect.id = row.id; effect.displayName = row.name; effect.description = row.text ?? EffectText(row.effect); effect.effect = row.effect; effect.duration = row.seconds; effect.range = row.range; EditorUtility.SetDirty(effect);
-            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
-            item.id = row.id; item.displayName = row.name; item.kind = ItemKind.Consumable; item.consumable = effect; EditorUtility.SetDirty(item);
+            effect.id = row.id;
+            effect.displayName = row.name;
+            effect.description = row.text ?? EffectText(row.effect);
+            effect.effect = row.effect;
+            effect.duration = row.seconds;
+            effect.range = row.range;
+            EditorUtility.SetDirty(effect);
+            if (!items.TryGetValue(row.id, out var item))
+                items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
+            item.id = row.id;
+            item.displayName = row.name;
+            item.kind = ItemKind.Consumable;
+            item.consumable = effect;
+            EditorUtility.SetDirty(item);
         }
         // The two starting consumables keep their own effect assets: their texts follow the same wording.
         foreach (var item in catalog.items.Where(i => i && i.kind == ItemKind.Consumable && i.consumable))
-        { item.consumable.description = EffectText(item.consumable.effect); EditorUtility.SetDirty(item.consumable); }
+        {
+            item.consumable.description = EffectText(item.consumable.effect);
+            EditorUtility.SetDirty(item.consumable);
+        }
         var body = catalog.equipmentSlots.First(s => s && s.id == "body");
         foreach (var row in Armour)
         {
-            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
-            item.id = row.id; item.displayName = row.name; item.description = row.text; item.kind = ItemKind.Equipment; item.equipmentSlot = body;
+            if (!items.TryGetValue(row.id, out var item))
+                items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
+            item.id = row.id;
+            item.displayName = row.name;
+            item.description = row.text;
+            item.kind = ItemKind.Equipment;
+            item.equipmentSlot = body;
             item.element = row.element == null ? null : catalog.elements.First(e => e && e.id == row.element);
-            item.damageReductionPercent = row.reduction; item.bonusHealth = row.health; EditorUtility.SetDirty(item);
+            item.damageReductionPercent = row.reduction;
+            item.bonusHealth = row.health;
+            EditorUtility.SetDirty(item);
         }
         // The weapon slot does not count toward the armour's element (weight 0): a wand's element is what it casts, not what it wards off.
-        var hand = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == "weapon") ?? Make<EquipmentSlotDefinition>(SlotFolder + "WeaponSlot.asset");
-        hand.id = "weapon"; hand.displayName = "무기"; hand.elementWeight = 0; EditorUtility.SetDirty(hand);
+        var hand = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == "weapon")
+            ?? Make<EquipmentSlotDefinition>(SlotFolder + "WeaponSlot.asset");
+        hand.id = "weapon";
+        hand.displayName = "무기";
+        hand.elementWeight = 0;
+        EditorUtility.SetDirty(hand);
         catalog.equipmentSlots = Listed(catalog.equipmentSlots, new[] { hand });
         foreach (var row in Weapons)
         {
-            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
-            item.id = row.id; item.displayName = row.name; item.description = row.text; item.kind = ItemKind.Equipment; item.equipmentSlot = hand;
+            if (!items.TryGetValue(row.id, out var item))
+                items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
+            item.id = row.id;
+            item.displayName = row.name;
+            item.description = row.text;
+            item.kind = ItemKind.Equipment;
+            item.equipmentSlot = hand;
             item.element = row.element == null ? null : catalog.elements.First(e => e && e.id == row.element);
-            item.attackBonusPercent = row.attack; item.damageReductionPercent = 0; item.bonusHealth = 0; EditorUtility.SetDirty(item);
+            item.attackBonusPercent = row.attack;
+            item.damageReductionPercent = 0;
+            item.bonusHealth = 0;
+            EditorUtility.SetDirty(item);
         }
-        catalog.items = Listed(catalog.items, Consumables.Select(r => items[r.id]).Concat(Armour.Select(r => items[r.id])).Concat(Weapons.Select(r => items[r.id])));
+        catalog.items = Listed(
+            catalog.items,
+            Consumables
+                .Select(r => items[r.id])
+                .Concat(Armour.Select(r => items[r.id]))
+                .Concat(Weapons.Select(r => items[r.id]))
+        );
 
         var recipes = new Dictionary<string, RecipeDefinition>();
         foreach (var row in Recipes)
         {
             var item = items[row.item];
-            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultItem == item) ?? Make<RecipeDefinition>(RecipeFolder + "Recipe_" + row.item + ".asset");
-            if (string.IsNullOrEmpty(recipe.id)) recipe.id = row.item + "_recipe";
-            recipe.displayName = item.displayName + " 제작법"; recipe.resultItem = item; recipe.resultSpell = null; recipe.resultAmount = 1; recipe.goldCost = row.gold;
-            recipe.ingredients = row.needs.Select(n => new Ingredient { material = materials[n.material], amount = n.amount }).ToArray();
-            EditorUtility.SetDirty(recipe); recipes[row.item] = recipe;
+            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultItem == item)
+                ?? Make<RecipeDefinition>(RecipeFolder + "Recipe_" + row.item + ".asset");
+            if (string.IsNullOrEmpty(recipe.id))
+                recipe.id = row.item + "_recipe";
+            recipe.displayName = item.displayName + " 제작법";
+            recipe.resultItem = item;
+            recipe.resultSpell = null;
+            recipe.resultAmount = 1;
+            recipe.goldCost = row.gold;
+            recipe.ingredients = row
+                .needs.Select(n => new Ingredient { material = materials[n.material], amount = n.amount })
+                .ToArray();
+            EditorUtility.SetDirty(recipe);
+            recipes[row.item] = recipe;
         }
         // Crafted spells: the spell stops being a level reward and gets its one recipe (keyed by the spell's id).
         var crafted = SpellRecipes.Select(r => r.spell).ToArray();
         foreach (var spell in prototype.attackSpells.spells.Where(x => x))
         {
             var mode = crafted.Contains(spell.id) ? SpellAcquisition.RecipeCraft : SpellAcquisition.Level;
-            if (spell.acquisitionMode != mode) { spell.acquisitionMode = mode; EditorUtility.SetDirty(spell); report.Add(spell.displayName + " -> " + mode); }
+            if (spell.acquisitionMode != mode)
+            {
+                spell.acquisitionMode = mode;
+                EditorUtility.SetDirty(spell);
+                report.Add(spell.displayName + " -> " + mode);
+            }
         }
         foreach (var row in SpellRecipes)
         {
             var spell = prototype.attackSpells.spells.First(x => x && x.id == row.spell);
-            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultSpell == spell) ?? Make<RecipeDefinition>(RecipeFolder + "Recipe_" + row.spell + ".asset");
-            if (string.IsNullOrEmpty(recipe.id)) recipe.id = row.spell + "_recipe";
-            recipe.displayName = spell.displayName + " 제작법"; recipe.resultSpell = spell; recipe.resultItem = null; recipe.resultAmount = 1; recipe.goldCost = row.gold;
-            recipe.ingredients = row.needs.Select(n => new Ingredient { material = materials[n.material], amount = n.amount }).ToArray();
-            EditorUtility.SetDirty(recipe); recipes[row.spell] = recipe;
+            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultSpell == spell)
+                ?? Make<RecipeDefinition>(RecipeFolder + "Recipe_" + row.spell + ".asset");
+            if (string.IsNullOrEmpty(recipe.id))
+                recipe.id = row.spell + "_recipe";
+            recipe.displayName = spell.displayName + " 제작법";
+            recipe.resultSpell = spell;
+            recipe.resultItem = null;
+            recipe.resultAmount = 1;
+            recipe.goldCost = row.gold;
+            recipe.ingredients = row
+                .needs.Select(n => new Ingredient { material = materials[n.material], amount = n.amount })
+                .ToArray();
+            EditorUtility.SetDirty(recipe);
+            recipes[row.spell] = recipe;
         }
-        catalog.recipes = Listed(catalog.recipes, Recipes.Select(r => recipes[r.item]).Concat(SpellRecipes.Select(r => recipes[r.spell])));
+        catalog.recipes = Listed(
+            catalog.recipes,
+            Recipes.Select(r => recipes[r.item]).Concat(SpellRecipes.Select(r => recipes[r.spell]))
+        );
         for (int level = 1; level <= Levels.Length; level++)
-            if (level > 1 && !prototype.attackSpells.spells.Any(x => x && x.acquisitionMode == SpellAcquisition.Level && x.unlockLevel == level))
+            if (
+                level > 1
+                && !prototype.attackSpells.spells.Any(x =>
+                    x && x.acquisitionMode == SpellAcquisition.Level && x.unlockLevel == level
+                )
+            )
                 throw new System.InvalidOperationException("level " + level + " teaches no spell");
 
         // Growth numbers.
         catalog.levelThresholds = Levels;
         var quests = prototype.questDatabase;
-        quests.capturePoints = quests.captureExperience = Capture; EditorUtility.SetDirty(quests);
-        foreach (var quest in quests.quests.Where(q => q)) { quest.points = quest.experience = Quest; EditorUtility.SetDirty(quest); }
-        foreach (var entry in catalog.monsters) { entry.monster.experienceReward = MonsterBattle; EditorUtility.SetDirty(entry.monster); }
-        foreach (var stage in catalog.bosses) stage.experienceReward = BossExperience[stage.stage - 1];
-        if (Capture + MonsterBattle < Levels[1]) throw new System.InvalidOperationException("one exploration must reach level 2");
+        quests.capturePoints = quests.captureExperience = Capture;
+        EditorUtility.SetDirty(quests);
+        foreach (var quest in quests.quests.Where(q => q))
+        {
+            quest.points = quest.experience = Quest;
+            EditorUtility.SetDirty(quest);
+        }
+        foreach (var entry in catalog.monsters)
+        {
+            entry.monster.experienceReward = MonsterBattle;
+            EditorUtility.SetDirty(entry.monster);
+        }
+        foreach (var stage in catalog.bosses)
+            stage.experienceReward = BossExperience[stage.stage - 1];
+        if (Capture + MonsterBattle < Levels[1])
+            throw new System.InvalidOperationException("one exploration must reach level 2");
         catalog.startingRecipes = Starting.Select(id => recipes[id]).ToArray();
 
-        MaterialDrop[] Drops((string id, int min, int max, float chance)[] rows)
-            => rows.Select(r => new MaterialDrop { material = materials[r.id], minimum = r.min, maximum = r.max, chance = r.chance }).ToArray();
-        RecipeDrop[] RecipeDrops((string item, float chance)[] rows)
-            => rows.Select(r => new RecipeDrop { recipe = recipes[r.item], chance = r.chance }).ToArray();
+        MaterialDrop[] Drops((string id, int min, int max, float chance)[] rows) =>
+            rows.Select(r => new MaterialDrop
+                {
+                    material = materials[r.id],
+                    minimum = r.min,
+                    maximum = r.max,
+                    chance = r.chance,
+                })
+                .ToArray();
+        RecipeDrop[] RecipeDrops((string item, float chance)[] rows) =>
+            rows.Select(r => new RecipeDrop { recipe = recipes[r.item], chance = r.chance }).ToArray();
         foreach (var row in Monsters)
         {
             var entry = catalog.monsters.First(m => m.monster && m.monster.id == row.monster);
-            entry.drops = Drops(row.materials); entry.recipeDrops = RecipeDrops(row.recipes);
+            entry.drops = Drops(row.materials);
+            entry.recipeDrops = RecipeDrops(row.recipes);
         }
         foreach (var row in Bosses)
         {
             var stage = catalog.bosses.First(b => b.stage == row.stage);
-            stage.drops = Drops(row.materials); stage.recipeDrops = RecipeDrops(row.recipes);
+            stage.drops = Drops(row.materials);
+            stage.recipeDrops = RecipeDrops(row.recipes);
         }
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
         foreach (string id in Retired)
-            foreach (string path in new[] { ItemFolder + "Item_" + id + ".asset", RecipeFolder + "Recipe_" + id + ".asset", ItemFolder + id + ".asset", Game + "/Resources/SignalIcons/" + id + ".png" })
-                if (AssetDatabase.LoadMainAssetAtPath(path) && AssetDatabase.DeleteAsset(path)) report.Add("deleted " + path.Substring(Game.Length + 1));
+        foreach (
+            string path in new[]
+            {
+                ItemFolder + "Item_" + id + ".asset",
+                RecipeFolder + "Recipe_" + id + ".asset",
+                ItemFolder + id + ".asset",
+                Game + "/Resources/SignalIcons/" + id + ".png",
+            }
+        )
+            if (AssetDatabase.LoadMainAssetAtPath(path) && AssetDatabase.DeleteAsset(path))
+                report.Add("deleted " + path.Substring(Game.Length + 1));
         catalog.Validate(prototype);
         // Every material must have a use and a source, every recipe a way to be learnt.
         foreach (var material in catalog.materials)
         {
             bool used = catalog.recipes.Any(r => r.ingredients.Any(i => i.material == material));
-            bool dropped = catalog.monsters.Any(m => m.drops.Any(d => d.material == material)) || catalog.bosses.Any(b => b.drops.Any(d => d.material == material));
-            if (!used || !dropped) throw new System.InvalidOperationException(material.id + (used ? " is never dropped" : " is never used"));
+            bool dropped =
+                catalog.monsters.Any(m => m.drops.Any(d => d.material == material))
+                || catalog.bosses.Any(b => b.drops.Any(d => d.material == material));
+            if (!used || !dropped)
+                throw new System.InvalidOperationException(
+                    material.id + (used ? " is never dropped" : " is never used")
+                );
         }
         foreach (var recipe in catalog.recipes)
-            if (!catalog.startingRecipes.Contains(recipe) && !catalog.monsters.Any(m => m.recipeDrops.Any(d => d.recipe == recipe)) && !catalog.bosses.Any(b => b.recipeDrops.Any(d => d.recipe == recipe)))
+            if (
+                !catalog.startingRecipes.Contains(recipe)
+                && !catalog.monsters.Any(m => m.recipeDrops.Any(d => d.recipe == recipe))
+                && !catalog.bosses.Any(b => b.recipeDrops.Any(d => d.recipe == recipe))
+            )
                 throw new System.InvalidOperationException(recipe.id + " cannot be learnt");
-        report.Add($"levels {string.Join("/", Levels)}, exploration {Capture + MonsterBattle}~{Capture + MonsterBattle + Quest * quests.questsPerRound} xp, bosses {string.Join("/", BossExperience)} xp, crafted spells {crafted.Length}");
-        report.Add($"materials {catalog.materials.Length}, items {catalog.items.Length} (consumable {catalog.items.Count(i => i.kind == ItemKind.Consumable)}, armour {Armour.Length}, weapons {Weapons.Length}), recipes {catalog.recipes.Length}");
+        report.Add(
+            $"levels {string.Join("/", Levels)}, exploration {Capture + MonsterBattle}~{Capture + MonsterBattle + Quest * quests.questsPerRound} xp, bosses {string.Join("/", BossExperience)} xp, crafted spells {crafted.Length}"
+        );
+        report.Add(
+            $"materials {catalog.materials.Length}, items {catalog.items.Length} (consumable {catalog.items.Count(i => i.kind == ItemKind.Consumable)}, armour {Armour.Length}, weapons {Weapons.Length}), recipes {catalog.recipes.Length}"
+        );
         return report.ToArray();
     }
 }

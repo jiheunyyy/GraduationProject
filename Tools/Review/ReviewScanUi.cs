@@ -1,16 +1,20 @@
-using ArHunt.Editor;
 using System.Threading.Tasks;
 using ArHunt;
+using ArHunt.Editor;
 using UnityEngine;
+
 public static class ReviewScanUi
 {
     public static async Task<object> Run()
     {
         using var scope = VerificationScope.Runtime(isolateRecords: false);
-        var app=scope.App;
-        app.BeginScanning(); app.Restart(); app.hud.PhonePreview=true; app.FlowHud.PreviewStep=0;
+        var app = scope.App;
+        app.BeginScanning();
+        app.Restart();
+        app.hud.PhonePreview = true;
+        app.FlowHud.PreviewStep = 0;
         await Task.Delay(350);
         await VerificationScope.Capture("Builds/Reviews/scan-reset-icon.png");
-        return ArHunt.Core.ScanReadiness.Hint(10,1,3,4,true,null,null);
+        return ArHunt.Core.ScanReadiness.Hint(10, 1, 3, 4, true, null, null);
     }
 }

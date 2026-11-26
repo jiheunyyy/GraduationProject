@@ -11,19 +11,33 @@ namespace SignalHunter
     {
         public HuntSession session;
         public GameIdentity identity;
-        public enum Page { Title, Home, Inventory, Codex, Crafting, BossStages }
+
+        public enum Page
+        {
+            Title,
+            Home,
+            Inventory,
+            Codex,
+            Crafting,
+            BossStages,
+        }
+
         public Page CurrentPage { get; private set; } = Page.Title;
+
         /// <summary>The hunt target asset the catalog falls back to; verification restores the session to it.</summary>
         public MonsterDefinition FallbackMonster { get; private set; }
         int tab;
         bool wasOpening;
+
         // Where returning to the opening lands: the stage list after a boss fight, otherwise home.
         Page afterOpening = Page.Home;
 
         void Awake()
         {
-            if (!session) session = GetComponent<HuntSession>();
-            if (!identity) throw new System.InvalidOperationException("Signal Hunter identity is required.");
+            if (!session)
+                session = GetComponent<HuntSession>();
+            if (!identity)
+                throw new System.InvalidOperationException("Signal Hunter identity is required.");
             identity.Validate();
             session.gameIdentity = identity;
             session.FrontEnd = this;
@@ -31,27 +45,47 @@ namespace SignalHunter
             gameObject.AddComponent<SignalAudio>();
             SignalSkin.Apply();
             InitializeProgress();
-            SignalAudio.EffectVolume=catalog.effectVolume;SignalAudio.MusicVolume=catalog.musicVolume;
+            SignalAudio.EffectVolume = catalog.effectVolume;
+            SignalAudio.MusicVolume = catalog.musicVolume;
         }
+
         void Update()
         {
             TickProgress();
             TickFade();
             var battle = session.Boss;
-            if (!Fading && battle && battle.Active && battle.Captured && battle.Battle.Finished && battle.LastResult != null)
+            if (
+                !Fading
+                && battle
+                && battle.Active
+                && battle.Captured
+                && battle.Battle.Finished
+                && battle.LastResult != null
+            )
                 FadeThrough(() => battle.Exit(false));
             // Development aid on a PC: F9 opens everything on this save and leaves the crafting to do by hand;
             // Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
-            var keyboard=UnityEngine.InputSystem.Keyboard.current;
-            if(keyboard!=null&&keyboard.f9Key.wasPressedThisFrame&&session.Opening&&CurrentPage!=Page.Title){notice=UnlockEverythingForTesting(keyboard.shiftKey.isPressed);SignalAudio.Play("levelup");}
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame && session.Opening && CurrentPage != Page.Title)
+            {
+                notice = UnlockEverythingForTesting(keyboard.shiftKey.isPressed);
+                SignalAudio.Play("levelup");
+            }
             // The back key (Escape on a PC): closes what is open, goes back to home, and on home asks before quitting.
-            if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame)OnBackKey();
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                OnBackKey();
             // F10 shows the level-up popup for the level the save is at (nothing changes), to look at it at any level.
-            if(keyboard!=null&&keyboard.f10Key.wasPressedThisFrame&&session.Opening&&CurrentPage!=Page.Title)PreviewLevelUp(Mathf.Max(1,Progress.Player.Level-1),Mathf.Max(2,Progress.Player.Level));
+            if (keyboard != null && keyboard.f10Key.wasPressedThisFrame && session.Opening && CurrentPage != Page.Title)
+                PreviewLevelUp(Mathf.Max(1, Progress.Player.Level - 1), Mathf.Max(2, Progress.Player.Level));
             SignalAudio.Music(VerificationMode ? null : MusicFor(session));
-            if (session.Opening && !wasOpening && CurrentPage != Page.Title) { Navigate(afterOpening); afterOpening = Page.Home; }
+            if (session.Opening && !wasOpening && CurrentPage != Page.Title)
+            {
+                Navigate(afterOpening);
+                afterOpening = Page.Home;
+            }
             wasOpening = session.Opening;
         }
+
         /// <summary>
         /// The menus, a captured monster's battle and a boss stage each have a music set; a battle draws one track of
         /// its set at random. Scanning and the hunt have none (the player listens for the monster), and a decided
@@ -62,75 +96,169 @@ namespace SignalHunter
             var battle = session.Boss;
             if (battle.Active)
                 return battle.Battle != null && battle.Battle.Phase is BattlePhase.Won or BattlePhase.Lost ? null
-                    : battle.Captured ? SignalAudio.BattleMusic : SignalAudio.BossMusic;
+                    : battle.Captured ? SignalAudio.BattleMusic
+                    : SignalAudio.BossMusic;
             return session.Opening ? SignalAudio.MenuMusic : null;
         }
-        void OnDestroy() { SignalSkin.Remove(); StopProgress(); if (session && ReferenceEquals(session.FrontEnd, this)) { session.CameraSignsAllowed = null; session.FrontEnd = null; } }
-        public void Navigate(Page page) { ClearPreviews(); CurrentPage = page; HuntMenuOpen = false; tab = 0; listScroll=Vector2.zero; notice=""; detail=null; selectedEntry=null; CloseCrafted(); }
+
+        void OnDestroy()
+        {
+            SignalSkin.Remove();
+            StopProgress();
+            if (session && ReferenceEquals(session.FrontEnd, this))
+            {
+                session.CameraSignsAllowed = null;
+                session.FrontEnd = null;
+            }
+        }
+
+        public void Navigate(Page page)
+        {
+            ClearPreviews();
+            CurrentPage = page;
+            HuntMenuOpen = false;
+            tab = 0;
+            listScroll = Vector2.zero;
+            notice = "";
+            detail = null;
+            selectedEntry = null;
+            CloseCrafted();
+        }
+
         /// <summary>Home's hunt choice (탐험 / 토벌): a popup over the home screen, not a page of its own.</summary>
         public bool HuntMenuOpen { get; private set; }
-        public void OpenHuntMenu() { if(CurrentPage==Page.Home){ HuntMenuOpen=true; notice=""; } }
-        public void CloseHuntMenu() { HuntMenuOpen=false; notice=""; }
+
+        public void OpenHuntMenu()
+        {
+            if (CurrentPage == Page.Home)
+            {
+                HuntMenuOpen = true;
+                notice = "";
+            }
+        }
+
+        public void CloseHuntMenu()
+        {
+            HuntMenuOpen = false;
+            notice = "";
+        }
+
         /// <summary>Back to home. The boss stages were reached through the hunt choice, so that is where "뒤로" lands.</summary>
-        public void Back() { Navigate(Page.Home); }
+        public void Back()
+        {
+            Navigate(Page.Home);
+        }
+
         /// <summary>Whether a hunt can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
         bool ExplorationAllowed()
         {
-            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen) return false;
+            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen)
+                return false;
             Progress.Player.Data.explorationCharges.Refresh(Now);
-            if(!VerificationMode&&catalog.chargesEnabled&&Progress.Player.Data.explorationCharges.current==0){notice=ChargeHint(Progress.Player.Data.explorationCharges,"AP");return false;}
+            if (!VerificationMode && catalog.chargesEnabled && Progress.Player.Data.explorationCharges.current == 0)
+            {
+                notice = ChargeHint(Progress.Player.Data.explorationCharges, "AP");
+                return false;
+            }
             return true;
         }
+
         public void BeginExploration()
         {
-            if (!ExplorationAllowed()) return;
+            if (!ExplorationAllowed())
+                return;
             session.FlowHud.StartGame();
         }
+
         public void BeginBoss()
         {
-            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen) return;
+            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen)
+                return;
             BeginStage(1);
         }
+
         // The title screen has no button: the logo drops in over the scenery and a touch anywhere washes the
         // screen out to the home screen.
-        const float TitleDrop=.55f, TitleWash=.22f;
-        static readonly Color TitleOutline=new Color32(64,40,28,255), TitleWashColor=new Color32(255,246,224,255);
-        float titleShown=-1, titleLeft=-1;
+        const float TitleDrop = .55f,
+            TitleWash = .22f;
+        static readonly Color TitleOutline = new Color32(64, 40, 28, 255),
+            TitleWashColor = new Color32(255, 246, 224, 255);
+        float titleShown = -1,
+            titleLeft = -1;
+
         /// <summary>Leaves the title screen for the home screen (what a touch on the title does).</summary>
         public void EnterFromTitle()
         {
-            if(CurrentPage!=Page.Title||titleLeft>=0)return;
-            titleLeft=Time.unscaledTime;SignalAudio.Play("confirm");
+            if (CurrentPage != Page.Title || titleLeft >= 0)
+                return;
+            titleLeft = Time.unscaledTime;
+            SignalAudio.Play("confirm");
         }
-        void DrawTitle(float w,float h,float top,float bottom)
-        {
-            float now=Time.unscaledTime;
-            if(titleShown<0)titleShown=now;
-            // Movement snaps to whole pixels of the pixel art (two screen units).
-            float Snap(float value)=>Mathf.Round(value*.5f)*2;
-            float age=now-titleShown, fall=1-Mathf.Clamp01(age/TitleDrop);
-            // Drops from above the screen, overshoots a little and settles; afterwards it floats.
-            float settle=age<TitleDrop?-fall*fall*h*.45f:Mathf.Sin(Mathf.Min(1,(age-TitleDrop)/.25f)*Mathf.PI)*10;
-            float logo=Snap(top+h*.09f+settle+(age>TitleDrop+.25f?Mathf.Sin(now*1.6f)*4:0));
-            SignalSkin.Banner(new Rect(w*.5f-120,logo,240,60),"들어라!",30);
-            SignalSkin.Outlined(new Rect(0,logo+62,w,84),"AR 시그널 헌터",56,SignalSkin.Light,TitleOutline,3);
-            SignalSkin.Outlined(new Rect(0,logo+146,w,30),identity.englishTitle,18,SignalSkin.Gold,TitleOutline,2);
 
-            if(titleLeft<0&&age>TitleDrop&&Mathf.Repeat(now,1.1f)<.75f)
-                SignalSkin.Outlined(new Rect(0,bottom-54,w,40),"화면을 터치하면 시작해요",24,SignalSkin.Light,TitleOutline,2);
-            if(titleLeft<0){if(CozyGui.Clickable(new Rect(0,0,w,h),age>TitleDrop,out _))EnterFromTitle();}
-            else if(now-titleLeft>=TitleWash){Navigate(Page.Home);}
-        }
-        /// <summary>The wash that carries the title screen into the home screen: up to full on the title, down again on home.</summary>
-        void DrawTitleWash(float w,float h)
+        void DrawTitle(float w, float h, float top, float bottom)
         {
-            if(titleLeft<0||Event.current.type!=EventType.Repaint)return;
-            float t=(Time.unscaledTime-titleLeft)/TitleWash;
-            if(t>=2){titleLeft=-1;return;}
-            var color=TitleWashColor;color.a=t<1?t:2-t;
-            CozyGui.Box(new Rect(-20,-20,w+40,h+40),color,0);
+            float now = Time.unscaledTime;
+            if (titleShown < 0)
+                titleShown = now;
+            // Movement snaps to whole pixels of the pixel art (two screen units).
+            float Snap(float value) => Mathf.Round(value * .5f) * 2;
+            float age = now - titleShown,
+                fall = 1 - Mathf.Clamp01(age / TitleDrop);
+            // Drops from above the screen, overshoots a little and settles; afterwards it floats.
+            float settle =
+                age < TitleDrop
+                    ? -fall * fall * h * .45f
+                    : Mathf.Sin(Mathf.Min(1, (age - TitleDrop) / .25f) * Mathf.PI) * 10;
+            float logo = Snap(top + h * .09f + settle + (age > TitleDrop + .25f ? Mathf.Sin(now * 1.6f) * 4 : 0));
+            SignalSkin.Banner(new Rect(w * .5f - 120, logo, 240, 60), "들어라!", 30);
+            SignalSkin.Outlined(new Rect(0, logo + 62, w, 84), "AR 시그널 헌터", 56, SignalSkin.Light, TitleOutline, 3);
+            SignalSkin.Outlined(
+                new Rect(0, logo + 146, w, 30),
+                identity.englishTitle,
+                18,
+                SignalSkin.Gold,
+                TitleOutline,
+                2
+            );
+
+            if (titleLeft < 0 && age > TitleDrop && Mathf.Repeat(now, 1.1f) < .75f)
+                SignalSkin.Outlined(
+                    new Rect(0, bottom - 54, w, 40),
+                    "화면을 터치하면 시작해요",
+                    24,
+                    SignalSkin.Light,
+                    TitleOutline,
+                    2
+                );
+            if (titleLeft < 0)
+            {
+                if (CozyGui.Clickable(new Rect(0, 0, w, h), age > TitleDrop, out _))
+                    EnterFromTitle();
+            }
+            else if (now - titleLeft >= TitleWash)
+            {
+                Navigate(Page.Home);
+            }
         }
+
+        /// <summary>The wash that carries the title screen into the home screen: up to full on the title, down again on home.</summary>
+        void DrawTitleWash(float w, float h)
+        {
+            if (titleLeft < 0 || Event.current.type != EventType.Repaint)
+                return;
+            float t = (Time.unscaledTime - titleLeft) / TitleWash;
+            if (t >= 2)
+            {
+                titleLeft = -1;
+                return;
+            }
+            var color = TitleWashColor;
+            color.a = t < 1 ? t : 2 - t;
+            CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), color, 0);
+        }
+
         bool quitAsked;
+
         /// <summary>
         /// The device's back key. In the menu: whatever is open closes first, then the page goes back to home, and
         /// on home (or the title) the game asks before it quits. On a phone, in a hunt or a battle, it opens and
@@ -138,247 +266,581 @@ namespace SignalHunter
         /// </summary>
         void OnBackKey()
         {
-            if(Fading)return;
-            if(!session.Opening||session.Boss.Active)
+            if (Fading)
+                return;
+            if (!session.Opening || session.Boss.Active)
             {
-                if(session.Desktop)return;
-                if(session.FlowHud.SettingsOpen)session.FlowHud.CloseSettings();else session.FlowHud.OpenSettings();
+                if (session.Desktop)
+                    return;
+                if (session.FlowHud.SettingsOpen)
+                    session.FlowHud.CloseSettings();
+                else
+                    session.FlowHud.OpenSettings();
                 return;
             }
-            if(quitAsked){quitAsked=false;return;}
-            if(session.FlowHud.SettingsOpen){session.FlowHud.CloseSettings();return;}
-            if(CraftedShowing){CloseCrafted();return;}
-            if(LevelUpShowing){CloseLevelUp();return;}
-            if(DetailShowing){CloseDetail();return;}
-            if(HuntMenuOpen){CloseHuntMenu();return;}
-            if(CurrentPage!=Page.Home&&CurrentPage!=Page.Title){Navigate(Page.Home);return;}
-            quitAsked=true;SignalAudio.Play("click");
+            if (quitAsked)
+            {
+                quitAsked = false;
+                return;
+            }
+            if (session.FlowHud.SettingsOpen)
+            {
+                session.FlowHud.CloseSettings();
+                return;
+            }
+            if (CraftedShowing)
+            {
+                CloseCrafted();
+                return;
+            }
+            if (LevelUpShowing)
+            {
+                CloseLevelUp();
+                return;
+            }
+            if (DetailShowing)
+            {
+                CloseDetail();
+                return;
+            }
+            if (HuntMenuOpen)
+            {
+                CloseHuntMenu();
+                return;
+            }
+            if (CurrentPage != Page.Home && CurrentPage != Page.Title)
+            {
+                Navigate(Page.Home);
+                return;
+            }
+            quitAsked = true;
+            SignalAudio.Play("click");
         }
+
         static void QuitGame()
         {
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying=false;
+            UnityEditor.EditorApplication.isPlaying = false;
 #else
             Application.Quit();
 #endif
         }
+
         /// <summary>The question before quitting: a small window (a question is not an entry to read), two answers.</summary>
-        void DrawQuitAsk(float w,float h)
+        void DrawQuitAsk(float w, float h)
         {
-            if(!quitAsked)return;
-            if(!session.Opening||session.Boss.Active){quitAsked=false;return;}
-            if(Event.current.type==EventType.Repaint)CozyGui.Box(new Rect(-20,-20,w+40,h+40),new Color(.13f,.08f,.05f,.7f),0);
-            var panel=new Rect(48,(h-212)*.5f,w-96,212);
+            if (!quitAsked)
+                return;
+            if (!session.Opening || session.Boss.Active)
+            {
+                quitAsked = false;
+                return;
+            }
+            if (Event.current.type == EventType.Repaint)
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .7f), 0);
+            var panel = new Rect(48, (h - 212) * .5f, w - 96, 212);
             SignalSkin.Popup(panel);
-            CozyGui.Title(new Rect(panel.x+20,panel.y+26,panel.width-40,70),"게임을 종료하시겠습니까?",22,SignalSkin.Ink,TextAnchor.MiddleCenter,true);
-            float half=(panel.width-52)*.5f,by=panel.yMax-28-SignalSkin.ControlHeight-6;
-            if(SignalSkin.Button(new Rect(panel.x+20,by,half,SignalSkin.ControlHeight+6),"취소",SignalSkin.Tone.Wood,true,20)){quitAsked=false;return;}
-            if(SignalSkin.Button(new Rect(panel.x+32+half,by,half,SignalSkin.ControlHeight+6),"종료",SignalSkin.Tone.Red,true,20)){quitAsked=false;QuitGame();return;}
-            if(CozyGui.Clickable(new Rect(0,0,w,h),true,out _)&&!panel.Contains(Event.current.mousePosition))quitAsked=false;
+            CozyGui.Title(
+                new Rect(panel.x + 20, panel.y + 26, panel.width - 40, 70),
+                "게임을 종료하시겠습니까?",
+                22,
+                SignalSkin.Ink,
+                TextAnchor.MiddleCenter,
+                true
+            );
+            float half = (panel.width - 52) * .5f,
+                by = panel.yMax - 28 - SignalSkin.ControlHeight - 6;
+            if (
+                SignalSkin.Button(
+                    new Rect(panel.x + 20, by, half, SignalSkin.ControlHeight + 6),
+                    "취소",
+                    SignalSkin.Tone.Wood,
+                    true,
+                    20
+                )
+            )
+            {
+                quitAsked = false;
+                return;
+            }
+            if (
+                SignalSkin.Button(
+                    new Rect(panel.x + 32 + half, by, half, SignalSkin.ControlHeight + 6),
+                    "종료",
+                    SignalSkin.Tone.Red,
+                    true,
+                    20
+                )
+            )
+            {
+                quitAsked = false;
+                QuitGame();
+                return;
+            }
+            if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _) && !panel.Contains(Event.current.mousePosition))
+                quitAsked = false;
         }
+
         public void DrawHome(float w, float h)
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
-            bool inert=CozyGui.Inert;
-            if(LevelUpShowing||CraftedShowing||DetailShowing||quitAsked)CozyGui.Inert=true;
-            try{DrawPage(w,h);}finally{CozyGui.Inert=inert;}
-            DrawDetail(w,h);
-            DrawLevelUp(w,h);
-            DrawCrafted(w,h);
-            DrawQuitAsk(w,h);
-            DrawTitleWash(w,h);
+            bool inert = CozyGui.Inert;
+            if (LevelUpShowing || CraftedShowing || DetailShowing || quitAsked)
+                CozyGui.Inert = true;
+            try
+            {
+                DrawPage(w, h);
+            }
+            finally
+            {
+                CozyGui.Inert = inert;
+            }
+            DrawDetail(w, h);
+            DrawLevelUp(w, h);
+            DrawCrafted(w, h);
+            DrawQuitAsk(w, h);
+            DrawTitleWash(w, h);
         }
+
         void DrawPage(float w, float h)
         {
             SignalSkin.Backdrop(w, h);
-            CozyGui.BlockWorldInput(new Rect(0,0,w,h));
-            float x=24, width=w-48, top=CozyGui.SafeTop+12, bottom=h-CozyGui.SafeBottom-12;
+            CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
+            float x = 24,
+                width = w - 48,
+                top = CozyGui.SafeTop + 12,
+                bottom = h - CozyGui.SafeBottom - 12;
             if (CurrentPage == Page.Title)
             {
-                DrawTitle(w,h,top,bottom);
+                DrawTitle(w, h, top, bottom);
                 return;
             }
             // Home, inventory, codex and crafting are the four places of the bottom bar. The boss stages are a
             // step into a hunt: entered from home's hunt choice, left with "뒤로", and shown without the bar.
-            int place=System.Array.IndexOf(BarPages,CurrentPage);
+            int place = System.Array.IndexOf(BarPages, CurrentPage);
             // The hunt choice is a modal: everything of home under it is drawn but takes no input.
-            bool inert=CozyGui.Inert;
-            CozyGui.Inert=inert||HuntMenuOpen;
-            if(place>=0)
+            bool inert = CozyGui.Inert;
+            CozyGui.Inert = inert || HuntMenuOpen;
+            if (place >= 0)
             {
-                float barTop=bottom-BarHeight;
-                int picked=SignalSkin.NavBar(new Rect(-4,barTop-10,w+8,h-barTop+14),new Rect(x,barTop,width,BarHeight),BarLabels,BarIcons,place);
-                if(picked>=0&&picked!=place){CozyGui.Inert=inert;Navigate(BarPages[picked]);return;}
-                bottom=barTop-22;
+                float barTop = bottom - BarHeight;
+                int picked = SignalSkin.NavBar(
+                    new Rect(-4, barTop - 10, w + 8, h - barTop + 14),
+                    new Rect(x, barTop, width, BarHeight),
+                    BarLabels,
+                    BarIcons,
+                    place
+                );
+                if (picked >= 0 && picked != place)
+                {
+                    CozyGui.Inert = inert;
+                    Navigate(BarPages[picked]);
+                    return;
+                }
+                bottom = barTop - 22;
             }
-            if(CurrentPage==Page.Home)
+            if (CurrentPage == Page.Home)
             {
                 // Top: who you are and what you can spend. Under it: how far along you are. The scenery stays open
                 // in the middle, and the one large button within thumb reach opens the hunt choice in place.
-                DrawStatus(x,top,width);
-                CozyGui.Inert=inert;
-                if(HuntMenuOpen)DrawHuntMenu(x,width,bottom,w,h);
-                else if(SignalSkin.IconButton(new Rect(x,bottom-SignalSkin.MainHeight,width,SignalSkin.MainHeight),"헌팅","menu_hunting",SignalSkin.Tone.Gold,true,30)) OpenHuntMenu();
+                DrawStatus(x, top, width);
+                CozyGui.Inert = inert;
+                if (HuntMenuOpen)
+                    DrawHuntMenu(x, width, bottom, w, h);
+                else if (
+                    SignalSkin.IconButton(
+                        new Rect(x, bottom - SignalSkin.MainHeight, width, SignalSkin.MainHeight),
+                        "헌팅",
+                        "menu_hunting",
+                        SignalSkin.Tone.Gold,
+                        true,
+                        30
+                    )
+                )
+                    OpenHuntMenu();
                 return;
             }
-            CozyGui.Inert=inert;
-            string title=CurrentPage==Page.Inventory?"인벤토리":CurrentPage==Page.Codex?"도감":CurrentPage==Page.Crafting?"제작대":"토벌";
+            CozyGui.Inert = inert;
+            string title =
+                CurrentPage == Page.Inventory ? "인벤토리"
+                : CurrentPage == Page.Codex ? "도감"
+                : CurrentPage == Page.Crafting ? "제작대"
+                : "토벌";
             // The title ribbon is a label, not the loudest thing on the page: one control tall, no wider than it needs.
-            const float bar=SignalSkin.ControlHeight;
-            if(place>=0)SignalSkin.Banner(new Rect(x+108,top,width-216,bar),title,24);
+            const float bar = SignalSkin.ControlHeight;
+            if (place >= 0)
+                SignalSkin.Banner(new Rect(x + 108, top, width - 216, bar), title, 24);
             else
             {
                 // Leaving is a plain arrow, as closing is a plain X.
-                if(SignalSkin.Back(new Rect(x+8,top+(bar-34)*.5f,34,34))) { Back(); return; }
+                if (SignalSkin.Back(new Rect(x + 8, top + (bar - 34) * .5f, 34, 34)))
+                {
+                    Back();
+                    return;
+                }
                 // Centred on the screen like the ribbon of the tabbed pages, clear of the back button.
-                SignalSkin.Banner(new Rect(x+108,top,width-216,bar),title,24);
+                SignalSkin.Banner(new Rect(x + 108, top, width - 216, bar), title, 24);
             }
-            float body=top+bar+14;
+            float body = top + bar + 14;
             // Folder tabs stand on the sheet's top edge: the unselected ones behind it, the selected one joined to it.
-            const float tabHeight=46;
-            float sheetTop=place>=0?body+tabHeight-2:body, full=bottom-sheetTop;
+            const float tabHeight = 46;
+            float sheetTop = place >= 0 ? body + tabHeight - 2 : body,
+                full = bottom - sheetTop;
             // Every sheet is the same size, down to the bar: a short list leaves the rest of it empty.
-            var sheet=new Rect(x,sheetTop,width,full);
-            var tabRow=new Rect(x+12,body,width-24,tabHeight);
-            if(place>=0)DrawTabs(tabRow,false);
+            var sheet = new Rect(x, sheetTop, width, full);
+            var tabRow = new Rect(x + 12, body, width - 24, tabHeight);
+            if (place >= 0)
+                DrawTabs(tabRow, false);
             SignalSkin.Panel(sheet);
-            if(place>=0)DrawTabs(tabRow,true);
+            if (place >= 0)
+                DrawTabs(tabRow, true);
             DrawSheet(sheet);
         }
-        static readonly Page[] BarPages={Page.Home,Page.Inventory,Page.Codex,Page.Crafting};
-        static readonly string[] BarLabels={"홈","인벤토리","도감","제작대"}, BarIcons={"menu_home","menu_inventory","menu_codex","menu_crafting"};
-        const float BarHeight=88, ChargeLine=40;
+
+        static readonly Page[] BarPages = { Page.Home, Page.Inventory, Page.Codex, Page.Crafting };
+        static readonly string[] BarLabels =  { "홈", "인벤토리", "도감", "제작대" },
+            BarIcons =  { "menu_home", "menu_inventory", "menu_codex", "menu_crafting" };
+        const float BarHeight = 88,
+            ChargeLine = 40;
+
         /// <summary>The page's categories as folder tabs. Drawn in two passes around the sheet: unselected first, the selected one last.</summary>
-        void DrawTabs(Rect row,bool selected)
+        void DrawTabs(Rect row, bool selected)
         {
-            string[] tabs=CurrentPage==Page.Inventory?new[]{"재료","아이템","장비"}:CurrentPage==Page.Codex?new[]{"몬스터","보스","마법"}:new[]{"아이템","장비","마법"};
-            const float gap=4;float tw=(row.width-gap*(tabs.Length-1))/tabs.Length;
-            for(int i=0;i<tabs.Length;i++)
+            string[] tabs =
+                CurrentPage == Page.Inventory ? new[] { "재료", "아이템", "장비" }
+                : CurrentPage == Page.Codex ? new[] { "몬스터", "보스", "마법" }
+                : new[] { "아이템", "장비", "마법" };
+            const float gap = 4;
+            float tw = (row.width - gap * (tabs.Length - 1)) / tabs.Length;
+            for (int i = 0; i < tabs.Length; i++)
             {
-                if((tab==i)!=selected)continue;
-                if(SignalSkin.Tab(new Rect(row.x+i*(tw+gap),row.y,tw,row.height),tabs[i],selected)&&!selected)
-                {ClearPreviews();tab=i;listScroll=Vector2.zero;notice="";selectedEntry=null;detail=null;selectedRecipe=null;return;}
+                if ((tab == i) != selected)
+                    continue;
+                if (
+                    SignalSkin.Tab(new Rect(row.x + i * (tw + gap), row.y, tw, row.height), tabs[i], selected)
+                    && !selected
+                )
+                {
+                    ClearPreviews();
+                    tab = i;
+                    listScroll = Vector2.zero;
+                    notice = "";
+                    selectedEntry = null;
+                    detail = null;
+                    selectedRecipe = null;
+                    return;
+                }
             }
         }
+
         void DrawSheet(Rect sheet)
         {
-            float ix=sheet.x+22, iw=sheet.width-44, iy=sheet.y+22, ih=sheet.height-44;
-            if(CurrentPage==Page.BossStages)
+            float ix = sheet.x + 22,
+                iw = sheet.width - 44,
+                iy = sheet.y + 22,
+                ih = sheet.height - 44;
+            if (CurrentPage == Page.BossStages)
             {
                 // Only BP is spent here. Each stage shows who waits there, like the codex: a silhouette until it opens.
-                DrawCharges(new Rect(ix,iy,iw,ChargeLine),"BP","charge_bp",Progress.Player.Data.bossCharges);
-                const float row=120, tall=108, portrait=84;
-                float listTop=iy+ChargeLine+12, content=catalog.bosses.Length*row-(row-tall), room=ih-ChargeLine-12-(string.IsNullOrEmpty(notice)?0:68);
-                bool scrolls=content>room+.5f;float listHeight=scrolls?Mathf.Max(80,room):content, cardWidth=scrolls?iw-25:iw;
-                listScroll=GUI.BeginScrollView(new Rect(ix,listTop,iw,listHeight),listScroll,new Rect(0,0,cardWidth,content));
-                for(int i=0;i<catalog.bosses.Length;i++)
+                DrawCharges(new Rect(ix, iy, iw, ChargeLine), "BP", "charge_bp", Progress.Player.Data.bossCharges);
+                const float row = 120,
+                    tall = 108,
+                    portrait = 84;
+                float listTop = iy + ChargeLine + 12,
+                    content = catalog.bosses.Length * row - (row - tall),
+                    room = ih - ChargeLine - 12 - (string.IsNullOrEmpty(notice) ? 0 : 68);
+                bool scrolls = content > room + .5f;
+                float listHeight = scrolls ? Mathf.Max(80, room) : content,
+                    cardWidth = scrolls ? iw - 25 : iw;
+                listScroll = GUI.BeginScrollView(
+                    new Rect(ix, listTop, iw, listHeight),
+                    listScroll,
+                    new Rect(0, 0, cardWidth, content)
+                );
+                for (int i = 0; i < catalog.bosses.Length; i++)
                 {
-                    var stage=catalog.bosses[i];int cleared=Progress.Player.Data.bossStagesCleared;bool open=stage.stage<=cleared+1;
-                    var card=new Rect(0,i*row,cardWidth,tall);
+                    var stage = catalog.bosses[i];
+                    int cleared = Progress.Player.Data.bossStagesCleared;
+                    bool open = stage.stage <= cleared + 1;
+                    var card = new Rect(0, i * row, cardWidth, tall);
                     // The whole card is the way in; a closed stage is not tappable.
-                    bool chosen=SignalSkin.Card(card,false,open);
-                    var face=new Rect(card.x+12,card.y+9,portrait,portrait);SignalSkin.Slot(face);
-                    if(stage.boss&&Event.current.type==EventType.Repaint)
-                    {var tint=GUI.color;GUI.color=open?Color.white:Color.black;GUI.DrawTexture(new Rect(face.x+3,face.y+3,portrait-6,portrait-6),Preview(stage.boss),ScaleMode.ScaleToFit,true);GUI.color=tint;}
-                    float tx=face.xMax+14, button=104, tw=card.xMax-14-button-10-tx;
-                    SignalSkin.Text(new Rect(tx,card.y+10,tw,24),$"{stage.stage}단계",15,true,TextAnchor.MiddleLeft);
-                    SignalSkin.Text(new Rect(tx,card.y+32,tw,30),open?stage.displayName:"???",21,false,TextAnchor.MiddleLeft,true);
-                    // What the stage pays, one fact against each edge; a cleared or closed stage says only that.
-                    string state=stage.stage<=cleared?"클리어":open?$"경험치 {stage.experienceReward}":$"{stage.stage-1}단계를 클리어하면 열려요";
-                    SignalSkin.Text(new Rect(tx,card.y+62,tw,34),state,15,true,TextAnchor.UpperLeft);
-                    if(open&&stage.stage>cleared)SignalSkin.Coins(new Rect(tx,card.y+60,tw,22),stage.goldReward.ToString("N0"),15,true,true);
-                    // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
-                    float bx=card.xMax-14-button;
-                    if(open)
+                    bool chosen = SignalSkin.Card(card, false, open);
+                    var face = new Rect(card.x + 12, card.y + 9, portrait, portrait);
+                    SignalSkin.Slot(face);
+                    if (stage.boss && Event.current.type == EventType.Repaint)
                     {
-                        CozyGui.Title(new Rect(bx,card.y+22,button-24,32),"도전",22,SignalSkin.Ink,TextAnchor.MiddleRight,true);
-                        CozyIcons.Draw(new Rect(card.xMax-14-18,card.y+29,18,18),CozyIcon.Play,SignalSkin.Ink);
-                        if(catalog.chargesEnabled)Cost(new Rect(bx+24,card.y+58,button-24,22),"charge_bp",SignalSkin.InkSoft);
+                        var tint = GUI.color;
+                        GUI.color = open ? Color.white : Color.black;
+                        GUI.DrawTexture(
+                            new Rect(face.x + 3, face.y + 3, portrait - 6, portrait - 6),
+                            Preview(stage.boss),
+                            ScaleMode.ScaleToFit,
+                            true
+                        );
+                        GUI.color = tint;
                     }
-                    else SignalSkin.DrawIcon(new Rect(bx+button-44,card.y+34,32,32),SignalSkin.Icon("lock"),true);
-                    if(chosen){int entered=stage.stage;if(StageAllowed(entered))FadeThrough(()=>BeginStage(entered),()=>session.Boss.BattleRoot != null);break;}
+                    float tx = face.xMax + 14,
+                        button = 104,
+                        tw = card.xMax - 14 - button - 10 - tx;
+                    SignalSkin.Text(
+                        new Rect(tx, card.y + 10, tw, 24),
+                        $"{stage.stage}단계",
+                        15,
+                        true,
+                        TextAnchor.MiddleLeft
+                    );
+                    SignalSkin.Text(
+                        new Rect(tx, card.y + 32, tw, 30),
+                        open ? stage.displayName : "???",
+                        21,
+                        false,
+                        TextAnchor.MiddleLeft,
+                        true
+                    );
+                    // What the stage pays, one fact against each edge; a cleared or closed stage says only that.
+                    string state =
+                        stage.stage <= cleared ? "클리어"
+                        : open ? $"경험치 {stage.experienceReward}"
+                        : $"{stage.stage - 1}단계를 클리어하면 열려요";
+                    SignalSkin.Text(new Rect(tx, card.y + 62, tw, 34), state, 15, true, TextAnchor.UpperLeft);
+                    if (open && stage.stage > cleared)
+                        SignalSkin.Coins(
+                            new Rect(tx, card.y + 60, tw, 22),
+                            stage.goldReward.ToString("N0"),
+                            15,
+                            true,
+                            true
+                        );
+                    // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
+                    float bx = card.xMax - 14 - button;
+                    if (open)
+                    {
+                        CozyGui.Title(
+                            new Rect(bx, card.y + 22, button - 24, 32),
+                            "도전",
+                            22,
+                            SignalSkin.Ink,
+                            TextAnchor.MiddleRight,
+                            true
+                        );
+                        CozyIcons.Draw(
+                            new Rect(card.xMax - 14 - 18, card.y + 29, 18, 18),
+                            CozyIcon.Play,
+                            SignalSkin.Ink
+                        );
+                        if (catalog.chargesEnabled)
+                            Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
+                    }
+                    else
+                        SignalSkin.DrawIcon(
+                            new Rect(bx + button - 44, card.y + 34, 32, 32),
+                            SignalSkin.Icon("lock"),
+                            true
+                        );
+                    if (chosen)
+                    {
+                        int entered = stage.stage;
+                        if (StageAllowed(entered))
+                            FadeThrough(() => BeginStage(entered), () => session.Boss.BattleRoot != null);
+                        break;
+                    }
                 }
                 GUI.EndScrollView();
-                SignalSkin.Text(new Rect(ix,listTop+listHeight+8,iw,60),notice,17,true);
+                SignalSkin.Text(new Rect(ix, listTop + listHeight + 8, iw, 60), notice, 17, true);
                 return;
             }
-            DrawCatalogPage(ix,iy,iw,ih);
+            DrawCatalogPage(ix, iy, iw, ih);
         }
+
         string selectedEntry;
+
         /// <summary>AP or BP as orbs; where there is room, also the minutes until the next one comes back.</summary>
-        static void DrawCharges(Rect rect,string caption,string orb,ActionCharges charges,bool boxed=true,Color? ink=null)
+        static void DrawCharges(
+            Rect rect,
+            string caption,
+            string orb,
+            ActionCharges charges,
+            bool boxed = true,
+            Color? ink = null
+        )
         {
             // The countdown to the next orb, minutes and seconds, while one is missing.
-            long seconds=charges.SecondsToNextCharge(Now);
-            SignalSkin.Charges(rect,caption,orb,charges.current,ActionCharges.Maximum,seconds>0?$"{seconds/60:00}:{seconds%60:00}":null,boxed,ink);
+            long seconds = charges.SecondsToNextCharge(Now);
+            SignalSkin.Charges(
+                rect,
+                caption,
+                orb,
+                charges.current,
+                ActionCharges.Maximum,
+                seconds > 0 ? $"{seconds / 60:00}:{seconds % 60:00}" : null,
+                boxed,
+                ink
+            );
         }
+
         /// <summary>What an action takes, inside its button: one orb and the count.</summary>
-        static void Cost(Rect row,string orb,Color ink)
+        static void Cost(Rect row, string orb, Color ink)
         {
-            const float size=SignalSkin.OrbSize;float x=row.center.x-(size+5+12)*.5f;
-            SignalSkin.DrawIcon(new Rect(x,row.center.y-size*.5f,size,size),SignalSkin.Icon(orb),false,true);
-            CozyGui.Title(new Rect(x+size+5,row.y-2,24,row.height+4),"1",18,ink,TextAnchor.MiddleLeft,true);
+            const float size = SignalSkin.OrbSize;
+            float x = row.center.x - (size + 5 + 12) * .5f;
+            SignalSkin.DrawIcon(new Rect(x, row.center.y - size * .5f, size, size), SignalSkin.Icon(orb), false, true);
+            CozyGui.Title(
+                new Rect(x + size + 5, row.y - 2, 24, row.height + 4),
+                "1",
+                18,
+                ink,
+                TextAnchor.MiddleLeft,
+                true
+            );
         }
-        const float StatusHeight=136;
+
+        const float StatusHeight = 136;
+
         /// <summary>
         /// Home's top, one wooden panel with nothing boxed inside it: level, experience and settings; then what can
         /// be spent (AP and BP as orbs with the countdown to the next one, gold as a coin).
         /// </summary>
-        void DrawStatus(float x,float y,float width)
+        void DrawStatus(float x, float y, float width)
         {
-            var p=Progress.Player;var d=p.Data;
-            SignalSkin.Panel(new Rect(x,y,width,StatusHeight),dark:true);
+            var p = Progress.Player;
+            var d = p.Data;
+            SignalSkin.Panel(new Rect(x, y, width, StatusHeight), dark: true);
             // One row on one centre line: level, experience, settings.
-            const float row=44, gear=44;float rowY=y+14, left=x+20, right=x+width-20;
-            CozyGui.Title(new Rect(left,rowY,96,row),$"Lv.{p.Level}",26,SignalSkin.Gold,TextAnchor.MiddleLeft,true);
-            float barX=x+116, barW=right-gear-10-barX;
-            SignalSkin.Bar(new Rect(barX,rowY+8,barW,row-16),p.AtMaxLevel?1:p.ExperienceIntoLevel/(float)Mathf.Max(1,p.ExperienceToNextLevel),SignalSkin.Experience,
-                p.AtMaxLevel?"최대 레벨":$"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}");
+            const float row = 44,
+                gear = 44;
+            float rowY = y + 14,
+                left = x + 20,
+                right = x + width - 20;
+            CozyGui.Title(
+                new Rect(left, rowY, 96, row),
+                $"Lv.{p.Level}",
+                26,
+                SignalSkin.Gold,
+                TextAnchor.MiddleLeft,
+                true
+            );
+            float barX = x + 116,
+                barW = right - gear - 10 - barX;
+            SignalSkin.Bar(
+                new Rect(barX, rowY + 8, barW, row - 16),
+                p.AtMaxLevel ? 1 : p.ExperienceIntoLevel / (float)Mathf.Max(1, p.ExperienceToNextLevel),
+                SignalSkin.Experience,
+                p.AtMaxLevel ? "최대 레벨" : $"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}"
+            );
             // Settings is the gear itself, not a button with a gear on it.
-            if(SignalSkin.BareIcon(new Rect(right-gear+8,rowY+7,30,30),CozyIcon.Gear,SignalSkin.Light)) session.FlowHud.OpenSettings();
+            if (SignalSkin.BareIcon(new Rect(right - gear + 8, rowY + 7, 30, 30), CozyIcon.Gear, SignalSkin.Light))
+                session.FlowHud.OpenSettings();
             // What can be spent, written on the wood: AP and BP as orbs with the countdown to the next one under
             // them, and gold at the right edge with its coin.
-            float spendY=y+68; const float slot=164, lines=44;
-            DrawCharges(new Rect(left,spendY,slot,lines),"AP","charge_ap",d.explorationCharges,false,SignalSkin.Light);
-            DrawCharges(new Rect(left+slot+6,spendY,slot,lines),"BP","charge_bp",d.bossCharges,false,SignalSkin.Light);
-            string gold=d.gold.ToString("N0");
-            float goldWidth=CozyGui.Style(20,TextAnchor.MiddleRight,true,true).CalcSize(new GUIContent(gold)).x;
+            float spendY = y + 68;
+            const float slot = 164,
+                lines = 44;
+            DrawCharges(
+                new Rect(left, spendY, slot, lines),
+                "AP",
+                "charge_ap",
+                d.explorationCharges,
+                false,
+                SignalSkin.Light
+            );
+            DrawCharges(
+                new Rect(left + slot + 6, spendY, slot, lines),
+                "BP",
+                "charge_bp",
+                d.bossCharges,
+                false,
+                SignalSkin.Light
+            );
+            string gold = d.gold.ToString("N0");
+            float goldWidth = CozyGui.Style(20, TextAnchor.MiddleRight, true, true).CalcSize(new GUIContent(gold)).x;
             // On the orbs' line (its middle is 12 below spendY), not between the two lines.
-            CozyGui.Title(new Rect(right-goldWidth-4,spendY-4,goldWidth+4,32),gold,20,SignalSkin.Light,TextAnchor.MiddleRight,true);
-            SignalSkin.DrawIcon(new Rect(right-goldWidth-4-38,spendY-4,32,32),SignalSkin.Icon("gold"));
-            if(Progress.HasUnsaved||!Progress.CanWrite)SignalSkin.Outlined(new Rect(x,y+StatusHeight+4,width,24),"저장 대기 중",15,SignalSkin.Light,TitleOutline,1);
+            CozyGui.Title(
+                new Rect(right - goldWidth - 4, spendY - 4, goldWidth + 4, 32),
+                gold,
+                20,
+                SignalSkin.Light,
+                TextAnchor.MiddleRight,
+                true
+            );
+            SignalSkin.DrawIcon(new Rect(right - goldWidth - 4 - 38, spendY - 4, 32, 32), SignalSkin.Icon("gold"));
+            if (Progress.HasUnsaved || !Progress.CanWrite)
+                SignalSkin.Outlined(
+                    new Rect(x, y + StatusHeight + 4, width, 24),
+                    "저장 대기 중",
+                    15,
+                    SignalSkin.Light,
+                    TitleOutline,
+                    1
+                );
         }
+
         /// <summary>
         /// The hunt choice, opened in place over the home screen: 탐험 on the left, 토벌 on the right. The whole
         /// screen dims under it; the status panel stays where it is, so AP and BP are still read at the top.
         /// </summary>
-        void DrawHuntMenu(float x,float width,float bottom,float w,float h)
+        void DrawHuntMenu(float x, float width, float bottom, float w, float h)
         {
-            bool warn=!string.IsNullOrEmpty(notice);
-            const float pad=18, head=44, choice=148;
-            float height=pad+head+10+choice+(warn?10+52:0)+pad;
-            var panel=new Rect(x,bottom-height,width,height);
-            if(Event.current.type==EventType.Repaint)CozyGui.Box(new Rect(-20,-20,w+40,h+40),new Color(.16f,.1f,.06f,.55f),0);
+            bool warn = !string.IsNullOrEmpty(notice);
+            const float pad = 18,
+                head = 44,
+                choice = 148;
+            float height = pad + head + 10 + choice + (warn ? 10 + 52 : 0) + pad;
+            var panel = new Rect(x, bottom - height, width, height);
+            if (Event.current.type == EventType.Repaint)
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.16f, .1f, .06f, .55f), 0);
             SignalSkin.Panel(panel);
-            SignalSkin.Text(new Rect(panel.x+pad,panel.y+pad,panel.width-pad*2,head),"어디로 갈까요?",22,false,TextAnchor.MiddleLeft,true);
-            float half=(panel.width-pad*2-12)/2, cy=panel.y+pad+head+10;
+            SignalSkin.Text(
+                new Rect(panel.x + pad, panel.y + pad, panel.width - pad * 2, head),
+                "어디로 갈까요?",
+                22,
+                false,
+                TextAnchor.MiddleLeft,
+                true
+            );
+            float half = (panel.width - pad * 2 - 12) / 2,
+                cy = panel.y + pad + head + 10;
             // The two places to go are the popup's whole point, so each is a big button of its own colour
             // (tried as plain pictures on the parchment on 2026-11-26: the buttons were liked better).
-            bool Choice(float cx,string label,string icon,string orb,SignalSkin.Tone tone)
+            bool Choice(float cx, string label, string icon, string orb, SignalSkin.Tone tone)
             {
-                var rect=new Rect(cx,cy,half,choice);
-                bool clicked=SignalSkin.Button(rect,"",tone);
-                Color ink=tone==SignalSkin.Tone.Gold?SignalSkin.Ink:SignalSkin.Light;
-                SignalSkin.DrawIcon(new Rect(rect.center.x-28,rect.y+12,56,56),SignalSkin.Icon(icon));
-                CozyGui.Title(new Rect(rect.x,rect.y+68,rect.width,38),label,28,ink,TextAnchor.MiddleCenter,true);
-                if(catalog.chargesEnabled)Cost(new Rect(rect.x,rect.y+108,rect.width,22),orb,ink);
+                var rect = new Rect(cx, cy, half, choice);
+                bool clicked = SignalSkin.Button(rect, "", tone);
+                Color ink = tone == SignalSkin.Tone.Gold ? SignalSkin.Ink : SignalSkin.Light;
+                SignalSkin.DrawIcon(new Rect(rect.center.x - 28, rect.y + 12, 56, 56), SignalSkin.Icon(icon));
+                CozyGui.Title(
+                    new Rect(rect.x, rect.y + 68, rect.width, 38),
+                    label,
+                    28,
+                    ink,
+                    TextAnchor.MiddleCenter,
+                    true
+                );
+                if (catalog.chargesEnabled)
+                    Cost(new Rect(rect.x, rect.y + 108, rect.width, 22), orb, ink);
                 return clicked;
             }
-            if(Choice(panel.x+pad,"탐험","action_explore","charge_ap",SignalSkin.Tone.Gold)){if(ExplorationAllowed())FadeThrough(BeginExploration,()=>CameraSees);return;}
-            if(Choice(panel.x+pad+half+12,"토벌","action_boss","charge_bp",SignalSkin.Tone.Red)){Navigate(Page.BossStages);return;}
-            if(warn)SignalSkin.Text(new Rect(panel.x+pad,cy+choice+10,panel.width-pad*2,52),notice,17,true,TextAnchor.MiddleCenter);
+            if (Choice(panel.x + pad, "탐험", "action_explore", "charge_ap", SignalSkin.Tone.Gold))
+            {
+                if (ExplorationAllowed())
+                    FadeThrough(BeginExploration, () => CameraSees);
+                return;
+            }
+            if (Choice(panel.x + pad + half + 12, "토벌", "action_boss", "charge_bp", SignalSkin.Tone.Red))
+            {
+                Navigate(Page.BossStages);
+                return;
+            }
+            if (warn)
+                SignalSkin.Text(
+                    new Rect(panel.x + pad, cy + choice + 10, panel.width - pad * 2, 52),
+                    notice,
+                    17,
+                    true,
+                    TextAnchor.MiddleCenter
+                );
             // A touch on the dimmed screen closes the choice. Asked last: the buttons above have had their turn.
-            if(CozyGui.Clickable(new Rect(0,0,w,h),true,out _)&&!panel.Contains(Event.current.mousePosition))CloseHuntMenu();
+            if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _) && !panel.Contains(Event.current.mousePosition))
+                CloseHuntMenu();
         }
     }
 }

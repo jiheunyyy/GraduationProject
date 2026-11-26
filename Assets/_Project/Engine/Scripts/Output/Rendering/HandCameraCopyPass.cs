@@ -17,23 +17,37 @@ namespace ArHunt
     public sealed class HandCameraCopyPass : ScriptableRenderPass
     {
         public static readonly int TextureId = Shader.PropertyToID("_HandCameraColor");
+
         public HandCameraCopyPass()
         {
             renderPassEvent = RenderPassEvent.BeforeRenderingOpaques + 1;
             requiresIntermediateTexture = true;
         }
+
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
             var resources = frameData.Get<UniversalResourceData>();
-            if (resources.isActiveTargetBackBuffer) return;
+            if (resources.isActiveTargetBackBuffer)
+                return;
             var source = resources.activeColorTexture;
-            if (!source.IsValid()) return;
+            if (!source.IsValid())
+                return;
             var description = renderGraph.GetTextureDesc(source);
             description.name = "_HandCameraColor";
-            description.width = Mathf.Max(1, description.width / 2); description.height = Mathf.Max(1, description.height / 2);
-            description.depthBufferBits = DepthBits.None; description.msaaSamples = MSAASamples.None; description.clearBuffer = false;
+            description.width = Mathf.Max(1, description.width / 2);
+            description.height = Mathf.Max(1, description.height / 2);
+            description.depthBufferBits = DepthBits.None;
+            description.msaaSamples = MSAASamples.None;
+            description.clearBuffer = false;
             var copy = renderGraph.CreateTexture(description);
-            using var builder = renderGraph.AddBlitPass(source, copy, Vector2.one, Vector2.zero, passName: "Hand camera copy", returnBuilder: true);
+            using var builder = renderGraph.AddBlitPass(
+                source,
+                copy,
+                Vector2.one,
+                Vector2.zero,
+                passName: "Hand camera copy",
+                returnBuilder: true
+            );
             // Nothing in the graph reads the copy by handle (the opaque pass reads it as a global): keep the pass.
             builder.AllowPassCulling(false);
             builder.SetGlobalTextureAfterPass(copy, TextureId);
