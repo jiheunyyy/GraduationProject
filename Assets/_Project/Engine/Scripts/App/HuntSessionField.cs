@@ -64,7 +64,7 @@ namespace ArHunt
             boardView.SetGrid(Grid);
             Lighting.SetGrid(Grid);
             viewClock.Stop();
-            pendingViewMs = viewClock.Elapsed.TotalMilliseconds;
+            preparationTiming.RecordViewTime(viewClock.Elapsed.TotalMilliseconds);
             if (resetLayout)
                 Preparer.Reset();
             StepPreparer();
@@ -78,44 +78,15 @@ namespace ArHunt
         {
             if (Desktop || Grid == null)
                 return;
-            // A second step in the same frame (a direct PrepareScannedBoard from 게임 시작 or the scan panel) applies the
-            // snapshot but spends no search budget, and its time joins the frame's total: one frame, one count.
-            bool sameFrame = Time.frameCount == preparerFrame;
-            preparerClock.Restart();
+            int frame = Time.frameCount;
+            double budget = preparationTiming.BeginStep(frame, settings.holeSearchBudgetMs);
             try
             {
-                StepPreparerCore(sameFrame ? 0 : settings.holeSearchBudgetMs);
+                StepPreparerCore(budget);
             }
             finally
             {
-                // The snapshot's mesh work (board view, lighting) done just before this step belongs to the same frame.
-                preparerClock.Stop();
-                double ms = preparerClock.Elapsed.TotalMilliseconds + pendingViewMs;
-                pendingViewMs = 0;
-                if (sameFrame)
-                    PreparerFrameMs += ms;
-                else
-                {
-                    preparerFrame = Time.frameCount;
-                    preparerFrameSlow = false;
-                    PreparerFrameMs = ms;
-                    PreparerFrames++;
-                }
-                if (PreparerFrameMs > PreparerFrameMaxMs)
-                    PreparerFrameMaxMs = PreparerFrameMs;
-                // Every frame over the budget line counts, not just a new maximum: repeated stutter must be visible.
-                if (PreparerFrameMs > PreparerSlowFrameMs && !preparerFrameSlow)
-                {
-                    preparerFrameSlow = true;
-                    PreparerSlowFrames++;
-                    if (Time.unscaledTime >= nextSlowFrameLog)
-                    {
-                        nextSlowFrameLog = Time.unscaledTime + 2;
-                        Debug.Log(
-                            $"[Field] slow preparation frame {PreparerFrameMs:F1} ms · over {PreparerSlowFrameMs:F0} ms {PreparerSlowFrames}/{PreparerFrames} frames · max {PreparerFrameMaxMs:F1} ms (search {Preparer.SearchingCount}, revalidations {Preparer.Revalidations})"
-                        );
-                    }
-                }
+                preparationTiming.EndStep(frame, Time.unscaledTime, Preparer);
             }
         }
 

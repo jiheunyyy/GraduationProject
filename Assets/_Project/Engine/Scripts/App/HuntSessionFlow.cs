@@ -25,14 +25,7 @@ namespace ArHunt
         public bool TryBeginCapturedBattle() => Capture.TryBegin(Round, Boss);
 
         /// <summary>Verification: put the session back on the given hunt target asset (a fresh runtime copy, fully rebound).</summary>
-        public void RestoreHuntTarget(MonsterDefinition original)
-        {
-            if (!original)
-                throw new System.ArgumentNullException(nameof(original));
-            settings.ReplaceHuntTarget(original);
-            BindHuntMonster();
-            reselectMonster = true;
-        }
+        public void RestoreHuntTarget(MonsterDefinition original) => targetSelection.Restore(original);
 
         /// <summary>Settings "게임 종료": drop the current field and round and go back to the opening screen.</summary>
         public void ReturnToOpening()
@@ -81,7 +74,7 @@ namespace ArHunt
         {
             Lighting.BeginScanMeasurement();
             // A new scan may bring a new monster. PC has no confirmation step, so its prepared field is rebuilt here.
-            reselectMonster = true;
+            targetSelection.BeginScan();
             if (Desktop && SelectMonster != null && Round != null && Round.Phase == RoundPhase.Ready)
                 Restart();
             Opening = false;
@@ -229,7 +222,7 @@ namespace ArHunt
                 || !Round.Start()
             )
                 return false;
-            Capture.Remember(activeHuntMonster);
+            Capture.Remember(ActiveHuntMonster);
             roundNumber++;
             if (Preparer.CancelSearch())
                 Debug.Log("[Field] search cancelled: the round started on the current layout");

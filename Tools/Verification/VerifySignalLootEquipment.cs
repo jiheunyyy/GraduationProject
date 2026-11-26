@@ -397,7 +397,7 @@ public static class VerifySignalLootEquipment
                 Material(store.Player.Data, material) == 3 && store.Player.Data.knownRecipeIds.Single() == recipe.id,
                 "Captured victory grants snapshotted loot and recipe"
             );
-            typeof(SignalHunterApp).GetMethod("OnBattleCompleted", Private).Invoke(front, new object[] { completion });
+            front.Rewards.CompleteBattle(completion, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             Check(
                 Material(store.Player.Data, material) == 3
                     && app.Boss.RewardText.Contains("×3")

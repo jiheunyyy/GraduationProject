@@ -176,13 +176,9 @@ namespace ArHunt
         public bool DiagnosticsOpen { get; private set; }
         public ArHandForeground HandForeground { get; private set; }
         public BossBattleController Boss { get; private set; }
-        MonsterDefinition activeHuntMonster;
-        public MonsterDefinition ActiveHuntMonster => activeHuntMonster;
+        HuntTargetSelection targetSelection;
+        public MonsterDefinition ActiveHuntMonster => targetSelection?.Current;
         public CapturedEncounter Capture { get; } = new CapturedEncounter();
-
-        // The monster is chosen once per scan, when the field is confirmed (PC: when the field is prepared);
-        // retries keep it, a new scan picks again. Scan previews never reselect.
-        bool reselectMonster = true;
 
         public bool BossActive => Boss && Boss.Active;
         public GamePauseState Pauses { get; private set; }
@@ -203,20 +199,13 @@ namespace ArHunt
 
         FloorGrid coverageGrid;
         PreparedField coverageField;
-        readonly System.Diagnostics.Stopwatch preparerClock = new System.Diagnostics.Stopwatch();
-        double pendingViewMs;
         bool snapshotRequested;
-        int preparerFrame = -1;
-        bool preparerFrameSlow;
+        readonly FieldPreparationTiming preparationTiming = new FieldPreparationTiming();
 
-        /// <summary>Whole-frame cost of field preparation (search slice + revalidation + round + coverage), for the device check.</summary>
-        public double PreparerFrameMs { get; private set; }
-        public double PreparerFrameMaxMs { get; private set; }
-        public const double PreparerSlowFrameMs = 8;
-
-        /// <summary>Frames measured and frames over PreparerSlowFrameMs since the scene started (device check: repeated stutter vs one spike).</summary>
-        public int PreparerFrames { get; private set; }
-        public int PreparerSlowFrames { get; private set; }
-        float nextSlowFrameLog;
+        public double PreparerFrameMs => preparationTiming.FrameMs;
+        public double PreparerFrameMaxMs => preparationTiming.MaxFrameMs;
+        public const double PreparerSlowFrameMs = FieldPreparationTiming.SlowFrameMs;
+        public int PreparerFrames => preparationTiming.Frames;
+        public int PreparerSlowFrames => preparationTiming.SlowFrames;
     }
 }

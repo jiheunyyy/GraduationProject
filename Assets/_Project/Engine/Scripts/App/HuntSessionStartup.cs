@@ -14,15 +14,6 @@ namespace ArHunt
                 settings.ReleaseHuntSessionCopy();
         }
 
-        void BindHuntMonster()
-        {
-            activeHuntMonster = settings.HuntTarget;
-            boardView.ConfigureTarget(activeHuntMonster);
-            var portrait = GetComponent<MonsterPortrait>();
-            if (portrait)
-                portrait.Initialize(activeHuntMonster.Portrait, activeHuntMonster.portrait);
-        }
-
         void Awake()
         {
             InitializeSettings();
@@ -48,7 +39,6 @@ namespace ArHunt
             settings.ValidateDataAssets();
             settings = settings.CreateHuntSessionCopy();
             settings.inventorySource = () => HuntInventorySource?.Invoke();
-            activeHuntMonster = settings.HuntTarget;
             Pauses = new GamePauseState(() => Tools?.Paused ?? false);
             Pauses.Set(PauseReason.Manual, true);
             Preparation = new PreparationFlow(this);
@@ -69,30 +59,8 @@ namespace ArHunt
         {
             Inputs = new HuntInputQueue();
             fields = new FieldLifecycle(settings, Inputs);
-            bool selectionErrorLogged = false;
             fields.BeforeReplace = (grid, seed, confirming) =>
-            {
-                if (SelectMonster == null || !confirming || !reselectMonster)
-                    return;
-                try
-                {
-                    var selected = SelectMonster(grid, seed);
-                    if (!selected)
-                        return;
-                    settings.ReplaceHuntTarget(selected);
-                }
-                catch (System.Exception error)
-                {
-                    if (!selectionErrorLogged)
-                    {
-                        selectionErrorLogged = true;
-                        Debug.LogWarning("몬스터 선택 실패. 현재 대상을 유지합니다: " + error.Message);
-                    }
-                    return;
-                }
-                reselectMonster = false;
-                BindHuntMonster();
-            };
+                targetSelection.SelectForField(grid, seed, confirming, SelectMonster);
         }
 
         // The floor grid (a made-up one on a PC) and the board view that draws the burrows and the hunt target on it.
@@ -105,8 +73,8 @@ namespace ArHunt
                 desktopInput.Initialize(settings, Frame);
             boardView.SetViewer(ViewerCamera.transform);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
-            gameObject.AddComponent<MonsterPortrait>();
-            BindHuntMonster();
+            var portrait = gameObject.AddComponent<MonsterPortrait>();
+            targetSelection = new HuntTargetSelection(settings, boardView, portrait);
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
         }
 

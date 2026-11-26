@@ -32,6 +32,26 @@ namespace SignalHunter
         // Where returning to the opening lands: the stage list after a boss fight, otherwise home.
         Page afterOpening = Page.Home;
 
+        SignalHunterFade fade;
+        /// <summary>Enables transitions when previewing them with verification saves disabled.</summary>
+        public bool FadeInVerification;
+        public bool Fading => fade != null && fade.Fading;
+        public float FadeAlpha => fade?.Alpha ?? 0;
+        bool SkipFade => VerificationMode && !FadeInVerification;
+        bool CameraSees => session.Desktop || session.arInput.Tracking;
+
+        void FadeThrough(System.Action change, System.Func<bool> ready = null)
+        {
+            if (SkipFade)
+                change();
+            else
+                fade.Begin(change, ready);
+        }
+
+        bool HoldCapturedBattle(HuntRound round) => !SkipFade && fade.HoldCapture(round);
+
+        void OnGUI() => fade?.Draw();
+
         void Awake()
         {
             if (!session)
@@ -39,6 +59,8 @@ namespace SignalHunter
             if (!identity)
                 throw new System.InvalidOperationException("Signal Hunter identity is required.");
             identity.Validate();
+            useGUILayout = false;
+            fade = new SignalHunterFade(() => session.Boss.Active);
             session.gameIdentity = identity;
             session.FrontEnd = this;
             session.CameraSignsAllowed = () => !ManualSigns;
@@ -52,7 +74,7 @@ namespace SignalHunter
         void Update()
         {
             TickProgress();
-            TickFade();
+            fade.Tick();
             var battle = session.Boss;
             if (
                 !Fading

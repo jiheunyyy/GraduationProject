@@ -16,10 +16,7 @@ namespace SignalHunter
         Vector2 listScroll;
         string notice = "";
 
-        // The hunt reward of a captured round waits for its battle: only a won battle makes the hunt a success.
-        string pendingRoundId,
-            pendingRoundMonster;
-        int pendingRoundExperience;
+        public EncounterRewards Rewards { get; private set; }
 
         // In this game the word that startles a monster is a spell the hunter shouts.
         static readonly Dictionary<string, string> wording = new Dictionary<string, string>
@@ -78,6 +75,7 @@ namespace SignalHunter
                 catalog.baseHealth,
                 catalog.healthPerLevel
             );
+            Rewards = new EncounterRewards(RecordProgress);
             var fallback = session.settings.huntTarget;
             FallbackMonster = fallback;
             session.SelectMonster = (grid, seed) =>
@@ -118,7 +116,7 @@ namespace SignalHunter
             session.BossRestarted = id =>
             {
                 if (catalog.chargesEnabled)
-                    Apply("bossSpend:" + id, ProgressEventKind.BossSpend);
+                    RecordProgress(new ProgressEvent("bossSpend:" + id, ProgressEventKind.BossSpend, 0, Now));
             };
             session.CanStartHunt = round =>
             {
@@ -172,7 +170,15 @@ namespace SignalHunter
 
         // Used means spent, whatever the hunt's outcome. Saved through the reward path (queued and retried on failure).
         void OnHuntItemUsed(HuntRound round, string itemId) =>
-            Apply("use:" + round.RoundId + ":" + Guid.NewGuid().ToString("N"), ProgressEventKind.ItemUse, 0, itemId);
+            RecordProgress(
+                new ProgressEvent(
+                    "use:" + round.RoundId + ":" + Guid.NewGuid().ToString("N"),
+                    ProgressEventKind.ItemUse,
+                    0,
+                    Now,
+                    itemId
+                )
+            );
 
         /// <summary>Starting recipes are known without a save write; they are persisted with the next ordinary save.
         /// Called again after recovery replaces the player model.</summary>
@@ -394,20 +400,10 @@ namespace SignalHunter
             }
         }
 
-        ExperienceGrant Apply(
-            string id,
-            ProgressEventKind kind,
-            int value = 0,
-            string monster = null,
-            int gold = 0,
-            LootReward loot = null
-        )
+        void RecordProgress(ProgressEvent progressEvent)
         {
-            if (VerificationMode)
-                return default;
-            var grant = Progress.Apply(new ProgressEvent(id, kind, value, Now, monster, gold, loot));
-            NoteLevelUp(grant);
-            return grant;
+            if (!VerificationMode)
+                NoteLevelUp(Progress.Apply(progressEvent));
         }
 
         // A hunt given up ends as a battle given up does: with the jingle of a loss, back on the menu.
@@ -420,72 +416,23 @@ namespace SignalHunter
             // The result screens that showed the previous round's rewards are gone.
             if (!VerificationMode)
                 Progress.ForgetResults("round:", "battle:");
-            pendingRoundId = null;
-            if (catalog.chargesEnabled)
-                Apply("spend:" + round.RoundId, ProgressEventKind.ExplorationSpend);
-            Apply("seen:" + round.RoundId, ProgressEventKind.Seen, 0, session.ActiveHuntMonster.id);
+            Rewards.StartHunt(round.RoundId, session.ActiveHuntMonster.id, catalog.chargesEnabled, Now);
         }
 
         void OnRoundReward(string id, int xp)
         {
-            // A failed hunt is no reward event at all. A capture only becomes a success once its battle is won,
-            // so the hunt reward waits for the battle result (or for the battle turning out to be unavailable).
-            if (session.Round.Phase != RoundPhase.Won)
-            {
-                pendingRoundId = null;
-                return;
-            }
-            pendingRoundId = id;
-            pendingRoundExperience = xp;
-            pendingRoundMonster = session.ActiveHuntMonster.id;
+            if (session.Round.Phase == RoundPhase.Won)
+                Rewards.HoldCapture(id, session.ActiveHuntMonster.id, xp);
+            else
+                Rewards.ClearCapture();
         }
 
-        void GrantPendingRound()
-        {
-            if (pendingRoundId == null)
-                return;
-            Apply("round:" + pendingRoundId, ProgressEventKind.Experience, pendingRoundExperience);
-            Apply("captured:" + pendingRoundId, ProgressEventKind.Captured, 0, pendingRoundMonster);
-            pendingRoundId = null;
-        }
+        void OnCapturedBattleUnavailable(string roundId) => Rewards.GrantCapture(roundId, Now);
 
-        /// <summary>The captured battle could not start (invalid combat data): the hunt itself still counts.</summary>
-        void OnCapturedBattleUnavailable(string roundId)
+        void OnBattleCompleted(BattleCompletion completion)
         {
-            if (pendingRoundId == roundId)
-                GrantPendingRound();
-        }
-
-        void OnBattleCompleted(BattleCompletion c)
-        {
-            bool won = c.outcome == EncounterOutcome.Won;
-            SignalAudio.Play(won ? "win" : "lose");
-            if (c.mode == EncounterMode.Captured)
-            {
-                bool matches = pendingRoundId != null && pendingRoundId == c.sourceRoundId;
-                if (won)
-                {
-                    if (matches)
-                        GrantPendingRound();
-                    Apply(
-                        "battle:" + c.encounterId,
-                        ProgressEventKind.Experience,
-                        c.experience,
-                        gold: c.gold,
-                        loot: c.loot
-                    );
-                    Apply("defeated:" + c.encounterId, ProgressEventKind.Defeated, 0, c.monsterId);
-                }
-                // Lost or abandoned: the whole hunt failed. No reward event, no permanent ID, nothing to display.
-                if (matches)
-                    pendingRoundId = null;
-                return;
-            }
-            if (!won)
-                return;
-            if (c.bossStage > 0)
-                Apply("bossStage:" + c.encounterId, ProgressEventKind.BossStage, c.bossStage);
-            Apply("battle:" + c.encounterId, ProgressEventKind.Experience, c.experience, gold: c.gold, loot: c.loot);
+            SignalAudio.Play(completion.outcome == EncounterOutcome.Won ? "win" : "lose");
+            Rewards.CompleteBattle(completion, Now);
         }
 
         /// <summary>Whether the stage can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
@@ -528,7 +475,9 @@ namespace SignalHunter
             if (session.Boss.Active)
                 afterOpening = Page.BossStages;
             if (session.Boss.Active && catalog.chargesEnabled)
-                Apply("bossSpend:" + session.Boss.Encounter.Id, ProgressEventKind.BossSpend);
+                RecordProgress(
+                    new ProgressEvent("bossSpend:" + session.Boss.Encounter.Id, ProgressEventKind.BossSpend, 0, Now)
+                );
             return session.Boss.Active;
         }
 

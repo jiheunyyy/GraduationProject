@@ -372,7 +372,7 @@ public static class VerifySignalEconomy
         typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { won });
 
     static void Repeat(SignalHunterApp front, BattleCompletion completion) =>
-        typeof(SignalHunterApp).GetMethod("OnBattleCompleted", Private).Invoke(front, new object[] { completion });
+        front.Rewards.CompleteBattle(completion, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
     static async Task Until(Func<bool> condition)
     {
