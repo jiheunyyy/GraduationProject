@@ -451,7 +451,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.SignalHunterApp
   session: {fileID: 705647473}
-  identity: {fileID: 11400000, guid: 5702296b559841c4ea0f32f9be3c2f02, type: 2}
   catalog: {fileID: 11400000, guid: c7577f9b8a7104f4fa9999b542871d75, type: 2}
 --- !u!1 &840671689
 GameObject:

@@ -70,7 +70,7 @@ namespace SignalHunter
             foreach (var warning in catalog.ValidationWarnings())
                 Debug.LogWarning(warning, catalog);
             Progress = new ProgressStore(
-                identity.StorageDirectory,
+                session.StorageDirectory,
                 catalog.levelThresholds,
                 catalog.baseHealth,
                 catalog.healthPerLevel

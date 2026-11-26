@@ -64,6 +64,8 @@ namespace ArHunt
             app.Sensors.CancelPractice();
             SettingsOpen = true;
             app.Pauses.Set(PauseReason.Settings, true);
+            if (app.FrontEnd is ISettingsFrontEnd product)
+                product.OnSettingsOpened();
         }
 
         public void CloseSettings()

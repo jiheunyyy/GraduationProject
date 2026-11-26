@@ -26,6 +26,27 @@ public static class VerifyFieldIsolation
             app.ReturnToOpening();
             app.BeginScanning();
             app.Restart();
+            var prepared = app.Prepared;
+            Check(prepared != null && app.Layers.Shows(prepared) && app.Quests != null, "A field with quests is shown");
+            // Exercise the phone's restart with no AR board placed on the editor's prepared field.
+            var desktop = typeof(HuntSession).GetProperty(nameof(HuntSession.Desktop));
+            bool wasDesktop = app.Desktop;
+            try
+            {
+                desktop.SetValue(app, false);
+                app.Restart();
+                Check(
+                    app.Round == null && app.Prepared == null && !app.Layers.Shows(prepared)
+                        && app.Biomes == null && app.Objects == null && app.Quests == null,
+                    "A failed restart clears the displayed field, its layers and quests together"
+                );
+            }
+            finally
+            {
+                desktop.SetValue(app, wasDesktop);
+                app.Restart();
+            }
+            Check(app.Layers.Shows(app.Prepared) && app.Quests != null, "The next playable field has its own quests");
             app.StartRound();
             int frame = Time.frameCount;
             await Task.Delay(100);

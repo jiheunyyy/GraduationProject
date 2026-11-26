@@ -13,23 +13,21 @@ namespace SignalHunter
     /// </summary>
     public sealed partial class SignalHunterApp : ISettingsFrontEnd
     {
-        int settingsTab,
-            settingsFrame = -10;
+        int settingsTab;
         bool settingsAsked;
         Vector2 settingsCredits;
         static readonly string[] SettingsTabs = { "일반", "출처" };
 
+        public void OnSettingsOpened()
+        {
+            settingsTab = 0;
+            settingsAsked = false;
+            settingsCredits = Vector2.zero;
+        }
+
         public void DrawSettings(float w, float h)
         {
             var hud = session.FlowHud;
-            // Opened anew (not drawn in the last frames): back to the first tab, nothing asked.
-            if (Time.frameCount - settingsFrame > 2)
-            {
-                settingsTab = 0;
-                settingsAsked = false;
-                settingsCredits = Vector2.zero;
-            }
-            settingsFrame = Time.frameCount;
             CozyGui.Scrim(w, h, new Color(.13f, .08f, .05f, .7f));
             var panel = SignalSkin.PopupRect(w, h);
             if (HuntHud.DismissOutside(panel, Event.current))

@@ -13,7 +13,7 @@ namespace ArHunt
         bool needsSelection = true;
         bool reportedError;
 
-        public MonsterDefinition Current { get; private set; }
+        public MonsterDefinition Current => settings.HuntTarget;
 
         public HuntTargetSelection(GameSettings settings, BoardView board, MonsterPortrait portrait)
         {
@@ -65,10 +65,10 @@ namespace ArHunt
 
         void PresentTarget()
         {
-            Current = settings.HuntTarget;
-            board.ConfigureTarget(Current);
+            var target = Current;
+            board.ConfigureTarget(target);
             if (portrait)
-                portrait.Initialize(Current.Portrait, Current.portrait);
+                portrait.Initialize(target.Portrait, target.portrait);
         }
     }
 }

@@ -169,7 +169,7 @@ namespace ArHunt
             if (!fields.Restart(Desktop, arInput.BoardPlaced, FloorScanner.Frozen, LayoutSeed, Seed + roundNumber))
             {
                 FloorScanner.EvaluatePlayArea(null, null);
-                Layers.Clear();
+                ApplyPrepared(null);
                 return;
             }
             var holes = Round.PreparedHoles == null ? null : new List<Vector2>(Round.PreparedHoles).ToArray();

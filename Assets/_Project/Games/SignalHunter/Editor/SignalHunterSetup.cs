@@ -27,7 +27,6 @@ namespace SignalHunter.Editor
                 session.gameIdentity = identity;
                 var front = session.gameObject.AddComponent<SignalHunterApp>();
                 front.session = session;
-                front.identity = identity;
                 front.catalog = catalog;
             });
         }

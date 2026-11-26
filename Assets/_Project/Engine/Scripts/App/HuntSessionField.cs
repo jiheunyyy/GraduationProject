@@ -16,8 +16,8 @@ namespace ArHunt
         {
             if (field == null)
             {
-                Layers.ShowNothing();
                 Quests = null;
+                Layers.Clear();
                 return;
             }
             if (Layers.Shows(field))
@@ -191,7 +191,6 @@ namespace ArHunt
             Grid = null;
             boardView.SetGrid(null);
             Lighting.SetGrid(null);
-            Layers.Clear();
             FloorScanner.ResetScan();
             Depth.ClearBaseline();
             Restart();

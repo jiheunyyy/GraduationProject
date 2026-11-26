@@ -118,6 +118,7 @@ public static class VerifySignalProgress
                         )
                     );
                 product.Navigate(SignalHunterApp.Page.Home);
+                VerifySettingsReopen(app.FlowHud, product);
                 product.OpenHuntMenu();
                 await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Hunting.png");
                 foreach (var page in new[] { SignalHunterApp.Page.BossStages, SignalHunterApp.Page.Codex })
@@ -138,7 +139,7 @@ public static class VerifySignalProgress
                     != 0
                 )
                     throw new Exception("Codex previews retained after close");
-                return new { screenshots = 4, passed = 1 };
+                return new { screenshots = 4, passed = 2 };
             }
             finally
             {
@@ -148,6 +149,37 @@ public static class VerifySignalProgress
                     Directory.Delete(dir, true);
             }
         });
+
+    static void VerifySettingsReopen(FlowHud hud, SignalHunterApp product)
+    {
+        const System.Reflection.BindingFlags flags =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var tab = typeof(SignalHunterApp).GetField("settingsTab", flags);
+        var asked = typeof(SignalHunterApp).GetField("settingsAsked", flags);
+        var scroll = typeof(SignalHunterApp).GetField("settingsCredits", flags);
+        hud.OpenSettings();
+        try
+        {
+            tab.SetValue(product, 1);
+            scroll.SetValue(product, new Vector2(0, 100));
+            hud.OpenSettings();
+            if ((int)tab.GetValue(product) != 1)
+                throw new Exception("An already open settings popup lost its tab");
+            hud.CloseSettings();
+            hud.OpenSettings();
+            if ((int)tab.GetValue(product) != 0 || (Vector2)scroll.GetValue(product) != Vector2.zero)
+                throw new Exception("Reopening settings in the same frame retained the credits tab or scroll");
+            asked.SetValue(product, true);
+            hud.CloseSettings();
+            hud.OpenSettings();
+            if ((bool)asked.GetValue(product))
+                throw new Exception("Reopening settings retained the previous quit confirmation");
+        }
+        finally
+        {
+            hud.CloseSettings();
+        }
+    }
 
     public static Task<object> Runtime() =>
         ArHunt.Editor.VerificationScope.RunAsync(async scope =>

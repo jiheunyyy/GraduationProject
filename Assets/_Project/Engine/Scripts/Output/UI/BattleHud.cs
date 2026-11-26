@@ -22,6 +22,8 @@ namespace ArHunt
     /// </summary>
     public interface ISettingsFrontEnd
     {
+        void OnSettingsOpened();
+
         /// <summary>Called inside a GUI pass (CozyGui units) while FlowHud.SettingsOpen.</summary>
         void DrawSettings(float width, float height);
     }

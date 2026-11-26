@@ -157,13 +157,6 @@ namespace ArHunt
             changed();
         }
 
-        /// <summary>No prepared field: clears the layers and forgets which field they belonged to.</summary>
-        public void ShowNothing()
-        {
-            Clear();
-            applied = null;
-        }
-
         /// <summary>
         /// Debug "같은 시드 / 새 시드": recomputes the layers on the given burrows (the prepared field keeps its own).
         /// Same grid and layout as before → kept as they are, unless forced.
@@ -230,6 +223,7 @@ namespace ArHunt
 
         public void Clear()
         {
+            applied = null;
             Biomes = null;
             placementFor = null;
             biomeView.Show(null, null, 0, false);

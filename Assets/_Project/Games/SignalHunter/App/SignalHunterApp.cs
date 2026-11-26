@@ -10,7 +10,6 @@ namespace SignalHunter
     public sealed partial class SignalHunterApp : MonoBehaviour, IGameFrontEnd
     {
         public HuntSession session;
-        public GameIdentity identity;
 
         public enum Page
         {
@@ -56,12 +55,11 @@ namespace SignalHunter
         {
             if (!session)
                 session = GetComponent<HuntSession>();
-            if (!identity)
+            if (!session.gameIdentity)
                 throw new System.InvalidOperationException("Signal Hunter identity is required.");
-            identity.Validate();
+            session.gameIdentity.Validate();
             useGUILayout = false;
             fade = new SignalHunterFade(() => session.Boss.Active);
-            session.gameIdentity = identity;
             session.FrontEnd = this;
             session.CameraSignsAllowed = () => !ManualSigns;
             gameObject.AddComponent<SignalAudio>().Initialize(catalog.presentation);
@@ -241,7 +239,7 @@ namespace SignalHunter
             );
             SignalSkin.Outlined(
                 new Rect(0, logo + 146, w, 30),
-                identity.englishTitle,
+                session.gameIdentity.englishTitle,
                 18,
                 SignalSkin.Gold,
                 SignalSkin.TitleOutline,

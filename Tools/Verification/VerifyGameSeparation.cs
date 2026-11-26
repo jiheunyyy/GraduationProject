@@ -68,7 +68,8 @@ public static class VerifyGameSeparation
             if (front)
             {
                 Check(ReferenceEquals(app.FrontEnd, front), "Separate front end registered");
-                Check(app.gameIdentity == front.identity, "Product identity bound before session initialization");
+                var identity = AssetDatabase.LoadAssetAtPath<GameIdentity>(SignalHunterSetup.IdentityPath);
+                Check(identity && app.gameIdentity == identity, "Session uses the Signal Hunter identity asset");
                 Check(app.PreferenceKey("ScarePhrase") == "SignalHunter.ScarePhrase", "Voice preferences separated");
                 Check(app.StorageDirectory.EndsWith("SignalHunter"), "Product storage separated");
                 foreach (SignalHunterApp.Page page in Enum.GetValues(typeof(SignalHunterApp.Page)))
