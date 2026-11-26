@@ -1,8 +1,8 @@
 using System;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Stable touch region at the resting pose. Model animation does not move the input target.</summary>
     public static class ObjectTouchBounds

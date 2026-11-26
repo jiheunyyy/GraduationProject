@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>
     /// Floor outline of a real object the player aimed at: raised depth points (board x, height, z) near the aim,

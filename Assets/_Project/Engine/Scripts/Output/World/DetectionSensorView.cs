@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Sensor markers (stage 4): the registered object's outline drawn exactly like an obstacle's, in blue; it turns

@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Expansion stage 2: hole count by area, candidate search, scoring, slicing, revalidation.</summary>
     public static class FieldPreparationVerification

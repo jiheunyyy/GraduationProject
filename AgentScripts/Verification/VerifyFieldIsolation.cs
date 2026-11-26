@@ -1,9 +1,9 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using UnityEngine;
 using Unity.Collections;
 using Object = UnityEngine.Object;

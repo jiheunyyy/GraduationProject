@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>
     /// Which movement-sound slot the mole's cell asks for: a biome slot when the cell is in a patch, otherwise the

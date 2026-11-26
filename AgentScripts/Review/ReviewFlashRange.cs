@@ -1,8 +1,8 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEngine;
 
 public static class ReviewFlashRange
@@ -12,7 +12,7 @@ public static class ReviewFlashRange
         using var scope = VerificationScope.Runtime(isolateRecords: false);
         var app = scope.App;
         app.BeginScanning();
-        MoleHunt.Prototype.Editor.RoundVerification.PreviewLightWindow();
+        ArHunt.Editor.RoundVerification.PreviewLightWindow();
         app.hud.PhonePreview = true; app.boardView.SetDebug(false); app.UpdateHudVisibility();
         var ground = app.Simulation.Navigation.Holes[app.Simulation.CurrentHole];
         var target = new Vector3(ground.x, 0, ground.y);
@@ -29,7 +29,7 @@ public static class ReviewFlashRange
                 if (app.Round.IsLightInRange(app.Round.Player) != near) throw new Exception("Live range mismatch");
                 await VerificationScope.Capture("Builds/Reviews/flash-" + (near ? "near" : "far") + ".png");
             }
-            return MoleHunt.Prototype.Editor.RoundVerification.VerifyLiveRescue();
+            return ArHunt.Editor.RoundVerification.VerifyLiveRescue();
         }
         finally { Time.timeScale = 1; }
     }

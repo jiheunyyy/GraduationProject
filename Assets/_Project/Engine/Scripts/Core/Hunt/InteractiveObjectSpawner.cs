@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>
     /// Rule-based object placement (plan stage 4). Deterministic for the same inputs and seed; index-ordered passes

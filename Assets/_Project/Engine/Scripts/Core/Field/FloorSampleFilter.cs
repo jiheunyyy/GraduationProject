@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>
     /// Why a scan sample was accepted or dropped. Shape and colour are judged separately (plan stage 2): a sample

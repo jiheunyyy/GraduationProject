@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f86ceec62da0b1f42886eb106fefdaf1, type: 3}
   m_Name: AllAsPlanned
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.QuestDefinition
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.QuestDefinition
   id: AllAsPlanned
   displayName: "\uBAA8\uB4E0 \uAC74 \uACC4\uD68D\uB300\uB85C"
   description: "\uBAAC\uC2A4\uD130\uAC00 \uC9C0\uC815\uB41C \uC9C0\uC5ED\uC744 \uBAA8\uB450 \uC9C0\uB098\uAC00\uAC8C \uD558\uC138\uC694"

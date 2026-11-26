@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Portrait phone play HUD: only a slim mole status bar at the top (plus tool icons); the round flashlight

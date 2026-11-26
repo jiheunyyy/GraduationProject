@@ -1,6 +1,6 @@
 using System;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     // Value snapshot: Core never reads a ScriptableObject or a platform API.
     public sealed class HuntRules

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Stage 4: object scares and lures, step splitting, placement, states, the input gate and the tap gate.</summary>
     public static class StimulusVerification

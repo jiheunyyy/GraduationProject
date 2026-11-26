@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Core;
+using ArHunt.Editor;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 using Object=UnityEngine.Object;
 
 public static class VerifyAttackSpellAssets

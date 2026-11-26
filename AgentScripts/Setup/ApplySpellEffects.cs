@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Globalization;
 using System.Linq;
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;

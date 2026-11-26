@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
   m_Name: golem_boss
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterDefinition
   id: golem_boss
   displayName: "\uB208\uC54C \uACE8\uB818"
   prefab: {fileID: 4790500633778879756, guid: 8e4c49b616d68734db992734202ae1af, type: 3}

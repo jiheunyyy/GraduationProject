@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b73be695b1bccca448bd9efa6892bb58, type: 3}
   m_Name: Object Oak
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.InteractiveObjectDefinition
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.InteractiveObjectDefinition
   presentation:
     touchVolume: 0.6
     effectVolume: 0.6

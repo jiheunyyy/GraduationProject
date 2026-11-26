@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public readonly struct MonsterSpawnCandidate
     {

@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEditor;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Core;
+using ArHunt.Editor;
 using Object=UnityEngine.Object;
 
 public static class VerifySensorOutput

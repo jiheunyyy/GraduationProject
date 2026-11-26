@@ -1,9 +1,9 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>One stack per definition ID. Zero stock is represented by no entry.</summary>
     [Serializable] public sealed class OwnedQuantity

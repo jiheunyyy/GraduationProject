@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 43202b0afa6f6f64197b0cc7b2784268, type: 3}
   m_Name: Biome Swamp
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.BiomeDefinition
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.BiomeDefinition
   id: swamp
   displayName: "\uB2AA"
   movementLoop: {fileID: 8300000, guid: 12dcbef046840d74bb79f1243e422ed9, type: 3}

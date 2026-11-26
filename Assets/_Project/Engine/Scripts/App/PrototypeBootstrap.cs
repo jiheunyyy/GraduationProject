@@ -1,15 +1,15 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     [DefaultExecutionOrder(-200)]
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
         public PrototypeSettings settings;
-        public MoleHunt.Shared.GameIdentity gameIdentity;
-        public MoleHunt.Shared.IGameFrontEnd FrontEnd { get; set; }
+        public ArHunt.GameIdentity gameIdentity;
+        public ArHunt.IGameFrontEnd FrontEnd { get; set; }
         public System.Func<FloorGrid,int,MonsterDefinition> SelectMonster;
         public System.Func<HuntRound,bool> CanStartHunt;
         public event System.Action<HuntRound> HuntStarted;

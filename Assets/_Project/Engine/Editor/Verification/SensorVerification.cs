@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Expansion stage 4: detection sensors never touch the mole, ring once per entry, and resync without ghosts.</summary>
     public static class SensorVerification

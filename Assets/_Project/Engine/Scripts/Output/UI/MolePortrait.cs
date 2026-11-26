@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// The game's animated mole model rendered off-screen into a transparent texture for the UI

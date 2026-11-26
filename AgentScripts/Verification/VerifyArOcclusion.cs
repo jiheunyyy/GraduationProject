@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;

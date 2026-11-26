@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Shared
+namespace ArHunt
 {
     /// <summary>Resolution-independent HUD with a bundled Korean font for desktop and Android.</summary>
     public static class DemoGui

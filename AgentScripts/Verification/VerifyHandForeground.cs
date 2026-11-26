@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;

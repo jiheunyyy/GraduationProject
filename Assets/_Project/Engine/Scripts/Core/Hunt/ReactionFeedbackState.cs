@@ -1,4 +1,4 @@
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Presentation follows accepted reactions, never a tap or a rejected stimulus.</summary>
     public sealed class ReactionFeedbackState

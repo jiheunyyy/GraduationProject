@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum FloorBrightness { Dark, Normal, Bright }
 

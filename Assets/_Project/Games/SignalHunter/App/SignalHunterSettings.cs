@@ -1,4 +1,4 @@
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEngine;
 
 namespace SignalHunter

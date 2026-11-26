@@ -1,9 +1,10 @@
 using System;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Core;
+using ArHunt.Editor;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
 public static class VerifyInventory
 {

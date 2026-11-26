@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine.InputSystem;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public enum DesktopCommand { BeginScan, Stomp, Flash, PlaceObstacle, PlaceSensor, ReleaseObstacle, ReleaseSensor, ToggleDiagnostics, ToggleDebug, Restart, Shuffle, StartRound }
     public readonly struct DesktopCommandContext

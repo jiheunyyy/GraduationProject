@@ -264,7 +264,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec72377ca849ce47bde425e2b58ec4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.BurrowCharacterMotion
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.BurrowCharacterMotion
   head: {fileID: 8859156510791125298}
   neck: {fileID: 872630066570949945}
   spine: {fileID: 7216550445897033840}

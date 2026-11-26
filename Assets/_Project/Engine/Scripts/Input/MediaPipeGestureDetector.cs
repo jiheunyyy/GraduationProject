@@ -3,11 +3,11 @@ using Mediapipe;
 using Mediapipe.Tasks.Core;
 using Mediapipe.Tasks.Vision.Core;
 using Mediapipe.Tasks.Vision.GestureRecognizer;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using Unity.Collections;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Shared Android/iOS/desktop CPU recognizer. Accepts AR camera pixels; never opens a second camera.

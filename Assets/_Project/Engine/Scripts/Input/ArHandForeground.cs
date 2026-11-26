@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// One bounded CPU job consumes a private snapshot of the AR camera. No second camera, no floor state.

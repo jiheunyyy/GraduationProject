@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>
     /// Burrow count by valid floor area (expansion plan decision 1): below the first step nothing, then 3 at the first

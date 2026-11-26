@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using System.Linq;
 namespace SignalHunter
 {

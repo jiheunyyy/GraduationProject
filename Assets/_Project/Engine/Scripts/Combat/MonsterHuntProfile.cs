@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     [CreateAssetMenu(menuName="Mole Hunt/Combat/Hunt Profile")]
     public sealed class MonsterHuntProfile : ScriptableObject

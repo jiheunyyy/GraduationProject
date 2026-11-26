@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Receives state; never reads input, mutates game rules or derives haptics from audio.</summary>
     public sealed class PrototypeAudioOutput : MonoBehaviour

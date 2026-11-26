@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     [CustomEditor(typeof(MonsterDefinition))]
     public sealed class MonsterDefinitionEditor : UnityEditor.Editor

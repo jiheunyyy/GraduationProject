@@ -4,12 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Editor-only ownership for verification tools. Runtime cases end at Opening, not the previous round.</summary>
     public sealed class VerificationScope : IDisposable

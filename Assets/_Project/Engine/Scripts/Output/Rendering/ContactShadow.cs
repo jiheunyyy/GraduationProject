@@ -1,13 +1,13 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Visual only. The shadow shares its owner's visibility, never revealing an underground mole.</summary>
     public sealed class ContactShadow : MonoBehaviour
     {
         Transform board; GameObject shadow; Mesh mesh; Material material; float height; Vector3 offset; bool followRotation;
-        public static Bounds ModelFootprint(GameObject owner, GameObject model, MoleHunt.Prototype.Core.ObjectPresentationSettings settings)
+        public static Bounds ModelFootprint(GameObject owner, GameObject model, ArHunt.Core.ObjectPresentationSettings settings)
         {
             var bounds=settings.automaticShadowBounds ? ObjectTouchBounds.ModelBounds(owner.transform,model)
                 : new Bounds(new Vector3(settings.shadowCenter.x,0,settings.shadowCenter.y),new Vector3(settings.shadowSize.x,0,settings.shadowSize.y));
@@ -17,7 +17,7 @@ namespace MoleHunt.Prototype
                 throw new System.ArgumentException("접지 그림자 크기·중심·배율을 확인하세요.");
             return new Bounds(new Vector3(bounds.center.x,0,bounds.center.z),new Vector3(size.x,0,size.y));
         }
-        public static void AttachModel(GameObject owner, Transform board, GameObject model, MoleHunt.Prototype.Core.ObjectPresentationSettings settings, float height)
+        public static void AttachModel(GameObject owner, Transform board, GameObject model, ArHunt.Core.ObjectPresentationSettings settings, float height)
         {
             var bounds=ModelFootprint(owner,model,settings);
             Attach(owner,board,new Vector2(bounds.size.x,bounds.size.z),height,bounds.center,true);

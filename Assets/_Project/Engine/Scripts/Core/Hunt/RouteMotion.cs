@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Movement only. Destination choice, breath and victory belong to later game rules.</summary>
     public sealed class RouteMotion

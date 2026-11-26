@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Keeps the one guaranteed layout the game can start on (expansion plan decisions 2, 5, 6, 7) while the floor is

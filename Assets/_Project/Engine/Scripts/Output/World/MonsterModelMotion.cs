@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Model animation owns posing only; combat surfaces and damage stay in the view/core.</summary>
     public abstract class MonsterModelMotion

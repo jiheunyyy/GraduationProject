@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f86ceec62da0b1f42886eb106fefdaf1, type: 3}
   m_Name: CleverHunter
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.QuestDefinition
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.QuestDefinition
   id: CleverHunter
   displayName: "\uB611\uB611\uD55C \uC0AC\uB0E5\uAFBC"
   description: "\uD130\uCE58 \uBB3C\uAC74\uC758 \uD6A8\uACFC\uB97C \uD55C \uBC88 \uC774\uC0C1 \uC4F0\uACE0 \uD3EC\uD68D\uD558\uC138\uC694"

@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Editor;
-using MoleHunt.Shared;
+using ArHunt;
+using ArHunt.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using MoleHunt.Editor;
 
 namespace SignalHunter.Editor
 {

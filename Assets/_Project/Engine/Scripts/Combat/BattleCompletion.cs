@@ -1,4 +1,4 @@
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Value result; remains valid after the encounter's runtime assets are released.</summary>
     public sealed class BattleCompletion

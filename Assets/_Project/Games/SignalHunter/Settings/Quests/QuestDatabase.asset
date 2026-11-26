@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eef5118d883530649adcd0ce6719dcf7, type: 3}
   m_Name: QuestDatabase
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.QuestDatabase
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.QuestDatabase
   quests:
   - {fileID: 11400000, guid: a67417749cee68748b935177cd8411cb, type: 2}
   - {fileID: 11400000, guid: 4215c1d2247af714bb8c19bb36a4e66a, type: 2}

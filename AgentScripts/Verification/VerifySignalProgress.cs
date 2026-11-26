@@ -2,11 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using SignalHunter;
 using UnityEditor;
 using UnityEngine;
-using MoleHunt.Prototype;
+using ArHunt;
 
 public static class VerifySignalProgress
 {
@@ -48,7 +48,7 @@ public static class VerifySignalProgress
         finally { Directory.Delete(dir, true); }
     }
 
-    public static Task<object> Ui()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(async scope=>
+    public static Task<object> Ui()=>ArHunt.Editor.VerificationScope.RunAsync(async scope=>
     {
         var app=scope.App;var product=app.GetComponent<SignalHunterApp>();if(!product)throw new Exception("Open Signal Hunter scene");
         var property=typeof(SignalHunterApp).GetProperty("Progress");var previous=product.Progress;
@@ -58,18 +58,18 @@ public static class VerifySignalProgress
         try
         {
             foreach(var monster in product.catalog.monsters)isolated.Apply(new ProgressEvent("seen:"+monster.monster.id,ProgressEventKind.Seen,0,10000,monster.monster.id));
-            product.Navigate(SignalHunterApp.Page.Home);product.OpenHuntMenu();await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Hunting.png");
+            product.Navigate(SignalHunterApp.Page.Home);product.OpenHuntMenu();await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Hunting.png");
             foreach(var page in new[]{SignalHunterApp.Page.BossStages,SignalHunterApp.Page.Codex})
-            {product.Navigate(page);await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/"+page+".png");}
+            {product.Navigate(page);await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/"+page+".png");}
             var tab=typeof(SignalHunterApp).GetField("tab",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
-            tab.SetValue(product,2);await MoleHunt.Prototype.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Spells.png");
+            tab.SetValue(product,2);await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Spells.png");
             product.Navigate(SignalHunterApp.Page.Home);await Task.Delay(150);
             if(Hidden<System.Collections.Generic.Dictionary<string,MolePortrait>>(product,"previews").Count!=0)throw new Exception("Codex previews retained after close");
             return new{screenshots=4,passed=1};
         }
         finally{product.Navigate(SignalHunterApp.Page.Home);property.SetValue(product,previous);if(Directory.Exists(dir))Directory.Delete(dir,true);}
     });
-    public static Task<object> Runtime()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(async scope=>
+    public static Task<object> Runtime()=>ArHunt.Editor.VerificationScope.RunAsync(async scope=>
     {
         var app=scope.App;var product=app.GetComponent<SignalHunterApp>();if(!product)throw new Exception("Open Signal Hunter scene");
         int checks=0;void Check(bool value,string label){if(!value)throw new Exception(label+$" | canWrite={product.Progress.CanWrite} unsaved={product.Progress.HasUnsaved} error={product.Progress.LastError} path={product.Progress.Path}");checks++;}
@@ -300,7 +300,7 @@ public static class VerifySignalProgress
         VerifyNestedSaveRecovery(Check);
         VerifyRepeatedSave(Check);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
-        var settings=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+        var settings=AssetDatabase.LoadAssetAtPath<ArHunt.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         catalog.Validate(settings);Check(catalog.monsters.Length==5&&catalog.elements.All(e=>catalog.monsters.Any(m=>m.element==e))&&catalog.bosses.Length==4,"Content graph: every element has a monster and there are four boss stages");
         Check(catalog.bosses.All(b=>b.boss&&!b.boss.huntProfile)&&catalog.bosses.Select(b=>b.boss).Distinct().Count()==catalog.bosses.Length&&catalog.bosses.Select(b=>b.boss.prefab).Distinct().Count()==catalog.bosses.Length,"Each product stage has its own boss definition and model");
         Check(settings.questDatabase.captureExperience>0&&settings.questDatabase.quests.All(q=>q.experience>0),"Positive capture and quest rewards in product assets");
@@ -314,11 +314,11 @@ public static class VerifySignalProgress
         finally{UnityEngine.Object.DestroyImmediate(questData);}
         ValidateBadCatalogs(catalog,settings,Check);
         Check(catalog.monsters.All(m=>m.monster.prefab==m.monster.combatProfile.prefab),"Hunt and captured combat share each variant model");
-        var craft=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Editor/TestData/CraftSpell.asset");
+        var craft=AssetDatabase.LoadAssetAtPath<ArHunt.AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Editor/TestData/CraftSpell.asset");
         Check(craft&&!settings.attackSpells.spells.Contains(craft)&&!craft.Available(100,new string[0]),"Craft fixture is separate and locked");
         var snapshot=craft.CreateSnapshot();Check(snapshot.Acquisition==SpellAcquisition.RecipeCraft&&snapshot.Damage==craft.damage,"Snapshot preserves acquisition and base damage");
         var invalid=UnityEngine.Object.Instantiate(settings.attackSpells.spells[0]);
-        var database=ScriptableObject.CreateInstance<MoleHunt.Prototype.AttackSpellDatabase>();
+        var database=ScriptableObject.CreateInstance<ArHunt.AttackSpellDatabase>();
         try
         {
             invalid.damage=0;invalid.unlockLevel=99;database.spells=new[]{invalid};
@@ -326,7 +326,7 @@ public static class VerifySignalProgress
             Check(rejected,"Locked malformed spell rejected before filtering");
         }
         finally{UnityEngine.Object.DestroyImmediate(database);UnityEngine.Object.DestroyImmediate(invalid);}
-        var spell=ScriptableObject.CreateInstance<MoleHunt.Prototype.AttackSpellDefinition>();
+        var spell=ScriptableObject.CreateInstance<ArHunt.AttackSpellDefinition>();
         try{spell.id="craft";spell.acquisitionMode=SpellAcquisition.RecipeCraft;Check(!spell.Available(100,new string[0]),"Craft not unlocked by level");Check(spell.Available(1,new[]{"craft"}),"Craft ownership");}finally{UnityEngine.Object.DestroyImmediate(spell);}
         var oldData=JsonUtility.FromJson<PlayerProgressData>("{\"formatVersion\":1,\"totalExperience\":123,\"grantedSources\":[\"old\"]}");
         var migrated=new PlayerProgress(oldData,thresholds);Check(migrated.Data.formatVersion==PlayerProgressData.CurrentVersion&&migrated.Data.totalExperience==123&&migrated.Data.grantedSources.Contains("old")&&migrated.Data.bossCharges.current==5,"V1 migration");

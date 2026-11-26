@@ -1,8 +1,8 @@
 using System;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     [CreateAssetMenu(menuName="Mole Hunt/Items/Item")]
     public sealed class HuntItemAsset : ScriptableObject

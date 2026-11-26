@@ -3,8 +3,8 @@ using System.Linq;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 namespace SignalHunter.Editor
 {
     public static class SignalHunterContentSetup

@@ -82,7 +82,7 @@ Android 활성 플랫폼, Play 모드 종료 상태에서:
 CLI 예약 실행:
 
 ```powershell
-unity command eval 'return MoleHunt.Prototype.Editor.PrototypeAndroidBuild.Begin();' --format json
+unity command eval 'return MoleHunt.Editor.PrototypeAndroidBuild.Begin();' --format json
 unity command eval 'return SignalHunter.Editor.SignalHunterAndroidBuild.Begin();' --format json
 ```
 

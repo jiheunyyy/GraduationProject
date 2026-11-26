@@ -1,6 +1,6 @@
 using System;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Visual workload only. Durations are seconds, independent of rendering or simulation frame rate.</summary>
     public sealed class FieldQualityState

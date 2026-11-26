@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum PauseReason { Manual, Settings, Diagnostics, Battle, MaterialTrial, HapticTest, Focus }
 

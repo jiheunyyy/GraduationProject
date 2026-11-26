@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Each condition owns eligibility, selection parameters and event judgement.</summary>
     public static class QuestConditions

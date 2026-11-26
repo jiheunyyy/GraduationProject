@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using MoleHunt.Shared;
+using ArHunt;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using MoleHunt.Editor;
 
 namespace SignalHunter.Editor
 {
@@ -81,7 +82,7 @@ namespace SignalHunter.Editor
             if(product==identity.title || id==identity.androidIdentifier)
             {
                 Debug.LogWarning($"[Signal Hunter build] ProjectSettings still carried the Signal Hunter identity ({product} / {id}); restoring the mole game identity first.");
-                product=MoleHunt.Prototype.Editor.PrototypeAndroidBuild.ProductName; id=MoleHunt.Prototype.Editor.PrototypeAndroidBuild.ApplicationIdentifier;
+                product=MoleHunt.Editor.PrototypeAndroidBuild.ProductName; id=MoleHunt.Editor.PrototypeAndroidBuild.ApplicationIdentifier;
                 PlayerSettings.productName=product; PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,id);
             }
             // The same for the icon: one left behind by a build that did not finish goes back to the mole game's first.

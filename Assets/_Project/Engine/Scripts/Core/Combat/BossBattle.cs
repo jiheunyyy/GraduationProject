@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum BattlePhase { PlayerTurn, PlayerAttack, BossTell, BossResult, Won, Lost }
     public enum BossPart { Miss, Head, Body, Hand, Foot }

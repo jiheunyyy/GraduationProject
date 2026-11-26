@@ -1,8 +1,8 @@
-using MoleHunt.Prototype.Core;
-using MoleHunt.Shared;
+using ArHunt.Core;
+using ArHunt;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Landscape phone laboratory: counters continue after a game ends.</summary>
     public sealed class PhoneTestHud : MonoBehaviour

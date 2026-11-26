@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Writes near-plane depth only. The live AR camera color remains untouched beneath the mask.

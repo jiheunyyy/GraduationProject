@@ -1,9 +1,9 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using UnityEngine;
 public static class VerifyDeviceControls
 {
@@ -27,7 +27,7 @@ public static class VerifyDeviceControls
         var cameraPosition = new Vector3(point.x, 1.2f, point.y - .8f);
         var rotation = Quaternion.LookRotation(new Vector3(point.x, 0, point.y) - cameraPosition);
         app.desktopInput.playerCamera.transform.SetPositionAndRotation(app.Frame.ToWorld(cameraPosition), app.Frame.Rotation * rotation);
-        foreach(var axis in new[]{"pitch","yaw"}) typeof(MoleHunt.Prototype.DesktopInputAdapter).GetField(axis,BindingFlags.NonPublic|BindingFlags.Instance).SetValue(app.desktopInput,axis=="pitch" ? rotation.eulerAngles.x : rotation.eulerAngles.y);
+        foreach(var axis in new[]{"pitch","yaw"}) typeof(ArHunt.DesktopInputAdapter).GetField(axis,BindingFlags.NonPublic|BindingFlags.Instance).SetValue(app.desktopInput,axis=="pitch" ? rotation.eulerAngles.x : rotation.eulerAngles.y);
         if(PrototypeHud.FindReleaseTarget(app,out bool isSensor,out string label)!=id || !isSensor) throw new Exception("Crosshair did not select installed sensor");
         var savedRotation=app.desktopInput.playerCamera.transform.rotation;
         app.desktopInput.playerCamera.transform.rotation=Quaternion.LookRotation(Vector3.up);

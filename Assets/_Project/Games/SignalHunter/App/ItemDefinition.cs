@@ -1,5 +1,5 @@
 using UnityEngine;
-using MoleHunt.Prototype;
+using ArHunt;
 namespace SignalHunter
 {
     public enum ItemKind {Consumable,Equipment}

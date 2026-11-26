@@ -2,11 +2,12 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.IO;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Expansion stage 6: records from the log, ranking rules, and the store's write/read/recover/migrate behaviour.</summary>
     public static class RecordVerification

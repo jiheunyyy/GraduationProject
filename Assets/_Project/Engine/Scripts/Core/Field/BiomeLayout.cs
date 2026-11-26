@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Generation parameters (plan stage 3), copied out of PrototypeSettings so the provider is testable.</summary>
     public struct BiomeSettings

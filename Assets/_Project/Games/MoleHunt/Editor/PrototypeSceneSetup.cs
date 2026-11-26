@@ -7,8 +7,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using Unity.XR.CoreUtils;
+using ArHunt;
+using ArHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace MoleHunt.Editor
 {
     public static class PrototypeSceneSetup
     {
@@ -107,7 +109,7 @@ namespace MoleHunt.Prototype.Editor
             }
             // Open only the prototype for play; two loaded demo scenes would create multiple listeners.
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            return new { scene = ScenePath, settings = SettingsPath, sharedCore = "MoleHunt.Prototype.Core" };
+            return new { scene = ScenePath, settings = SettingsPath, sharedCore = "ArHunt.Core" };
         }
 
         static Material Material(string name, Color color)

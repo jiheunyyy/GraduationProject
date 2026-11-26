@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Placement parameters (plan stage 4), copied from PrototypeSettings so the spawner is testable.</summary>
     public struct InteractiveObjectSettings

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Android on-device dictation over an app-owned PCM pipe. No volume changes or network fallback.</summary>
     public enum VoiceIssue { None, Permission, UnsupportedDevice, ServiceUnavailable, LanguageMissing, StartFailed }

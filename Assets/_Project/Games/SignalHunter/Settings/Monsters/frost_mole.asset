@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
   m_Name: frost_mole
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterDefinition
   id: frost_mole
   displayName: "\uC194\uBC29\uC6B8\uB3FC\uC9C0"
   prefab: {fileID: 5779137971651851729, guid: f9182b63b1d429147bc98e530d62dda1, type: 3}

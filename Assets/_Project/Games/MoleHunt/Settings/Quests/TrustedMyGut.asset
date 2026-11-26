@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f86ceec62da0b1f42886eb106fefdaf1, type: 3}
   m_Name: TrustedMyGut
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.QuestDefinition
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.QuestDefinition
   id: TrustedMyGut
   displayName: "\uB0B4 \uAC10\uC744 \uBBFF\uC5C8\uC9C0"
   description: "\uAC10\uC9C0 \uC13C\uC11C\uB97C \uC124\uCE58\uD558\uACE0 \uB450\uB354\uC9C0\uC758 \uC811\uADFC\uC744 \uAC10\uC9C0\uD558\uC138\uC694"

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;

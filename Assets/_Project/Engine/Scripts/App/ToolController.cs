@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public enum ToolMode { None, Menu, Placement, Release, Inventory }
 

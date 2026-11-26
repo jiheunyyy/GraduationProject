@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Expansion stage 0: the round event log tells the same story as the counters, with causes, in any tick size.</summary>
     public static class EventVerification

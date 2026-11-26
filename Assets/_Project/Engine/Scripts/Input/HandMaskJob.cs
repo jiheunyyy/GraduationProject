@@ -4,7 +4,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// The camera picture, cut to what the screen shows and set upright, as a Burst job: the same sampling as

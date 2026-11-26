@@ -19,7 +19,7 @@
 | `Scripts/Output/Audio`, `Haptics`, `Diagnostics`, `Records` | 음향·진동·진단·저장 |
 | `Editor/Build`, `Inspectors`, `Setup`, `Verification` | 빌드 준비·Inspector·검증 설정·규칙 검증. 두더지 씬 구성과 APK 빌드는 `../Games/MoleHunt/Editor` |
 
-`Scripts/Core/MoleHunt.Prototype.Core.asmdef`는 그대로 유지했습니다. Core 파일은 이 폴더 아래에서 관리하며, Unity 런타임 연결 코드를 옮겨 넣지 않습니다. 클래스·네임스페이스는 폴더 정리로 변경하지 않았습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
+`Scripts/Core/ArHunt.Core.asmdef`는 그대로 유지했습니다. Core 파일은 이 폴더 아래에서 관리하며, Unity 런타임 연결 코드를 옮겨 넣지 않습니다. 클래스·네임스페이스는 폴더 정리로 변경하지 않았습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
 
 ## 데이터와 에셋
 

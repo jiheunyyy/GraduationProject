@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>A connected group of board cells that rose above the scanned environment and stayed there.</summary>
     public sealed class HeightChange

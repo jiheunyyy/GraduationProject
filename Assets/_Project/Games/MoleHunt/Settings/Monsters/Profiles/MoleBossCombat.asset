@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b4e0ebef9fff2984b826506e9259b7b7, type: 3}
   m_Name: MoleBossCombat
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterCombatProfile
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterCombatProfile
   counterattacks: 1
   prefab: {fileID: 8506674605171475071, guid: fb330a847f25e3445840a6eee61f081a, type: 3}
   health: 400

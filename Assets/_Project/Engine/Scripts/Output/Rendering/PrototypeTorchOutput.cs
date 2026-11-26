@@ -1,9 +1,9 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public sealed class PrototypeTorchOutput : MonoBehaviour
     {

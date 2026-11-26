@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public enum CozyIcon { Gear, Flashlight, Clock, Box, Mic, Refresh, Close, Check, Target, Play, Floor, LookAround, Alert, Bug, Back, Obstacle, Pin, Power, Dice, Sound, Vibration, Sensor, Hammer, Notebook, Bag }
 

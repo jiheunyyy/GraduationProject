@@ -1,10 +1,10 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 #if UNITY_ANDROID
 using UnityEngine.Android;
 #endif
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Voice scare input: the player registers a phrase, and every time the Android speech recogniser hears it

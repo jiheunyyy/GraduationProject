@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum FieldLightingMode { Off, Collecting, Default, DefaultLocked, CalibratedLocked }
     /// <summary>Collect robust scan estimates; only a locked snapshot may change field lighting.</summary>

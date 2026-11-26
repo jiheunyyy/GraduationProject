@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
   m_Name: MoleBoss
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterDefinition
   id: mole_boss
   displayName: "\uB450\uB354\uC9C0 \uBCF4\uC2A4"
   prefab: {fileID: 8506674605171475071, guid: fb330a847f25e3445840a6eee61f081a, type: 3}

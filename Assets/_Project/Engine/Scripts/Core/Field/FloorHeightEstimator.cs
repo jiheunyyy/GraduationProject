@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Each vote is a distinct 10cm horizontal cell in the CURRENT depth frame.</summary>
     public sealed class FloorHeightEstimator

@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     public static class OpeningVerification
     {

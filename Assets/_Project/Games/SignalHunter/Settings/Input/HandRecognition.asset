@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9233cd4a79ab5164abf143d7852c3815, type: 3}
   m_Name: HandRecognition
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.HandRecognitionSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.HandRecognitionSettings
   minimumConfidence: 0.7
   confirmByFrame: 1
   holdSeconds: 0.25

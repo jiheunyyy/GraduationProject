@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Stage 3 biome generation: regions, exclusions, shape, traverse length, caps, variety, reproducibility, sound slots.</summary>
     public static class BiomeVerification

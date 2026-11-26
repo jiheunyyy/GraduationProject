@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Keeps the soil surface intact and adds dust when the mole emerges.</summary>
     public sealed class BurrowSoilMotion : MonoBehaviour

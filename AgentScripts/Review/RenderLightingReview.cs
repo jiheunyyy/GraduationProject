@@ -1,7 +1,7 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System.IO;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEngine;
 
 public static class RenderLightingReview

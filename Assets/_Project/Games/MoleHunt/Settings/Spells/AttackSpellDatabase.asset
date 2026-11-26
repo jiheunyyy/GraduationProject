@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f46f7d072ce0bde48b2a2fdf7974bc96, type: 3}
   m_Name: AttackSpellDatabase
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.AttackSpellDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.AttackSpellDatabase
   spells:
   - {fileID: 11400000, guid: 0cbc8e5a7ea629046a5905b51e17f30b, type: 2}
   - {fileID: 11400000, guid: 6d0c0af8ca5560e4ea900930d41ae0a9, type: 2}

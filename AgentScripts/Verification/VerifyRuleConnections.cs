@@ -1,12 +1,11 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;

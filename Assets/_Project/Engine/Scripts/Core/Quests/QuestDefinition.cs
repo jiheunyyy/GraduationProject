@@ -1,8 +1,8 @@
 using System;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     [CreateAssetMenu(menuName="Mole Hunt/Quests/Quest")]
     public sealed class QuestDefinition : ScriptableObject

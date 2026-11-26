@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 
 public static class VerifyCoreRegression
 {

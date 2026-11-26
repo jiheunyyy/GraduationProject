@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Thresholds of the HSV colour rule (see FloorMaterials.Explain).</summary>
     public readonly struct PrototypeColorRule

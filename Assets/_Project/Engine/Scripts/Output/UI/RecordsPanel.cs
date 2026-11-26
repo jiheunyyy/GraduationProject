@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// "내 기록" (expansion stage 7): rankings per burrow count (top 10, won rounds, this score rule) and the recent

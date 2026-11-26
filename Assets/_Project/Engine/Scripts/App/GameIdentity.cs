@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-namespace MoleHunt.Shared
+namespace ArHunt
 {
     /// <summary>Product identity only. Gameplay rules remain in each game's settings asset.</summary>
     [CreateAssetMenu(menuName = "Signal Hunter/Game Identity")]

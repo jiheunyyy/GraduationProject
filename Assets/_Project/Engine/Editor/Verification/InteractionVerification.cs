@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     public static class InteractionVerification
     {

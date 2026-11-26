@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     public static class FloorScanVerification
     {
@@ -124,15 +125,15 @@ namespace MoleHunt.Prototype.Editor
             }
             // Review fix: the board view must initialise on a PC floor with the debug view off (the floor materials are
             // shared with the debug cells, which are built only when the debug view is turned on).
-            var sceneView = UnityEngine.Object.FindFirstObjectByType<MoleHunt.Prototype.PrototypeBoardView>(FindObjectsInactive.Include);
+            var sceneView = UnityEngine.Object.FindFirstObjectByType<ArHunt.PrototypeBoardView>(FindObjectsInactive.Include);
             Check(sceneView != null, "setup: the prototype scene's board view is loaded");
             // Copy configuration only: a playing board already has generated children with the same names.
             var copy = new GameObject("Floor scan verification") { hideFlags = HideFlags.HideAndDontSave };
-            EditorUtility.CopySerialized(sceneView, copy.AddComponent<MoleHunt.Prototype.PrototypeBoardView>());
+            EditorUtility.CopySerialized(sceneView, copy.AddComponent<ArHunt.PrototypeBoardView>());
             try
             {
-                var view = copy.GetComponent<MoleHunt.Prototype.PrototypeBoardView>();
-                var settings = AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                var view = copy.GetComponent<ArHunt.PrototypeBoardView>();
+                var settings = AssetDatabase.LoadAssetAtPath<ArHunt.PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
                 view.Initialize(DesktopFloorProvider.Create(settings), false);
                 Transform Child(string name) { foreach (Transform t in copy.transform) if (t.name == name) return t; return null; }   // Transform.Find would read the '/' in the name as a path
                 var floor = Child("PC observed floor"); var cells = Child("Debug floor cells - observed / movement only / excluded");

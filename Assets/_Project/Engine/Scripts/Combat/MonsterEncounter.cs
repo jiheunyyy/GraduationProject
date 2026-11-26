@@ -1,7 +1,7 @@
 using System;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public enum EncounterMode { Captured, Boss }
     public enum EncounterOutcome { Won, Lost, Abandoned }

@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Text;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Everything the candidate search needs from the settings (copied, so the search is testable without the asset).</summary>
     public struct HoleSearchSettings

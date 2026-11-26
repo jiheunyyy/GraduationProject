@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b4e0ebef9fff2984b826506e9259b7b7, type: 3}
   m_Name: ember_mole_combat
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterCombatProfile
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterCombatProfile
   counterattacks: 0
   prefab: {fileID: 3736592727962639448, guid: 40647676c1f917041b035607548448a4, type: 3}
   health: 30

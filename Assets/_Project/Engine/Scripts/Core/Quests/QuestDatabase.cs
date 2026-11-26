@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     [CreateAssetMenu(menuName="Mole Hunt/Quests/Database")]
     public sealed class QuestDatabase : ScriptableObject

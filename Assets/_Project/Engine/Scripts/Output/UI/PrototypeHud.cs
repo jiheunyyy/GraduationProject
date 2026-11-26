@@ -1,10 +1,10 @@
 using System.Text;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Shared;
+using ArHunt.Core;
+using ArHunt;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public sealed partial class PrototypeHud : MonoBehaviour
     {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Virtual ground cutaway, independent of AR depth availability. Board model only.</summary>
     public sealed class BurrowMoleClip : MonoBehaviour

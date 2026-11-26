@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor.Android;
 using UnityEditor.Build;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>MediaPipe's Android native libraries require the NDK C++ runtime in the player.</summary>
     public sealed class MediaPipeAndroidBuild : IPostGenerateGradleAndroidProject

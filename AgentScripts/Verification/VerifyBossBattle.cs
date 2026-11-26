@@ -1,11 +1,12 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using UnityEngine;
+using MoleHunt.Editor;
 using Object=UnityEngine.Object;
 
 public static class VerifyBossBattle
@@ -71,9 +72,9 @@ public static class VerifyBossBattle
     {
         var checks=new List<string>();
         void Check(bool yes,string text) { if(!yes) throw new Exception(text); checks.Add(text); }
-        var settings=UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(MoleHunt.Prototype.Editor.PrototypeSceneSetup.SettingsPath);
+        var settings=UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(MoleHunt.Editor.PrototypeSceneSetup.SettingsPath);
         var rules=settings.testBoss.BuildRules(settings.playerBattle);
-        var catalog=UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(MoleHunt.Prototype.Editor.PrototypeSceneSetup.SettingsPath).attackSpells.BuildCatalog();
+        var catalog=UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(MoleHunt.Editor.PrototypeSceneSetup.SettingsPath).attackSpells.BuildCatalog();
         BossBattle New() => new BossBattle(rules,17,catalog);
         void Ready(BossBattle b) { b.Add(HandSign.Scissors); b.Add(HandSign.Rock); b.Add(HandSign.Paper); }
         var battle=New();

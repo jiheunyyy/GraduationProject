@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Stage 2 colour analysis: brightness hysteresis, unclassifiable pixels, shape/colour split, votes, smoothing sources.</summary>
     public static class FloorColorVerification

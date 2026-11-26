@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>One quest's outcome inside a saved record (JsonUtility: public fields only).</summary>
     [Serializable]

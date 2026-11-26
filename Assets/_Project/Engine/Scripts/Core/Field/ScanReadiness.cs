@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>State of one burrow dot on the scan bar (expansion plan decision 4).</summary>
     public enum ScanDotState { Locked, Allowed, Prepared }

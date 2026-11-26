@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Scare phrase: loose matching rules (Run) and spoken enrollment → 결정 → in-game scare (Live, Play mode).</summary>
     public static class VoiceVerification

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Phone UI tokens and rendering, scaled from a 540-unit reference width. See UI-Design-Guide.md.</summary>
     public static class CozyGui

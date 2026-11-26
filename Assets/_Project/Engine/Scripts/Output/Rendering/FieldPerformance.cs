@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Performance diagnostics only. Automatic quality reduction was removed; the field keeps the initial quality

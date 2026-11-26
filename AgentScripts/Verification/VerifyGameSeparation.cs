@@ -2,12 +2,13 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Editor;
 using SignalHunter;
 using SignalHunter.Editor;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
 public static class VerifyGameSeparation
 {
@@ -29,7 +30,7 @@ public static class VerifyGameSeparation
         Check(source.huntTarget!=target.huntTarget && source.testBoss!=target.testBoss,"Separate monster definitions");
         Check(source.huntTarget.huntProfile!=target.huntTarget.huntProfile && source.testBoss.combatProfile!=target.testBoss.combatProfile,"Separate profiles");
         Check(source.attackSpells!=target.attackSpells && source.attackSpells.spells.Zip(target.attackSpells.spells,(a,b)=>a!=b).All(x=>x),"Separate spell balance");
-        var identity=AssetDatabase.LoadAssetAtPath<MoleHunt.Shared.GameIdentity>(SignalHunterSetup.IdentityPath);
+        var identity=AssetDatabase.LoadAssetAtPath<ArHunt.GameIdentity>(SignalHunterSetup.IdentityPath);
         identity.Validate();
         Check(identity.StorageDirectory!=RecordStore.DefaultDirectory,"Separate storage");
         Check(identity.androidIdentifier!=PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android),"Separate Android package");

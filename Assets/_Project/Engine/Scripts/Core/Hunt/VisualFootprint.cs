@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Conservative circles around the placement pivot, valid for every random yaw.</summary>
     public static class VisualFootprint

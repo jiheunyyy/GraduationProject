@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using Unity.Collections;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Frame colour statistics and independent-cell evidence, with no camera, HUD or anchor dependency.</summary>
     public sealed class FloorObservationProcessor

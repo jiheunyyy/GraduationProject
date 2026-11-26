@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Core;
+using ArHunt.Editor;
 using UnityEngine;
 using Object=UnityEngine.Object;
 public static class VerifyVerificationTools

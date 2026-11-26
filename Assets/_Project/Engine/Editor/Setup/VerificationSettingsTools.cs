@@ -1,8 +1,9 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>
     /// Explicit asset writes that used to live beside verifications. Verification entry points never save

@@ -1,7 +1,7 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Explicit synthetic observations for PC tests; never used to claim AR floor was observed.</summary>
     public static class DesktopFloorProvider

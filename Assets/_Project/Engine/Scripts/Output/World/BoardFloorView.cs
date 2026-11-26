@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Object;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     internal sealed class BoardFloorView : IDisposable
     {

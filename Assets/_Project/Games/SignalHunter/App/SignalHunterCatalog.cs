@@ -2,8 +2,8 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 namespace SignalHunter
 {
     [Serializable]public sealed class MaterialDrop {public MaterialAsset material;public int minimum=1,maximum=1;public float chance=1;}

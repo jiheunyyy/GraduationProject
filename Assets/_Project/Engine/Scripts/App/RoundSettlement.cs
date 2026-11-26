@@ -1,6 +1,6 @@
 using UnityEngine;
-using MoleHunt.Prototype.Core;
-namespace MoleHunt.Prototype
+using ArHunt.Core;
+namespace ArHunt
 {
     public sealed class RoundSettlement
     {

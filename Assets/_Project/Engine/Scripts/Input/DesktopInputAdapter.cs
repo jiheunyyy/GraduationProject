@@ -1,8 +1,8 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public sealed class DesktopInputAdapter : MonoBehaviour
     {

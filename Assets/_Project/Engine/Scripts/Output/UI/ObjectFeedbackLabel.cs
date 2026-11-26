@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// A short, non-interactive world-space label above the touched object. A second line of the message (how many

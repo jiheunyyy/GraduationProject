@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Camera gaze and digging poses, optionally layered over an imported animation.</summary>
     public sealed class BurrowCharacterMotion : MonoBehaviour

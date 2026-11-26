@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>One immutable snapshot: material determines timing, horizontal distance scales amplitude.</summary>
     public sealed class HapticPattern

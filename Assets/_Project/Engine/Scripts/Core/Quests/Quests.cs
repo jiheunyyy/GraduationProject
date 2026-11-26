@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>The six bonus quests (expansion plan §3). Three need the capture to count; three lock in the moment they happen.</summary>
     public enum QuestKind { PerfectHunt, CleverHunter, CarefulDrive, AllAsPlanned, MyWay, TrustedMyGut }

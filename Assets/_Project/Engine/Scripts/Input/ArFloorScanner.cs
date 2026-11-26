@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     // Plane detection establishes the origin only. Each observation needs fresh image AND depth evidence.
     public sealed class ArFloorScanner : MonoBehaviour

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Moving test boss. Surface snapshots follow animated bones and refresh exactly at attack time.</summary>
     public sealed class BossMoleView : MonoBehaviour

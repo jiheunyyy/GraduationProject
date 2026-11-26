@@ -1,6 +1,5 @@
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Shared;
+using ArHunt;
+using ArHunt.Core;
 using UnityEngine;
 
 namespace SignalHunter

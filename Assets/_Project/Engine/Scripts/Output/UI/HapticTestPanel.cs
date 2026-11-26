@@ -1,10 +1,10 @@
 using System;
 using System.Text;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Shared;
+using ArHunt.Core;
+using ArHunt;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public sealed class HapticTestPanel
     {

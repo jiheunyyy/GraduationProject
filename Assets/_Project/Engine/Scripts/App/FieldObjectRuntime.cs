@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using MoleHunt.Prototype.Core;
-namespace MoleHunt.Prototype
+using ArHunt.Core;
+namespace ArHunt
 {
     /// <summary>Owns object uses, cooldowns and queued-touch refunds for the current field.</summary>
     public sealed class FieldObjectRuntime

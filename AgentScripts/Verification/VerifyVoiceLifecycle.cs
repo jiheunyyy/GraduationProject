@@ -1,9 +1,9 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEngine;
 using Object=UnityEngine.Object;
 public static class VerifyVoiceLifecycle
@@ -47,7 +47,7 @@ public static class VerifyVoiceLifecycle
  {
   var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
   string key=app.PreferenceKey("ScarePhrase");bool had=PlayerPrefs.HasKey(key);string saved=PlayerPrefs.GetString(key);
-  try{return new{rules=MoleHunt.Prototype.Editor.VoiceVerification.Run(),live=MoleHunt.Prototype.Editor.VoiceVerification.Live()};}
+  try{return new{rules=ArHunt.Editor.VoiceVerification.Run(),live=ArHunt.Editor.VoiceVerification.Live()};}
   finally{if(had)PlayerPrefs.SetString(key,saved);else PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();app.Sensors.StopSensors();app.ReturnToOpening();}
  }
 }

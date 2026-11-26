@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     // ARCore depth uses TEXTURE_NORMALIZED, whereas camera CPU pixels use
     // IMAGE_NORMALIZED. Their crops can differ even in the same frame.

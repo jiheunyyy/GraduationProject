@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 
 /// <summary>Imports generated albedo art, preserving the original texture mean used by biome placement.</summary>
 public static class ApplyBiomeArt

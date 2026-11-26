@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     [CustomEditor(typeof(AttackSpellDefinition))]
     public sealed class AttackSpellDefinitionEditor : UnityEditor.Editor

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum RoundPhase { Ready, Confirming, Playing, Emerging, AwaitingLight, Submerging, Won, Lost }
 

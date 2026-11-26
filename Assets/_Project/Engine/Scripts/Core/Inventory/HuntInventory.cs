@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>
     /// What a hunt item does. Freeze: the monster stops for the duration. Reveal: its place is shown for the duration.

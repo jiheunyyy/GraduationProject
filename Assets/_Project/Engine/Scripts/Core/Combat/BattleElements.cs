@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum ArmorElementAggregation { Average, WeightedAverage }
     public readonly struct ElementMatchup

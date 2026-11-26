@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
-using MoleHunt.Prototype.Editor;
+using ArHunt;
+using ArHunt.Core;
+using ArHunt.Editor;
 using SignalHunter;
 using UnityEditor;
 using UnityEngine;

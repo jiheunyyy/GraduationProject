@@ -1,9 +1,9 @@
 using System;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Owns depth-floor stability, delayed following and asynchronous anchor correction.</summary>
     public sealed class FloorHeightCorrection

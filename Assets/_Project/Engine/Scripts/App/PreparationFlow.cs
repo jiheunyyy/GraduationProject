@@ -1,6 +1,6 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Owns preparation progress independently of the screen that displays it.</summary>
     public sealed class PreparationFlow

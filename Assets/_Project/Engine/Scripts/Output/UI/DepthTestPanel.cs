@@ -1,8 +1,8 @@
-using MoleHunt.Prototype.Core;
-using MoleHunt.Shared;
+using ArHunt.Core;
+using ArHunt;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Diagnostic overlay only: it never labels an unapproved candidate as a game obstacle.</summary>
     public sealed class DepthTestPanel

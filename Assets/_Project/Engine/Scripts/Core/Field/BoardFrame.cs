@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Metres in a horizontal board frame. AR translation/yaw never changes game distances.</summary>
     public readonly struct BoardFrame

@@ -1,7 +1,7 @@
-using MoleHunt.Shared;
+using ArHunt;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// Diagnostics tab for the lighting / colour / biome / object work (plan 2-4). Stage 0 is the skeleton:

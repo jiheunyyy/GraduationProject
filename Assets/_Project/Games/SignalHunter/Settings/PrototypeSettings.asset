@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb5aa7fd7b1831b4dae46de37a07b03a, type: 3}
   m_Name: PrototypeSettings
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.PrototypeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.PrototypeSettings
   testBoss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
   huntTarget: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
   playerBattle:

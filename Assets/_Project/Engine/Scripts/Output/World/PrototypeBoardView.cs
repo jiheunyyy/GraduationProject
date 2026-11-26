@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public sealed class PrototypeBoardView : MonoBehaviour
     {

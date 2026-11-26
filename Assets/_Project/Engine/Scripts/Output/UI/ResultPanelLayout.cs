@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Result list can grow; navigation remains inside the safe screen area.</summary>
     public readonly struct ResultPanelLayout

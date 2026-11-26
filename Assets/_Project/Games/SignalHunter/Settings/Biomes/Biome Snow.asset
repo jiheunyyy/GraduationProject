@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 43202b0afa6f6f64197b0cc7b2784268, type: 3}
   m_Name: Biome Snow
-  m_EditorClassIdentifier: MoleHunt.Prototype.Core::MoleHunt.Prototype.Core.BiomeDefinition
+  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.BiomeDefinition
   id: snow
   displayName: "\uB208\uBC2D"
   movementLoop: {fileID: 8300000, guid: bc6ae86db4e1ec3408dc8eae6dafec98, type: 3}

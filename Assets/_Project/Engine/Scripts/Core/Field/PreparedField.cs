@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     /// <summary>Quality breakdown of a burrow layout (expansion plan stage 2, 평가 항목). Each term is 0‥1.</summary>
     public struct HoleCandidateScore

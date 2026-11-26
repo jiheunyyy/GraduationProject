@@ -1,7 +1,7 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>
     /// The one place a tap or left click ends up (plan stage 4): ① blocked by UI? ② hit a touchable object?

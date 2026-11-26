@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 using Object=UnityEngine.Object;
@@ -40,6 +40,6 @@ public static class VerifyBiomeDataConnections
   finally{Object.DestroyImmediate(root);Object.DestroyImmediate(prefab);Object.DestroyImmediate(definition);}
  }
 
- public static object Regression()=>new{foundation=MoleHunt.Prototype.Editor.PrototypeVerification.Rules(),spacing=MoleHunt.Prototype.Editor.VisualSpacingVerification.Run()};
+ public static object Regression()=>new{foundation=ArHunt.Editor.PrototypeVerification.Rules(),spacing=ArHunt.Editor.VisualSpacingVerification.Run()};
 }
 

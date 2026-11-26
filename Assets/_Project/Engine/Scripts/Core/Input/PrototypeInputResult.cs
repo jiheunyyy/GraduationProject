@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum InputOutcome { Accepted, Rejected, Cancelled }
     public readonly struct PrototypeInputResult

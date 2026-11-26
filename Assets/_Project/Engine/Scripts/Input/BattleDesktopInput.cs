@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using MoleHunt.Prototype.Core;
-namespace MoleHunt.Prototype
+using ArHunt.Core;
+namespace ArHunt
 {
     public static class BattleDesktopInput
     {

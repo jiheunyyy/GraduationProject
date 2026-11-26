@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum MoleState { Normal, Startled, Exhausted }
     public enum ExhaustionCause { None, Natural, Scare }

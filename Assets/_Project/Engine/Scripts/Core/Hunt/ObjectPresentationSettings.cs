@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     [Serializable]
     public sealed class ObjectPresentationSettings

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     [Serializable] public sealed class ItemSupply { public HuntItemAsset item; [Min(0)] public int count; }
     [CreateAssetMenu(menuName="Mole Hunt/Items/Loadout")]

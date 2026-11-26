@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
+using MoleHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace ArHunt.Editor
 {
     /// <summary>Expansion stage 1: obstacle ids, manual release, and what release does (and does not) change.</summary>
     public static class InstallationVerification

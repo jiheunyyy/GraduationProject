@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     [Serializable] public sealed class HuntCreatureSettings
     {

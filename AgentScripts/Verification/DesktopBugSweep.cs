@@ -1,11 +1,11 @@
-using MoleHunt.Prototype.Editor;
+using ArHunt.Editor;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
-using MoleHunt.Prototype;
+using ArHunt;
 
 public static class DesktopBugSweep
 {
@@ -24,7 +24,7 @@ public static class DesktopBugSweep
     {
         var reports = new List<object>();
         var failures = new List<Exception>();
-        var assembly = typeof(MoleHunt.Prototype.Editor.PrototypeVerification).Assembly;
+        var assembly = typeof(ArHunt.Editor.PrototypeVerification).Assembly;
         string[] suites = { "PrototypeVerification.Rules", "BiomeVerification.Run", "BehaviourVerification.Run", "DepthVerification.Run", "EventVerification.Run", "FieldPreparationVerification.Run", "FieldRenderingVerification.Run", "FloorColorVerification.Run", "FloorScanVerification.Run", "HapticVerification.Run", "InstallationVerification.Run", "InteractionVerification.Run", "QuestVerification.Run", "RecordVerification.Run", "RoundVerification.Run", "SensorVerification.Run", "StimulusVerification.Run", "TorchVerification.Run", "VisualSpacingVerification.Run", "VoiceVerification.Run", "PrototypeVerification.Live", "BehaviourVerification.Live", "RoundVerification.Live" };
         foreach (var suite in suites)
         {
@@ -32,7 +32,7 @@ public static class DesktopBugSweep
             try
             {
                 var parts = suite.Split('.');
-                var method = assembly.GetType("MoleHunt.Prototype.Editor." + parts[0]).GetMethod(parts[1], BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                var method = assembly.GetType("ArHunt.Editor." + parts[0]).GetMethod(parts[1], BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
                 // The older round smoke test assumes a three-second countdown; the game now uses ten.
                 if (suite == "RoundVerification.Live") { reports.Add(await RestartStress()); continue; }
                 object result = method.Invoke(null, null);
@@ -58,8 +58,8 @@ public static class DesktopBugSweep
             if (round == 0)
             {
                 double until = Time.realtimeSinceStartupAsDouble + app.settings.confirmationSeconds + 8;
-                while (app.Round.Phase == MoleHunt.Prototype.Core.RoundPhase.Confirming && Time.realtimeSinceStartupAsDouble < until) await Task.Delay(100);
-                if (app.Round.Phase != MoleHunt.Prototype.Core.RoundPhase.Playing || !app.audioOutput.Source.isPlaying) throw new Exception("Real countdown did not start movement/audio");
+                while (app.Round.Phase == ArHunt.Core.RoundPhase.Confirming && Time.realtimeSinceStartupAsDouble < until) await Task.Delay(100);
+                if (app.Round.Phase != ArHunt.Core.RoundPhase.Playing || !app.audioOutput.Source.isPlaying) throw new Exception("Real countdown did not start movement/audio");
             }
             else app.Round.Tick(app.settings.confirmationSeconds + .01f);
             await Task.Delay(80);
@@ -74,7 +74,7 @@ public static class DesktopBugSweep
             if (app.Simulation.Elapsed != elapsed) throw new Exception("Simulation advances during pause");
             app.Sensors.FreezeGame = false;
             app.Round.Tick(200); await Task.Delay(80);
-            if (app.Round.Phase != MoleHunt.Prototype.Core.RoundPhase.Lost || app.audioOutput.Source.isPlaying) throw new Exception("Timeout does not end and silence round");
+            if (app.Round.Phase != ArHunt.Core.RoundPhase.Lost || app.audioOutput.Source.isPlaying) throw new Exception("Timeout does not end and silence round");
             checks += 5;
         }
         return new { suite = "RestartStress", ok = true, rounds = 20, checks };

@@ -3,8 +3,10 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using ArHunt;
+using ArHunt.Editor;
 
-namespace MoleHunt.Prototype.Editor
+namespace MoleHunt.Editor
 {
     public static class PrototypeAndroidBuild
     {

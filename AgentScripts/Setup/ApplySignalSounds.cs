@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using MoleHunt.Prototype;
+using ArHunt;
 using UnityEditor;
 using UnityEngine;
 

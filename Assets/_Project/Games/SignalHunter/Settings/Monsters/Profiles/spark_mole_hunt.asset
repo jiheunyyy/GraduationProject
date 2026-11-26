@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4509e7eba352b154d934bb43ff1aa15f, type: 3}
   m_Name: spark_mole_hunt
-  m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.MonsterHuntProfile
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterHuntProfile
   settings:
     overlappingDirectionDegrees: 45
     escapePathSampleLength: 0.5

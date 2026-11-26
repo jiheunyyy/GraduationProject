@@ -1,8 +1,8 @@
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>Restores the environment exactly as it was before combat.</summary>
     public sealed class BattleEnvironmentScope : System.IDisposable

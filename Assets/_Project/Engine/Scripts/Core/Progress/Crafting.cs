@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public enum CraftStatus
     {

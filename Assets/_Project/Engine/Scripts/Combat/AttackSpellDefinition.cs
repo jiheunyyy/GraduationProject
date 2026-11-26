@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     [CreateAssetMenu(menuName = "Mole Hunt/Combat/Attack Spell")]
     public sealed class AttackSpellDefinition : ScriptableObject

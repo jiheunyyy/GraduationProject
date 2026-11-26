@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 using UnityEngine;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     public enum MonsterModelAnimation { MolePrototype, Procedural, PrefabAnimator }
     [Serializable] public sealed class PlayerBattleSettings

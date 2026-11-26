@@ -1,6 +1,6 @@
 using System;
 
-namespace MoleHunt.Prototype.Core
+namespace ArHunt.Core
 {
     public interface ITorchDevice
     {

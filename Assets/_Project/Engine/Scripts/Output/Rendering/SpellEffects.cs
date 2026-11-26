@@ -1,6 +1,6 @@
 using UnityEngine;
-using MoleHunt.Prototype.Core;
-namespace MoleHunt.Prototype
+using ArHunt.Core;
+namespace ArHunt
 {
     /// <summary>
     /// What a cast spell looks and sounds like. A spell with a flipbook plays it once over the target, on a quad

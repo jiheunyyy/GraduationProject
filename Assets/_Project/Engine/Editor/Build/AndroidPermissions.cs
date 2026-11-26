@@ -3,7 +3,7 @@ using System.Linq;
 using System.Xml.Linq;
 using UnityEditor.Android;
 
-namespace MoleHunt.Editor
+namespace ArHunt.Editor
 {
     /// <summary>
     /// Merge the permissions the game needs into the generated Android manifest. Unity adds RECORD_AUDIO by itself

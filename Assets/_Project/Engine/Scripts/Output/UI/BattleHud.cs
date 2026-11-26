@@ -1,7 +1,7 @@
 using UnityEngine;
-using MoleHunt.Prototype.Core;
+using ArHunt.Core;
 
-namespace MoleHunt.Prototype
+namespace ArHunt
 {
     /// <summary>A product front end that draws the battle screen itself; without one the shared BattleHud is used.</summary>
     public interface IBattleFrontEnd

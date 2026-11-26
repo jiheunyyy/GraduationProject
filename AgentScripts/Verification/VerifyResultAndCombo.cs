@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using ArHunt;
+using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
 using Object=UnityEngine.Object;
@@ -12,8 +12,8 @@ public static class VerifyResultAndCombo
 {
  // Inside VerificationScope: records are isolated and, in the Signal Hunter scene, progress writes are suppressed
  // (StartRound would otherwise spend AP and record codex entries in the real progress file).
- public static Task<object> Runtime()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(Body);
- static async Task<object> Body(MoleHunt.Prototype.Editor.VerificationScope scope)
+ public static Task<object> Runtime()=>ArHunt.Editor.VerificationScope.RunAsync(Body);
+ static async Task<object> Body(ArHunt.Editor.VerificationScope scope)
  {
   var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
   var app=scope.App;
