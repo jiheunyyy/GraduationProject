@@ -4,7 +4,7 @@ English title: **Listen Up! AR Signal Hunter**.
 
 ## 두 게임의 경계
 
-기존 두더지 게임은 `Assets/_Project/Prototype/Scenes/Prototype_Main.unity`로 실행한다.
+기존 두더지 게임은 `Assets/_Project/Games/MoleHunt/Scenes/Prototype_Main.unity`로 실행한다.
 새 게임은 `Scenes/SignalHunter_Main.unity`로 실행한다. Unity 메뉴 `Signal Hunter/Open Game`으로 열 수 있다.
 두 씬은 동시에 로드하지 않는다. 카메라·오디오·초상화 등 기존 세션 서비스는 한 개의 활성 게임을 전제로 한다.
 

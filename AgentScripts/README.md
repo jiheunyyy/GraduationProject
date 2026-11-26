@@ -8,7 +8,7 @@
 
 Signal Hunter 경제 검증은 `VerifySignalEconomy.Core`(AP·BP/골드 저장·이관·중복·복구·비용 데이터)와 `VerifySignalEconomy.Runtime`(실제 탐험/보스 시작·재도전·보상·UI)으로 실행한다. 각각 `SignalCore`/`SignalRuntime` 묶음에 포함되며 Temp 진행도를 사용한다.
 
-게임 코드와 콘텐츠 데이터는 `Assets/_Project`에 있다. AgentScripts는 Unity CLI로 명시적으로 실행하며 게임 빌드에는 포함되지 않는다. 공통 검증 준비·복구는 에디터 전용 `Assets/_Project/Prototype/Editor/Verification/VerificationScope.cs` 하나를 사용한다.
+게임 코드와 콘텐츠 데이터는 `Assets/_Project`에 있다. AgentScripts는 Unity CLI로 명시적으로 실행하며 게임 빌드에는 포함되지 않는다. 공통 검증 준비·복구는 에디터 전용 `Assets/_Project/Engine/Editor/Verification/VerificationScope.cs` 하나를 사용한다.
 
 | 폴더 | 용도 |
 |---|---|
@@ -87,12 +87,12 @@ unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --e
 - `Setup/RefreshPresentationAssets.MigrateHuntShadow`: 기존 그림자 지름 이관(재실행 시 중복 배율 없음).
 - `Setup/RefreshPresentationAssets.SerializeBiomes/SerializeMonsters`: 바이옴/몬스터 에셋을 에디터 API로 재직렬화.
 - `Setup/FitBucketFish.Apply/LayFishOnSide`: 먹이 배치/생선 프리팹 보정.
-- `Assets/_Project/Prototype/Editor/Setup/VerificationSettingsTools.SetSkipOpening/SaveSettings`: `PrototypeSettings.asset` 명시 저장. 검증 진입점은 에셋을 저장하지 않는다.
+- `Assets/_Project/Engine/Editor/Setup/VerificationSettingsTools.SetSkipOpening/SaveSettings`: `PrototypeSettings.asset` 명시 저장. 검증 진입점은 에셋을 저장하지 않는다.
 - `Setup/ApplyArOcclusion.Apply`: AR 가림 설정 저장. 이후 `Verification/VerifyArOcclusion.Verify`로 실제 ARCameraBackground 캐싱을 검증.
 
-`PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Prototype/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
+`PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
 
-Unity 메뉴용 규칙 검증은 `Assets/_Project/Prototype/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Prototype/Archive/AgentScripts-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
+Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Prototype/Archive/AgentScripts-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
 
 ## 남은 상태 변경 검증의 복구 점검
 

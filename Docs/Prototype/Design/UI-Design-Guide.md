@@ -46,7 +46,7 @@
 - 진단 전용 `DemoGui`는 별도 개발 도구다. 플레이어 화면에 진단용 글씨 크기·레이아웃을 가져오지 않는다.
 - APK 빌드와 폰 설치는 사용자 요청이 있을 때만 한다.
 
-메이플스토리체의 원본 파일 및 저작권 안내는 `Assets/_Project/Shared/Resources/Fonts`에 함께 보관한다.
+메이플스토리체의 원본 파일 및 저작권 안내는 `Assets/_Project/Engine/Resources/Fonts`에 함께 보관한다.
 
 ## 모양·아이콘·닫기 규칙 (11월 1일 리뷰 반영)
 

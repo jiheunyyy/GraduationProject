@@ -28,7 +28,7 @@ public static class VerifyFoodAndReaction
         feedback.Observe(new RoundEventLog("two")); Check(!feedback.Visible(0),"Restart clears alert");
         foreach(var id in new[]{"Basket","Bait Bucket"})
         {
-            var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>($"Assets/_Project/Prototype/Settings/Objects/Object {id}.asset");
+            var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>($"Assets/_Project/Games/MoleHunt/Settings/Objects/Object {id}.asset");
             var owner=new GameObject("Food continuity check");
             try
             {

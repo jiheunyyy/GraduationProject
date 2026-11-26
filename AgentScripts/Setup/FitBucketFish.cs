@@ -10,7 +10,7 @@ public static class FitBucketFish
 {
     public static object Apply()
     {
-        var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>("Assets/_Project/Prototype/Settings/Objects/Object Bait Bucket.asset");
+        var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>("Assets/_Project/Games/MoleHunt/Settings/Objects/Object Bait Bucket.asset");
         var source=Object.Instantiate(d.fruitPrefab); const float fittedScale=.6f; source.transform.localScale*=fittedScale;
         var vertices=new List<Vector3>(); var triangles=new List<int>();
         foreach(var filter in source.GetComponentsInChildren<MeshFilter>())
@@ -72,7 +72,7 @@ public static class FitBucketFish
 public static object LayFishOnSide()
     {
         if(Application.isPlaying)throw new InvalidOperationException("Exit Play before editing assets.");
-        const string path="Assets/_Project/Prototype/Models/Objects/Fish/Fish.prefab";
+        const string path="Assets/_Project/Engine/Models/Objects/Fish/Fish.prefab";
         var root=PrefabUtility.LoadPrefabContents(path);
         try
         {

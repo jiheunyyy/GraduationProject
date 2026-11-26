@@ -46,7 +46,7 @@ public static class VerifyRuleConnections
             Check(baseline.SameAs(provider.Create(grid,nav,definitions,settings,17)),"Configured generation is deterministic");
             settings.StretchMinimum=settings.StretchMaximum=3;settings.NoiseStrength=0;
             Check(!baseline.SameAs(provider.Create(grid,nav,definitions,settings,17)),"Authored shape settings affect generated layout");
-            var original=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+            var original=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
             var config=Own(Object.Instantiate(original));
             config.biomeMinimumWidthCells=2;config.biomeSameTypeDistance=.8f;
             config.biomeStretchMinimum=1.8f;config.biomeStretchMaximum=2;config.biomeNoiseWorldSize=.7f;

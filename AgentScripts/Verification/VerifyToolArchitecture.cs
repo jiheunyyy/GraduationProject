@@ -14,7 +14,7 @@ public static class VerifyToolArchitecture
     {
         var checks=new List<string>();
         void Check(bool ok,string label) { if(!ok) throw new Exception(label); checks.Add(label); }
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
         var queue=new PrototypeInputQueue(); var fields=new FieldLifecycle(settings,queue);
         fields.Observe(DesktopFloorProvider.Create(settings));
         Check(fields.Restart(true,true,false,123,123) && fields.Round.CanStart,"Desktop lifecycle prepares a playable field");

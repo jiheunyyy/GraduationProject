@@ -2,7 +2,7 @@
 
 `PrototypeSettings.asset`에는 사용할 데이터 에셋 참조를 연결한다. 종류별 값은 아래 에셋에서 편집한다.
 
-| 대상 | 경로 (`Assets/_Project/Prototype/Settings` 기준) | 편집 내용 |
+| 대상 | 경로 (`Assets/_Project/Games/MoleHunt/Settings` 기준) | 편집 내용 |
 |---|---|---|
 | 아이템 | `Items/Freeze.asset`, `Items/Reveal.asset` | ID·이름·설명·효과 종류·지속 시간 |
 | 초기 지급 목록 | `Items/PrototypeLoadout.asset` | 사용할 아이템과 매 라운드 지급 수량. 수량 0이면 등록만 하고 지급하지 않음 |

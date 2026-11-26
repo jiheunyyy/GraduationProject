@@ -42,7 +42,7 @@ for name, polygons in groups.items():
 bpy.data.objects.remove(source, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
 for obj in objects: obj.select_set(True)
-out = root/'Assets/_Project/Prototype/Models/DirtHole'
+out = root/'Assets/_Project/Engine/Models/DirtHole'
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.fbx(filepath=str(out/'DirtHole.fbx'), use_selection=True, object_types={'MESH'},
     axis_forward='-Z', axis_up='Y', apply_unit_scale=True, bake_anim=False, add_leaf_bones=False)

@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 /// <summary>Extends the approved representative palette. Changes only existing material assets.</summary>
 public static class ApplyRemainingObjectArt
 {
-    const string Root="Assets/_Project/Prototype/Models/Objects/";
+    const string Root="Assets/_Project/Engine/Models/Objects/";
     const string Output="Logs/ArtReview";
     static readonly string[] Models={
         "Bell/Bell","VegetableCrate/VegetableCrate","Snowman/Snowman","PineTree/PineTree",

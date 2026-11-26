@@ -10,8 +10,8 @@ using MoleHunt.Prototype.Core;
 /// <summary>Imports generated albedo art, preserving the original texture mean used by biome placement.</summary>
 public static class ApplyBiomeArt
 {
-    const string Definitions="Assets/_Project/Prototype/Settings/Biomes/";
-    const string Textures="Assets/_Project/Prototype/Textures/Biomes/";
+    const string Definitions="Assets/_Project/Games/MoleHunt/Settings/Biomes/";
+    const string Textures="Assets/_Project/Engine/Textures/Biomes/";
     const string Output="Logs/ArtReview";
     static readonly string[] Names={"Snow","Flower","Swamp","Leaves"};
     static readonly float[] WorldSize={.6f,.65f,.6f,.75f};

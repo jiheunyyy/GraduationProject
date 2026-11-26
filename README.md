@@ -51,8 +51,8 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 폴더 | 내용 |
 |---|---|
 | [`Assets/_Project/Games/SignalHunter`](Assets/_Project/Games/SignalHunter/README.md) | 이 게임의 화면, 성장·도감·제작, 전용 데이터, 씬, 빌드 |
-| [`Assets/_Project/Prototype`](Assets/_Project/Prototype/README.md) | 공용 플레이 코드(AR, 몰이, 전투, 손동작·음성 입력, 소리·진동)와 초기 프로토타입 「두더지 몰이」 |
-| `Assets/_Project/Shared` | 공용 글꼴과 플랫폼 지원 |
+| [`Assets/_Project/Engine`](Assets/_Project/Engine/README.md) | 두 게임이 함께 쓰는 플레이 코드(AR, 몰이, 전투, 손동작·음성 입력, 소리·진동)와 모델·소리·글꼴 |
+| `Assets/_Project/Games/MoleHunt` | 초기 프로토타입 「두더지 몰이」의 씬과 데이터 |
 | `Assets/Plugins`, `Packages` | 외부 플러그인과 패키지 |
 | [`AgentScripts`](AgentScripts/README.md) | 검증·에셋 설정·변환 스크립트. 게임 빌드에는 들어가지 않습니다 |
 | [`Docs/Prototype`](Docs/Prototype/README.md) | 설계 문서, 시험 안내, 단계별 개발 기록 |
@@ -92,7 +92,7 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 종류 | 이름 | 제작자 | 라이선스 |
 |---|---|---|---|
 | 글꼴 | 물마루 | Mushsooni | SIL OFL 1.1 |
-| 글꼴 | 메이플스토리체, Noto Sans CJK KR | 넥슨, Google | 각 글꼴의 라이선스 (`Assets/_Project/Shared/Resources/Fonts`) |
+| 글꼴 | 메이플스토리체, Noto Sans CJK KR | 넥슨, Google | 각 글꼴의 라이선스 (`Assets/_Project/Engine/Resources/Fonts`) |
 | 메뉴 UI | Complete UI Essential Pack (색 변경·확대) | Crusenho | CC BY 4.0 |
 | 아이콘 | Shikashi's Fantasy Icons Pack (두 장은 색 변경) | Matt Firth (shikashipx), game-icons.net 도안 기반 | CC BY 4.0 |
 | 배경 | Simple Nature Pixel Background (세로 화면용 재배치) | CraftPix.net | OGA-BY 3.0 |

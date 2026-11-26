@@ -6,7 +6,7 @@ using UnityEngine;
 using Object=UnityEngine.Object;
 public static class ApplyAppIcon
 {
-    const string IconDir="Assets/_Project/Prototype/Textures/Icon", IconPath=IconDir+"/app_icon.png";
+    const string IconDir="Assets/_Project/Games/MoleHunt/Icon", IconPath=IconDir+"/app_icon.png";
     const string ForegroundPath=IconDir+"/app_icon_foreground.png", BackgroundPath=IconDir+"/app_icon_background.png";
 public static object Apply()
     {

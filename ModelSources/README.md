@@ -1,6 +1,6 @@
 # 모델링 원본
 
-Unity 밖에 보관하는 다운로드·Blender 원본입니다. 씬에서는 `Assets/_Project/Prototype/Models/` 아래에 변환·복사한 파일을 사용합니다.
+Unity 밖에 보관하는 다운로드·Blender 원본입니다. 씬에서는 `Assets/_Project/Engine/Models/` 아래에 변환·복사한 파일을 사용합니다.
 
 | 폴더/파일 | 원본 | 사용처 |
 |---|---|---|

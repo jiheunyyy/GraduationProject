@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 /// <summary>Material-only first art pass. Does not rebuild prefabs or change gameplay definitions.</summary>
 public static class ApplyRepresentativeArt
 {
-    const string Root = "Assets/_Project/Prototype/Models/Objects/";
+    const string Root = "Assets/_Project/Engine/Models/Objects/";
     const string Output = "Logs/ArtReview";
     static readonly string[] Models = { "Bell/Bell", "AppleTree/AppleTree", "VegetableCrate/VegetableCrate", "Decor/stone_smallA/stone_smallA" };
 

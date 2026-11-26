@@ -9,7 +9,7 @@ public static class VerifyARPrefabScripts
     {
         var missing = new List<string>();
         int prefabs = 0;
-        foreach (var path in AssetDatabase.GetDependencies("Assets/_Project/Prototype/Scenes/Prototype_Main.unity", true))
+        foreach (var path in AssetDatabase.GetDependencies("Assets/_Project/Games/MoleHunt/Scenes/Prototype_Main.unity", true))
         {
             if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)) continue;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -19,7 +19,7 @@ public static class VerifyARPrefabScripts
                     missing.Add(path + " :: " + node.name);
         }
         if (missing.Count > 0) throw new Exception(string.Join("\n", missing));
-        var plane = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prototype/ARRig/Prefabs/AR Feathered Plane.prefab");
+        var plane = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Engine/ARRig/Prefabs/AR Feathered Plane.prefab");
         var warnings = new List<string>();
         Application.LogCallback capture = (message, stack, type) =>
         {

@@ -9,7 +9,7 @@ using UnityEngine.XR.ARSubsystems;
 
 public static class VerifyArOcclusion
 {
-    const string RigPath = "Assets/_Project/Prototype/ARRig/Prefabs/XR Origin (AR Rig).prefab";
+    const string RigPath = "Assets/_Project/Engine/ARRig/Prefabs/XR Origin (AR Rig).prefab";
 
     public static object CapturedBattle() => VerificationScope.Run(scope =>
     {

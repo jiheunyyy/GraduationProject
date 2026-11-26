@@ -26,7 +26,7 @@ public static class VerifyObjectPresentationData
             Check(Time.frameCount>frame,"Play frames advance");
             biome.id="new-test-region"; biome.displayName="새 지역";
             var definitions=new[]{biome};
-            var set=QuestSet.Select(new QuestCapabilities{BiomeIds=new[]{biome.Id},BiomeDefinitions=definitions},1,10,AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset").questDatabase);
+            var set=QuestSet.Select(new QuestCapabilities{BiomeIds=new[]{biome.Id},BiomeDefinitions=definitions},1,10,AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset").questDatabase);
             var quest=set.Quests.First(q=>q.Kind==QuestKind.AllAsPlanned);
             Check(quest.BiomeNames=="새 지역" && quest.ToString().Contains("새 지역"),"New biome name flows through selected quest");
             biome.displayName="바뀐 지역";
@@ -66,7 +66,7 @@ public static class VerifyObjectPresentationData
             }
             var p=new ObjectPresentationSettings{spillSeconds=2,spillArcMinimumHeight=0,spillArcHeightRatio=2};
             Check(InteractiveObjectView.FoodArc(Vector3.zero,Vector3.right,1,1,p)==new Vector3(.5f,2,0),"Spill time and arc height are data-driven");
-            var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+            var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
             Check(settings.objectDefinitions.All(d=>d.presentation!=null && d.presentation.foodVisibleSeconds==3 && d.presentation.ringSeconds==1.2f),"Existing object assets retain original presentation values");
             return new{passed=checks.Count,checks};
         }
@@ -77,7 +77,7 @@ public static object Motions()
         if (!Application.isPlaying) throw new Exception("Play mode required");
         int checks=0, count=0;
         void Check(bool valid,string message) { if(!valid)throw new Exception(message); checks++; }
-        foreach(var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition",new[]{"Assets/_Project/Prototype/Settings/Objects"}))
+        foreach(var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition",new[]{"Assets/_Project/Games/MoleHunt/Settings/Objects"}))
         {
             var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(guid));
             var owner=new GameObject("Motion verification");

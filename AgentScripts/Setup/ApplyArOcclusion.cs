@@ -5,7 +5,7 @@ using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 public static class ApplyArOcclusion
 {
-    const string RigPath="Assets/_Project/Prototype/ARRig/Prefabs/XR Origin (AR Rig).prefab";
+    const string RigPath="Assets/_Project/Engine/ARRig/Prefabs/XR Origin (AR Rig).prefab";
     public static string Apply()
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play mode first.");

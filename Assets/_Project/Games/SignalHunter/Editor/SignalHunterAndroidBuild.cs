@@ -17,7 +17,7 @@ namespace SignalHunter.Editor
         const string TestDefine = "SIGNAL_TEST_UNLOCK";
         // The game's own icon (its menu backdrop; made by ModelSources/SignalHunter/Tools/build_app_icon.ps1) and
         // the mole game's, which the project settings carry between builds.
-        const string IconFolder="Assets/_Project/Games/SignalHunter/Icon/", MoleIconFolder="Assets/_Project/Prototype/Textures/Icon/";
+        const string IconFolder="Assets/_Project/Games/SignalHunter/Icon/", MoleIconFolder="Assets/_Project/Games/MoleHunt/Icon/";
         static Texture2D Icon(string folder,string name)
         {
             var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(folder+name+".png");

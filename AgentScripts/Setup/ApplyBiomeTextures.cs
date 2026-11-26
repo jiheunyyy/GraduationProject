@@ -11,8 +11,8 @@ using UnityEngine;
 /// </summary>
 public static class ApplyBiomeTextures
 {
-    const string Sources = "ModelSources/오브젝트/Textures", Output = "Assets/_Project/Prototype/Textures/Biomes";
-    const string Biomes = "Assets/_Project/Prototype/Settings/Biomes";
+    const string Sources = "ModelSources/오브젝트/Textures", Output = "Assets/_Project/Engine/Textures/Biomes";
+    const string Biomes = "Assets/_Project/Games/MoleHunt/Settings/Biomes";
     const int Size = 256;
 
     struct Job { public string asset, source; public float saturation, value, hue; }   // hue: shift in turns (−0.06 = towards red)

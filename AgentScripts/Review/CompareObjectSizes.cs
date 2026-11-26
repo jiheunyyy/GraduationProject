@@ -35,7 +35,7 @@ public static class CompareObjectSizes
             {
                 camera.orthographicSize=.22f;
                 camera.transform.position=new Vector3(0,1.1f,-2); camera.transform.LookAt(new Vector3(0,.07f,0));
-                var prefabs=AssetDatabase.FindAssets("t:BiomeDefinition",new[]{"Assets/_Project/Prototype/Settings/Biomes"})
+                var prefabs=AssetDatabase.FindAssets("t:BiomeDefinition",new[]{"Assets/_Project/Games/MoleHunt/Settings/Biomes"})
                     .Select(g=>AssetDatabase.LoadAssetAtPath<BiomeDefinition>(AssetDatabase.GUIDToAssetPath(g)))
                     .Where(d=>d.decorations!=null).SelectMany(d=>d.decorations).Where(p=>p).Distinct().OrderBy(p=>p.name);
                 foreach(var prefab in prefabs)
@@ -49,7 +49,7 @@ public static class CompareObjectSizes
                 }
                 return result;
             }
-            foreach(var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition",new[]{"Assets/_Project/Prototype/Settings/Objects"}))
+            foreach(var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition",new[]{"Assets/_Project/Games/MoleHunt/Settings/Objects"}))
             {
                 var d=AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(guid));
                 var owner=new GameObject("Size review "+d.Id); EditorSceneManager.MoveGameObjectToScene(owner,scene);

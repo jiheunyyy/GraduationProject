@@ -39,7 +39,7 @@ public static class ReviewObjectMotions
             camera.nearClipPlane = .01f; camera.farClipPlane = 10;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.84f, .87f, .88f);
             camera.targetTexture = rt;
-            var definitions = AssetDatabase.FindAssets("t:InteractiveObjectDefinition", new[]{"Assets/_Project/Prototype/Settings/Objects"})
+            var definitions = AssetDatabase.FindAssets("t:InteractiveObjectDefinition", new[]{"Assets/_Project/Games/MoleHunt/Settings/Objects"})
                 .Select(g => AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(g))).Where(d => !foodOnly || d.animation == InteractiveAnimation.SpillFood).OrderBy(d => d.Id).ToArray();
             foreach (var d in definitions)
             {

@@ -22,7 +22,7 @@ AR 추적 중단, 앱 일시정지 또는 포커스 상실 중에는 공격·손
 
 ## 테스트용 초기 수치
 
-몬스터 기본 정보는 `Settings/Combat/Monsters/MoleBoss.asset`, 전투 값은 `Settings/Combat/Monsters/Profiles/MoleBossCombat.asset`, 플레이어 값은 `PrototypeSettings.playerBattle`에서 조정한다. [몬스터 데이터 편집 방법](../Design/Monster-Assets.md)을 참고한다. 밸런스 확정값이 아니다.
+몬스터 기본 정보는 `Settings/Monsters/MoleBoss.asset`, 전투 값은 `Settings/Monsters/Profiles/MoleBossCombat.asset`, 플레이어 값은 `PrototypeSettings.playerBattle`에서 조정한다. [몬스터 데이터 편집 방법](../Design/Monster-Assets.md)을 참고한다. 밸런스 확정값이 아니다.
 
 | 항목 | 초기값 |
 |---|---:|
@@ -37,7 +37,7 @@ AR 추적 중단, 앱 일시정지 또는 포커스 상실 중에는 공격·손
 | 보스 크기 기준 높이 | 1.5m |
 | 최초 카메라 앞 배치 거리 | 2.8m |
 
-최종 피해는 `기술 기본 피해 × 부위 배율`을 반올림한다. 기술별 기본 피해는 `Settings/Combat/Spells`의 개별 에셋에 1동작 각 16, 2동작 각 24, 3동작 30~36으로 등록되어 있다. 입력 길이에 따른 위력 보너스는 없다. [기술 에셋 편집 방법](../Design/Attack-Spell-Assets.md)을 참고한다.
+최종 피해는 `기술 기본 피해 × 부위 배율`을 반올림한다. 기술별 기본 피해는 `Settings/Spells`의 개별 에셋에 1동작 각 16, 2동작 각 24, 3동작 30~36으로 등록되어 있다. 입력 길이에 따른 위력 보너스는 없다. [기술 에셋 편집 방법](../Design/Attack-Spell-Assets.md)을 참고한다.
 
 ## 시스템과 표현의 구분
 
@@ -63,12 +63,12 @@ AR 추적 중단, 앱 일시정지 또는 포커스 상실 중에는 공격·손
 
 | 구성 | 역할 |
 |---|---|
-| Settings/Combat/Spells 및 AttackSpellDatabase.asset | 기술별 이름·조합·피해량과 사용 목록 |
+| Settings/Spells 및 AttackSpellDatabase.asset | 기술별 이름·조합·피해량과 사용 목록 |
 | Scripts/Combat/AttackSpellDefinition.cs 및 AttackSpellDatabase.cs | 기술 에셋 형식과 유효성 검사 |
 | Core/BossBattle.cs | 전달받은 기술 목록 검색, 콤보, 체력, 부위 피해, 턴 순환, 회피, 승패 |
 | BossBattleController.cs | AR 손 인식 이벤트, 카메라 방향, 시작·종료, 공격 버튼, 전투 UI |
 | Output/BossMoleView.cs | 두더지 모델, 표면 명중 검사, 부위 분류, 피격 표현 |
-| Settings/Combat/Monsters/MoleBoss.asset | 모델·체력·부위·반격 패턴·움직임·배치·피격 표현 |
+| Settings/Monsters/MoleBoss.asset | 모델·체력·부위·반격 패턴·움직임·배치·피격 표현 |
 | PrototypeSettings.playerBattle | 플레이어 HP·최대 콤보·공격 결과 시간 |
 | AgentScripts/Verification/VerifyBossBattle.cs | 순수 규칙 및 플레이 상태 검증 |
 

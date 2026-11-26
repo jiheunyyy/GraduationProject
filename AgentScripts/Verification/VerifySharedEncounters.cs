@@ -14,7 +14,7 @@ public static class VerifySharedEncounters
 {
     public static object Core()
     {
-        var s=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        var s=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         var catalog=s.attackSpells.BuildCatalog();
         var normal=s.huntTarget.BuildRules(s.playerBattle,true);

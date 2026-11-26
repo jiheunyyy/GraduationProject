@@ -4,7 +4,7 @@
 
 ## 기존 기술 수정
 
-Unity Project 창에서 `Assets/_Project/Prototype/Settings/Combat/Spells`를 연다. 예를 들어 `ATK-013_펀치.asset`을 선택하면 Inspector에서 다음 값을 수정할 수 있다.
+Unity Project 창에서 `Assets/_Project/Games/MoleHunt/Settings/Spells`를 연다. 예를 들어 `ATK-013_펀치.asset`을 선택하면 Inspector에서 다음 값을 수정할 수 있다.
 
 | 필드 | 의미 |
 |---|---|
@@ -19,7 +19,7 @@ Unity Project 창에서 `Assets/_Project/Prototype/Settings/Combat/Spells`를 �
 
 1. Project 창에서 우클릭 → Create → Mole Hunt → Combat → Attack Spell을 선택한다.
 2. 고유 Id, Display Name, Sequence, Damage를 입력한다. 기술을 복제해서 시작해도 되지만 Id와 조합은 바꿔야 한다.
-3. `Assets/_Project/Prototype/Settings/Combat/AttackSpellDatabase.asset`을 선택한다.
+3. `Assets/_Project/Games/MoleHunt/Settings/Spells/AttackSpellDatabase.asset`을 선택한다.
 4. Spells 목록에 새 기술 에셋을 추가한다. 에셋을 만들기만 하고 목록에 넣지 않으면 전투에서 사용되지 않는다.
 5. 보스전을 새로 시작하거나 다시 도전한다. 현재 진행 중인 전투는 시작 당시 데이터 복사본을 사용한다.
 

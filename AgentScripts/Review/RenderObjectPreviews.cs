@@ -4,13 +4,13 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Renders every object prefab in Assets/_Project/Prototype/Models/Objects to a PNG (three-quarter view, lit, on a
+/// Renders every object prefab in Assets/_Project/Engine/Models/Objects to a PNG (three-quarter view, lit, on a
 /// grey floor) so the models can be checked without Play. Output folder is the "dir" argument or Temp/ObjectPreviews.
 /// Run: unity command run_script --file AgentScripts/Review/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
 /// </summary>
 public static class RenderObjectPreviews
 {
-    const string Models = "Assets/_Project/Prototype/Models/Objects";
+    const string Models = "Assets/_Project/Engine/Models/Objects";
     public static object Render() => RenderTo("Temp/ObjectPreviews");
     /// <summary>App icon: the mole prefab in a pose from one of its clips, on the cream card colour, 512 px, saved to Temp/AppIcon; ApplyAppIcon installs it explicitly.</summary>
     public static string IconClip = "Armature|tudo"; public static float IconTime = 8f; public static Vector3 IconView = new Vector3(.3f, .35f, 1f);   // waving, seen from the front
@@ -34,10 +34,10 @@ public static class RenderObjectPreviews
     }
     static void RenderMole(string path, string clipName, float time, Vector3 viewDirection, int size)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prototype/Prefabs/AnimatedMole.prefab");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Engine/Prefabs/AnimatedMole.prefab");
         if (!prefab) throw new System.InvalidOperationException("mole prefab missing");
         AnimationClip clip = null;
-        foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/_Project/Prototype/Models/Mole/Mole.fbx")) if (a is AnimationClip c && c.name == clipName) clip = c;
+        foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/_Project/Engine/Models/Mole/Mole.fbx")) if (a is AnimationClip c && c.name == clipName) clip = c;
         var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
         try
         {

@@ -9,7 +9,7 @@ public static class MeasureDecorations
     public static object Run()
     {
         var usage = new Dictionary<GameObject,List<string>>();
-        foreach(var guid in AssetDatabase.FindAssets("t:BiomeDefinition",new[]{"Assets/_Project/Prototype/Settings/Biomes"}))
+        foreach(var guid in AssetDatabase.FindAssets("t:BiomeDefinition",new[]{"Assets/_Project/Games/MoleHunt/Settings/Biomes"}))
         {
             var d=AssetDatabase.LoadAssetAtPath<BiomeDefinition>(AssetDatabase.GUIDToAssetPath(guid));
             if(d.decorations==null)continue;

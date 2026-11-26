@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Links the downloaded object models (Assets/_Project/Prototype/Models/Objects, originals in ModelSources/오브젝트)
+/// Links the downloaded object models (Assets/_Project/Engine/Models/Objects, originals in ModelSources/오브젝트)
 /// to the game: one prefab per model, scaled to its gameplay height with the pivot on the ground and URP Lit
 /// materials; the ten InteractiveObjectDefinition assets and the four biome definitions; both lists in
 /// PrototypeSettings. Re-runnable: existing prefabs, materials and definitions are overwritten in place.
@@ -16,9 +16,9 @@ using UnityEngine;
 /// </summary>
 public static class ApplyInteractiveObjects
 {
-    const string Models = "Assets/_Project/Prototype/Models/Objects";
-    const string Objects = "Assets/_Project/Prototype/Settings/Objects", Biomes = "Assets/_Project/Prototype/Settings/Biomes";
-    const string SettingsPath = "Assets/_Project/Prototype/Settings/PrototypeSettings.asset";
+    const string Models = "Assets/_Project/Engine/Models/Objects";
+    const string Objects = "Assets/_Project/Games/MoleHunt/Settings/Objects", Biomes = "Assets/_Project/Games/MoleHunt/Settings/Biomes";
+    const string SettingsPath = "Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset";
     // Trees stand above the other props; snowman and scarecrow share the same height.
     const float Tall = .35f, TreeHeight = .65f, Small = .18f;
 

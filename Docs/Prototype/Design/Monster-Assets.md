@@ -1,6 +1,6 @@
 # 몬스터 전투 데이터
 
-몬스터 기본 정보는 `Assets/_Project/Prototype/Settings/Combat/Monsters/MoleBoss.asset`, 보스 전투 설정은 그 에셋이 참조하는 `Profiles/MoleBossCombat.asset`에서 편집한다. 몰이 프로필은 별도 선택 사항이다. [일반몹·보스 공통 전투 구조](Shared-Monster-Combat.md)를 참고한다. `PrototypeSettings.asset`의 Test Boss 참조가 시험할 몬스터를 선택한다.
+몬스터 기본 정보는 `Assets/_Project/Games/MoleHunt/Settings/Monsters/MoleBoss.asset`, 보스 전투 설정은 그 에셋이 참조하는 `Profiles/MoleBossCombat.asset`에서 편집한다. 몰이 프로필은 별도 선택 사항이다. [일반몹·보스 공통 전투 구조](Shared-Monster-Combat.md)를 참고한다. `PrototypeSettings.asset`의 Test Boss 참조가 시험할 몬스터를 선택한다.
 
 | 설정 | 용도 |
 |---|---|

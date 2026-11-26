@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public static class PrepareSounds
 {
-    const string Source = "ModelSources/Audio/OriginalEffects", Temp = "Assets/_SoundSource", Output = "Assets/_Project/Prototype/Audio";
+    const string Source = "ModelSources/Audio/OriginalEffects", Temp = "Assets/_SoundSource", Output = "Assets/_Project/Engine/Audio";
     // Movement loops share one loudness so no floor is quieter than another; one-shots sit a little above them.
     const float LoopRmsDb = -24, CueRmsDb = -20, PeakLimit = .9f;
     const float LoopMaxSeconds = 5, LoopCrossfadeSeconds = .3f;
@@ -140,19 +140,19 @@ public static class PrepareSounds
         }
         foreach (var (asset, touch, effect) in ObjectClips)
         {
-            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>($"Assets/_Project/Prototype/Settings/Objects/{asset}.asset");
+            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>($"Assets/_Project/Games/MoleHunt/Settings/Objects/{asset}.asset");
             if (!d) throw new InvalidOperationException("definition missing: " + asset);
             d.touchClip = Clip(touch); d.effectClip = Clip(effect); EditorUtility.SetDirty(d);
         }
         foreach (var (asset, loop) in BiomeClips)
         {
-            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>($"Assets/_Project/Prototype/Settings/Biomes/{asset}.asset");
+            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>($"Assets/_Project/Games/MoleHunt/Settings/Biomes/{asset}.asset");
             if (!d) throw new InvalidOperationException("biome missing: " + asset);
             d.movementLoop = Clip(loop); EditorUtility.SetDirty(d);
         }
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
         settings.lureCueClip = Clip("cue_lure");
-        settings.sensorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Prototype/Audio/Objects/cue_sensor_notification.mp3");
+        settings.sensorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Engine/Audio/Objects/cue_sensor_notification.mp3");
         if (!settings.sensorClip) throw new InvalidOperationException("sensor notification clip missing");
         EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
         report.Append("linked: 10 object definitions, 4 biome loops, lure and sensor cues");
@@ -297,7 +297,7 @@ public static class PrepareSounds
             importer.defaultSampleSettings = sample; importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
         Undo.RecordObject(settings, "Link prepared sounds");
         foreach (var job in Jobs)
             if (job.loop.HasValue) settings.Feedback(job.loop.Value).movementLoop = Clip(job.output);

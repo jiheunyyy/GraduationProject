@@ -1,6 +1,6 @@
 # 터치 오브젝트 모델 원본 (2026-10-28)
 
-게임에서는 `Assets/_Project/Prototype/Models/Objects/<이름>/`의 변환본과 프리팹을 쓴다. 프리팹·머티리얼·정의 에셋은
+게임에서는 `Assets/_Project/Engine/Models/Objects/<이름>/`의 변환본과 프리팹을 쓴다. 프리팹·머티리얼·정의 에셋은
 `AgentScripts/Setup/ApplyInteractiveObjects.cs`가 만든다(크기 규칙: 큰 것 0.35 m, 작은 것 0.18 m, 열매 0.05~0.10 m).
 GLB는 `AgentScripts/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메시, 색·텍스처 유지, 애니메이션 제거).
 
@@ -43,7 +43,7 @@ Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 
 
 ## 바이옴 타일 텍스처 (`Textures/`, 전부 CC0)
 
-`AgentScripts/Setup/ApplyBiomeTextures.cs`가 256 px로 줄이고 채도·명도를 맞춰 `Assets/_Project/Prototype/Textures/Biomes/biome_<id>.png`로 저장한 뒤 바이옴 정의에 연결한다. 한 칸(0.1 m)에 한 번 반복된다.
+`AgentScripts/Setup/ApplyBiomeTextures.cs`가 256 px로 줄이고 채도·명도를 맞춰 `Assets/_Project/Engine/Textures/Biomes/biome_<id>.png`로 저장한 뒤 바이옴 정의에 연결한다. 한 칸(0.1 m)에 한 번 반복된다.
 
 | 바이옴 | 원본 | 출처 | 라이선스 |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 
 
 ## 효과음 (`Sounds/`)
 
-`AgentScripts/Setup/PrepareSounds.cs`의 `ApplyObjects`가 다듬어(모노, 무음 제거, 음량 맞춤, 반복음은 짧은 녹음 여러 개를 이어 붙여 크로스페이드) `Assets/_Project/Prototype/Audio/Objects/`에 wav로 저장하고 정의·바이옴·설정에 연결한다. 터치음과 효과음은 터치 순간에 함께 난다.
+`AgentScripts/Setup/PrepareSounds.cs`의 `ApplyObjects`가 다듬어(모노, 무음 제거, 음량 맞춤, 반복음은 짧은 녹음 여러 개를 이어 붙여 크로스페이드) `Assets/_Project/Engine/Audio/Objects/`에 wav로 저장하고 정의·바이옴·설정에 연결한다. 터치음과 효과음은 터치 순간에 함께 난다.
 
 FLAC 원본은 `python AgentScripts/Export/ConvertFlacToWav.py <flac 폴더> <출력 폴더>`로 변환했다(soundfile·numpy 필요).
 

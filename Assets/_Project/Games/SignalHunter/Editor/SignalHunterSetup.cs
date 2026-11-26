@@ -31,16 +31,15 @@ namespace SignalHunter.Editor
             var previous=EditorSceneManager.GetSceneManagerSetup();
             for(int i=0;i<SceneManager.sceneCount;i++)if(SceneManager.GetSceneAt(i).isDirty)throw new InvalidOperationException("Save the current scenes before setup.");
             Folder(Root+"/Scenes"); Folder(Root+"/Settings");
-            const string sourceSettings="Assets/_Project/Prototype/Settings/PrototypeSettings.asset";
+            const string sourceRoot="Assets/_Project/Games/MoleHunt/Settings/", sourceSettings=sourceRoot+"PrototypeSettings.asset";
             var map=new Dictionary<UnityEngine.Object,UnityEngine.Object>();
             // Clone the complete balance-data graph, retaining shared models, textures, shaders and sounds.
             foreach(var path in AssetDatabase.GetDependencies(sourceSettings,true))
             {
                 var source=AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
-                if(!source || !path.StartsWith("Assets/_Project/Prototype/"))continue;
-                // The clones land under Settings/Data, mirroring the source tree. The existing game's copies were
-                // sorted into folders by topic afterwards (Settings/Monsters, Spells, Items, ...) on 2026-11-26.
-                string target=path==sourceSettings?SettingsPath:Root+"/Settings/Data/"+path.Substring("Assets/_Project/Prototype/".Length);
+                if(!source || !path.StartsWith(sourceRoot))continue;
+                // Each clone takes the same place under this game's Settings as its source has under the mole game's.
+                string target=path==sourceSettings?SettingsPath:Root+"/Settings/"+path.Substring(sourceRoot.Length);
                 Folder(System.IO.Path.GetDirectoryName(target).Replace('\\','/'));
                 if(AssetDatabase.LoadMainAssetAtPath(target))throw new InvalidOperationException("Target exists: "+target);
                 if(!AssetDatabase.CopyAsset(path,target))throw new InvalidOperationException("Cannot copy: "+path);

@@ -27,7 +27,7 @@ public static class RenderFieldSpacing
         try
         {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientLight=new Color(.55f,.55f,.55f);
-            var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+            var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
             var builder=new FloorGridBuilder(.1f);
             for(int frame=0;frame<5;frame++)for(int x=-30;x<30;x++)for(int z=-25;z<25;z++) builder.Observe(new Vector3((x+.5f)*.1f,0,(z+.5f)*.1f),Color.gray,1,1,FloorMaterial.Stone,1);
             var grid=builder.Freeze(0,0);var map=new int[grid.Count];var patches=new List<BiomePatch>();
@@ -57,7 +57,7 @@ public static class RenderFieldSpacing
             if(!render) return new {seed,objects=layout.Objects.Count,decorations=decorations.Count,checks};
             var rotation=new System.Random(layout.Seed^0x4F726965);
             for(int i=0;i<layout.Objects.Count;i++){float yaw=(float)rotation.NextDouble()*360;var d=layout.DefinitionOf(i);if(!d.prefab)continue;var go=(GameObject)PrefabUtility.InstantiatePrefab(d.prefab,scene);go.transform.position=new Vector3(layout.Objects[i].Position.x,.006f,layout.Objects[i].Position.y);go.transform.rotation=Quaternion.Euler(0,yaw,0);}
-            var holePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prototype/Models/DirtHole/DirtBurrow.prefab");
+            var holePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Engine/Models/DirtHole/DirtBurrow.prefab");
             foreach(var p in holes){var go=(GameObject)PrefabUtility.InstantiatePrefab(holePrefab,scene);var rr=go.GetComponentsInChildren<Renderer>();var bounds=rr[0].bounds;foreach(var r in rr)bounds.Encapsulate(r.bounds);go.transform.localScale*=.2f/Mathf.Max(bounds.size.x,bounds.size.z);go.transform.position=new Vector3(p.x,.006f,p.y);}
             var floor=GameObject.CreatePrimitive(PrimitiveType.Plane);EditorSceneManager.MoveGameObjectToScene(floor,scene);floor.transform.localScale=new Vector3(.65f,1,.55f);
             floorMat=new Material(Shader.Find("Universal Render Pipeline/Lit"));floorMat.SetColor("_BaseColor",new Color(.65f,.62f,.55f));floorMat.SetFloat("_Smoothness",0);floor.GetComponent<Renderer>().sharedMaterial=floorMat;

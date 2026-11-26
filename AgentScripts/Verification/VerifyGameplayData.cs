@@ -16,7 +16,7 @@ public static class VerifyGameplayData
         var checks=new List<string>();var objects=new List<Object>();
         void Check(bool ok,string name){if(!ok)throw new Exception(name);checks.Add(name);}
         T Clone<T>(T source) where T:Object {var clone=Object.Instantiate(source);objects.Add(clone);return clone;}
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Prototype/Settings/PrototypeSettings.asset");
+        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
         try
         {
             var item=Clone(settings.itemLoadout.supplies[0].item);item.duration=7;item.id="new-freeze";

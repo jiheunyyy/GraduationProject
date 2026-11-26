@@ -22,7 +22,7 @@ public static class VerifyGameSeparation
         foreach(var path in AssetDatabase.GetDependencies(SignalHunterSetup.SettingsPath,true))
         {
             var asset=AssetDatabase.LoadMainAssetAtPath(path);
-            if(asset is ScriptableObject && path.StartsWith("Assets/_Project/Prototype/"))
+            if(asset is ScriptableObject && (path.StartsWith("Assets/_Project/Engine/") || path.StartsWith("Assets/_Project/Games/MoleHunt/")))
                 throw new Exception("Shared mutable balance asset: "+path);
         }
         checks++;
