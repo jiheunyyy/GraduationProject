@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ArHunt
 {
     /// <summary>Resolution-independent HUD with a bundled Korean font for desktop and Android.</summary>
-    public static class DemoGui
+    public static class ScaledGui
     {
         static Font koreanFont;
         public static string OnOff(bool value) => value ? "켜짐" : "꺼짐";

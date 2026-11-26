@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
-    public enum MoleState { Normal, Startled, Exhausted }
+    public enum TargetState { Normal, Startled, Exhausted }
     public enum ExhaustionCause { None, Natural, Scare }
 
     /// <summary>One constant-speed piece of the mole's movement with its time span (review fix 7).</summary>
@@ -30,7 +30,7 @@ namespace ArHunt.Core
         public HuntNavigation Navigation { get; }
         public RouteMotion Motion { get; }
         public PlayerPose Player { get; set; }
-        public MoleState State { get; private set; }
+        public TargetState State { get; private set; }
         public ExhaustionCause Cause { get; private set; }
         public float Breath { get; private set; } = 1;
         public float Elapsed { get; private set; }
@@ -43,10 +43,10 @@ namespace ArHunt.Core
         public float RevealRemaining { get; private set; }
         internal void Freeze(float seconds) { FreezeRemaining = Mathf.Max(FreezeRemaining, seconds); }
         internal void Reveal(float seconds) { RevealRemaining = Mathf.Max(RevealRemaining, seconds); }
-        public bool Moving => FreezeRemaining <= 0 && !Surfaced && State != MoleState.Startled && Motion.Moving;
+        public bool Moving => FreezeRemaining <= 0 && !Surfaced && State != TargetState.Startled && Motion.Moving;
         /// <summary>Speed at the mole's current position: the rule speed × tired multiplier × the floor's scale (stage 5).</summary>
         public float Speed => SpeedAt(Motion.Position);
-        public float BaseSpeed => rules.Speed * (State == MoleState.Exhausted ? rules.ExhaustedMultiplier : 1);
+        public float BaseSpeed => rules.Speed * (State == TargetState.Exhausted ? rules.ExhaustedMultiplier : 1);
         /// <summary>Per-position speed multiplier (biome patches); null or 1 = unchanged. Breath stays time-based (decision 12).</summary>
         public Func<Vector2, float> SpeedScale { get; set; }
         public float ScaleAt(Vector2 position)
@@ -281,7 +281,7 @@ namespace ArHunt.Core
             {
                 if (!Choose(Paths(safety))) continue;
                 RecoveryCount++;
-                string reason = State == MoleState.Exhausted ? "숨 찬 상태: 도달 가능한 굴 없음" : "평소: 도달 가능한 다른 굴 없음";
+                string reason = State == TargetState.Exhausted ? "숨 찬 상태: 도달 가능한 굴 없음" : "평소: 도달 가능한 다른 굴 없음";
                 string entry = $"{Elapsed:F1}s · {reason} → {safety}";
                 recoveryLog.Add(entry); LastDecision = entry;
                 return true;
@@ -292,7 +292,7 @@ namespace ArHunt.Core
         bool Choose(List<HuntPath> paths)
         {
             HuntPath choice;
-            if (State == MoleState.Exhausted) choice = ExhaustedChoice(paths, Cause == ExhaustionCause.Scare);
+            if (State == TargetState.Exhausted) choice = ExhaustedChoice(paths, Cause == ExhaustionCause.Scare);
             else
             {
                 // A lure on the way owns the destination: re-route to its spot; no route any more → give it up.
@@ -312,7 +312,7 @@ namespace ArHunt.Core
         /// <summary>One exit from the startled pause; exhaustion keeps the chosen escape hole.</summary>
         void FinishStartle()
         {
-            State = MoleState.Normal;
+            State = TargetState.Normal;
             if (escape != null) Follow(escape, true);
             if (Breath <= rules.Threshold) { Exhaust(); return; }
             if (escape == null) { Stop(); TryDestination(); }
@@ -321,10 +321,10 @@ namespace ArHunt.Core
         void Exhaust()
         {
             int target = Destination;
-            bool towardTrap = State == MoleState.Normal && target == TrapHole;
+            bool towardTrap = State == TargetState.Normal && target == TrapHole;
             // User decision 2026-10-19: a mole running from a scare keeps that escape hole when it runs out of breath.
-            bool fleeingRun = State == MoleState.Normal && fleeing && target >= 0;
-            State = MoleState.Exhausted;
+            bool fleeingRun = State == TargetState.Normal && fleeing && target >= 0;
+            State = TargetState.Exhausted;
             Cause = crossingCause == ExhaustionCause.None ? ExhaustionCause.Natural : crossingCause;
             Events.Record(Elapsed, RoundEventKind.Exhausted, RoundEventSource.System, -1, Motion.Position, Cause.ToString());
             // A tired mole follows the exhaustion rules only; a running lure ends here.
@@ -352,15 +352,15 @@ namespace ArHunt.Core
         {
             float distance = Vector2.Distance(sound, Motion.Position);
             if (Surfaced) { LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "surfaced"); return false; }
-            if (State == MoleState.Exhausted) { LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "exhausted"); return false; }
-            if (State == MoleState.Startled) { LastSoundResult = "소리 무시: 이미 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "startled"); return false; }
+            if (State == TargetState.Exhausted) { LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "exhausted"); return false; }
+            if (State == TargetState.Startled) { LastSoundResult = "소리 무시: 이미 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "startled"); return false; }
             if (distance > range) { LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m"; Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventLog.DistanceReason); return false; }
             RecordLureEnd("scared");
             escape = PreviewScare(sound, fromPlayer); Stop();
             float previous = Breath; Breath = Mathf.Max(0, Breath - rules.ScareLoss);
             if (previous > rules.Threshold && Breath <= rules.Threshold) crossingCause = ExhaustionCause.Scare;
             LastSoundResult = $"소리 인정: 거리 {distance:F2}m";
-            State = MoleState.Startled; ScareCount++; pauseRemaining = rules.PauseSeconds;
+            State = TargetState.Startled; ScareCount++; pauseRemaining = rules.PauseSeconds;
             Destination = escape?.Hole ?? -1;
             Events.Record(Elapsed, RoundEventKind.ScareAccepted, source, -1, sound, escape == null ? "no-escape" : "hole:" + escape.Hole);
             LastDecision = escape == null ? "놀람: 도망갈 굴 없음 · 정지 후 평소 복귀" : $"놀람 순간 도망 굴 {escape.Hole + 1} 결정";
@@ -379,8 +379,8 @@ namespace ArHunt.Core
             ignored = null;
             float distance = Vector2.Distance(position, Motion.Position);
             if (Surfaced) { LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "surfaced"); return false; }
-            if (State == MoleState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "startled"); return false; }
-            if (State == MoleState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "exhausted"); return false; }
+            if (State == TargetState.Startled) { LastLureResult = "끌기 무시: 놀라 멈춘 중"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "startled"); return false; }
+            if (State == TargetState.Exhausted) { LastLureResult = "끌기 무시: 숨 찬 상태"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "exhausted"); return false; }
             if (distance > radius) { LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = RoundEventLog.DistanceReason); return false; }
             var route = Navigation.Find(Motion.Position, position);
             if (route == null) { LastLureResult = "끌기 무시: 유인 지점까지 길 없음"; Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "no-path"); return false; }
@@ -424,7 +424,7 @@ namespace ArHunt.Core
         void EndLure(string detail)
         {
             RecordLureEnd(detail);
-            if (State != MoleState.Normal) return;
+            if (State != TargetState.Normal) return;
             Stop(); LastDecision = detail == "dwell-done" ? "끌기 끝(머무름 뒤): 평소 목적지 선택" : "끌기 끝(제한 시간): 평소 목적지 선택";
             TryDestination();
         }
@@ -488,7 +488,7 @@ namespace ArHunt.Core
             int destinationBefore = Destination; var routeBefore = new List<Vector2>();
             for (int i = Motion.Waypoint; i < Motion.Route.Count; i++) routeBefore.Add(Motion.Route[i]);
             LastDecision = ObstacleDecision = "장애물 승인: 현재 위치에서 경로 재계산"; ObstacleFeedback = "물건 등록됨";
-            if (State == MoleState.Startled)
+            if (State == TargetState.Startled)
             {
                 // Keep the instant-of-scare destination; update only its route after topology changes.
                 escape = escape == null ? null : Navigation.Find(Motion.Position, escape.Hole);
@@ -565,9 +565,9 @@ namespace ArHunt.Core
                 Events.Record(Elapsed, RoundEventKind.Captured, RoundEventSource.System, -1, Navigation.Holes[hole], "hole:" + hole);
                 return;
             }
-            if (hole == TrapHole && State == MoleState.Normal)
+            if (hole == TrapHole && State == TargetState.Normal)
             { TrapPasses++; LastDecision = $"덫 통과: 숨 {Breath:P0} > {rules.TrapCaptureBreath:P0}"; }
-            if (State == MoleState.Exhausted)
+            if (State == TargetState.Exhausted)
             {
                 Surfaced = true; LastDecision = "굴 도착";
                 Events.Record(Elapsed, RoundEventKind.Emerged, RoundEventSource.System, -1, Navigation.Holes[hole], "hole:" + hole);
@@ -635,14 +635,14 @@ namespace ArHunt.Core
                     Advance(frozen); seconds -= frozen; FreezeRemaining = Mathf.Max(0, FreezeRemaining - frozen);
                     continue;
                 }
-                if (State == MoleState.Startled)
+                if (State == TargetState.Startled)
                 {
                     float dt = Mathf.Min(seconds, pauseRemaining); Advance(dt); seconds -= dt; pauseRemaining -= dt;
                     if (pauseRemaining > .000001f) continue;
                     FinishStartle();
                     continue;
                 }
-                if (State == MoleState.Normal && Breath <= rules.Threshold + .0000001f) { Exhaust(); continue; }
+                if (State == TargetState.Normal && Breath <= rules.Threshold + .0000001f) { Exhaust(); continue; }
                 // A lure not reached in time is given up before anything else moves (its limit is a step boundary below).
                 if (LureTravelling && Elapsed >= lureUntil - .0000001f) { EndLure("timeout"); continue; }
                 // At the lure spot: stand still for the dwell time (mole time only, so a paused game pauses the stay),
@@ -669,14 +669,14 @@ namespace ArHunt.Core
                 float slice = Mathf.Max(Mathf.Min(Motion.DistanceToWaypoint, Motion.DistanceToCellBoundary(Navigation.Grid.CellSize)), .00001f);
                 float speed = SpeedAt(Motion.Position + Motion.Heading * (slice * .5f));
                 float step = Mathf.Min(seconds, remaining / speed);
-                if (State == MoleState.Normal) step = Mathf.Min(step, Mathf.Max(0, (Breath - rules.Threshold) * rules.BreathSeconds));
+                if (State == TargetState.Normal) step = Mathf.Min(step, Mathf.Max(0, (Breath - rules.Threshold) * rules.BreathSeconds));
                 // Stop exactly at the trap radius so capture timing does not depend on frame length.
                 bool towardTrap = Destination == TrapHole;
                 if (towardTrap && remaining > rules.HoleRadius + .00001f) step = Mathf.Min(step, (remaining - rules.HoleRadius) / speed);
                 step = Mathf.Min(step, slice / speed);
                 if (LureTravelling) step = Mathf.Min(step, Mathf.Max(.000001f, lureUntil - Elapsed));
                 Move(step, speed); Advance(step); seconds -= step;
-                if (State == MoleState.Normal)
+                if (State == TargetState.Normal)
                 {
                     Breath = Mathf.Max(0, Breath - step / rules.BreathSeconds);
                     if (Breath <= rules.Threshold + .0000001f)
@@ -704,7 +704,7 @@ namespace ArHunt.Core
             if (!Surfaced) throw new InvalidOperationException("Light rescue requires a surfaced mole.");
             if (!(restoredBreath > rules.Threshold && restoredBreath <= 1))
                 throw new ArgumentOutOfRangeException(nameof(restoredBreath));
-            Surfaced = false; Breath = restoredBreath; State = MoleState.Normal;
+            Surfaced = false; Breath = restoredBreath; State = TargetState.Normal;
             Cause = ExhaustionCause.None; crossingCause = ExhaustionCause.None;
             pauseRemaining = blockedSeconds = 0; escape = null; ClearLure(); Stop();
             Events.Record(Elapsed, RoundEventKind.Resumed, RoundEventSource.Light, -1, Motion.Position);

@@ -7,7 +7,7 @@ namespace ArHunt.Core
     /// real material's slot (Unknown cells still sound like Earth). Slots 0~5 are the six FloorMaterials; biome i is
     /// slot MaterialSlots + i. Haptics keep following the real material and never use this.
     /// </summary>
-    public static class MoleSoundResolver
+    public static class MovementSoundResolver
     {
         /// <summary>
         /// Movement-loop pitch for a speed scale (stage 5): 0.5× → minimum, 1× → 1, 1.5× → maximum, linear between

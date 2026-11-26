@@ -70,7 +70,7 @@ public static class VerifySharedEncounters
             Check(app.Boss.Encounter.SourceRoundId==source && app.Boss.Encounter.Monster.id==species,"Captured individual survives selection change");
             app.settings.huntTarget=target;
             Check(!app.hud.enabled && !app.boardRoot.gameObject.activeSelf && !app.Depth.enabled && !app.FloorScanner.enabled,"Hunt input and rendering are isolated during combat");
-            var view=Object.FindAnyObjectByType<BossMoleView>();var position=view.transform.position;
+            var view=Object.FindAnyObjectByType<BossModelView>();var position=view.transform.position;
             await Task.Delay(150);Check(view.transform.position==position,"Captured target stays restrained");
             var c=app.Boss;var camera=c.Camera;camera.transform.LookAt(view.Bounds.center);
             c.Recognize(HandSign.Rock);Check(c.Attack() && c.Battle.LastDamage>0,"Captured target accepts shared gesture and aimed spell attack");

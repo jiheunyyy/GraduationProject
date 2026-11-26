@@ -18,7 +18,7 @@ public static class VerifyBossBattle
         var app=Object.FindAnyObjectByType<HuntSession>();
         app.ReturnToOpening(); await Task.Delay(100);
         app.Boss.SendMessage("OnApplicationFocus",true); app.Boss.Begin(); await Task.Delay(100);
-        var c=app.Boss; var v=Object.FindAnyObjectByType<BossMoleView>();
+        var c=app.Boss; var v=Object.FindAnyObjectByType<BossModelView>();
         // The procedural motion offsets the boss in root-local space, so only the hierarchy is fixed, not the local offset.
         Check(v.transform.parent==c.BattleRoot && c.BattleRoot.name=="Battle root" && c.BattleRoot.childCount==1 && v.transform.localPosition.magnitude<1,"Boss is the single child of its battle root (anchor-ready hierarchy)");
         Check(!c.Anchored,"Editor has no AR anchors: world placement is kept");
@@ -46,7 +46,7 @@ public static class VerifyBossBattle
             Check(hits.Contains(BossPart.Head)&&hits.Contains(BossPart.Body)&&hits.Contains(BossPart.Hand)&&hits.Contains(BossPart.Foot),"Moving pose keeps all four hit regions "+frame);
         }
         var root=c.BattleRoot.gameObject; c.Exit(); await Task.Delay(50);
-        Check(!root && c.BattleRoot==null && !Object.FindAnyObjectByType<BossMoleView>(),"Exit destroys the battle root and boss view");
+        Check(!root && c.BattleRoot==null && !Object.FindAnyObjectByType<BossModelView>(),"Exit destroys the battle root and boss view");
         return new {passed=checks.Count,checks};
     });
     public static Task<object> Review() => VerificationScope.RunAsync(async scope =>
@@ -150,7 +150,7 @@ public static class VerifyBossBattle
         app.Boss.SendMessage("OnApplicationFocus",true);
         int frame=Time.frameCount; await Task.Delay(200); Check(Time.frameCount>frame,"Player loop advances");
         app.Boss.Begin(); await Task.Delay(200);
-        var control=app.Boss; var view=Object.FindAnyObjectByType<BossMoleView>();
+        var control=app.Boss; var view=Object.FindAnyObjectByType<BossModelView>();
         Check(app.BossActive && !app.hud.enabled && !app.boardRoot.gameObject.activeSelf,"Boss mode isolates hunt view and HUD");
         Check(view && view.Bounds.size.y>1,"Boss model larger than one metre");
         // Refresh the pose once, then pick and fire without yielding to moving animation.

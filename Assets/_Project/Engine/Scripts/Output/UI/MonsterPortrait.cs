@@ -8,12 +8,12 @@ namespace ArHunt
     /// </summary>
     public enum PortraitMood { None, Caught, Escaped }
 
-    public sealed class MolePortrait : MonoBehaviour
+    public sealed class MonsterPortrait : MonoBehaviour
     {
         /// <summary>Render layer of the portrait model; the field light (FieldLighting) excludes it.</summary>
         public const int Layer = 29;
         const int Size = 384;
-        public static MolePortrait Instance { get; private set; }
+        public static MonsterPortrait Instance { get; private set; }
         public RenderTexture Texture { get; private set; }
         /// <summary>Startled: in the play HUD the mole freezes (no flapping, no breathing).</summary>
         public bool Startled { get; set; }

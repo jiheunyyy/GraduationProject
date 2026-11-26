@@ -143,9 +143,9 @@ namespace ArHunt.Editor
                 Check(Mathf.Abs(traverse - .5f) < .03f, $"traverse is the longest continuous run (0.5m), not 0.7m ({traverse:F2})");
                 // Sound slot: biome cells ask for a biome slot, others for the material; the hold suppresses flapping.
                 var manual = BiomeLayout.Manual(grid, new[] { grid.Index(new Vector2(2, 2)) }, 1, defs);
-                Check(MoleSoundResolver.Slot(grid, manual, new Vector2(2, 2)) == MoleSoundResolver.MaterialSlots + 1
-                    && MoleSoundResolver.Slot(grid, manual, new Vector2(1, 1)) == (int)FloorMaterial.Stone
-                    && MoleSoundResolver.Slot(grid, null, new Vector2(2, 2)) == (int)FloorMaterial.Stone, "resolver: biome slot inside a patch, material slot elsewhere or when biomes are off");
+                Check(MovementSoundResolver.Slot(grid, manual, new Vector2(2, 2)) == MovementSoundResolver.MaterialSlots + 1
+                    && MovementSoundResolver.Slot(grid, manual, new Vector2(1, 1)) == (int)FloorMaterial.Stone
+                    && MovementSoundResolver.Slot(grid, null, new Vector2(2, 2)) == (int)FloorMaterial.Stone, "resolver: biome slot inside a patch, material slot elsewhere or when biomes are off");
                 var stabilizer = new SoundSlotStabilizer();
                 Check(stabilizer.Update(3, 0, .4) == 3, "first request applies at once");
                 Check(stabilizer.Update(7, 0.1, .4) == 3 && stabilizer.Update(3, 0.2, .4) == 3 && stabilizer.Update(7, 0.3, .4) == 3, "a flapping request never switches");
@@ -189,10 +189,10 @@ namespace ArHunt.Editor
                 Check((unchanged.Motion.Position - bare.Motion.Position).magnitude < .00001f && unchanged.Destination == bare.Destination, "a scale of 1 reproduces the unscaled simulation exactly");
                 var guarded = make(); guarded.SpeedScale = p => 0; guarded.Tick(1);
                 Check(Mathf.Abs(guarded.Motion.Travelled - .15f) < .0001f, "an invalid scale (0) falls back to 1 instead of freezing the mole");
-                Check(Mathf.Abs(MoleSoundResolver.PitchFor(1, .85f, 1.2f) - 1) < .0001f && Mathf.Abs(MoleSoundResolver.PitchFor(.5f, .85f, 1.2f) - .85f) < .0001f
-                    && Mathf.Abs(MoleSoundResolver.PitchFor(1.5f, .85f, 1.2f) - 1.2f) < .0001f && Mathf.Abs(MoleSoundResolver.PitchFor(.25f, .85f, 1.2f) - .85f) < .0001f
-                    && Mathf.Abs(MoleSoundResolver.PitchFor(3, .85f, 1.2f) - 1.2f) < .0001f && Mathf.Abs(MoleSoundResolver.PitchFor(.6f, .85f, 1.2f) - .88f) < .0001f
-                    && Mathf.Abs(MoleSoundResolver.PitchFor(1.2f, .85f, 1.2f) - 1.08f) < .0001f, "pitch mapping: 0.5× → 0.85, 1× → 1, 1.5× → 1.2, linear between and clamped");
+                Check(Mathf.Abs(MovementSoundResolver.PitchFor(1, .85f, 1.2f) - 1) < .0001f && Mathf.Abs(MovementSoundResolver.PitchFor(.5f, .85f, 1.2f) - .85f) < .0001f
+                    && Mathf.Abs(MovementSoundResolver.PitchFor(1.5f, .85f, 1.2f) - 1.2f) < .0001f && Mathf.Abs(MovementSoundResolver.PitchFor(.25f, .85f, 1.2f) - .85f) < .0001f
+                    && Mathf.Abs(MovementSoundResolver.PitchFor(3, .85f, 1.2f) - 1.2f) < .0001f && Mathf.Abs(MovementSoundResolver.PitchFor(.6f, .85f, 1.2f) - .88f) < .0001f
+                    && Mathf.Abs(MovementSoundResolver.PitchFor(1.2f, .85f, 1.2f) - 1.08f) < .0001f, "pitch mapping: 0.5× → 0.85, 1× → 1, 1.5× → 1.2, linear between and clamped");
                 return new { passed = checks.Count, checks = checks.ToArray() };
             }
             finally { foreach (var d in defs) UnityEngine.Object.DestroyImmediate(d); }

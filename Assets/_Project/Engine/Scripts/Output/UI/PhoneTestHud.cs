@@ -33,7 +33,7 @@ namespace ArHunt
         void DrawTorch()
         {
             var torch = app.Torch;
-            DemoGui.Label(new Rect(30, 70, 422, 50), "AR 카메라가 움직이는 상태에서 시험해 주세요.\n진단 버튼은 게임의 빛 횟수를 소비하지 않아요.", 17);
+            ScaledGui.Label(new Rect(30, 70, 422, 50), "AR 카메라가 움직이는 상태에서 시험해 주세요.\n진단 버튼은 게임의 빛 횟수를 소비하지 않아요.", 17);
             if (GUI.Button(new Rect(30, 132, 202, 44), "짧은 점등 시험")) torch.TestPulse(false);
             if (GUI.Button(new Rect(244, 132, 208, 44), "2초 점등 시험")) torch.TestPulse(true);
             if (GUI.Button(new Rect(30, 188, 202, 44), "즉시 끄기 / 재시도")) torch.Stop("사용자 소등");
@@ -44,13 +44,13 @@ namespace ArHunt
 #if UNITY_ANDROID && !UNITY_EDITOR
             permission = UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera) ? "허용" : "미허용";
 #endif
-            DemoGui.Label(new Rect(30, 305, 422, 156),
+            ScaledGui.Label(new Rect(30, 305, 422, 156),
                 $"CAMERA 권한: {permission}\nAR 세션: {UnityEngine.XR.ARFoundation.ARSession.state}\n카메라 실행: {torch.CameraAvailable} · provider: {torch.ProviderSupported}\n현재 지원: {torch.TorchSupported} · 요청 {torch.Requested} / API {torch.Current}\n상태 {torch.Pulse.State}\n확인 지연: On {torch.Pulse.OnLatency:F3}s / Off {torch.Pulse.OffLatency:F3}s", 18);
-            DemoGui.Label(new Rect(30, 464, 422, 74), torch.Pulse.Message, 18, Color.yellow);
-            DemoGui.Label(new Rect(30, 540, 422, 42), "마지막 소등: " + torch.Pulse.LastOffReason, 16);
+            ScaledGui.Label(new Rect(30, 464, 422, 74), torch.Pulse.Message, 18, Color.yellow);
+            ScaledGui.Label(new Rect(30, 540, 422, 42), "마지막 소등: " + torch.Pulse.LastOffReason, 16);
             if (GUI.Button(new Rect(30, 588, 422, 42), app.Sensors.FreezeGame ? "게임 진행 켜기" : "게임 정지 · 출력만 시험"))
             { app.ToggleDiagnosticGameplay(); }
-            DemoGui.Label(new Rect(30, 640, 422, 38), "API 상태와 실제 후면 LED를 함께 확인해 주세요.", 16);
+            ScaledGui.Label(new Rect(30, 640, 422, 38), "API 상태와 실제 후면 LED를 함께 확인해 주세요.", 16);
         }
         void OnGUI()
         {
@@ -64,31 +64,31 @@ namespace ArHunt
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
             float width = Screen.width / scale;
             var input = app.Sensors;
-            DemoGui.Begin(1000, 700);
-            DemoGui.Panel(new Rect(16, 12, 452, 675));
-            DemoGui.Label(new Rect(30, 22, 160, 35), "휴대폰 시험", 23, Color.cyan);
+            ScaledGui.Begin(1000, 700);
+            ScaledGui.Panel(new Rect(16, 12, 452, 675));
+            ScaledGui.Label(new Rect(30, 22, 160, 35), "휴대폰 시험", 23, Color.cyan);
             if (GUI.Button(new Rect(194, 22, 96, 36), "진동 시험")) hapticTab = true;
             if (GUI.Button(new Rect(300, 22, 152, 36), torchTab ? "입력 시험 보기" : "깊이 시험 보기"))
             { if (torchTab) torchTab = false; else depthTab = true; }
             if (torchTab) DrawTorch();
             else
             {
-            DemoGui.Label(new Rect(30, 65, 425, 47), "등록한 단어를 말해 음성 인식을 시험해요.\n소리는 파일로 저장하지 않아요.", 17);
+            ScaledGui.Label(new Rect(30, 65, 425, 47), "등록한 단어를 말해 음성 인식을 시험해요.\n소리는 파일로 저장하지 않아요.", 17);
             if (GUI.Button(new Rect(30, 249, 202, 40), input.Running ? "음성 인식 중지" : "음성 인식 시작 / 재시도"))
             { if (input.Running) input.StopSensors(); else input.StartSensors(); }
             if (GUI.Button(new Rect(244, 249, 208, 40), "시험 횟수 초기화")) input.ResetTrial();
-            DemoGui.Label(new Rect(30, 300, 425, 44), input.Status, 17);
-            DemoGui.Label(new Rect(30, 347, 425, 136),
+            ScaledGui.Label(new Rect(30, 300, 425, 44), input.Status, 17);
+            ScaledGui.Label(new Rect(30, 347, 425, 136),
                 $"키워드 “{input.Keyword.Keyword}” · {(input.SpeechOnDevice ? "기기 내 인식" : "시스템 인식")}\n들은 말: {input.Keyword.LastHeard}\n인정 {input.Keyword.Events}회 / 게임 전달 {input.Delivered}회", 19);
-            DemoGui.Label(new Rect(30, 490, 425, 47), input.Delivery, 16);
+            ScaledGui.Label(new Rect(30, 490, 425, 47), input.Delivery, 16);
             if (GUI.Button(new Rect(30, 548, 422, 43), input.FreezeGame ? "게임 진행 켜기 (현재 센서만 시험)" : "게임 정지 · 센서만 시험"))
             { app.ToggleDiagnosticGameplay(); }
             }
 
             float x = 485, w = width - x - 16;
-            DemoGui.Panel(new Rect(x, 12, w, 115));
-            DemoGui.Label(new Rect(x + 12, 21, w - 24, 32), "AR 위치 시험 · 실제 관측 게임판", 21, Color.yellow);
-            DemoGui.Label(new Rect(x + 12, 60, w - 24, 60),
+            ScaledGui.Panel(new Rect(x, 12, w, 115));
+            ScaledGui.Label(new Rect(x + 12, 21, w - 24, 32), "AR 위치 시험 · 실제 관측 게임판", 21, Color.yellow);
+            ScaledGui.Label(new Rect(x + 12, 60, w - 24, 60),
                 $"바닥 스캔 화면에서 면적을 준비해 주세요.\n추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")} · {app.arInput.Status}", 16);
             if (!app.arInput.BoardPlaced)
             {
@@ -106,14 +106,14 @@ namespace ArHunt
                     { if (GUI.Button(new Rect(x + 12, 195, w - 24, 45), "굴 표시 / 한 판 시작")) app.StartRound(); }
                     else if (round.Finished)
                     { if (GUI.Button(new Rect(x + 12, 195, w - 24, 45), "새 판 준비")) app.Restart(); }
-                    DemoGui.Label(new Rect(x + 12, 250, w - 24, 75),
+                    ScaledGui.Label(new Rect(x + 12, 250, w - 24, 75),
                         $"{round.Message}\n숨 {app.Simulation?.Breath ?? 1:P0} · 놀람 {app.Simulation?.ScareCount ?? 0}회", 19);
-                    if (app.Simulation != null && app.Simulation.State == MoleState.Startled)
-                        DemoGui.Label(new Rect(width * .5f - 15, 128, 50, 60), "!", 42, Color.yellow);
+                    if (app.Simulation != null && app.Simulation.State == TargetState.Startled)
+                        ScaledGui.Label(new Rect(width * .5f - 15, 128, 50, 60), "!", 42, Color.yellow);
                     if (round.Result.HasValue)
                     {
                         var result = round.Result.Value;
-                        DemoGui.Label(new Rect(x + 12, 390, w - 24, 90),
+                        ScaledGui.Label(new Rect(x + 12, 390, w - 24, 90),
                             $"{(result.Won ? "성공" : "실패")} · {result.Seconds:F1}초\n놀래키기 {result.Stomps}회 · 물건 {result.Objects}개 · 빛 {result.Lights}회", 19);
                     }
                     GUI.enabled = round.LightEnabled && !input.FreezeGame;
@@ -121,9 +121,9 @@ namespace ArHunt
                     GUI.enabled = true;
                 }
             }
-            DemoGui.Panel(new Rect(x, 595, w, 92));
-            DemoGui.Label(new Rect(x + 12, 607, w - 24, 74), "위치 시험: 게임은 정지하고 굴 표시를 켜 주세요.\n굴 옆 바닥에 기준을 정한 뒤 옆 방에 다녀와 주세요.\n추적이 돌아왔을 때 표시가 얼마나 어긋났는지 확인해 주세요.", 17);
-            DemoGui.Label(new Rect(width * .5f - 10, 330, 30, 40), "+", 24);
+            ScaledGui.Panel(new Rect(x, 595, w, 92));
+            ScaledGui.Label(new Rect(x + 12, 607, w - 24, 74), "위치 시험: 게임은 정지하고 굴 표시를 켜 주세요.\n굴 옆 바닥에 기준을 정한 뒤 옆 방에 다녀와 주세요.\n추적이 돌아왔을 때 표시가 얼마나 어긋났는지 확인해 주세요.", 17);
+            ScaledGui.Label(new Rect(width * .5f - 10, 330, 30, 40), "+", 24);
             if (app.Round != null && app.Round.Phase == RoundPhase.AwaitingLight)
             {
                 var size = app.settings.flashCentralViewportSize;
@@ -137,7 +137,7 @@ namespace ArHunt
             }
             if (app.Torch.ScreenAlpha > 0)
             { Color previous = GUI.color; GUI.color = new Color(1, 1, .8f, app.Torch.ScreenAlpha); GUI.DrawTexture(new Rect(0, 0, width, 700), Texture2D.whiteTexture); GUI.color = previous; }
-            DemoGui.End();
+            ScaledGui.End();
         }
     }
 }

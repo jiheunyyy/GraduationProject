@@ -360,7 +360,7 @@ namespace ArHunt
         {
             activeHuntMonster=settings.HuntTarget;
             boardView.ConfigureTarget(activeHuntMonster);
-            var portrait=GetComponent<MolePortrait>();
+            var portrait=GetComponent<MonsterPortrait>();
             if(portrait)portrait.Initialize(activeHuntMonster.Portrait,activeHuntMonster.portrait);
         }
         void Awake()
@@ -403,7 +403,7 @@ namespace ArHunt
             if (Desktop) desktopInput.Initialize(settings, Frame);
             boardView.SetViewer((Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform);
             boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
-            gameObject.AddComponent<MolePortrait>();
+            gameObject.AddComponent<MonsterPortrait>();
             BindHuntMonster();
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
             Lighting = gameObject.AddComponent<FieldLighting>();
@@ -707,9 +707,9 @@ namespace ArHunt
                 if (input.Kind != HuntInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
             // Sound: the biome of the mole's cell when there is one, else its real material; held briefly against border flapping.
-            int requested = MoleSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
+            int requested = MovementSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
             int slot = soundSlot.Update(requested, Time.realtimeSinceStartupAsDouble, settings.soundSwitchHoldSeconds);
-            audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch ? MoleSoundResolver.PitchFor(Simulation.ScaleAt(Simulation.Motion.Position), settings.biomePitchMinimum, settings.biomePitchMaximum) : 1;
+            audioOutput.MovementPitch = settings.biomeSpeedAffectsPitch ? MovementSoundResolver.PitchFor(Simulation.ScaleAt(Simulation.Motion.Position), settings.biomePitchMinimum, settings.biomePitchMaximum) : 1;
             audioOutput.PresentSlot(Frame, Simulation.Motion.Position, Round.Audible && !MaterialTrial.Running && !GameplayPaused, Ready, slot);
             audioOutput.PresentCues(Round, Frame);
             objectRuntime.Tick(roundTicked && !GameplayPaused ? Time.deltaTime : 0); TickSensors(); TickQuests();

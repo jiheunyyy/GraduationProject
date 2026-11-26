@@ -53,9 +53,9 @@
 - `QuestConditions`: 조건별 선정 가능 여부·선정 매개변수·이벤트 판정을 한 구현으로 묶는다. `QuestSet`은 추첨, `QuestJudge`는 포획 필요 여부 적용, `RoundScore`는 보상 합산을 맡는다. 새 조건은 enum과 등록표에 구현을 함께 추가하며, 미지원 조건은 에셋 검증과 실행 시 거부한다.
 - `DesktopCommands`: PC 행동 키와 화면/일시정지별 허용 조건을 해석한다. Bootstrap은 명령 실행만 담당하고, `DesktopInputAdapter`는 카메라 이동·조준점 계산·게임 입력 전달을 맡는다. 진단/정지 중 행동 입력과 재시작 단축키를 차단하며, 시작 화면의 Enter와 진단 화면을 닫는 F8은 허용한다. 재시작·셔플·화면 전환 키가 눌린 프레임에는 이전 판의 행동 입력을 보내지 않는다.
 - `ArHandForeground`: 카메라 영상 유효성과 콤보 입력 세대를 별도로 관리한다. 공격·콤보 초기화는 현재 손 가림을 유지하고, 초기화 전 촬영 결과의 제스처만 무시한다. 추적 중단·화면 변경·영상 만료는 손 가림도 무효화한다.
-- 전투 앵커: 기기에서 `BossBattleController`는 `ARAnchor → Battle root → BossMoleView → 모델` 계층을 만든다. 보스는 월드 자세로 즉시 나타나고 같은 자세로 `ARAnchorManager.TryAddAnchorAsync`(자유 앵커, 바닥 평면 불필요)를 요청해 성공하면 Battle root를 앵커 아래로 옮긴다. 30cm 미만의 앵커 보정은 Battle root의 로컬 위치로 흡수해 0.3초에 걸쳐 되돌리고, 그 이상은 즉시 따라간다(추적 상실과 함께 오며 그동안 보스는 숨겨진다). 보정은 부착 시점의 기준 로컬 오프셋 위에 더하며 회전은 흡수하지 않는다. 앵커 요청은 스폰당 최대 3회(최초 요청·실패/5초 무응답 뒤 재시도·추적 상실 교체 모두 포함)이고 5초 간격이며, 새 전투·재도전의 Spawn마다 초기화한다. 세대 번호 증가는 요청을 취소하지 않으므로 늦게 도착한 앵커는 파괴한다. 세션은 추적 중인데 앵커만 2초 넘게 추적을 잃으면 교체를 요청한다. 앵커 매니저가 없으면 바로 포기하고, 서브시스템이 아직 실행 전이면 시도 횟수를 쓰지 않고 1초 간격으로 최대 15초 재확인한 뒤 포기한다. 앵커 생성 실패·미지원이면 월드 배치 그대로 진행한다. 에디터와 포획 전투도 같은 계층을 쓰며 에디터는 앵커 없이 동작한다.
+- 전투 앵커: 기기에서 `BossBattleController`는 `ARAnchor → Battle root → BossModelView → 모델` 계층을 만든다. 보스는 월드 자세로 즉시 나타나고 같은 자세로 `ARAnchorManager.TryAddAnchorAsync`(자유 앵커, 바닥 평면 불필요)를 요청해 성공하면 Battle root를 앵커 아래로 옮긴다. 30cm 미만의 앵커 보정은 Battle root의 로컬 위치로 흡수해 0.3초에 걸쳐 되돌리고, 그 이상은 즉시 따라간다(추적 상실과 함께 오며 그동안 보스는 숨겨진다). 보정은 부착 시점의 기준 로컬 오프셋 위에 더하며 회전은 흡수하지 않는다. 앵커 요청은 스폰당 최대 3회(최초 요청·실패/5초 무응답 뒤 재시도·추적 상실 교체 모두 포함)이고 5초 간격이며, 새 전투·재도전의 Spawn마다 초기화한다. 세대 번호 증가는 요청을 취소하지 않으므로 늦게 도착한 앵커는 파괴한다. 세션은 추적 중인데 앵커만 2초 넘게 추적을 잃으면 교체를 요청한다. 앵커 매니저가 없으면 바로 포기하고, 서브시스템이 아직 실행 전이면 시도 횟수를 쓰지 않고 1초 간격으로 최대 15초 재확인한 뒤 포기한다. 앵커 생성 실패·미지원이면 월드 배치 그대로 진행한다. 에디터와 포획 전투도 같은 계층을 쓰며 에디터는 앵커 없이 동작한다.
 - `MonsterModelMotion`의 절차형 움직임은 보스 뷰의 **로컬** 위치·회전을 흔든다. 부모(Battle root)가 앵커 보정으로 움직여도 모델 움직임과 충돌하지 않는다.
-- `BossMoleView`: 공통 전투 모델의 크기·접지·피격 표면·조준·피격 색상. `MonsterModelMotion`이 자세와 움직임을 담당하며, 전투 프로필의 `movement.animation`으로 선택한다. `MolePrototype`은 기존 두더지 자세와 절차형 동작, `Procedural`은 두더지 자세를 적용하지 않는 절차형 동작, `PrefabAnimator`는 프리팹 Animator를 전투 틱에 맞춰 진행한다. Animator는 자동 갱신을 끄고 명시적으로 갱신하여 포획 전투·추적 중단·전투 정지 때도 멈춘다. 모델의 다른 스크립트는 일괄 비활성화하지 않는다.
+- `BossModelView`: 공통 전투 모델의 크기·접지·피격 표면·조준·피격 색상. `MonsterModelMotion`이 자세와 움직임을 담당하며, 전투 프로필의 `movement.animation`으로 선택한다. `MolePrototype`은 기존 두더지 자세와 절차형 동작, `Procedural`은 두더지 자세를 적용하지 않는 절차형 동작, `PrefabAnimator`는 프리팹 Animator를 전투 틱에 맞춰 진행한다. Animator는 자동 갱신을 끄고 명시적으로 갱신하여 포획 전투·추적 중단·전투 정지 때도 멈춘다. 모델의 다른 스크립트는 일괄 비활성화하지 않는다.
 - `BattleHud` / `BattleDesktopInput` / `SpellEffects`: 전투 화면·PC 입력·마법 광선과 소리.
 - `BattleEnvironmentScope`: 전투 중 몰이 환경 정지 및 기존 스캐너·보드·카메라 상태 복구.
 
@@ -119,7 +119,7 @@
 2026-11-26에 `Shared` 폴더를 이곳으로 합쳤습니다.
 
 - `Scripts/App/GameIdentity.cs`: 게임별 이름·저장 폴더·설정 키·Android 패키지를 담는 에셋 정의입니다.
-- `Scripts/Output/UI/DemoGui.cs`: 해상도에 맞게 크기를 조절하는 UI 도우미입니다. `Resources/Fonts`의 Noto Sans CJK KR 글꼴을 함께 배포하며, 글꼴의 SIL Open Font License는 같은 폴더의 LICENSE.txt에 보관합니다.
+- `Scripts/Output/UI/ScaledGui.cs`: 해상도에 맞게 크기를 조절하는 UI 도우미입니다. `Resources/Fonts`의 Noto Sans CJK KR 글꼴을 함께 배포하며, 글꼴의 SIL Open Font License는 같은 폴더의 LICENSE.txt에 보관합니다.
 - `Editor/Build/AndroidPermissions.cs`: Android 빌드 시 매니페스트에 진동(`VIBRATE`)과 마이크(`RECORD_AUDIO`) 권한을 추가합니다. 음성 인식은 Unity Microphone API를 쓰지 않아 Unity가 마이크 권한을 자동으로 넣지 않습니다.
 
 공간 기준은 Unity 1유닛 = 1m입니다.

@@ -15,16 +15,16 @@ public static class VerifyPortrait
     public static object Run() => VerificationScope.Run(() => new VerificationScope(), scope =>
     {
         var checks=new List<string>();void Check(bool ok,string label){if(!ok)throw new Exception(label);checks.Add(label);}
-        var previous=MolePortrait.Instance;scope.Defer(()=>typeof(MolePortrait).GetProperty("Instance").SetValue(null,previous));var prefab=scope.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));prefab.transform.localScale=new Vector3(2,3,4);
+        var previous=MonsterPortrait.Instance;scope.Defer(()=>typeof(MonsterPortrait).GetProperty("Instance").SetValue(null,previous));var prefab=scope.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));prefab.transform.localScale=new Vector3(2,3,4);
         var anchor=new GameObject("Face");anchor.transform.SetParent(prefab.transform,false);anchor.transform.localPosition=Vector3.up;
-        var owner=scope.Own(new GameObject("Portrait verification"));var portrait=owner.AddComponent<MolePortrait>();
+        var owner=scope.Own(new GameObject("Portrait verification"));var portrait=owner.AddComponent<MonsterPortrait>();
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
 
         var framing=new MonsterPortraitSettings{customFraming=true,anchorPath="Face",localOffset=new Vector3(.1f,.2f,0),halfHeight=.25f,distance=6,cameraEuler=new Vector3(10,150,0)};
         portrait.Initialize(prefab,framing);portrait.Use();
-        var model=(Transform)typeof(MolePortrait).GetField("model",flags).GetValue(portrait);
-        var camera=(Camera)typeof(MolePortrait).GetField("portraitCamera",flags).GetValue(portrait);
-        void Tick()=>typeof(MolePortrait).GetMethod("LateUpdate",flags).Invoke(portrait,null);
+        var model=(Transform)typeof(MonsterPortrait).GetField("model",flags).GetValue(portrait);
+        var camera=(Camera)typeof(MonsterPortrait).GetField("portraitCamera",flags).GetValue(portrait);
+        void Tick()=>typeof(MonsterPortrait).GetMethod("LateUpdate",flags).Invoke(portrait,null);
         Tick();Check(model.localScale==prefab.transform.localScale,"Original nonuniform scale preserved");
         var point=model.Find("Face").TransformPoint(framing.localOffset);
         Check(Vector3.Distance(camera.WorldToViewportPoint(point),new Vector3(.5f,.5f,6))<.002f,"Face anchor and offset centred at authored distance");

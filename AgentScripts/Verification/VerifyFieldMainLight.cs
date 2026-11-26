@@ -33,13 +33,13 @@ public static class VerifyFieldMainLight
                 int index = (int)method.Invoke(null, new object[] { GraphicsSettings.currentRenderPipeline, lights });
                 string names = "";
                 for (int i = 0; i < lights.Length; i++) names += lights[i].light?.name + ":" + lights[i].light?.intensity + ",";
-                string expected = camera.cullingMask == (1 << MolePortrait.Layer) ? "UI mole light" : "Field Light";
+                string expected = camera.cullingMask == (1 << MonsterPortrait.Layer) ? "UI mole light" : "Field Light";
                 if (index < 0 || lights[index].light.name != expected)
                     failures.Add($"quality={level} camera={camera.name}: expected {expected}");
                 reports.Add($"quality={level} camera={camera.name} main={(index < 0 ? "none" : lights[index].light.name)} sun={RenderSettings.sun?.name} visible={names}");
             };
             RenderPipelineManager.beginCameraRendering += inspect;
-            try { for (int i = 0; i < 12; i++) { MolePortrait.Instance.Use(); await Task.Delay(30); } }
+            try { for (int i = 0; i < 12; i++) { MonsterPortrait.Instance.Use(); await Task.Delay(30); } }
             finally { RenderPipelineManager.beginCameraRendering -= inspect; }
             if (seen.Count < 2) failures.Add($"quality={level}: field and portrait cameras must both render");
         }

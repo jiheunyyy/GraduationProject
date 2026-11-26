@@ -249,12 +249,12 @@ namespace ArHunt
             GUI.depth = -100;
             CozyGui.Begin();
             float w = CozyGui.Width, h = CozyGui.Height;
-            if (MolePortrait.Instance && (app.Opening || Previewing || !app.Desktop && app.Simulation == null))
+            if (MonsterPortrait.Instance && (app.Opening || Previewing || !app.Desktop && app.Simulation == null))
             {
-                MolePortrait.Instance.Calm = !app.Opening;
-                MolePortrait.Instance.Still = false;
-                MolePortrait.Instance.Moving = false;
-                MolePortrait.Instance.Startled = false;
+                MonsterPortrait.Instance.Calm = !app.Opening;
+                MonsterPortrait.Instance.Still = false;
+                MonsterPortrait.Instance.Moving = false;
+                MonsterPortrait.Instance.Startled = false;
             }
             // Records and settings are popups: on the product's home screen they open over it (drawn inert), not
             // over the bare camera view.

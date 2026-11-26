@@ -64,7 +64,7 @@ public static class VerifySignalProgress
             var tab=typeof(SignalHunterApp).GetField("tab",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             tab.SetValue(product,2);await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Spells.png");
             product.Navigate(SignalHunterApp.Page.Home);await Task.Delay(150);
-            if(Hidden<System.Collections.Generic.Dictionary<string,MolePortrait>>(product,"previews").Count!=0)throw new Exception("Codex previews retained after close");
+            if(Hidden<System.Collections.Generic.Dictionary<string,MonsterPortrait>>(product,"previews").Count!=0)throw new Exception("Codex previews retained after close");
             return new{screenshots=4,passed=1};
         }
         finally{product.Navigate(SignalHunterApp.Page.Home);property.SetValue(product,previous);if(Directory.Exists(dir))Directory.Delete(dir,true);}
@@ -94,7 +94,7 @@ public static class VerifySignalProgress
                 app.SelectMonster=(grid,seed)=>product.catalog.monsters[1].monster;
                 var oldSurface=Surface(app);var oldShadow=Hidden<GameObject>(oldSurface.GetComponent<ContactShadow>(),"shadow");
                 var oldMesh=oldShadow.GetComponent<MeshFilter>().sharedMesh;var oldMaterial=oldShadow.GetComponent<Renderer>().sharedMaterial;
-                var oldTexture=app.GetComponent<MolePortrait>().Texture;
+                var oldTexture=app.GetComponent<MonsterPortrait>().Texture;
                 app.BeginScanning();app.Restart();var target=app.ActiveHuntMonster;
                 var grassSurface=Surface(app);
                 Check(grassSurface!=oldSurface&&grassSurface.name.StartsWith(target.prefab.name),"Actual hunt model switches to selected variant");
@@ -109,7 +109,7 @@ public static class VerifySignalProgress
                 var changed=scope.CopyMonster(product.catalog.monsters[1].monster);
                 changed.hunt.modelEuler=new Vector3(0,33,0);changed.hunt.clipToBurrow=false;changed.hunt.contactShadowDiameter=.31f;
                 app.SelectMonster=(grid,seed)=>changed;app.BeginScanning();app.Restart();var rebound=Surface(app);
-                Check(Quaternion.Angle(rebound.transform.localRotation,Quaternion.Euler(changed.hunt.modelEuler))<.01f&&!rebound.GetComponent<BurrowMoleClip>(),"Same ID rebinds orientation and clipping settings");
+                Check(Quaternion.Angle(rebound.transform.localRotation,Quaternion.Euler(changed.hunt.modelEuler))<.01f&&!rebound.GetComponent<BurrowClip>(),"Same ID rebinds orientation and clipping settings");
                 var shadowMesh=Hidden<Mesh>(rebound.GetComponent<ContactShadow>(),"mesh");
                 Check(Mathf.Abs(shadowMesh.bounds.size.x-.31f)<.001f,"Same ID rebinds contact shadow dimensions");
                 var invalid=UnityEngine.Object.Instantiate(product.catalog.monsters[2].monster);invalid.huntProfile=null;

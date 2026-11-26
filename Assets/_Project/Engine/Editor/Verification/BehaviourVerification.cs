@@ -149,27 +149,27 @@ namespace ArHunt.Editor
                 "Movement and breath use metres and elapsed moving seconds", checks);
             Vector2 before = sim.Motion.Position;
             Stomp(sim, queue, new Vector2(100, 100));
-            Check(sim.State == MoleState.Normal && sim.ScareCount == 0, "Out-of-range stomp does not scare", checks);
+            Check(sim.State == TargetState.Normal && sim.ScareCount == 0, "Out-of-range stomp does not scare", checks);
             int expectedEscape = sim.PreviewScare(before - Vector2.right)?.Hole ?? -1;
             Stomp(sim, queue, before - Vector2.right);
-            Check(sim.State == MoleState.Startled && sim.Destination == expectedEscape
+            Check(sim.State == TargetState.Startled && sim.Destination == expectedEscape
                 && Mathf.Abs(sim.Breath - .675f) < .001f, "Scare chooses deterministic route direction immediately and loses 20 points", checks);
             float breath = sim.Breath;
             Stomp(sim, queue); sim.Tick(2.49f);
             Check(sim.ScareCount == 1 && sim.Motion.Position == before && sim.Breath == breath && !sim.Moving,
                 "Pause ignores additional sounds, preserves position/breath and silences movement", checks);
             sim.Tick(.02f);
-            Check(sim.State == MoleState.Normal && sim.Motion.Travelled > .75f, "Movement resumes after exact pause duration", checks);
+            Check(sim.State == TargetState.Normal && sim.Motion.Travelled > .75f, "Movement resumes after exact pause duration", checks);
 
             var crossed = Sim(grid, out var crossedQueue);
             crossed.Tick(29.6f);
-            Check(crossed.State == MoleState.Normal && Mathf.Abs(crossed.Breath - .26f) < .001f,
+            Check(crossed.State == TargetState.Normal && Mathf.Abs(crossed.Breath - .26f) < .001f,
                 "Natural drain reaches 26 percent before scare", checks);
             int crossedEscape = crossed.PreviewScare(crossed.Motion.Position)?.Hole ?? -1;
             Stomp(crossed, crossedQueue); crossed.Tick(2.49f);
-            Check(crossed.State == MoleState.Startled, "Scare-caused exhaustion waits until pause ends", checks);
+            Check(crossed.State == TargetState.Startled, "Scare-caused exhaustion waits until pause ends", checks);
             crossed.Tick(.011f);
-            Check(crossed.State == MoleState.Exhausted && crossed.Cause == ExhaustionCause.Scare && crossedEscape >= 0
+            Check(crossed.State == TargetState.Exhausted && crossed.Cause == ExhaustionCause.Scare && crossedEscape >= 0
                 && crossed.Destination == crossedEscape,
                 "26-to-6 percent crossing is attributed to scare and keeps the escape hole chosen at the scare", checks);
             // Natural crossing during an escape run keeps the escape hole too (no switch to the nearest hole).
@@ -178,8 +178,8 @@ namespace ArHunt.Editor
                 new Vector2(1.3f, 0), new Vector2(-.25f, -1.4f) }, .4f, .3f), runRules, runQueue);
             int runEscape = run.PreviewScare(new Vector2(-1, 0))?.Hole ?? -1;
             Stomp(run, runQueue, new Vector2(-1, 0)); run.Tick(2.51f);
-            for (int i = 0; i < 2000 && run.State == MoleState.Normal; i++) run.Tick(.01f);
-            Check(runEscape == 2 && run.TrapHole == 3 && run.State == MoleState.Exhausted && run.Cause == ExhaustionCause.Natural
+            for (int i = 0; i < 2000 && run.State == TargetState.Normal; i++) run.Tick(.01f);
+            Check(runEscape == 2 && run.TrapHole == 3 && run.State == TargetState.Exhausted && run.Cause == ExhaustionCause.Natural
                 && run.Destination == runEscape && run.LastDecision.Contains("도망 굴 유지"),
                 "Running out of breath while fleeing keeps the escape hole", checks);
             // Exhaustion commits to surfacing: both object scares and player sounds are ignored.
@@ -187,13 +187,13 @@ namespace ArHunt.Editor
             for (int i = 0; i < 400 && tired.Motion.RemainingDistance > .3f; i++) tired.Tick(.02f);
             int entering = tired.Destination; Vector2 tiredAt = tired.Motion.Position;
             float tiredBreath = tired.Breath;
-            Check(tired.State == MoleState.Exhausted && !tired.Surfaced, "Setup: tired mole approaching its exit", checks);
+            Check(tired.State == TargetState.Exhausted && !tired.Surfaced, "Setup: tired mole approaching its exit", checks);
             tiredQueue.Submit(new HuntInput(HuntInputKind.ScareAt, HuntInputSource.Object, tiredAt,
                 new PlayerPose(Vector3.zero, Quaternion.identity, true), tired.Elapsed, 5, 0));
             tired.Tick(0);
             Stomp(tired, tiredQueue, tiredAt);
             Lure(tired, tiredQueue, tiredAt, 10, 2);
-            Check(tired.State == MoleState.Exhausted && tired.ScareCount == 0 && tired.Destination == entering
+            Check(tired.State == TargetState.Exhausted && tired.ScareCount == 0 && tired.Destination == entering
                 && tired.Breath == tiredBreath && !tired.LureActive && tired.Motion.Position == tiredAt,
                 "Exhaustion ignores object scares, player sounds and lures without changing breath or route", checks);
             tired.Tick(100);
@@ -203,7 +203,7 @@ namespace ArHunt.Editor
             Stomp(far, farQueue, far.Motion.Position + new Vector2(5, 0));
             Check(far.ScareCount == 0 && far.LastSoundResult.Contains("거리"), "Ignored sound records the distance reason for debug", checks);
             var natural = Sim(grid, out _); natural.Tick(30.001f);
-            Check(natural.State == MoleState.Exhausted && natural.Cause == ExhaustionCause.Natural && natural.Destination != natural.TrapHole,
+            Check(natural.State == TargetState.Exhausted && natural.Cause == ExhaustionCause.Natural && natural.Destination != natural.TrapHole,
                 "Natural exhaustion enters immediately and excludes trap", checks);
             float travel = natural.Motion.Travelled; natural.Tick(.5f);
             Check(Mathf.Abs(natural.Motion.Travelled - travel - .15f) < .001f, "Exhausted movement is twice normal speed", checks);
@@ -252,7 +252,7 @@ namespace ArHunt.Editor
 
             // Object dropped right on the mole: admitted, startles it, and the mole only digs outward.
             var onMole = Sim(grid, out _); onMole.Tick(6); Vector2 drop = onMole.Motion.Position;
-            Check(onMole.RegisterObstacle(drop) && onMole.Navigation.Obstacles.Count == 1 && onMole.State == MoleState.Startled
+            Check(onMole.RegisterObstacle(drop) && onMole.Navigation.Obstacles.Count == 1 && onMole.State == TargetState.Startled
                 && onMole.Destination >= 0, "Object placed on the mole is admitted, startles it and keeps an escape route", checks);
             onMole.Tick(2.51f);
             bool outward = true, exited = false; float previous = Vector2.Distance(onMole.Motion.Position, drop);
@@ -266,7 +266,7 @@ namespace ArHunt.Editor
 
             Check(obstacleSim.RegisterObstacle(Vector2.zero) && obstacleSim.Motion.Position == before,
                 "Accepted obstacle replans from exact current position", checks);
-            Check(obstacleSim.Destination == oldDestination && obstacleSim.State == MoleState.Normal,
+            Check(obstacleSim.Destination == oldDestination && obstacleSim.State == TargetState.Normal,
                 "Distant obstacle preserves reachable destination", checks);
             Check(!obstacleSim.RegisterObstacle(Vector2.zero), "Repeated object is not counted twice", checks);
 
@@ -302,7 +302,7 @@ namespace ArHunt.Editor
             var turn = Sim(grid, out _); turn.Tick(.5f);
             int oldTarget = turn.Destination; Vector2 at = turn.Motion.Position;
             Vector2 ahead = at + (turn.Navigation.Holes[oldTarget] - at).normalized * 1.4f;
-            Check(turn.RegisterObstacle(ahead) && turn.ScareCount == 0 && turn.State == MoleState.Normal && turn.Breath > .98f
+            Check(turn.RegisterObstacle(ahead) && turn.ScareCount == 0 && turn.State == TargetState.Normal && turn.Breath > .98f
                 && turn.Destination >= 0 && turn.Destination != oldTarget && !turn.Shadowed(turn.Destination),
                 "Object on the route out of stomp range silently turns the mole to another hole", checks);
 
@@ -314,7 +314,7 @@ namespace ArHunt.Editor
             Stomp(capture, captureQueue, new Vector2(-2, 0));
             Check(capture.Destination == capture.TrapHole, "Scare away from the player aims the escape at the trap", checks);
             capture.Tick(2.5f + 30);
-            Check(capture.Surfaced && capture.CurrentHole == capture.TrapHole && capture.State == MoleState.Normal
+            Check(capture.Surfaced && capture.CurrentHole == capture.TrapHole && capture.State == TargetState.Normal
                 && Mathf.Abs(Vector2.Distance(capture.Motion.Position, trapHoles[2]) - .4f) < .01f,
                 "Fleeing into the trap radius at 40 percent breath captures the mole at the radius edge", checks);
             var passRules = Rules(); passRules.BreathSeconds = 400;
@@ -380,15 +380,15 @@ namespace ArHunt.Editor
             var cancelled = Sim(grid, out var cancelQueue); cancelled.Tick(1); Lure(cancelled, cancelQueue, spot, 12, 2); cancelled.Tick(1);
             int escapeFromLure = cancelled.PreviewScare(cancelled.Motion.Position - Vector2.right)?.Hole ?? -1;
             Stomp(cancelled, cancelQueue, cancelled.Motion.Position - Vector2.right);
-            Check(cancelled.State == MoleState.Startled && !cancelled.LureActive && cancelled.Destination == escapeFromLure && escapeFromLure >= 0
+            Check(cancelled.State == TargetState.Startled && !cancelled.LureActive && cancelled.Destination == escapeFromLure && escapeFromLure >= 0
                 && cancelled.Events.CountOf(RoundEventKind.LureExpired) == 1 && cancelled.Events.Last(RoundEventKind.LureExpired).Value.Detail == "scared", "A scare on the way cancels the lure and picks the escape hole", checks);
             cancelled.Tick(2.6f);
-            Check(cancelled.State == MoleState.Normal && cancelled.Moving && cancelled.Destination == escapeFromLure && !cancelled.LureActive,
+            Check(cancelled.State == TargetState.Normal && cancelled.Moving && cancelled.Destination == escapeFromLure && !cancelled.LureActive,
                 "After the pause the mole runs to its escape hole, not back to the object", checks);
             var dwellScare = Sim(grid, out var dwellScareQueue); dwellScare.Tick(1); Lure(dwellScare, dwellScareQueue, spot, 12, 2); dwellScare.Tick(arrival + .5f);
             Check(dwellScare.LureDwelling, "Setup: the mole is standing at the lure spot", checks);
             Stomp(dwellScare, dwellScareQueue, spot + Vector2.left);
-            Check(dwellScare.State == MoleState.Startled && !dwellScare.LureActive && !dwellScare.LureDwelling && dwellScare.Destination >= 0,
+            Check(dwellScare.State == TargetState.Startled && !dwellScare.LureActive && !dwellScare.LureDwelling && dwellScare.Destination >= 0,
                 "A scare during the stay ends it: the mole is startled and flees", checks);
             // Not there within the lure's duration: the mole gives up on the way and roams again.
             var late = Sim(grid, out var lateQueue); late.Tick(1); Lure(late, lateQueue, spot, 3, 2); late.Tick(3.01f);
@@ -435,14 +435,14 @@ namespace ArHunt.Editor
             app.Inputs.Submit(new HuntInput(HuntInputKind.Stomp, HuntInputSource.PhoneButton, p,
                 app.Simulation.Player, Time.realtimeSinceStartupAsDouble));
             await Task.Delay(200);
-            Check(app.Simulation.State == MoleState.Startled && !app.audioOutput.Source.isPlaying,
+            Check(app.Simulation.State == TargetState.Startled && !app.audioOutput.Source.isPlaying,
                 "Phone-source event reaches common rules and immediately silences audio", checks);
             p = app.Simulation.Motion.Position; bool debug = app.boardView.DebugVisible;
             app.ToggleDebug(); await Task.Delay(150);
             Check(app.Simulation.Motion.Position == p && app.boardView.DebugVisible != debug,
                 "Debug toggle during pause preserves mole position", checks);
             app.ToggleDebug(); await Task.Delay(2600);
-            Check(app.Simulation.State == MoleState.Normal && app.Simulation.Moving && app.audioOutput.Source.isPlaying,
+            Check(app.Simulation.State == TargetState.Normal && app.Simulation.Moving && app.audioOutput.Source.isPlaying,
                 "Movement and audio resume after scare pause", checks);
             Check(app.audioOutput.Source.GetSpatializerFloat(0, out _) && app.audioOutput.Source.clip.channels == 1,
                 "Native spatializer remains attached to the mono source", checks);

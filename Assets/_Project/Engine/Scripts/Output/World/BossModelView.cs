@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ArHunt
 {
     /// <summary>Moving test boss. Surface snapshots follow animated bones and refresh exactly at attack time.</summary>
-    public sealed class BossMoleView : MonoBehaviour
+    public sealed class BossModelView : MonoBehaviour
     {
         sealed class Surface { public MeshCollider collider; public Mesh mesh; public BossPart part; public SkinnedMeshRenderer skin; public bool splitHead; public bool ownsMesh; }
         readonly List<Surface> surfaces = new List<Surface>();

@@ -30,12 +30,12 @@ namespace SignalHunter
             {"쓸 수 있는 아이템이 없어요","가방이 비어 있어요.\n인벤토리에서 아이템을 장착하면 가져올 수 있어요."},
         };
         const string StorageHint="저장 복구 중이에요. 잠시 후 다시 시도해 주세요";
-        readonly Dictionary<string,MolePortrait> previews=new Dictionary<string,MolePortrait>();
+        readonly Dictionary<string,MonsterPortrait> previews=new Dictionary<string,MonsterPortrait>();
         void ClearPreviews(){foreach(var p in previews.Values)if(p){p.gameObject.SetActive(false);Destroy(p.gameObject);}previews.Clear();}
         Texture Preview(MonsterDefinition monster)
         {
             if(!previews.TryGetValue(monster.id,out var portrait))
-            {var go=new GameObject("Codex portrait");go.transform.SetParent(transform,false);go.transform.position=new Vector3(0,-1000-100*previews.Count,0);portrait=go.AddComponent<MolePortrait>();portrait.Initialize(monster.Portrait,monster.portrait,false);portrait.Calm=true;previews.Add(monster.id,portrait);}
+            {var go=new GameObject("Codex portrait");go.transform.SetParent(transform,false);go.transform.position=new Vector3(0,-1000-100*previews.Count,0);portrait=go.AddComponent<MonsterPortrait>();portrait.Initialize(monster.Portrait,monster.portrait,false);portrait.Calm=true;previews.Add(monster.id,portrait);}
             return portrait.Use();
         }
         static long Now=>DateTimeOffset.UtcNow.ToUnixTimeSeconds();

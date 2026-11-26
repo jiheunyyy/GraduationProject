@@ -26,7 +26,7 @@
 
 ## 공유하는 시스템
 
-콤보 인식, 중복 동작 무시, 전체 조합 매칭, 21개 마법 데이터, 공격 버튼, 중앙 조준, 실제 메시 부위 판정, 피해·HP·승패·연출은 하나의 실행기를 사용한다. 기존 파일명 `BossBattle`, `BossBattleController`, `BossMoleView`는 호환성을 위해 유지했지만 두 전투 모드를 모두 처리한다. `MonsterEncounter.Mode`가 Captured 또는 Boss를 구분한다.
+콤보 인식, 중복 동작 무시, 전체 조합 매칭, 21개 마법 데이터, 공격 버튼, 중앙 조준, 실제 메시 부위 판정, 피해·HP·승패·연출은 하나의 실행기를 사용한다. 기존 파일명 `BossBattle`, `BossBattleController`, `BossModelView`는 호환성을 위해 유지했지만 두 전투 모드를 모두 처리한다. `MonsterEncounter.Mode`가 Captured 또는 Boss를 구분한다.
 
 전투 중에는 몰이 입력·스캔·보드·HUD가 중지된다. 일시정지·포커스 상실·AR 추적 중단 시 기존 전투의 입력/시간 정지 처리를 공유한다. 종료하면 스캔과 HUD를 복구한다. 일반몹은 ‘몰이 결과’ 버튼으로 돌아가며 같은 포획 라운드의 전투를 다시 열 수 없다.
 

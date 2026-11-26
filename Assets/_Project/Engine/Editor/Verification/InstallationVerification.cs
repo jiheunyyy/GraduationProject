@@ -59,12 +59,12 @@ namespace ArHunt.Editor
             Check(sim.LastObstacleAccepted && sim.Navigation.Obstacles.Count == 1 && sim.ObstaclesRegistered == 1, "setup: an obstacle on the route is registered");
             int id = sim.Navigation.ObstacleIds[0];
             sim.Tick(3);                                   // past the registration scare
-            Check(sim.State == MoleState.Normal, "setup: the mole calmed down");
+            Check(sim.State == TargetState.Normal, "setup: the mole calmed down");
             int destination = sim.Destination; var position = sim.Motion.Position; float breath = sim.Breath; int scares = sim.ScareCount;
             var routeBefore = new List<Vector2>(sim.Motion.Route);
             Release(sim, queue, id);
             Check(sim.ReleaseInputs == 1 && sim.ObstacleRemovals == 1 && sim.Navigation.Obstacles.Count == 0 && sim.ObstaclesRegistered == 1, "release removes the obstacle; the cumulative registration count stays");
-            Check(sim.Destination == destination && sim.Motion.Position == position && sim.Breath == breath && sim.ScareCount == scares && sim.State == MoleState.Normal,
+            Check(sim.Destination == destination && sim.Motion.Position == position && sim.Breath == breath && sim.ScareCount == scares && sim.State == TargetState.Normal,
                 "release startles nobody and forces no destination change");
             Check(sim.Motion.Route.Count == routeBefore.Count, "release keeps the current (still valid) route");
             Check(sim.Events.CountOf(RoundEventKind.ObstacleRemoved) == 1 && sim.Events.Last(RoundEventKind.ObstacleRemoved).Value.InstallationId == id, "ObstacleRemoved is logged with the installation id");

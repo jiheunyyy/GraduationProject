@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ArHunt
 {
     /// <summary>Virtual ground cutaway, independent of AR depth availability. Board model only.</summary>
-    public sealed class BurrowMoleClip : MonoBehaviour
+    public sealed class BurrowClip : MonoBehaviour
     {
         readonly List<Material> materials = new List<Material>();
         Renderer[] renderers;

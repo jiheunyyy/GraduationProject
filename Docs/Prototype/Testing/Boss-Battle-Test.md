@@ -67,7 +67,7 @@ AR 추적 중단, 앱 일시정지 또는 포커스 상실 중에는 공격·손
 | Scripts/Combat/AttackSpellDefinition.cs 및 AttackSpellDatabase.cs | 기술 에셋 형식과 유효성 검사 |
 | Core/BossBattle.cs | 전달받은 기술 목록 검색, 콤보, 체력, 부위 피해, 턴 순환, 회피, 승패 |
 | BossBattleController.cs | AR 손 인식 이벤트, 카메라 방향, 시작·종료, 공격 버튼, 전투 UI |
-| Output/BossMoleView.cs | 두더지 모델, 표면 명중 검사, 부위 분류, 피격 표현 |
+| Output/BossModelView.cs | 두더지 모델, 표면 명중 검사, 부위 분류, 피격 표현 |
 | Settings/Monsters/MoleBoss.asset | 모델·체력·부위·반격 패턴·움직임·배치·피격 표현 |
 | GameSettings.playerBattle | 플레이어 HP·최대 콤보·공격 결과 시간 |
 | AgentScripts/Verification/VerifyBossBattle.cs | 순수 규칙 및 플레이 상태 검증 |

@@ -29,7 +29,7 @@ namespace ArHunt
         void DrawPhone(HuntSession app)
         {
             var sim = app.Simulation; var round = app.Round;
-            if (MolePortrait.Instance) { MolePortrait.Instance.Startled = sim != null && sim.State == MoleState.Startled; MolePortrait.Instance.Calm = true; MolePortrait.Instance.Still = false; MolePortrait.Instance.Moving = sim != null && sim.Moving && !app.GameplayPaused; }
+            if (MonsterPortrait.Instance) { MonsterPortrait.Instance.Startled = sim != null && sim.State == TargetState.Startled; MonsterPortrait.Instance.Calm = true; MonsterPortrait.Instance.Still = false; MonsterPortrait.Instance.Moving = sim != null && sim.Moving && !app.GameplayPaused; }
             if (sim == null) return; // preparation screens belong to FlowHud
             if (app.FlowHud && (app.FlowHud.SettingsOpen || app.FlowHud.RecordsOpen)) return; // the settings / records screens are drawn by FlowHud
             CozyGui.Begin();
@@ -119,7 +119,7 @@ namespace ArHunt
             HandleResultDrag(Event.current,layout.List,rowsH);
             if (!revealSkipped && Event.current.type == EventType.MouseDown && card.Contains(Event.current.mousePosition)) { revealSkipped = true; shown = items; Event.current.Use(); }
             // Caught mole sways dizzily; a mole that got away hops and waves.
-            if (MolePortrait.Instance) MolePortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
+            if (MonsterPortrait.Instance) MonsterPortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
             // The enlarged portrait (slot x Spread) must sit wholly inside the card so moving arms are never cut off.
             CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
             CozyGui.Title(new Rect(x, card.y + 228, cw, 48), result.Won ? "포획 성공" : "몰이 종료", 40, result.Won ? CozyGui.LeafDark : CozyGui.PeachDark, TextAnchor.MiddleCenter, true);
@@ -265,10 +265,10 @@ namespace ArHunt
             FlowHud.DrawCrosshairMaterial(app, w, h * .5f);
             // Accepted voice/object reactions share the same central alert. Rejected taps never flash.
             reactionFeedback.Observe(round.Events);
-            if (reactionFeedback.Visible(sim.Elapsed) || sim.State == MoleState.Startled)
+            if (reactionFeedback.Visible(sim.Elapsed) || sim.State == TargetState.Startled)
             {
                 float age = Mathf.Max(0, sim.Elapsed - reactionFeedback.At);
-                bool lure = reactionFeedback.Kind == RoundEventKind.LureAccepted && sim.State != MoleState.Startled;
+                bool lure = reactionFeedback.Kind == RoundEventKind.LureAccepted && sim.State != TargetState.Startled;
                 Color reactionColor = lure ? CozyGui.LeafDark : CozyGui.AlertRed;
                 float pop = age < .25f ? Mathf.SmoothStep(.4f, 1.15f, age / .25f) : 1 + .04f * Mathf.Sin(age * 10);
                 float d = 76 * pop; var c = new Vector2(w * .5f, h * .36f);
@@ -609,7 +609,7 @@ namespace ArHunt
             accent = CozyGui.Sky;
             if (!app.Desktop && !app.arInput.Tracking) return "방금 비추던 바닥을 천천히 다시 비춰 주세요";
             if (aiming) { string aim = AimHint(app, sim, round, out bool hit); accent = hit ? CozyGui.Leaf : CozyGui.Sun; return aim; }
-            if (sim.State == MoleState.Exhausted && !sim.Surfaced && sim.Moving)
+            if (sim.State == TargetState.Exhausted && !sim.Surfaced && sim.Moving)
             { accent = CozyGui.Sun; return "몰이 대상이 숨이 부족해 위로 올라오려고 해요"; }
             if (Time.unscaledTime < trapNoteUntil) { accent = CozyGui.Sun; return TrapNote; }
             if ((depth.Mode==ToolMode.Placement)) accent = CozyGui.Leaf;

@@ -470,7 +470,7 @@ namespace ArHunt
         }
         static void DrawMoles()
         {
-            var portrait = MolePortrait.Instance;
+            var portrait = MonsterPortrait.Instance;
             if (portrait && portrait.Texture)
                 for (int i = 0; i < moles.Count; i++)
                 {

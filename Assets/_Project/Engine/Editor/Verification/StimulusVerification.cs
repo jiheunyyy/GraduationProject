@@ -62,14 +62,14 @@ namespace ArHunt.Editor
                 int heading = a.Destination; Check(heading == 1 || heading == 2, "setup: the mole walks towards hole 2 or 3");
                 var facingAlong = Quaternion.LookRotation(heading == 1 ? Vector3.right : Vector3.left);
                 Send(a, qa, HuntInputKind.ScareAt, a.Motion.Position, 1, 0, facingAlong);
-                Check(a.State == MoleState.Startled && a.ScareCount == 1, "object scare startles like a voice scare");
+                Check(a.State == TargetState.Startled && a.ScareCount == 1, "object scare startles like a voice scare");
                 Check(a.Destination == 3 - heading, $"object scare underfoot flees from the object (reverses heading), not the way the player faces (hole {a.Destination + 1})");
                 var b = Sim(grid, line, out var qb); b.Tick(2); b.Player = new PlayerPose(new Vector3(b.Motion.Position.x, 1.6f, b.Motion.Position.y), facingAlong, true);
                 qb.Submit(new HuntInput(HuntInputKind.Stomp, HuntInputSource.Desktop, b.Motion.Position, new PlayerPose(new Vector3(b.Motion.Position.x, 1.6f, b.Motion.Position.y), facingAlong, true), 0)); b.Tick(0);
-                Check(b.State == MoleState.Startled && b.Destination == heading, "voice scare underfoot still flees the way the player faces (regression)");
+                Check(b.State == TargetState.Startled && b.Destination == heading, "voice scare underfoot still flees the way the player faces (regression)");
                 var far = Sim(grid, line, out var qf); far.Tick(2);
                 Send(far, qf, HuntInputKind.ScareAt, far.Motion.Position + new Vector2(0, 1.5f), 1);
-                Check(far.State == MoleState.Normal && far.LastSoundResult.Contains("거리"), "an object scare outside its own radius is ignored");
+                Check(far.State == TargetState.Normal && far.LastSoundResult.Contains("거리"), "an object scare outside its own radius is ignored");
                 // Same spot, mole not moving: direction is seeded and reproducible.
                 var s1 = Sim(grid, line, out var q1, 5); var s2 = Sim(grid, line, out var q2, 5);
                 Send(s1, q1, HuntInputKind.ScareAt, s1.Motion.Position); Send(s2, q2, HuntInputKind.ScareAt, s2.Motion.Position);
@@ -98,7 +98,7 @@ namespace ArHunt.Editor
                     "one 0.5 s tick equals ten 0.05 s ticks (position, breath, destination)");
                 // Exhausted ignores lures; a scare wins over a lure in the same tick and cancels a running lure.
                 var x = Sim(grid, square, out var qx); x.Tick(40);
-                Check(x.State == MoleState.Exhausted, "setup: the mole is out of breath");
+                Check(x.State == TargetState.Exhausted, "setup: the mole is out of breath");
                 int destination = x.Destination;
                 Send(x, qx, HuntInputKind.LureAt, x.Motion.Position, 5, 6);
                 Check(!x.LureActive && x.Destination == destination && x.LureCount == 0 && x.LastLureResult.StartsWith("끌기 무시"), "a tired (or already surfaced) mole ignores the lure");
@@ -106,11 +106,11 @@ namespace ArHunt.Editor
                 qp.Submit(new HuntInput(HuntInputKind.LureAt, HuntInputSource.Object, new Vector2(1.6f, 1.4f), new PlayerPose(Vector3.zero, Quaternion.identity, true), 0, 5, 6));
                 qp.Submit(new HuntInput(HuntInputKind.ScareAt, HuntInputSource.Object, p.Motion.Position, new PlayerPose(Vector3.zero, Quaternion.identity, true), 0, 1, 0));
                 p.Tick(0);
-                Check(p.State == MoleState.Startled && !p.LureActive, "scare and lure in one tick: the scare wins, the lure is dropped");
+                Check(p.State == TargetState.Startled && !p.LureActive, "scare and lure in one tick: the scare wins, the lure is dropped");
                 var c = Sim(grid, square, out var qc); c.Tick(1);
                 Send(c, qc, HuntInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6); Check(c.LureActive, "setup: lure active");
                 Send(c, qc, HuntInputKind.ScareAt, c.Motion.Position, 1, 0);
-                Check(c.State == MoleState.Startled && !c.LureActive, "a successful scare cancels a running lure");
+                Check(c.State == TargetState.Startled && !c.LureActive, "a successful scare cancels a running lure");
 
                 // 3. States.
                 var def = Definition("bell", InteractiveEffect.Scare, 1, 2, 8); defs.Add(def);
@@ -297,7 +297,7 @@ namespace ArHunt.Editor
                 Send(co, qco, HuntInputKind.LureAt, coSpot, 5, untilTired);
                 Check(co.LureTravelling && Mathf.Abs(co.LureRemaining - untilTired) < .0001f && untilTired > 1, "setup: lure lasts exactly until the breath threshold");
                 float t0 = co.Elapsed; co.Tick(untilTired + 1);
-                Check(co.State == MoleState.Exhausted && !co.LureActive && Mathf.Abs(co.Elapsed - t0 - (untilTired + 1)) < .001f, "lure expiry and exhaustion in the same instant: tired, lure gone, time intact");
+                Check(co.State == TargetState.Exhausted && !co.LureActive && Mathf.Abs(co.Elapsed - t0 - (untilTired + 1)) < .001f, "lure expiry and exhaustion in the same instant: tired, lure gone, time intact");
                 var coMany = Sim(grid, line, out var qcm, 7); coMany.Tick(25);
                 Send(coMany, qcm, HuntInputKind.LureAt, coSpot, 5, untilTired);
                 for (int i = 0; i < 100; i++) coMany.Tick((untilTired + 1) / 100);

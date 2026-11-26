@@ -27,21 +27,21 @@ namespace ArHunt
                 return;
             }
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f), width = Screen.width / scale;
-            DemoGui.Begin(1000, 700);
-            DemoGui.Panel(new Rect(12, 12, 440, 676));
-            DemoGui.Label(new Rect(26, 22, 280, 34), "바닥 스캔 · 좌표 대응 시험", 23, Color.cyan);
+            ScaledGui.Begin(1000, 700);
+            ScaledGui.Panel(new Rect(12, 12, 440, 676));
+            ScaledGui.Label(new Rect(26, 22, 280, 34), "바닥 스캔 · 좌표 대응 시험", 23, Color.cyan);
             if (GUI.Button(new Rect(330, 22, 108, 34), "다른 시험")) { trial.Stop(); hud.scanTab = false; }
-            DemoGui.Label(new Rect(26, 66, 410, 62), app.Desktop ? "PC 미리보기 · 실제 AR 관측 없음\n가상 구역 이동으로 소리 전환을 시험할 수 있어요." :
+            ScaledGui.Label(new Rect(26, 66, 410, 62), app.Desktop ? "PC 미리보기 · 실제 AR 관측 없음\n가상 구역 이동으로 소리 전환을 시험할 수 있어요." :
                 $"추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")}\n기준점: {(app.arInput.BoardPlaced ? "배치됨" : "바닥 중앙을 비춰 주세요")}", 18);
             GUI.enabled = !app.Desktop && app.arInput.HasSurface && !app.arInput.BoardPlaced && !app.arInput.Placing;
             if (GUI.Button(new Rect(26, 132, 410, 42), "중앙 바닥에 기준점 배치")) app.arInput.PlaceBoard();
             GUI.enabled = true;
-            DemoGui.Label(new Rect(26, 184, 410, 64), $"영역 안 {scan.Area:F2}㎡ · 전체 수집 {scan.CollectedArea:F2}㎡\n면적 기준 굴 {app.settings.HoleCountForArea(scan.Area)}개 · 최소 {app.settings.minimumArea:F1}㎡", 21);
-            DemoGui.Label(new Rect(26, 256, 410, 70), app.Round != null && app.Round.Phase != RoundPhase.Ready ? $"{app.Round.Message}\n숨 {app.Simulation?.Breath ?? 1:P0} · 빛 {app.Round.LightsRemaining}회" : scan.Status, 17);
+            ScaledGui.Label(new Rect(26, 184, 410, 64), $"영역 안 {scan.Area:F2}㎡ · 전체 수집 {scan.CollectedArea:F2}㎡\n면적 기준 굴 {app.settings.HoleCountForArea(scan.Area)}개 · 최소 {app.settings.minimumArea:F1}㎡", 21);
+            ScaledGui.Label(new Rect(26, 256, 410, 70), app.Round != null && app.Round.Phase != RoundPhase.Ready ? $"{app.Round.Message}\n숨 {app.Simulation?.Breath ?? 1:P0} · 빛 {app.Round.LightsRemaining}회" : scan.Status, 17);
             GUI.enabled = !app.Desktop && app.arInput.Tracking && !scan.Frozen && scan.Area >= app.settings.minimumArea;
             if (GUI.Button(new Rect(26, 334, 410, 42), "스캔 면적으로 굴 배치 검사")) app.PrepareScannedBoard();
             GUI.enabled = true;
-            DemoGui.Label(new Rect(26, 384, 410, 58), app.SetupMessage ?? "", 17, Color.yellow);
+            ScaledGui.Label(new Rect(26, 384, 410, 58), app.SetupMessage ?? "", 17, Color.yellow);
             GUI.enabled = app.Round?.Phase == RoundPhase.Ready && app.Round.CanStart && (app.Desktop || app.arInput.Tracking);
             if (GUI.Button(new Rect(26, 448, 198, 42), "게임 시작 / 범위 고정"))
             { trial.Stop(); app.SetDiagnosticGameplay(true); if (!app.Desktop) app.PrepareScannedBoard(); app.StartRound(); }
@@ -50,13 +50,13 @@ namespace ArHunt
             GUI.enabled = true;
             if (GUI.Button(new Rect(26, 502, 410, 42), trial.Running ? "가상 재질 이동 시험 중지" : "가상 6구역 이동 시험 (소리 + 진동)"))
             { if (trial.Running) trial.Stop(); else trial.Begin(); }
-            DemoGui.Label(new Rect(26, 554, 410, 56), $"가상 재질: {trial.Material} · 진동: {trial.HapticMaterial}\n소리 {app.settings.audioCrossfadeSeconds:F2}초 전환 / 진동은 다음 패턴부터", 17);
+            ScaledGui.Label(new Rect(26, 554, 410, 56), $"가상 재질: {trial.Material} · 진동: {trial.HapticMaterial}\n소리 {app.settings.audioCrossfadeSeconds:F2}초 전환 / 진동은 다음 패턴부터", 17);
             if (GUI.Button(new Rect(26, 620, 198, 42), "굴·경로 표시 전환")) app.ToggleDebug();
             if (GUI.Button(new Rect(238, 620, 198, 42), app.Sensors.FreezeGame ? "게임 진행 켜기" : "게임 일시 정지"))
             { trial.Stop(); app.ToggleDiagnosticGameplay(); }
             float rx = 470, rw = width - rx - 14;
-            DemoGui.Panel(new Rect(rx, 12, rw, 676));
-            DemoGui.Label(new Rect(rx + 12, 22, rw - 24, 54), "원본 카메라 픽셀 ↔ 바닥 위치 비교\n카메라 RGB → HSV 색 규칙 분류 · 실제 재질 인식 아님", 18, Color.yellow);
+            ScaledGui.Panel(new Rect(rx, 12, rw, 676));
+            ScaledGui.Label(new Rect(rx + 12, 22, rw - 24, 54), "원본 카메라 픽셀 ↔ 바닥 위치 비교\n카메라 RGB → HSV 색 규칙 분류 · 실제 재질 인식 아님", 18, Color.yellow);
             var imageRect = new Rect(rx + 12, 84, Mathf.Min(320, rw - 24), 240);
             if (scan.Image)
             {
@@ -69,17 +69,17 @@ namespace ArHunt
                     GUI.Box(new Rect(px - 7, py - 7, 14, 14), "");
                 }
             }
-            else DemoGui.Label(imageRect, "카메라 CPU 영상 대기\nPC에서는 실제 영상이 없어요.", 18);
+            else ScaledGui.Label(imageRect, "카메라 CPU 영상 대기\nPC에서는 실제 영상이 없어요.", 18);
             var color = scan.ProbeColor;
             string verdict = !scan.HasProbe ? "없음" : scan.ProbeVerdict.Known ? $"{scan.ProbeVerdict.Material} {scan.ProbeVerdict.Confidence:F2}" : "판정 불가";
-            DemoGui.Label(new Rect(rx + 12, 334, rw - 24, 90),
+            ScaledGui.Label(new Rect(rx + 12, 334, rw - 24, 90),
                 $"표본 {verdict} (기존 규칙 {(scan.HasProbe ? scan.ProbeLegacy.ToString() : "-")}) · {FloorMaterials.Rgb(color)} · 밝기 {scan.Brightness.Level}\n{scan.ProbeReason}{(scan.DarkWarning != null ? "\n" + scan.DarkWarning : "")}\n원본 UV {scan.ProbeUv.x:F3}, {scan.ProbeUv.y:F3} · 깊이 UV {scan.ProbeDepthUv.x:F3}, {scan.ProbeDepthUv.y:F3} · 시각 차 {scan.ImageDepthDelta * 1000:F0}ms\n바닥 좌표 {scan.ProbePoint.x:F2}, {scan.ProbePoint.z:F2}m · 거리 {scan.ProbeDistance:F2}m", 14);
-            DemoGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n지도 테두리: 초록 관측 / 하늘 이동 / 회색 제외 · 중심: 재질", 17);
+            ScaledGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n지도 테두리: 초록 관측 / 하늘 이동 / 회색 제외 · 중심: 재질", 17);
             DrawMap(app.Grid, new Rect(rx + 12, 486, rw - 24, 120));
             GUI.enabled = app.Round != null && app.Round.LightEnabled && !app.Sensors.FreezeGame;
             if (GUI.Button(new Rect(rx + 12, 616, rw - 24, 40), "손전등 / 빛 만회")) app.SubmitButton(HuntInputKind.FlashRequested);
             GUI.enabled = true;
-            DemoGui.End();
+            ScaledGui.End();
             if (GUI.Button(new Rect(Screen.width - 225, 0, 220, 32), "패널 숨기고 실제 바닥 비교")) compact = true;
             if (!app.Desktop && app.arInput.Tracking)
             {
@@ -96,7 +96,7 @@ namespace ArHunt
         }
         static void DrawMap(FloorGrid grid, Rect rect)
         {
-            if (grid == null) { DemoGui.Label(rect, "굴 배치 검사 후 관측/이동 범위 지도 표시", 16); return; }
+            if (grid == null) { ScaledGui.Label(rect, "굴 배치 검사 후 관측/이동 범위 지도 표시", 16); return; }
             float size = Mathf.Min(rect.width / grid.Width, rect.height / grid.Depth);
             var previous = GUI.color;
             for (int i = 0; i < grid.Count; i++)

@@ -35,7 +35,7 @@ namespace ArHunt
         Transform viewer;
         BurrowCharacterMotion characterMotion;
         Transform facingRoot;
-        BurrowMoleClip moleClip;
+        BurrowClip moleClip;
         readonly List<BurrowSoilMotion> soils = new List<BurrowSoilMotion>();
         float characterScale = 1;
         GameObject marker, requestMarker;
@@ -79,7 +79,7 @@ namespace ArHunt
             nextRoot.SetParent(transform, false);
             GameObject nextSurface;
             BurrowCharacterMotion nextMotion;
-            BurrowMoleClip nextClip;
+            BurrowClip nextClip;
             try
             {
                 nextSurface = prefab ? Instantiate(prefab, nextRoot, false)
@@ -88,7 +88,7 @@ namespace ArHunt
                 nextSurface.transform.localRotation = Quaternion.Euler(nextCreature?.modelEuler ?? Vector3.zero);
                 nextMotion = nextSurface.GetComponent<BurrowCharacterMotion>();
                 if (nextMotion) nextMotion.SetFacingRoot(nextRoot);
-                nextClip = prefab && nextCreature.clipToBurrow ? nextSurface.AddComponent<BurrowMoleClip>() : null;
+                nextClip = prefab && nextCreature.clipToBurrow ? nextSurface.AddComponent<BurrowClip>() : null;
                 nextSurface.SetActive(false);
                 ContactShadow.Attach(nextSurface, nextRoot, shadowDiameter, HoleLift + .004f);
             }

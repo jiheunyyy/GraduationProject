@@ -10,7 +10,7 @@ namespace ArHunt
     {
         readonly System.Collections.Generic.HashSet<string> capturedRounds=new System.Collections.Generic.HashSet<string>();
         HuntSession app;
-        BossMoleView boss;
+        BossModelView boss;
         // Hierarchy: ARAnchor (device only, when one could be created) → battle root → boss view → model.
         // The model motion moves the boss view in root-local space, so anchor corrections and motion never fight.
         Transform battleRoot;
@@ -139,7 +139,7 @@ namespace ArHunt
             var pose=new Pose(position,Quaternion.LookRotation(-forward));
             battleRoot=new GameObject("Battle root").transform;
             battleRoot.SetPositionAndRotation(pose.position,pose.rotation);
-            boss=new GameObject(monster.displayName).AddComponent<BossMoleView>();
+            boss=new GameObject(monster.displayName).AddComponent<BossModelView>();
             boss.transform.SetParent(battleRoot,false);
             boss.Initialize(monster.combatProfile);
             if(app.Desktop) Camera.transform.LookAt(boss.Bounds.center);

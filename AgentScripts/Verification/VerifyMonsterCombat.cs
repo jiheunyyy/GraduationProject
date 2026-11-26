@@ -129,7 +129,7 @@ public static class VerifyMonsterCombat
         app.Boss.SendMessage("OnApplicationFocus",true);
         var cameraPosition=app.Boss.Camera.transform.position;
         app.Boss.Begin(); await Task.Delay(100);
-        var view=Object.FindAnyObjectByType<BossMoleView>();
+        var view=Object.FindAnyObjectByType<BossModelView>();
         Check(view.name==m.displayName && app.Boss.Battle.BossHealth==888,"Controller uses selected monster name and health");
         Check(Mathf.Abs(view.Bounds.size.y-2)<.05f,"Model height follows monster asset");
         Check(Mathf.Abs(Vector3.ProjectOnPlane(view.transform.position-cameraPosition,Vector3.up).magnitude-4)<.01f,"Placement distance follows monster asset");
@@ -140,7 +140,7 @@ public static class VerifyMonsterCombat
         m.combatProfile.health=999; m.combatProfile.height=1; m.combatProfile.movement.enabled=true;
         Check(app.Boss.Battle.BossHealth==888 && Mathf.Abs(view.Bounds.size.y-2)<.05f,"Active model and battle retain start snapshot");
         app.Boss.Retry(); await Task.Delay(100);
-        view=Object.FindAnyObjectByType<BossMoleView>();
+        view=Object.FindAnyObjectByType<BossModelView>();
         Check(app.Boss.Battle.BossHealth==999 && view.Bounds.size.y<1.1f,"Retry recreates model and rules from updated asset");
         position=view.transform.position; await Task.Delay(150);
         Check(Vector3.Distance(position,view.transform.position)>.001f,"Retry applies changed movement settings");

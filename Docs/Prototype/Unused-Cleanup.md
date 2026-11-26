@@ -12,7 +12,7 @@ Unity 에셋은 AssetDatabase로 삭제했다. 나머지는 영구 삭제 명령
 
 ## 보존한 항목과 이유
 
-- 현재 게임 C#: 타입 참조와 씬·프리팹 연결을 확인했다. DemoGui·VirtualMaterialTrial·FieldQualityState도 사용 중이다. 파일 단위 검사이며 모든 메서드의 도달 가능성을 증명하는 분석은 아니다.
+- 현재 게임 C#: 타입 참조와 씬·프리팹 연결을 확인했다. ScaledGui·VirtualMaterialTrial·FieldQualityState도 사용 중이다. 파일 단위 검사이며 모든 메서드의 도달 가능성을 증명하는 분석은 아니다.
 - 검증·에디터·빌드 도구: 게임에서 직접 호출되지 않아도 개발에 사용한다.
 - OBJ의 MTL: Unity 참조 목록에 안 보여도 모델 import에 필요할 수 있다.
 - 이전 바이옴 텍스처: ApplyBiomeArt가 새 텍스처의 평균 밝기 보정 기준으로 읽는다.
