@@ -71,7 +71,7 @@ namespace ArHunt
             // thermal quality disables field shadows. Additional lights are disabled in our
             // URP asset, so that switch leaves every field object without direct lighting.
             RenderSettings.sun = fieldLight;
-            var shader = Shader.Find("MoleHunt/ShadowReceiver");
+            var shader = Shader.Find("ArHunt/ShadowReceiver");
             if (shader)
             {
                 receiverMaterial = new Material(shader) { name = "Shadow receiver" };
@@ -82,7 +82,7 @@ namespace ArHunt
                 renderer.sharedMaterial = receiverMaterial; renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = true;
                 receiver.SetActive(false);
             }
-            else Debug.LogWarning("[FieldLighting] MoleHunt/ShadowReceiver shader missing; no floor shadows.");
+            else Debug.LogWarning("[FieldLighting] ArHunt/ShadowReceiver shader missing; no floor shadows.");
             if (cameraManager)
             {
                 previousRequest = cameraManager.requestedLightEstimation;

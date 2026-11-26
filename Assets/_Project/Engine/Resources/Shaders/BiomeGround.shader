@@ -1,4 +1,4 @@
-Shader "MoleHunt/BiomeGround"
+Shader "ArHunt/BiomeGround"
 {
     Properties
     {

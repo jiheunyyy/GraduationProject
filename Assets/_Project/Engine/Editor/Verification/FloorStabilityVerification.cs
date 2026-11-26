@@ -10,7 +10,7 @@ namespace ArHunt.Editor
         static int checks;
         static void Check(bool value, string label)
         { if (!value) throw new Exception("FAILED: " + label); checks++; }
-        [MenuItem("Mole Hunt/Prototype/Verify Floor Stability")]
+        [MenuItem("AR Hunt/Verify Floor Stability")]
         public static void RunAll()
         {
             Debug.Log(FoundationVerification.Rules());

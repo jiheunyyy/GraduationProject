@@ -84,7 +84,7 @@ namespace ArHunt.Editor
             quality.ResetEvidence(); quality.Sample(0,.2f,33,5);
             Check(quality.Level == 2, "Pause clears recovery evidence without prematurely restoring quality");
             BiomeGeometry();
-            foreach (var name in new[] { "MoleHunt/BiomeGround", "MoleHunt/ContactShadow" })
+            foreach (var name in new[] { "ArHunt/BiomeGround", "ArHunt/ContactShadow" })
             {
                 var shader = Shader.Find(name);
                 Check(shader && !ShaderUtil.ShaderHasError(shader), "Shader compiles: " + name);

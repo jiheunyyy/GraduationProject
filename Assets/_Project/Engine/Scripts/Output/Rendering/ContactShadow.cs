@@ -28,7 +28,7 @@ namespace ArHunt
         {
             var component = owner.AddComponent<ContactShadow>();
             component.board = board; component.height = height; component.offset=offset; component.followRotation=followRotation;
-            var shader = Shader.Find("MoleHunt/ContactShadow");
+            var shader = Shader.Find("ArHunt/ContactShadow");
             if (!shader) return;
             component.material = new Material(shader);
             component.mesh = new Mesh { name = "Contact shadow quad" };

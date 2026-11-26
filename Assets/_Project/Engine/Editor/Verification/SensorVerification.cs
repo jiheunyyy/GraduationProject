@@ -24,7 +24,7 @@ namespace ArHunt.Editor
         static void Place(HuntRound round, HuntInputQueue queue, Vector2 at)
         { queue.Submit(new HuntInput(HuntInputKind.SensorRequested, HuntInputSource.Desktop, at, At(at), 0)); round.Tick(0); }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Sensors")]
+        [MenuItem("AR Hunt/Verify Sensors")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
-    [CreateAssetMenu(menuName="Mole Hunt/Quests/Quest")]
+    [CreateAssetMenu(menuName="AR Hunt/Quests/Quest")]
     public sealed class QuestDefinition : ScriptableObject
     {
         public string id, displayName;

@@ -7,7 +7,7 @@ using UnityEngine;
 /// <summary>
 /// Links Signal Hunter's 8-bit style sounds (written by ModelSources/SignalHunter/Tools/build_audio.py) to the game:
 /// the hunt's cues in Signal Hunter's own settings and a cast sound on every attack spell, chosen by element
-/// (spells without an element by the kind of blow). The shared Prototype sounds are left alone.
+/// (spells without an element by the kind of blow). The shared Engine sounds are left alone.
 /// Run: unity command run_script --file AgentScripts/Setup/ApplySignalSounds.cs --entry ApplySignalSounds.Apply
 /// </summary>
 public static class ApplySignalSounds

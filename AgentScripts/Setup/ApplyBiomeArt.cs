@@ -119,7 +119,7 @@ public static class ApplyBiomeArt
                 mesh.SetUVs(1, new System.Collections.Generic.List<Vector4> {Vector4.one,Vector4.one,Vector4.one,Vector4.one});
                 mesh.SetUVs(2, new System.Collections.Generic.List<Vector2> {Vector2.zero,Vector2.up,Vector2.one,Vector2.right});
                 mesh.triangles = new[] {0,1,2,0,2,3}; mesh.RecalculateNormals(); mesh.RecalculateBounds();
-                var material = new Material(Shader.Find("MoleHunt/BiomeGround"));
+                var material = new Material(Shader.Find("ArHunt/BiomeGround"));
                 material.SetTexture("_BaseMap",definition.tileTexture); material.SetColor("_BaseColor",Color.white);
                 material.SetTextureScale("_BaseMap",Vector2.one/definition.textureWorldSize);
                 material.SetFloat("_Smoothness",definition.smoothness); material.SetFloat("_Feather",.022f);

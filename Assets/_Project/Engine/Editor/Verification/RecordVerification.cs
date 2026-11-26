@@ -18,7 +18,7 @@ namespace ArHunt.Editor
             => new RoundRecord { roundId = id, won = won, total = total, playSeconds = seconds, holeCount = holes, endedUtc = ended, scoreRuleVersion = rule, formatVersion = RoundRecord.FormatVersion, quests = Array.Empty<QuestRecord>() };
 
         static RecordStore Reload(string dir) { var s = new RecordStore(dir); s.Load(); return s; }
-        [MenuItem("Mole Hunt/Prototype/Verify Records")]
+        [MenuItem("AR Hunt/Verify Records")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

@@ -15,11 +15,11 @@ namespace MoleHunt.Editor
     public static class MoleHuntSceneSetup
     {
         public const string Root = "Assets/_Project/Games/MoleHunt", EngineRoot = "Assets/_Project/Engine";
-        public const string ScenePath = Root + "/Scenes/Prototype_Main.unity";
+        public const string ScenePath = Root + "/Scenes/MoleHunt_Main.unity";
         public const string SettingsPath = Root + "/Settings/GameSettings.asset";
         const string ArPrefab = "Assets/Samples/XR Interaction Toolkit/3.5.1/AR Starter Assets/Prefabs/XR Origin (AR Rig).prefab";
 
-        [MenuItem("Mole Hunt/Prototype/Create Stage 1 Scene")]
+        [MenuItem("Mole Hunt/Create Scene")]
         public static void CreateFromMenu() => Create();
 
         public static object Create()
@@ -28,7 +28,7 @@ namespace MoleHunt.Editor
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 if (SceneManager.GetSceneAt(i).isDirty) throw new InvalidOperationException("Save your open scene before creating the prototype.");
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath))
-                throw new InvalidOperationException("Prototype scene already exists. Open it; this command does not overwrite it.");
+                throw new InvalidOperationException("Mole Hunt scene already exists. Open it; this command does not overwrite it.");
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArPrefab);
             if (!prefab) throw new InvalidOperationException("AR rig prefab is missing.");
             EnsureFolder(Root + "/Scenes"); EnsureFolder(Root + "/Settings"); EnsureFolder(EngineRoot + "/Materials");
@@ -43,7 +43,7 @@ namespace MoleHunt.Editor
             SceneManager.SetActiveScene(scene);
             try
             {
-                var app = new GameObject("Prototype - shared simulation and adapters").AddComponent<HuntSession>();
+                var app = new GameObject("Mole Hunt session").AddComponent<HuntSession>();
                 app.settings = settings;
                 app.boardRoot = new GameObject("Board frame - one unit equals one metre").transform;
                 var view = app.boardRoot.gameObject.AddComponent<BoardView>();

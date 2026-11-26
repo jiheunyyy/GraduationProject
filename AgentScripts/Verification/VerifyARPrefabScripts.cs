@@ -9,7 +9,7 @@ public static class VerifyARPrefabScripts
     {
         var missing = new List<string>();
         int prefabs = 0;
-        foreach (var path in AssetDatabase.GetDependencies("Assets/_Project/Games/MoleHunt/Scenes/Prototype_Main.unity", true))
+        foreach (var path in AssetDatabase.GetDependencies("Assets/_Project/Games/MoleHunt/Scenes/MoleHunt_Main.unity", true))
         {
             if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)) continue;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

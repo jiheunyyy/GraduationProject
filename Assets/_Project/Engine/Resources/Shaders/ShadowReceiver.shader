@@ -1,6 +1,6 @@
 // Transparent plane that shows only the main light's shadow (URP). Laid over the observed floor cells so the
 // virtual mole, burrows and trap cast shadows onto the real floor without covering the camera image.
-Shader "MoleHunt/ShadowReceiver"
+Shader "ArHunt/ShadowReceiver"
 {
     Properties
     {

@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Turns the downloaded originals in ModelSources/Audio/OriginalEffects/ (kept unchanged) into game-ready WAVs in Prototype/Audio:
+/// Turns the downloaded originals in ModelSources/Audio/OriginalEffects/ (kept unchanged) into game-ready WAVs in Engine/Audio:
 /// mono, silence trimmed, movement loops crossfaded at the seam and loudness-matched, one-shots faded and levelled.
 /// Then links them in GameSettings. Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
 /// </summary>

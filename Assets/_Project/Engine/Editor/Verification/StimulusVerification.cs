@@ -45,7 +45,7 @@ namespace ArHunt.Editor
             var d = ScriptableObject.CreateInstance<InteractiveObjectDefinition>(); d.id = id; d.effect = effect; d.radius = radius; d.usesPerRound = uses; d.cooldownSeconds = cooldown; d.floorTags = tags; d.hideFlags = HideFlags.HideAndDontSave; return d;
         }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Stimuli and Objects")]
+        [MenuItem("AR Hunt/Verify Stimuli and Objects")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

@@ -23,7 +23,7 @@ namespace MoleHunt.Editor
         }
         static void BuildScheduled()
         { EditorApplication.update -= BuildScheduled; Build(); }
-        [MenuItem("Mole Hunt/Prototype/Build Integrated Android APK")]
+        [MenuItem("Mole Hunt/Build Android APK")]
         public static void Build()
         {
             EditorApplication.delayCall -= Build;

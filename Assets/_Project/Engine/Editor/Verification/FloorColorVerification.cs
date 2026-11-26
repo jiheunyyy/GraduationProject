@@ -12,7 +12,7 @@ namespace ArHunt.Editor
         static List<string> checks;
         static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Floor Colour Analysis")]
+        [MenuItem("AR Hunt/Verify Floor Colour Analysis")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

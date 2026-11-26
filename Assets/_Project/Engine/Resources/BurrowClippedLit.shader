@@ -1,6 +1,6 @@
 // Forward Lit properties/pass derived from Unity URP Lit (Unity Companion License).
 // Board mole only: do not render the part of the mesh inside the ground.
-Shader "MoleHunt/BurrowClippedLit"
+Shader "ArHunt/BurrowClippedLit"
 {
     Properties
     {

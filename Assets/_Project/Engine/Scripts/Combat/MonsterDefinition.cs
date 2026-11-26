@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    [CreateAssetMenu(menuName="Mole Hunt/Combat/Monster")]
+    [CreateAssetMenu(menuName="AR Hunt/Combat/Monster")]
     public sealed class MonsterDefinition : ScriptableObject
     {
         public string id, displayName;

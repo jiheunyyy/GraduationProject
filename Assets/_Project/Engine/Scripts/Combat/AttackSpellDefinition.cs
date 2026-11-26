@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    [CreateAssetMenu(menuName = "Mole Hunt/Combat/Attack Spell")]
+    [CreateAssetMenu(menuName = "AR Hunt/Combat/Attack Spell")]
     public sealed class AttackSpellDefinition : ScriptableObject
     {
         [Tooltip("다른 기술과 중복되지 않는 고유 ID. 이름을 바꿔도 유지합니다.")]

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    [CreateAssetMenu(menuName = "Mole Hunt/Combat/Attack Spell Database")]
+    [CreateAssetMenu(menuName = "AR Hunt/Combat/Attack Spell Database")]
     public sealed class AttackSpellDatabase : ScriptableObject
     {
         [Tooltip("이 목록에 등록된 기술만 전투에서 사용합니다.")]

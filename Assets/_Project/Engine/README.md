@@ -1,6 +1,6 @@
 # 통합 프로토타입
 
-실행 씬: `../Games/MoleHunt/Scenes/Prototype_Main.unity`
+실행 씬: `../Games/MoleHunt/Scenes/MoleHunt_Main.unity`
 
 일반몹은 몰이 → 포획 → 반격 없는 전투 → 몰이 결과로 진행합니다. 시작 화면의 보스전은 별도 전투 프로필과 반격·카메라 방향 회피를 사용합니다. 콤보·마법·조준·부위 판정은 공통입니다.
 

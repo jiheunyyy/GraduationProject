@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
-    [CreateAssetMenu(menuName="Mole Hunt/Quests/Database")]
+    [CreateAssetMenu(menuName="AR Hunt/Quests/Database")]
     public sealed class QuestDatabase : ScriptableObject
     {
         public QuestDefinition[] quests=Array.Empty<QuestDefinition>();

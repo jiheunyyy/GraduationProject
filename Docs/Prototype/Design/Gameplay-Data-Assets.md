@@ -5,7 +5,7 @@
 | 대상 | 경로 (`Assets/_Project/Games/MoleHunt/Settings` 기준) | 편집 내용 |
 |---|---|---|
 | 아이템 | `Items/Freeze.asset`, `Items/Reveal.asset` | ID·이름·설명·효과 종류·지속 시간 |
-| 초기 지급 목록 | `Items/PrototypeLoadout.asset` | 사용할 아이템과 매 라운드 지급 수량. 수량 0이면 등록만 하고 지급하지 않음 |
+| 초기 지급 목록 | `Items/DefaultLoadout.asset` | 사용할 아이템과 매 라운드 지급 수량. 수량 0이면 등록만 하고 지급하지 않음 |
 | 마법 | `Combat/Spells`의 각 에셋 | 이름·콤보·기본 피해, Presentation의 광선 색·시작/끝 굵기·지속 시간·카메라 기준 출발 위치·시전음·음량 |
 | 퀘스트 | `Quests`의 각 퀘스트 에셋 | ID·이름·설명·조건 종류·포획 필요 여부·목표 횟수·점수·경험치·선택 활성 여부 |
 | 퀘스트 목록 | `Quests/QuestDatabase.asset` | 사용할 퀘스트 목록·라운드당 선택 개수·포획 점수·포획 경험치 |

@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf82452f2b5940046bd09aec476cf891, type: 3}
-  m_Name: PrototypeLoadout
+  m_Name: DefaultLoadout
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.ItemLoadout
   supplies:
-  - item: {fileID: 11400000, guid: e2041f493bfa2a24c888727da0295ba8, type: 2}
+  - item: {fileID: 11400000, guid: 153de2af7a88fdb45be7945e96976b9a, type: 2}
     count: 1
-  - item: {fileID: 11400000, guid: 158c520b9d5356e4abf2938a4f6355a6, type: 2}
+  - item: {fileID: 11400000, guid: bf8543645f21f5e42b10e7928e23fb4b, type: 2}
     count: 1

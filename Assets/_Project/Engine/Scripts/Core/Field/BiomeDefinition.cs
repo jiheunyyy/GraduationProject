@@ -18,7 +18,7 @@ namespace ArHunt.Core
     /// One virtual biome (plan stage 3): what it sounds like, how its tile looks, and (stage 5) how fast the mole moves
     /// in it. Real content (snow, meadow, swamp, leaves) is added as assets later; the system never names a biome.
     /// </summary>
-    [CreateAssetMenu(menuName = "Mole Hunt/Biome Definition")]
+    [CreateAssetMenu(menuName = "AR Hunt/Biome Definition")]
     public sealed class BiomeDefinition : ScriptableObject
     {
         [Tooltip("소리 슬롯·태그에 쓰는 짧은 id (예: snow). 비어 있으면 에셋 이름.")]

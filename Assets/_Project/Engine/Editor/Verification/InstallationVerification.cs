@@ -32,7 +32,7 @@ namespace ArHunt.Editor
         static void Release(HuntSimulation sim, HuntInputQueue queue, int id)
         { queue.Submit(HuntInput.Release(HuntInputSource.Desktop, id, At(sim.Motion.Position), 0)); sim.Tick(0); }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Installations")]
+        [MenuItem("AR Hunt/Verify Installations")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

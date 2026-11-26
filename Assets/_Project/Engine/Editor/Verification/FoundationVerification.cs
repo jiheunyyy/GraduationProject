@@ -17,7 +17,7 @@ namespace ArHunt.Editor
             checks.Add(description);
         }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Foundation Rules")]
+        [MenuItem("AR Hunt/Verify Foundation Rules")]
         public static void RulesFromMenu() => Debug.Log(Rules().ToString());
 
         static Task<object> liveTask;
@@ -268,15 +268,13 @@ namespace ArHunt.Editor
         {
             var checks = new List<string>();
             var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-            Check(app && app.gameObject.scene.path == MoleHuntSceneSetup.ScenePath, "Prototype scene is open", checks);
+            Check(app && app.gameObject.scene.path == MoleHuntSceneSetup.ScenePath, "Mole Hunt scene is open", checks);
             Check(app.settings && app.boardRoot && app.desktopInput && app.arInput && app.audioOutput && app.boardView && app.hud,
                 "Scene references are wired", checks);
             Check(app.arInput.playerCamera && app.arInput.anchors && app.arInput.raycasts && app.arSession,
                 "AR input references exist even while PC adapter is active", checks);
             var all = app.gameObject.scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Component>(true)).ToArray();
             Check(all.All(component => component != null), "No missing scripts in the scene", checks);
-            Check(!all.OfType<MonoBehaviour>().Any(component => (component.GetType().Namespace ?? "").StartsWith("MoleHunt.Track")),
-                "Scene contains no Track A or Track B game components", checks);
             Check(all.OfType<AudioListener>().Count(listener => listener.enabled && listener.gameObject.activeInHierarchy) == 1,
                 "Exactly one active audio listener", checks);
             Check(app.boardRoot.lossyScale == Vector3.one, "Board scale is one metre per unit", checks);

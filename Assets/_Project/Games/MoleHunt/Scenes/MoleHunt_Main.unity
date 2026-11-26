@@ -379,7 +379,7 @@ GameObject:
   - component: {fileID: 705647473}
   - component: {fileID: 705647472}
   m_Layer: 0
-  m_Name: Prototype - shared simulation and adapters
+  m_Name: Mole Hunt session
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -398,6 +398,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.HuntHud
   bootstrap: {fileID: 705647473}
+  PhonePreview: 0
 --- !u!114 &705647473
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -411,6 +412,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.HuntSession
   settings: {fileID: 11400000, guid: e81d1da3db9316f4db92ddfcd494a170, type: 2}
+  gameIdentity: {fileID: 0}
+  ExtraCredits: 
+  ProductCredits: 
   boardRoot: {fileID: 840671690}
   desktopRig: {fileID: 1515250778}
   arRig: {fileID: 169381174}
@@ -486,7 +490,6 @@ MonoBehaviour:
   outsideMaterial: {fileID: 2100000, guid: 21d8d720d423b3d449acb7c582a261ac, type: 2}
   signalMaterial: {fileID: 2100000, guid: f31a7306594d9fd488c30ba6820cf2c8, type: 2}
   requestMaterial: {fileID: 2100000, guid: e1abdf8735aba0544ba633d45ba0e043, type: 2}
-  molePrefab: {fileID: 1063378499580928093, guid: 701cf40d6d3a8c746a7e0455031dadc0, type: 3}
   burrowPrefab: {fileID: 5582708942758551582, guid: 0a7aa18f24b7af040848d1414c7a6143, type: 3}
   trapPrefab: {fileID: 1761279155331396079, guid: 8cb3a888625beac40abacffbb282fa07, type: 3}
   trapPresentation:

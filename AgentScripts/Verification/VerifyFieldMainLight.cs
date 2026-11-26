@@ -17,7 +17,7 @@ public static class VerifyFieldMainLight
         bool lightingEnabled=scope.App.Lighting.enabled;
         scope.Defer(()=>{scope.App.Lighting.enabled=lightingEnabled;scope.App.Lighting.SetQuality(originalQuality);});
         var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-        if (!app) throw new Exception("Prototype Play mode required");
+        if (!app) throw new Exception("Play mode required");
         var reports = new List<string>();
         var failures = new List<string>();
         for (int level = 0; level <= 2; level++)

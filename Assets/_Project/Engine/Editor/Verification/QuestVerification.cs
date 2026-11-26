@@ -26,7 +26,7 @@ namespace ArHunt.Editor
         }
         static QuestProgress Judge(QuestKind kind, RoundEventLog log, bool captured, string[] biomes = null) => QuestJudge.Evaluate(TestQuest(kind, biomes, Definitions), log, captured);
 
-        [MenuItem("Mole Hunt/Prototype/Verify Quests")]
+        [MenuItem("AR Hunt/Verify Quests")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

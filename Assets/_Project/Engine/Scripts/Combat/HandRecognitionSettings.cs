@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    [CreateAssetMenu(menuName="Mole Hunt/Input/Hand Recognition Settings")]
+    [CreateAssetMenu(menuName="AR Hunt/Input/Hand Recognition Settings")]
     public sealed class HandRecognitionSettings : ScriptableObject
     {
         [Range(0,1)] public float minimumConfidence=.7f;

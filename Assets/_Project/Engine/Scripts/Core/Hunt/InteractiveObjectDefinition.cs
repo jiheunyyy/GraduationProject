@@ -11,7 +11,7 @@ namespace ArHunt.Core
     /// A touchable object kind (plan stage 4). New scare/lure variants are assets + prefabs only; a new effect
     /// needs code. Floor tags: "real:<FloorMaterial>" or "biome:<id>"; empty = anywhere outside biome patches.
     /// </summary>
-    [CreateAssetMenu(menuName = "Mole Hunt/Interactive Object Definition")]
+    [CreateAssetMenu(menuName = "AR Hunt/Interactive Object Definition")]
     public sealed class InteractiveObjectDefinition : ScriptableObject
     {
         [Header("오브젝트별 연출")]

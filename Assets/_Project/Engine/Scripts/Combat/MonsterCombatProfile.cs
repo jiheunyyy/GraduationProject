@@ -49,7 +49,7 @@ namespace ArHunt
         public GameObject effectPrefab;
         public AudioClip sound;
     }
-    [CreateAssetMenu(menuName="Mole Hunt/Combat/Combat Profile")]
+    [CreateAssetMenu(menuName="AR Hunt/Combat/Combat Profile")]
     public sealed class MonsterCombatProfile : ScriptableObject
     {
         public bool counterattacks=true;

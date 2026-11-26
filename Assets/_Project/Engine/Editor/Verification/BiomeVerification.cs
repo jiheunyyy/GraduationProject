@@ -12,7 +12,7 @@ namespace ArHunt.Editor
         static List<string> checks;
         static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Biomes")]
+        [MenuItem("AR Hunt/Verify Biomes")]
         public static void FromMenu() => Debug.Log(Run());
 
         static FloorGrid Floor(int cells, Func<int, int, FloorMaterial?> material, Color? colour = null)

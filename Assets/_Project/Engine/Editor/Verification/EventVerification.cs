@@ -31,7 +31,7 @@ namespace ArHunt.Editor
         static void Submit(HuntInputQueue queue, HuntInputKind kind, Vector2 at, float time, float radius = 1, float duration = 6, HuntInputSource source = HuntInputSource.Object)
             => queue.Submit(new HuntInput(kind, source, at, At(at), time, radius, duration));
 
-        [MenuItem("Mole Hunt/Prototype/Verify Round Events")]
+        [MenuItem("AR Hunt/Verify Round Events")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

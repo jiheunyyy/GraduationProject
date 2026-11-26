@@ -2425,7 +2425,7 @@ GameObject:
   - component: {fileID: 8248815396787583279}
   - component: {fileID: 3451400683589615579}
   m_Layer: 0
-  m_Name: BossPrototype
+  m_Name: MoleBoss
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

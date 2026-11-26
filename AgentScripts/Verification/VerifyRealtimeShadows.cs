@@ -41,7 +41,7 @@ public static class VerifyRealtimeShadows
                 int dark=0; foreach(var pixel in tex.GetPixels32()) if(pixel.r<230) dark++;
                 results.Add(shader.name+": casterPass="+mat.FindPass("ShadowCaster")+", shadowPixels="+dark);
                 if (mat.FindPass("ShadowCaster") < 0 || dark < 100) throw new Exception("Realtime shadow missing: " + shader.name);
-                if (shader.name == "MoleHunt/BurrowClippedLit")
+                if (shader.name == "ArHunt/BurrowClippedLit")
                 {
                     mat.SetVector("_BurrowPlane", new Vector4(0,1,0,-1));
                     camera.Render(); old=RenderTexture.active; RenderTexture.active=rt;

@@ -8,9 +8,9 @@
 | MonsterHuntProfile | 이동·숨·자극 반응·포획·몰이 중 모델 표현 | `Monsters/Profiles/MoleHunt.asset` |
 | MonsterCombatProfile | 전투 모델·HP·부위·배치·움직임·피격 연출·반격 패턴 | `Monsters/Profiles/MoleCombat.asset`, `Monsters/Profiles/MoleBossCombat.asset` |
 
-경로의 기준은 `Assets/_Project/Games/MoleHunt/Settings`이다. PrototypeSettings의 Hunt Target과 Test Boss는 서로 다른 MonsterDefinition을 가리킨다. 보스에는 몰이 프로필이 필요 없다. 전투 프로필에는 별도 모델을 지정하므로 일반몹과 보스가 같은 모델이나 애니메이션 구조를 가질 필요가 없다. 모델을 바꾸면 부위별 Renderer 경로도 함께 수정한다.
+경로의 기준은 `Assets/_Project/Games/MoleHunt/Settings`이다. GameSettings의 Hunt Target과 Test Boss는 서로 다른 MonsterDefinition을 가리킨다. 보스에는 몰이 프로필이 필요 없다. 전투 프로필에는 별도 모델을 지정하므로 일반몹과 보스가 같은 모델이나 애니메이션 구조를 가질 필요가 없다. 모델을 바꾸면 부위별 Renderer 경로도 함께 수정한다.
 
-보스 전용 `Assets/_Project/Engine/Prefabs/BossPrototype.prefab`을 분리했다. **현재 외형은 기존 두더지를 복제한 임시 모델이다. 새로운 보스 디자인을 제작한 것은 아니다.** 보스 모델을 교체해도 일반몹 모델은 바뀌지 않는다.
+보스 전용 `Assets/_Project/Engine/Prefabs/MoleBoss.prefab`을 분리했다. **현재 외형은 기존 두더지를 복제한 임시 모델이다. 새로운 보스 디자인을 제작한 것은 아니다.** 보스 모델을 교체해도 일반몹 모델은 바뀌지 않는다.
 
 ## 플레이 흐름
 

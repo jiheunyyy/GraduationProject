@@ -44,7 +44,7 @@ namespace ArHunt.Editor
         // Editor-only fault injection exercises recovery that legal obstacle admission prevents.
         static void InjectObstacle(HuntNavigation nav, Vector2 position) => nav.AddObstacle(position);   // public since stage 1 (ids)
 
-        [MenuItem("Mole Hunt/Prototype/Verify Stage 2 Behaviour")]
+        [MenuItem("AR Hunt/Verify Stage 2 Behaviour")]
         public static void FromMenu() => Debug.Log(Run());
 
 

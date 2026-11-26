@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ArHunt
 {
     [Serializable] public sealed class ItemSupply { public HuntItemAsset item; [Min(0)] public int count; }
-    [CreateAssetMenu(menuName="Mole Hunt/Items/Loadout")]
+    [CreateAssetMenu(menuName="AR Hunt/Items/Loadout")]
     public sealed class ItemLoadout : ScriptableObject
     {
         public ItemSupply[] supplies=Array.Empty<ItemSupply>();

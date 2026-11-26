@@ -31,7 +31,7 @@ namespace ArHunt.Editor
             => new HoleCandidateSearch(grid, count, seed, s, biomes, BiomeSettings.Default, biomes != null, objects, InteractiveObjectSettings.Default, objects != null);
         static bool SameHoles(Vector2[] a, Vector2[] b) { if (a == null || b == null || a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if ((a[i] - b[i]).sqrMagnitude > .00000001f) return false; return true; }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Field Preparation")]
+        [MenuItem("AR Hunt/Verify Field Preparation")]
         public static void FromMenu() => Debug.Log(Run());
 
         public static object Run()

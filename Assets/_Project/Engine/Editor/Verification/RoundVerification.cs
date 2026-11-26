@@ -38,7 +38,7 @@ namespace ArHunt.Editor
         static void Stomp(HuntRound round, HuntInputQueue queue, Vector2 position)
         { Send(round, queue, HuntInputKind.Stomp, new PlayerPose(new Vector3(position.x, 1.6f, position.y), Quaternion.identity, true)); }
 
-        [MenuItem("Mole Hunt/Prototype/Verify Stage 3 Round")]
+        [MenuItem("AR Hunt/Verify Stage 3 Round")]
         public static void FromMenu() => Debug.Log(Run());
         public static object Run()
         {

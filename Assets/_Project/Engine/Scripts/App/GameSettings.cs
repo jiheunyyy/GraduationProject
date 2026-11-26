@@ -16,7 +16,7 @@ namespace ArHunt
         { this.material = material; vibrationMilliseconds = durations; vibrationAmplitudes = amplitudes; }
     }
 
-    [CreateAssetMenu(menuName = "Mole Hunt/Prototype Settings")]
+    [CreateAssetMenu(menuName = "AR Hunt/Game Settings")]
     public sealed class GameSettings : ScriptableObject
     {
         [Header("보스전 시스템 테스트")]

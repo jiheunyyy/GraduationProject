@@ -1,4 +1,4 @@
-Shader "MoleHunt/ContactShadow"
+Shader "ArHunt/ContactShadow"
 {
     SubShader
     {

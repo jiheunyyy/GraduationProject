@@ -1,4 +1,4 @@
-Shader "MoleHunt/HandForegroundDepth"
+Shader "ArHunt/HandForegroundDepth"
 {
     Properties
     {

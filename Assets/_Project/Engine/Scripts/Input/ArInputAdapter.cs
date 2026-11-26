@@ -216,7 +216,7 @@ namespace ArHunt
                 {
                     generation++;
                     anchor = attached; attachedPlane = plane; FloorOffset = 0;
-                    anchor.name = "Prototype board anchor";
+                    anchor.name = "Board anchor";
                     boardRoot.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                     Destroy(old.gameObject);
                     Debug.Log($"[BoardSetup] board re-attached to plane; offset={dy:F3}m state={anchor.trackingState}");
@@ -234,7 +234,7 @@ namespace ArHunt
                 anchor = result.value; attachedPlane = null;
                 // A real height move replaces the soft correction; a same-place recovery (dy = 0) keeps it.
                 if (dy != 0) FloorOffset = 0;
-                anchor.name = "Prototype board anchor";
+                anchor.name = "Board anchor";
                 boardRoot.SetPositionAndRotation(anchor.transform.position + Vector3.up * FloorOffset, Quaternion.Euler(0, anchor.transform.eulerAngles.y, 0));
                 if (old) Destroy(old.gameObject);
                 Debug.Log($"[BoardSetup] anchor replacement succeeded; offset={dy:F3}m state={anchor.trackingState}");
@@ -293,7 +293,7 @@ namespace ArHunt
                 if (attached)
                 {
                     generation++;
-                    anchor = attached; anchor.name = "Prototype board anchor";
+                    anchor = attached; anchor.name = "Board anchor";
                     attachedPlane = plane;
                     Status = "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.";
                     Debug.Log($"[BoardSetup] board anchor attached to plane at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}");
@@ -313,7 +313,7 @@ namespace ArHunt
                 if (!result.status.IsSuccess() || !result.value) { Status = "배치 실패: 바닥을 다시 비춰 주세요."; return; }
                 if (anchor) Destroy(anchor.gameObject);
                 anchor = result.value;
-                anchor.name = "Prototype board anchor";
+                anchor.name = "Board anchor";
                 Status = "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.";
                 Debug.Log($"[BoardSetup] board anchor placed at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}");
                 Poll();

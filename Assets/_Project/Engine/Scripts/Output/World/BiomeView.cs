@@ -30,7 +30,7 @@ namespace ArHunt
         public int DrawnPatches { get; private set; }
         public bool Visible { get; private set; }
 
-        public void Initialize() { lit = Shader.Find("MoleHunt/BiomeGround"); }
+        public void Initialize() { lit = Shader.Find("ArHunt/BiomeGround"); }
 
         /// <param name="blocked">Tests the final jittered centre and visual radius against objects and burrows.</param>
         public void Show(FloorGrid grid, BiomeLayout layout, float lift, bool visible, float featherWidth = .02f, Func<Vector2, float, bool> blocked = null, BiomeDecorationSettings decorationSettings = null, FloorGrid ground = null)
