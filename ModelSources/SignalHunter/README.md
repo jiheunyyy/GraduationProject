@@ -61,7 +61,7 @@ OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지�
 | `oga_chiptune-sfx-pack/` (wav 12개) | Chiptune SFX Pack | FrogPog | https://opengameart.org/content/chiptune-sfx-pack | CC0 | 1.81 MB | levelup(level_up)·hunt_success(level_passed) |
 | `kenney_interface-sounds.zip` | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 | 0.83 MB | 버튼을 누를 때 나는 소리 전부: click(click_001)·back(back_001)·confirm(select_001)·equip(drop_001)·error(minimize_008). 실패음은 2026-11-26에 바꿨다: 전에 쓰던 error_001(버즈)이 전투 효과음처럼 들린다는 피드백으로, 낮게 내려가는 부드러운 음(minimize_008)을 골랐다(길이·음높이·잡음 정도를 재서 고름). 제작 성공음(craft)은 이 팩이 아니라 Little Robot Sound Factory의 Jingle_Achievement_00이다: 제작 완료 팝업과 함께 나는 징글. 버튼 소리는 8비트 대신 "딸깍" 계열로 통일해 달라는 요청으로 다시 사용. OGG라서 `Tools/Setup/OggToWav.cs`로 WAV로 푼 뒤 빌드한다 |
 
-22개 모두 `Tools/build_audio.py`가 **모노로 섞고, 앞뒤 무음을 자르고, 음량(RMS −26~−27 dBFS, 최대값 0.5 이하)을 맞춰** 16비트 WAV로 쓴다. 메뉴 소리 11개는 `Resources/SignalAudio/`, 몰이 알림음 4개는 `Audio/Hunt/`, 주문 소리 7개는 `Audio/Spells/`에 둔다. 몰이 알림음과 주문 21개의 시전 소리 연결은 `Tools/Setup/ApplySignalSounds.cs`가 한다(주문은 속성별, 속성이 없으면 치기·베기로 나눔). 몬스터가 움직이는 소리와 오브젝트 소리(`Prototype/Audio/`)는 소리로 위치를 찾는 규칙에 쓰이므로 그대로 둔다.
+22개 모두 `Tools/build_audio.py`가 **모노로 섞고, 앞뒤 무음을 자르고, 음량(RMS −26~−27 dBFS, 최대값 0.5 이하)을 맞춰** 16비트 WAV로 쓴다. 메뉴 소리 11개는 `Resources/SignalAudio/`, 몰이 알림음 4개는 `Audio/Hunt/`, 주문 소리 7개는 `Audio/Spells/`에 둔다. 몰이 알림음과 주문 21개의 시전 소리 연결은 `Tools/Setup/ApplySignalSounds.cs`가 한다(주문은 속성별, 속성이 없으면 치기·베기로 나눔). 몬스터가 움직이는 소리와 오브젝트 소리(`Engine/Audio/`)는 소리로 위치를 찾는 규칙에 쓰이므로 그대로 둔다.
 
 ### 2026-11-25 추가분 (마법 이펙트)
 

@@ -106,5 +106,5 @@ GEMINI.md
 /.github/prompts/
 
 # Assistant handoffs are local notes; project tools and verification remain tracked.
-/Docs/Prototype/Archive/Agent-Handoff*.md
-/Docs/Prototype/Archive/Claude-*Handoff*.md
+/Docs/Archive/Agent-Handoff*.md
+/Docs/Archive/Claude-*Handoff*.md

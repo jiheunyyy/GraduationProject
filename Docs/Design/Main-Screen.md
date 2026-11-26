@@ -46,7 +46,7 @@ PC와 세로 폰 미리보기는 기존 CozyGui와 동일한 UI 입력 차단·�
 
 마법은 몬스터 속성에 따라 피해가 보정된다. 보스 공격은 각 장비 슬롯의 방어 속성에 대한 배율을 평균 내고 피해 감소를 적용한다. 빈 슬롯·무속성·미등록 상성은 1배다. 합산 방식과 슬롯별 가중치는 카탈로그/슬롯 데이터에서 변경할 수 있다. 결과 문구에는 실제 최종 피해와, 상성이 1배가 아닐 때 "효과적!"/"효과 약함"을 표시한다. 출시 데이터의 방어구(가죽 조끼)는 무속성이므로 피격 상성은 현재 1배이며, 보스 1·2단계 속성은 대지·얼음이다.
 
-편집 위치와 저장 구조는 [Monster-Database.md](Monster-Database.md), 제품 분리/빌드는 [Signal Hunter README](../../../Assets/_Project/Games/SignalHunter/README.md)를 참조한다.
+편집 위치와 저장 구조는 [Monster-Database.md](Monster-Database.md), 제품 분리/빌드는 [Signal Hunter README](../../Assets/_Project/Games/SignalHunter/README.md)를 참조한다.
 
 ## 화면 규칙 (2026-11-26)
 

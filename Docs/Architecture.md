@@ -1,0 +1,173 @@
+# 설계 개요
+
+이 저장소의 코드가 어떻게 나뉘어 있고 왜 그렇게 나눴는지를 설명합니다. 폴더와 클래스 이름은 2026-11-27 기준입니다.
+
+## 한눈에 보기
+
+게임이 둘 있고, 둘이 하나의 엔진을 함께 씁니다.
+
+```text
+Games/SignalHunter ──┐
+  메뉴, 성장, 도감,     │ 참조
+  제작, 진행도 저장      ▼
+                    Engine (네임스페이스 ArHunt)
+Games/MoleHunt ────▶   App      플레이 세션과 그 부품
+  씬과 데이터만           Input    AR, 깊이, 손동작, 음성, 터치
+                        Output   화면, 3D 표시, 소리, 진동, 기록
+                        Combat   몬스터·마법 데이터와 전투 진행
+                           │ 참조
+                           ▼
+                        Core (어셈블리 ArHunt.Core)
+                          바닥 분류, 필드 배치, 몰이, 전투,
+                          퀘스트, 진행도의 규칙
+```
+
+화살표는 "아는 방향"입니다. 게임은 엔진을 알고, 엔진은 Core를 압니다. 반대 방향은 없습니다.
+
+- **Core는 엔진의 나머지를 참조할 수 없습니다.** 별도 어셈블리(`ArHunt.Core`)로 컴파일하기 때문에, 규칙 코드가 화면이나 AR 코드를 부르면 컴파일이 되지 않습니다.
+- **엔진은 게임을 모릅니다.** 엔진의 실행 코드에는 `SignalHunter`라는 이름이 나오지 않습니다. 게임이 인터페이스와 연결점을 통해 자기를 끼워 넣습니다(아래 "게임과 엔진의 경계").
+
+| 위치 | 파일 수 | 줄 수 | 내용 |
+|---|---|---|---|
+| `Engine/Scripts/Core` | 59 | 약 12,500 | 규칙 |
+| `Engine/Scripts/App` | 16 | 약 4,200 | 플레이 세션 |
+| `Engine/Scripts/Input` | 16 | 약 4,800 | 입력 |
+| `Engine/Scripts/Output` | 47 | 약 12,300 | 출력 |
+| `Engine/Scripts/Combat` | 14 | 약 1,700 | 전투 데이터와 진행 |
+| `Games/SignalHunter/App` | 20 | 약 6,700 | 시그널 헌터 |
+
+줄 수는 서식을 정리한 뒤의 값입니다(한 줄에 한 문장, 줄 폭 120자).
+
+## Core: 규칙
+
+씬에 붙는 컴포넌트(MonoBehaviour)가 하나도 없는 순수한 클래스들입니다. 좌표와 색 같은 Unity의 값 타입은 쓰고, 편집용 데이터 형식 네 가지(바이옴, 터치 오브젝트, 퀘스트 정의와 목록)만 ScriptableObject입니다.
+
+| 폴더 | 맡은 일 | 대표 클래스 |
+|---|---|---|
+| `Field` | 스캔한 바닥을 격자로 만들고, 색으로 바닥 종류를 나누고, 바이옴을 배치 | `FloorGrid`, `FloorColorAnalysis`, `RuleBasedBiomeLayoutProvider` |
+| `Hunt` | 굴 위치 찾기, 땅속 몬스터의 움직임과 길 찾기, 한 라운드의 진행, 설치물과 오브젝트 | `HoleCandidateSearch`, `HuntSimulation`, `HuntNavigation`, `HuntRound` |
+| `Combat` | 턴과 콤보, 손동작 판정, 속성 상성 | `BossBattle`, `HandGestureInput`, `HandPoseClassifier` |
+| `Input` | 입력 요청의 대기열, 일시정지 사유, 음성 단어 판정 | `HuntInputQueue`, `GamePauseState`, `KeywordSpotter` |
+| `Progress` | 경험치와 레벨, 충전 횟수, 드랍, 제작, 장비 | `PlayerProgress`, `ActionCharges`, `LootTable` |
+| `Quests`, `Inventory`, `Records` | 퀘스트 선정과 판정, 몰이 가방, 기록 한 건의 형식 | `QuestSet`, `HuntInventory`, `RoundRecord` |
+
+규칙을 이렇게 떼어 둔 덕분에 카메라도 씬도 없이 편집 모드에서 검증할 수 있습니다. 몰이 한 판을 시간만 흘려 돌려 보거나, 저장 파일을 일부러 깨뜨려 복구를 확인하는 검사가 그렇게 돕니다.
+
+## 엔진의 나머지: 입력, 출력, 세션
+
+- **Input**은 기기에서 오는 것을 Core가 이해하는 형태로 바꿉니다. `ArFloorScanner`는 카메라 영상과 깊이를 바닥 관측으로, `ArHandForeground`는 MediaPipe의 손 인식 결과를 가위·바위·보 표본으로, `PhoneVoiceInput`은 Android 음성 인식 결과를 "주문이 들렸다"는 입력으로 바꿉니다. PC에서는 `DesktopInputAdapter`와 `DesktopFloorProvider`가 같은 자리를 채워서, 에디터에서 카메라 없이 같은 규칙을 돌립니다.
+- **Output**은 규칙의 상태를 사람에게 보여 줍니다. `BoardView`가 굴과 몬스터를, `HuntHud`와 `FlowHud`가 화면을, `AudioOutput`과 `HapticOutput`이 소리와 진동을 냅니다. 출력은 상태를 읽기만 하고 규칙을 바꾸지 않습니다.
+- **Combat**에는 몬스터·마법의 데이터 형식과, 일반 몬스터와 보스가 함께 쓰는 전투 진행(`BossBattleController`)이 있습니다.
+
+### 플레이 세션 `HuntSession`
+
+`HuntSession`은 위의 부품을 조립하고 한 프레임 안에서 무엇을 어떤 순서로 할지 정하는 클래스입니다. 씬에 하나 있습니다.
+
+실제 일은 대부분 다른 클래스에 넘겼습니다.
+
+| 클래스 | 넘겨받은 일 |
+|---|---|
+| `FieldLifecycle` | 관측한 바닥, 준비 중인 배치, 현재 라운드의 소유 |
+| `FieldPreparer` | 굴·바이옴·오브젝트 배치를 여러 프레임에 나눠 계산 |
+| `PreparationFlow` | 스캔 확정, 보여 준 필드 승인, 준비 단계의 앞뒤 이동 |
+| `FieldLayers` | 필드 위의 바이옴과 오브젝트, 각 레이어의 켜짐 여부 |
+| `FieldObjectRuntime` | 오브젝트의 사용 횟수, 재사용 대기, 터치 환불 |
+| `ToolController` | 설치, 철거, 가방의 한 가지 도구 상태 |
+| `RoundSettlement` | 라운드가 끝났을 때의 점수, 기록, 경험치 통지 |
+
+이 부품들은 세션을 붙들고 있지 않습니다. 필요한 순간에 "지금의 격자, 라운드, 플레이어 위치" 같은 값 묶음(`ToolContext`, `FieldObjectContext`, `FieldLayerContext`)을 받아 일하고, 자기 상태는 자기가 갖습니다.
+
+`HuntSession`에 남은 것은 조립(`Awake`)과 순서(`Update`)입니다. 이 둘은 문장의 순서 자체가 동작입니다. 예를 들어 깊이 입력은 도구보다 먼저 만들어져야 하고, 한 프레임 안에서는 입력 확인 → 라운드 진행 → 소리 → 화면의 순서가 지켜져야 합니다. 그래서 여러 컴포넌트로 흩지 않고 한 클래스에 두되, 이름 붙은 단계로 나누고 파일을 일곱 개로 갈라 읽기 쉽게 했습니다. 파일 구성은 [엔진 README](../Assets/_Project/Engine/README.md)에 있습니다.
+
+## 게임과 엔진의 경계
+
+엔진은 게임이 끼어들 수 있는 자리를 두 가지 방식으로 열어 둡니다.
+
+**1. 화면을 대신 그리는 인터페이스 네 개**
+
+| 인터페이스 | 게임이 그리는 것 |
+|---|---|
+| `IGameFrontEnd` | 첫 화면(메뉴) |
+| `IBattleFrontEnd` | 전투 화면 |
+| `IHuntResultFrontEnd` | 몰이 결과 화면 |
+| `ISettingsFrontEnd` | 설정 팝업 |
+
+구현하지 않은 화면은 엔진의 기본 화면이 그려집니다. 시그널 헌터의 `SignalHunterApp`은 넷을 모두 구현합니다. 두더지 몰이는 하나도 구현하지 않으며, 엔진의 기본 화면이 곧 그 게임의 화면입니다.
+
+**2. 정책을 묻는 연결점**
+
+`HuntSession`에는 게임이 값을 넣어 두는 대리자와 이벤트가 스무 개쯤 있습니다. 엔진은 결정이 필요한 순간에 이것을 부릅니다.
+
+- 어떤 몬스터가 나올지: `SelectMonster`
+- 지금 탐험이나 보스 재도전을 시작해도 되는지: `CanStartHunt`, `CanRetryBoss`
+- 전투에 적용할 장비 능력치, 드랍, 속성: `PlayerRules`, `BattleDrops`, `BattleElementRules`
+- 어떤 마법을 쓸 수 있는지: `SpellAvailable`
+- 일이 일어났음을 알림: `HuntStarted`, `ExperienceRewardReady`, `HuntItemUsed`, `HuntAbandoned`
+
+시그널 헌터는 시작할 때 이 연결점에 자기 규칙을 등록합니다(`SignalHunterProgress.cs`의 `InitializeProgress`). 예를 들어 "AP가 남아 있을 때만 탐험 시작"은 엔진이 아니라 게임이 답합니다.
+
+게임마다 다른 값은 데이터에도 있습니다. `GameIdentity` 에셋이 게임 이름, 저장 폴더, 설정 키, Android 패키지를 갖고, 각 게임의 `Settings/GameSettings.asset`이 밸런스 데이터의 출발점입니다.
+
+## 한 번의 탐험이 지나가는 길
+
+1. **스캔**: `ArFloorScanner`가 카메라와 깊이로 바닥을 관측해 `FloorGrid`를 채웁니다. 바닥 색으로 풀·모래·돌 같은 종류를 나눕니다.
+2. **필드 준비**: `FieldPreparer`가 굴 위치를 찾고 바이옴과 오브젝트를 배치합니다. 한 프레임을 오래 붙잡지 않도록 여러 프레임에 나눠 계산합니다.
+3. **확정**: 플레이어가 화면에서 본 배치만 `PreparationFlow`가 승인합니다. 게임은 이때 `SelectMonster`로 몬스터를 고릅니다.
+4. **몰이**: `HuntRound`와 `HuntSimulation`이 시간에 따라 몬스터를 움직입니다. 음성 주문, 오브젝트 터치, 장애물과 센서가 `HuntInputQueue`를 거쳐 들어오고, 각 요청은 승인이나 거절을 요청한 쪽에 직접 돌려받습니다.
+5. **포획과 전투**: 몬스터가 덫 굴로 나오면 `BossBattleController`가 전투를 엽니다. 손동작이 `HandGestureInput`에서 가위·바위·보로 확정되고, 그 조합이 마법이 됩니다.
+6. **정산**: `RoundSettlement`가 점수와 기록을 확정하고 경험치 이벤트를 알립니다. 시그널 헌터는 그 이벤트를 받아 `ProgressStore`에 보상을 저장합니다.
+
+## 시그널 헌터의 구조
+
+`SignalHunterApp`은 메뉴 전체를 그리는 한 클래스이고, 화면별로 파일 아홉 개에 나뉘어 있습니다(파일 지도는 [시그널 헌터 README](../Assets/_Project/Games/SignalHunter/README.md)). 화면은 Unity의 즉시 모드 GUI로 그립니다. 매 프레임 "지금 이 화면"을 코드로 다시 그리는 방식이라, 화면 하나가 메서드 하나입니다.
+
+상태를 쓰지 않는 그리기 부품은 별도 클래스로 뺐습니다. `SignalSkin`(패널, 버튼, 색), `DetailWidgets`(상세 카드의 부품), `BattleWidgets`(전투·결과 화면의 부품)입니다.
+
+### 저장
+
+진행도는 `ProgressStore`가 JSON 파일 하나로 저장합니다.
+
+- **검사하고 읽습니다.** 형식이나 범위가 틀린 파일은 기본값으로 덮지 않고, 사본으로 남긴 뒤 백업에서 복구합니다.
+- **바꿔치기로 씁니다.** 임시 파일에 쓴 뒤 원본과 교체하고 직전 상태를 백업으로 남깁니다. 쓰다가 앱이 꺼져도 원본이나 백업 중 하나는 온전합니다.
+- **같은 보상을 두 번 주지 않습니다.** 지급마다 `round:<라운드 ID>`, `battle:<전투 ID>` 같은 이름표가 붙고, 이미 처리한 이름표는 다시 적용하지 않습니다. 저장에 실패해 다시 시도하는 경우에도 중복되지 않습니다.
+- **쓰지 못하는 동안에는 쓰는 행동을 잠급니다.** AP·BP 사용과 제작이 해당합니다.
+
+## 검증
+
+사람이 폰으로 확인하는 것과 별개로, 스크립트가 규칙과 흐름을 검사합니다. 검증 코드는 두 곳에 있습니다.
+
+| 위치 | 성격 |
+|---|---|
+| `Assets/_Project/Engine/Editor/Verification` (24개) | 프로젝트와 함께 컴파일되는 검증 기반과 규칙 검사. `VerificationScope`가 임시 저장소를 만들고 끝나면 상태를 되돌립니다 |
+| `Tools/Verification` (45개) | 명령줄에서 Unity 에디터에 보내 실행하는 스크립트. 게임 빌드에 들어가지 않습니다 |
+
+묶음으로 실행합니다(`Tools/Verification/RunVerification.ps1`).
+
+| 묶음 | 진입점 수 | 실행 조건 | 검사하는 것 |
+|---|---|---|---|
+| `Core` | 5 | 편집 모드 | 엔진의 규칙과 데이터 연결 |
+| `SignalCore` | 8 | 편집 모드 | 시그널 헌터의 진행도, 경제, 제작, 드랍과 장비, 속성, 아이템, 저장 복구 |
+| `Runtime` | 7 | 두더지 씬 Play | 몰이 모델, 전투, 센서 출력, 앱 수명 주기, 필드 분리 |
+| `SignalRuntime` | 9 | 시그널 헌터 씬 Play | 실제 탐험과 보스전을 거친 보상, 충전 횟수, 메뉴 화면 |
+| `StateCleanup` | 17 | 두더지 씬 Play | 설치 흐름, 보스전, 조명, 음성 수명 등과 검증이 남긴 상태의 복구 |
+
+자동 검증이 보지 못하는 것은 실제 기기의 AR 추적, 손 인식, 음성 인식, 성능입니다. 이것들은 폰에서 직접 확인합니다.
+
+코드 서식은 CSharpier로 맞춥니다. 규칙은 루트의 `.editorconfig`(들여쓰기 4칸, 줄 폭 120자)에 있습니다.
+
+## 알고 있는 한계
+
+숨기지 않고 적어 둡니다.
+
+- **`HuntSession`은 여전히 큽니다.** 파일은 나눴지만 한 클래스입니다. 공개 변수와 대리자 연결점이 많아서 캡슐화가 약합니다. 연결점 스무 개를 인터페이스 하나로 묶으면 더 단정해지지만, 엔진·게임·검증 스크립트를 함께 고쳐야 해서 하지 않았습니다.
+- **`SignalHunterApp`도 한 클래스입니다.** 지금 보고 있는 페이지, 선택한 탭, 알림 문구 같은 화면 상태를 여러 화면이 함께 씁니다. 화면마다 클래스를 두는 설계가 교과서적이지만, 공유 상태를 먼저 정리해야 합니다.
+- **검증 스크립트 일부가 비공개 멤버를 이름으로 찾습니다.** 이름을 바꾸면 컴파일러가 아니라 검증이 알려 줍니다.
+- **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
+- **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다.
+
+## 더 읽을 것
+
+- [엔진 README](../Assets/_Project/Engine/README.md): 폴더별 역할과 클래스별 책임의 자세한 목록
+- [시그널 헌터 README](../Assets/_Project/Games/SignalHunter/README.md): 코드 파일, 데이터, 저장, 빌드
+- [개발용 도구](../Tools/README.md): 검증 실행 방법
+- [코드 정리 기록](Archive/2026-11-27-code-cleanup.md): 지금 구조가 되기까지 바꾼 것과 옛 이름 대응표

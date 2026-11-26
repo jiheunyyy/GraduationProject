@@ -6,7 +6,7 @@ namespace ArHunt
     /// <summary>Phone UI tokens and rendering, scaled from a 540-unit reference width. See UI-Design-Guide.md.</summary>
     public static class CozyGui
     {
-        // Phone UI design tokens, in a 540-unit reference width. See Docs/Prototype/Design/UI-Design-Guide.md.
+        // Phone UI design tokens, in a 540-unit reference width. See Docs/Design/UI-Design-Guide.md.
         public const float CardRadius = 8,
             ButtonRadius = 6,
             ModalRadius = 12;

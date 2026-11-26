@@ -5,14 +5,14 @@
 방 바닥을 휴대폰으로 스캔하면 그 위가 사냥터가 됩니다. 땅속에 숨은 몬스터를 소리와 진동으로 찾아 몰아서 포획하고, 가위·바위·보 손동작을 이어 마법을 써서 토벌합니다. 얻은 재료로 아이템과 장비를 만들어 단계별 보스에 도전합니다.
 
 <p>
-  <img src="Docs/Prototype/Images/SignalHunterUi/02_home.png" width="19%" alt="홈 화면">
-  <img src="Docs/Prototype/Images/SignalHunterUi/03_hunting.png" width="19%" alt="헌팅 선택">
-  <img src="Docs/Prototype/Images/SignalHunterUi/05_boss_battle.png" width="19%" alt="보스전">
-  <img src="Docs/Prototype/Images/SignalHunterUi/08_codex_monsters.png" width="19%" alt="몬스터 도감">
-  <img src="Docs/Prototype/Images/SignalHunterUi/10_crafting.png" width="19%" alt="제작대">
+  <img src="Docs/Images/SignalHunterUi/02_home.png" width="19%" alt="홈 화면">
+  <img src="Docs/Images/SignalHunterUi/03_hunting.png" width="19%" alt="헌팅 선택">
+  <img src="Docs/Images/SignalHunterUi/05_boss_battle.png" width="19%" alt="보스전">
+  <img src="Docs/Images/SignalHunterUi/08_codex_monsters.png" width="19%" alt="몬스터 도감">
+  <img src="Docs/Images/SignalHunterUi/10_crafting.png" width="19%" alt="제작대">
 </p>
 
-화면 사진은 Unity 에디터의 세로 화면 미리보기입니다. 보스전 사진은 카메라 영상 없이 찍은 것이라 배경이 검습니다. 다른 화면은 [`Docs/Prototype/Images/SignalHunterUi`](Docs/Prototype/Images/SignalHunterUi)에 있습니다.
+화면 사진은 Unity 에디터의 세로 화면 미리보기입니다. 보스전 사진은 카메라 영상 없이 찍은 것이라 배경이 검습니다. 다른 화면은 [`Docs/Images/SignalHunterUi`](Docs/Images/SignalHunterUi)에 있습니다.
 
 ## 게임 흐름
 
@@ -35,7 +35,7 @@
 | 저장 | JSON 파일. 형식 검사, 백업에서 복구, 손상 파일 보존 |
 | 검증 | Unity CLI로 실행하는 편집·플레이 모드 검증 스크립트 ([`Tools`](Tools/README.md)) |
 
-게임 규칙(몰이, 전투, 바닥 분류, 진행도)은 `ArHunt.Core` 어셈블리로 따로 묶고, 화면·AR·소리는 그 바깥에서 연결했습니다.
+게임 규칙(몰이, 전투, 바닥 분류, 진행도)은 `ArHunt.Core` 어셈블리로 따로 묶고, 화면·AR·소리는 그 바깥에서 연결했습니다. 계층과 클래스가 어떻게 나뉘어 있는지는 [설계 개요](Docs/Architecture.md)에 있습니다.
 
 ## 실행과 빌드
 
@@ -52,10 +52,10 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 |---|---|
 | [`Assets/_Project/Games/SignalHunter`](Assets/_Project/Games/SignalHunter/README.md) | 이 게임의 화면, 성장·도감·제작, 전용 데이터, 씬, 빌드 |
 | [`Assets/_Project/Engine`](Assets/_Project/Engine/README.md) | 두 게임이 함께 쓰는 플레이 코드(AR, 몰이, 전투, 손동작·음성 입력, 소리·진동)와 모델·소리·글꼴 |
-| `Assets/_Project/Games/MoleHunt` | 초기 프로토타입 「두더지 몰이」의 씬과 데이터 |
+| [`Assets/_Project/Games/MoleHunt`](Assets/_Project/Games/MoleHunt/README.md) | 먼저 만든 「두더지 몰이」의 씬과 데이터 |
 | `Assets/Plugins`, `Packages` | 외부 플러그인과 패키지 |
 | [`Tools`](Tools/README.md) | 검증·에셋 설정·변환 스크립트. 게임 빌드에는 들어가지 않습니다 |
-| [`Docs/Prototype`](Docs/Prototype/README.md) | 설계 문서, 시험 안내, 단계별 개발 기록 |
+| [`Docs`](Docs/README.md) | 설계 개요, 기능별 설계 문서, 시험 안내, 단계별 개발 기록 |
 | [`ModelSources`](ModelSources/README.md) | 모델·음원 원본과 출처·라이선스 기록 |
 
 이 저장소에는 게임이 둘 들어 있습니다. 먼저 만든 「두더지 몰이」(`MoleHunt_Main` 씬)에서 AR 몰이와 전투를 완성했고, 「시그널 헌터」는 그 위에 성장·도감·제작·보스 단계를 더한 게임입니다. 두 게임은 저장 폴더와 Android 패키지 이름이 서로 다릅니다.
@@ -74,16 +74,17 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 
 `SignalCore`는 편집 모드에서, `SignalRuntime`은 `SignalHunter_Main` 씬을 Play한 상태에서 돌립니다. 검증은 임시 저장소를 써서 실제 진행도를 건드리지 않습니다. 묶음별 내용은 [검증 진입점 목록](Tools/Verification/EntryPoints.md)에 있습니다.
 
-실기기 시험 기록과 남은 확인 항목은 [`Docs/Prototype/Testing`](Docs/Prototype/Testing)과 [`Docs/Prototype/Archive`](Docs/Prototype/Archive)의 단계별 기록에 있습니다.
+실기기 시험 기록과 남은 확인 항목은 [`Docs/Testing`](Docs/Testing)과 [`Docs/Archive`](Docs/Archive)의 단계별 기록에 있습니다.
 
 ## 문서
 
-- [메인 화면과 성장 규칙](Docs/Prototype/Design/Main-Screen.md)
-- [몬스터 선택·도감·획득 경로](Docs/Prototype/Design/Monster-Database.md)
-- [일반 몬스터와 보스의 공통 전투](Docs/Prototype/Design/Shared-Monster-Combat.md)
-- [손동작 조합 마법 기획](Docs/Prototype/Design/Attack-Magic-Design.md), [손동작 인식](Docs/Prototype/Design/HandGestureIntegration.md)
-- [UI 디자인 기준](Docs/Prototype/Design/UI-Design-Guide.md)
-- [전체 문서 목록](Docs/Prototype/README.md)
+- [설계 개요](Docs/Architecture.md): 계층, 핵심 클래스, 게임과 엔진의 경계
+- [메인 화면과 성장 규칙](Docs/Design/Main-Screen.md)
+- [몬스터 선택·도감·획득 경로](Docs/Design/Monster-Database.md)
+- [일반 몬스터와 보스의 공통 전투](Docs/Design/Shared-Monster-Combat.md)
+- [손동작 조합 마법 기획](Docs/Design/Attack-Magic-Design.md), [손동작 인식](Docs/Design/HandGestureIntegration.md)
+- [UI 디자인 기준](Docs/Design/UI-Design-Guide.md)
+- [전체 문서 목록](Docs/README.md)
 
 ## 외부 에셋과 라이선스
 
@@ -125,4 +126,4 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 - AI 도구와 함께 만든 커밋에는 `Co-Authored-By` 표기가 남아 있습니다.
 - `Tools`는 Unity CLI로 실행하는 검증·설정 스크립트입니다. 검증과 에셋 생성 과정을 재현할 수 있도록 저장소에 포함합니다.
 - `.claude`, `.agents`, `.codex` 등의 에이전트 설정·스킬과 인수인계 메모는 로컬 개발용이며 Git 추적에서 제외합니다.
-- 게임 기획, 단계마다의 결정, 실기기 시험은 작성자가 했습니다. 그 과정은 [`Docs/Prototype/Archive`](Docs/Prototype/Archive)의 단계별 기록에 남아 있습니다.
+- 게임 기획, 단계마다의 결정, 실기기 시험은 작성자가 했습니다. 그 과정은 [`Docs/Archive`](Docs/Archive)의 단계별 기록에 남아 있습니다.

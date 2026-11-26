@@ -92,7 +92,7 @@ unity command run_script --file Tools/Verification/VerifyHuntModel.cs --entry Ve
 
 `PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
 
-Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Prototype/Archive/Tools-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
+Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Archive/AgentScripts-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
 
 ## 남은 상태 변경 검증의 복구 점검
 
@@ -101,7 +101,7 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, �
 `StateCleanup`은 설치 Preview/Run, 기기 조작, 보스 Runtime/MovingUi/Review, 바이옴 재시작, 마법 연출 연결, 음성 수명, 조명 보정/메인 광원, 모델 확인, DesktopBugSweep Preview/Run 및 규칙 연결·도구·포획 전투 Runtime의 17개 진입점을 실행한다. 상태를 바꾸고 정리하지 않던 경로에만 공통 Runtime 범위를 적용했다. 순수 계산 검증과 기존에 안전한 복구를 갖춘 검증은 유지했다.
 
 - 미리보기·게임 정지·PC 시선·보스의 가상 pause/focus 상태·임시 기록 저장소는 원래 값으로 복구한다. 설치/철거 도구 상태는 종료 시 닫는다.
-- 조명 검증은 실제 이전 품질과 enabled 값을 복구한다. 모델 검증은 Bootstrap의 원래 enabled 값을 복구한다. 음성 및 마법 테스트용 객체는 초기화 전에 소유권을 등록한다.
+- 조명 검증은 실제 이전 품질과 enabled 값을 복구한다. 모델 검증은 `HuntSession`의 원래 enabled 값을 복구한다. 음성 및 마법 테스트용 객체는 초기화 전에 소유권을 등록한다.
 - `VerifyInstallationFlow.Preview`의 정적 검사 목록을 매번 초기화한다. HUD 숨김은 도구 정지를 유지하고 명시적인 메뉴 닫기가 해제하는 현재 규칙을 검사한다.
 - `VerifyEngineModels.Live`의 위치 비교는 보드 좌표로 수행하며 표면 높이는 몬스터 프로필에서 계산한다.
 - `DesktopBugSweep.Run`은 실패를 AggregateException으로 전달한다. 랜덤 모델 구성의 자식 개수가 일정하다고 가정하지 않고 이전 객체의 제거와 새 배치의 일치를 검사한다.

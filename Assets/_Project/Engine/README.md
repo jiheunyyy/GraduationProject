@@ -1,6 +1,8 @@
-# 통합 프로토타입
+# 공용 엔진 (ArHunt)
 
-실행 씬: `../Games/MoleHunt/Scenes/MoleHunt_Main.unity`
+두 게임(두더지 몰이, 시그널 헌터)이 함께 쓰는 코드와 자원입니다. 바닥 스캔과 필드 준비, 몰이, 전투, 손동작·음성 입력, 소리·진동·화면 표시가 여기 있습니다. 게임마다 다른 메뉴·성장·밸런스 데이터는 `../Games` 아래에 있습니다. 전체 구조와 그렇게 나눈 이유는 [설계 개요](../../../Docs/Architecture.md)에 있습니다.
+
+엔진만으로 실행하는 씬은 없습니다. 두더지 몰이는 `../Games/MoleHunt/Scenes/MoleHunt_Main.unity`, 시그널 헌터는 `../Games/SignalHunter/Scenes/SignalHunter_Main.unity`로 실행합니다.
 
 일반몹은 몰이 → 포획 → 반격 없는 전투 → 몰이 결과로 진행합니다. 시작 화면의 보스전은 별도 전투 프로필과 반격·카메라 방향 회피를 사용합니다. 콤보·마법·조준·부위 판정은 공통입니다.
 
@@ -8,7 +10,7 @@
 
 | 폴더 | 역할 |
 |---|---|
-| `Scripts/App` | 초기화, 전체 게임 흐름, 중앙 설정, 필드 준비 |
+| `Scripts/App` | 플레이 세션(`HuntSession`), 필드 준비, 필드 레이어, 도구, 중앙 설정 |
 | `Scripts/Core/Hunt` | 몰이·굴·오브젝트·센서 규칙 |
 | `Scripts/Core/Combat` | 턴·콤보·마법 공격 규칙 |
 | `Scripts/Core/Field` | 바닥·색상·바이옴·스캔 규칙 |
@@ -19,17 +21,36 @@
 | `Scripts/Output/Audio`, `Haptics`, `Diagnostics`, `Records` | 음향·진동·진단·저장 |
 | `Editor/Build`, `Inspectors`, `Setup`, `Verification` | 빌드 준비·Inspector·검증 설정·규칙 검증. 두더지 씬 구성과 APK 빌드는 `../Games/MoleHunt/Editor` |
 
-`Scripts/Core/ArHunt.Core.asmdef`는 그대로 유지했습니다. Core 파일은 이 폴더 아래에서 관리하며, Unity 런타임 연결 코드를 옮겨 넣지 않습니다. 클래스·네임스페이스는 폴더 정리로 변경하지 않았습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
+`Scripts/Core`는 `ArHunt.Core` 어셈블리로 따로 컴파일합니다. 규칙만 두는 곳이라 씬에 붙는 컴포넌트(MonoBehaviour)는 넣지 않으며, 어셈블리 경계 때문에 Core의 코드는 그 바깥의 입력·출력·세션 코드를 참조할 수 없습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
+
+큰 클래스 두 개는 한 클래스를 여러 파일로 나눠 두었습니다.
+
+| 클래스 | 파일 | 담은 것 |
+|---|---|---|
+| `HuntSession` | `HuntSession.cs` | 세션이 갖고 있는 것: 씬 연결, 게임이 끼워 넣는 연결점, 상태 |
+| | `HuntSessionStartup.cs` | 시작할 때 부품을 의존 순서대로 조립하고, 끝날 때 정리 |
+| | `HuntSessionFrame.cs` | 한 프레임: 입력 확인, 명령 처리, 라운드 진행, 화면 반영 |
+| | `HuntSessionFlow.cs` | 다음에 갈 곳: 첫 화면, 스캔, 라운드, 포획·보스 전투, 진단 |
+| | `HuntSessionField.cs` | 스캔한 바닥을 플레이할 필드로 준비하고 확정 |
+| | `HuntSessionLayers.cs` | 바이옴·오브젝트·퀘스트를 바깥에서 부르는 창구 |
+| | `HuntSessionTools.cs` | 설치 도구(센서, 장애물)와 개발자용 점검 |
+| `HuntHud` | `HuntHud.cs` | 상태와 진입점 `OnGUI` |
+| | `HuntHudDesktop.cs` | PC 개발자 화면과 디버그 글 |
+| | `HuntHudPhone.cs` | 폰 플레이 화면의 뼈대 |
+| | `HuntHudTools.cs` | 도구 막대, 가방, 설치 메뉴, 배치·철거 카드 |
+| | `HuntHudResult.cs` | 몰이 결과 화면 |
+| | `HuntHudQuests.cs` | 퀘스트 토글과 목록 |
 
 ## 데이터와 에셋
 
-`../Games/MoleHunt/Settings/GameSettings.asset`은 전체 연결의 시작점입니다. 몬스터·마법·아이템·퀘스트·손 인식·오브젝트·바이옴은 각각 연결된 에셋에서 편집합니다. 모델·음향·Resources·ARRig·씬의 기존 위치는 유지합니다.
+게임마다 `Settings/GameSettings.asset`이 그 게임의 전체 연결이 시작되는 설정입니다(두더지 몰이는 `../Games/MoleHunt/Settings`, 시그널 헌터는 `../Games/SignalHunter/Settings`). 몬스터·마법·아이템·퀘스트·손 인식·오브젝트·바이옴은 각각 연결된 에셋에서 편집합니다. 모델·소리·셰이더·AR 장비(`Models`, `Audio`, `Resources`, `ARRig`)는 이 폴더에 있고 두 게임이 함께 씁니다.
 
-- [문서 목록](../../../Docs/Prototype/README.md)
-- [공통 전투](../../../Docs/Prototype/Design/Shared-Monster-Combat.md)
-- [데이터 편집](../../../Docs/Prototype/Design/Gameplay-Data-Assets.md)
+- [설계 개요](../../../Docs/Architecture.md)
+- [문서 목록](../../../Docs/README.md)
+- [공통 전투](../../../Docs/Design/Shared-Monster-Combat.md)
+- [데이터 편집](../../../Docs/Design/Gameplay-Data-Assets.md)
 - [개발·검증 도구](../../../Tools/README.md)
-- [이전 README와 단계별 이력](../../../Docs/Prototype/Archive/Prototype-README-before-organization.md)
+- [이전 README와 단계별 이력](../../../Docs/Archive/Prototype-README-before-organization.md)
 
 과거 문서의 빌드·검증 수치는 당시 상태입니다. 최신 소스의 모바일 실기기 검증 완료를 뜻하지 않습니다.
 
@@ -40,10 +61,11 @@
 - 휴대폰 HUD가 새 라운드를 처음 그릴 때는 안내·피드백만 초기화한다. 그리기 전에 열린 인벤토리·설치·철거 상태를 닫거나 게임 정지를 해제하지 않는다.
 - `PhoneDepthInput`: 깊이/색상 샘플, 환경 높이, 실제 물체 윤곽을 관측한다. 기존 진단 도구용 설치 API는 `ToolController`로 전달하는 호환 인터페이스다.
 - `HuntInputQueue.SubmitTracked`: 요청 ID와 완료 콜백. 라운드·시뮬레이션이 승인/거절 이유를 직접 돌려주고, 폐기된 요청은 취소 결과를 받는다. 전달된 입력을 뒤늦게 카운터·좌표로 맞추지 않는다. 오브젝트 사용 횟수는 취소된 요청에만 환불한다.
-- `FieldLifecycle`: 관측 바닥·배치 준비·현재 라운드의 소유자. 스캔 갱신·확정·재시작이 한 라운드 생성 경로를 사용한다. 확정 필드 재시도는 기존 굴 위치를 유지한다. Bootstrap은 표시·음향·AR 연결을 담당한다.
-- `PreparationFlow`: 스캔 확정, 보여 준 필드, 준비 단계 뒤로 이동, 음성 재확인. 준비 완료 필드 표시는 Update에서 수행한다. 초기화 이벤트를 UI가 구독하며, Bootstrap이 UI를 거쳐 준비 상태를 초기화하지 않는다. Repaint에서 보여 준 필드를 기록하는 것은 사용자가 실제로 본 배치만 확정하기 위한 승인 기준이다.
-- `RoundSettlement`: 퀘스트 정산·기록·경험치 이벤트·저장 재시도. Bootstrap은 전투 분기보다 먼저 재시도를 호출한다.
-- `FieldObjectRuntime`: 오브젝트 사용 횟수·쿨다운·장애물 가림·미전달 터치 환불. `FieldObjectContext`로 현재 필드·라운드·플레이어 위치·필요 수치만 받고, 입력 큐·표시·음향 콜백은 초기화 시 연결한다. Bootstrap 참조를 보관하지 않는다.
+- `FieldLifecycle`: 관측 바닥·배치 준비·현재 라운드의 소유자. 스캔 갱신·확정·재시작이 한 라운드 생성 경로를 사용한다. 확정 필드 재시도는 기존 굴 위치를 유지한다. `HuntSession`은 표시·음향·AR 연결을 담당한다.
+- `FieldLayers`: 필드 위의 바이옴 패치와 터치 오브젝트. 두 배치와 각 레이어의 켜짐 여부, 어느 준비 필드의 레이어를 보여 주고 있는지를 갖고, 배치나 스위치가 바뀔 때 표시·오브젝트 런타임·라운드를 함께 맞춘다. `FieldLayerContext`로 현재 격자·확정 바닥·굴 배치·라운드·표시 높이만 받는다.
+- `PreparationFlow`: 스캔 확정, 보여 준 필드, 준비 단계 뒤로 이동, 음성 재확인. 준비 완료 필드 표시는 Update에서 수행한다. 초기화 이벤트를 UI가 구독하며, `HuntSession`이 UI를 거쳐 준비 상태를 초기화하지 않는다. Repaint에서 보여 준 필드를 기록하는 것은 사용자가 실제로 본 배치만 확정하기 위한 승인 기준이다.
+- `RoundSettlement`: 퀘스트 정산·기록·경험치 이벤트·저장 재시도. `HuntSession`은 전투 분기보다 먼저 재시도를 호출한다.
+- `FieldObjectRuntime`: 오브젝트 사용 횟수·쿨다운·장애물 가림·미전달 터치 환불. `FieldObjectContext`로 현재 필드·라운드·플레이어 위치·필요 수치만 받고, 입력 큐·표시·음향 콜백은 초기화 시 연결한다. `HuntSession` 참조를 보관하지 않는다.
 - `GameSettings.ValidateDataAssets`: 몰이 대상·보스·기술 데이터베이스·아이템 지급·손 인식·퀘스트 데이터베이스 참조와 기술 목록 유효성을 Awake에서 한 번 검사한다. 빠진 참조는 첫 포획이나 보스 버튼이 아니라 시작 시점에 실패한다.
 - `GameSettings.CreateHuntSessionCopy`: 실행 세션의 설정과 몰이 몬스터 프로필 복사본. 준비 경로·몰이 규칙·모델·제목·포획 전투가 같은 대상에서 파생된다. 원본 에셋이나 선택 필드를 바꿔도 이미 시작한 세션의 대상을 교체하지 않는다. 원본 변경은 다음 실행부터 적용한다.
 - `BoardView`: 몰이 모델·굴·덫·디버그 위치와 하위 표시 클래스 연결. `ScanProgressView`는 스캔 점·외곽선, `BoardFloorView`는 PC 바닥·실측/보간 격자, `BoardPlacementView`는 장애물·설치 미리보기를 담당하며 생성한 메시·재질도 각각 해제한다.
@@ -51,7 +73,7 @@
 - `HuntSimulation`: 놀람 종료와 굴 도착/포획 전환을 공통 메서드에서 처리한다. 경로와 도망 여부를 함께 갱신하며, 유인 상태는 없음·이동·머무름 중 하나만 갖는다. 시간 경계 분할·난수 선택 순서·이벤트 순서는 유지한다.
 - `BossBattleController`: 일반몹과 보스의 공통 전투 진행 연결. 전투 규칙·기술 목록은 런타임 복사본을 만들기 전에 원본으로 검증하며, 검증 실패는 복사본을 남기지 않는다. 포획 전투 진입은 라운드당 한 번만 시도하고, 실패하면 예외를 한 번 기록한 뒤 일반 몰이 결과 화면으로 진행한다. 일시정지·포커스·추적 복귀 직후의 큰 프레임 간격은 전투 틱에서 0.1초로 제한해 예고 시간이 한 번에 소진되지 않는다.
 - `QuestConditions`: 조건별 선정 가능 여부·선정 매개변수·이벤트 판정을 한 구현으로 묶는다. `QuestSet`은 추첨, `QuestJudge`는 포획 필요 여부 적용, `RoundScore`는 보상 합산을 맡는다. 새 조건은 enum과 등록표에 구현을 함께 추가하며, 미지원 조건은 에셋 검증과 실행 시 거부한다.
-- `DesktopCommands`: PC 행동 키와 화면/일시정지별 허용 조건을 해석한다. Bootstrap은 명령 실행만 담당하고, `DesktopInputAdapter`는 카메라 이동·조준점 계산·게임 입력 전달을 맡는다. 진단/정지 중 행동 입력과 재시작 단축키를 차단하며, 시작 화면의 Enter와 진단 화면을 닫는 F8은 허용한다. 재시작·셔플·화면 전환 키가 눌린 프레임에는 이전 판의 행동 입력을 보내지 않는다.
+- `DesktopCommands`: PC 행동 키와 화면/일시정지별 허용 조건을 해석한다. `HuntSession`은 명령 실행만 담당하고, `DesktopInputAdapter`는 카메라 이동·조준점 계산·게임 입력 전달을 맡는다. 진단/정지 중 행동 입력과 재시작 단축키를 차단하며, 시작 화면의 Enter와 진단 화면을 닫는 F8은 허용한다. 재시작·셔플·화면 전환 키가 눌린 프레임에는 이전 판의 행동 입력을 보내지 않는다.
 - `ArHandForeground`: 카메라 영상 유효성과 콤보 입력 세대를 별도로 관리한다. 공격·콤보 초기화는 현재 손 가림을 유지하고, 초기화 전 촬영 결과의 제스처만 무시한다. 추적 중단·화면 변경·영상 만료는 손 가림도 무효화한다.
 - 전투 앵커: 기기에서 `BossBattleController`는 `ARAnchor → Battle root → BossModelView → 모델` 계층을 만든다. 보스는 월드 자세로 즉시 나타나고 같은 자세로 `ARAnchorManager.TryAddAnchorAsync`(자유 앵커, 바닥 평면 불필요)를 요청해 성공하면 Battle root를 앵커 아래로 옮긴다. 30cm 미만의 앵커 보정은 Battle root의 로컬 위치로 흡수해 0.3초에 걸쳐 되돌리고, 그 이상은 즉시 따라간다(추적 상실과 함께 오며 그동안 보스는 숨겨진다). 보정은 부착 시점의 기준 로컬 오프셋 위에 더하며 회전은 흡수하지 않는다. 앵커 요청은 스폰당 최대 3회(최초 요청·실패/5초 무응답 뒤 재시도·추적 상실 교체 모두 포함)이고 5초 간격이며, 새 전투·재도전의 Spawn마다 초기화한다. 세대 번호 증가는 요청을 취소하지 않으므로 늦게 도착한 앵커는 파괴한다. 세션은 추적 중인데 앵커만 2초 넘게 추적을 잃으면 교체를 요청한다. 앵커 매니저가 없으면 바로 포기하고, 서브시스템이 아직 실행 전이면 시도 횟수를 쓰지 않고 1초 간격으로 최대 15초 재확인한 뒤 포기한다. 앵커 생성 실패·미지원이면 월드 배치 그대로 진행한다. 에디터와 포획 전투도 같은 계층을 쓰며 에디터는 앵커 없이 동작한다.
 - `MonsterModelMotion`의 절차형 움직임은 보스 뷰의 **로컬** 위치·회전을 흔든다. 부모(Battle root)가 앵커 보정으로 움직여도 모델 움직임과 충돌하지 않는다.
@@ -59,7 +81,7 @@
 - `BattleHud` / `BattleDesktopInput` / `SpellEffects`: 전투 화면·PC 입력·마법 광선과 소리.
 - `BattleEnvironmentScope`: 전투 중 몰이 환경 정지 및 기존 스캐너·보드·카메라 상태 복구.
 
-기존 `PhoneVoiceInput.FreezeGame`은 개발 도구 호환용이며, setter는 Manual 사유만 변경한다. 새 기능은 자기 PauseReason을 사용해야 한다. 게임 규칙/에셋·클래스 이름·네임스페이스는 유지했다. Bootstrap에는 필드 구성과 앱 흐름 연결이 여전히 남아 있으며 전체 의존성 제거를 완료한 구조는 아니다.
+기존 `PhoneVoiceInput.FreezeGame`은 개발 도구 호환용이며, setter는 Manual 사유만 변경한다. 새 기능은 자기 PauseReason을 사용해야 한다. `HuntSession`에는 부품 조립과 한 프레임의 순서 결정이 남아 있다. 이를 한 클래스에 둔 이유는 [설계 개요](../../../Docs/Architecture.md)에 적었다.
 
 ## 바이옴·도망 규칙 편집
 
