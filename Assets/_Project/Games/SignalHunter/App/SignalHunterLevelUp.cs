@@ -220,49 +220,7 @@ namespace SignalHunter
                 : SignalSkin.Icon("action_craft");
             if (Event.current.type == EventType.Layout)
             {
-                // What it is worth: a spell's element and damage, an armour's protection, how many of an item are owned now.
-                craftedRows.Clear();
-                if (spell)
-                {
-                    var element = catalog.elements.FirstOrDefault(e => e && e.id == spell.elementId);
-                    craftedRows.Add(
-                        new ResultRow(
-                            SignalSkin.Icon("element_" + (element ? element.id : "none")),
-                            "속성",
-                            element ? element.displayName : "무속성"
-                        )
-                    );
-                    craftedRows.Add(
-                        new ResultRow(SignalSkin.Icon("action_boss"), "기본 피해", spell.damage.ToString())
-                    );
-                }
-                else if (item)
-                {
-                    int owned = Progress.Player.Data.inventory.items.Find(s => s.id == item.id)?.quantity ?? 0;
-                    craftedRows.Add(new ResultRow(icon, "가진 수", owned + "개"));
-                    if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
-                        craftedRows.Add(
-                            new ResultRow(
-                                SignalSkin.Icon("action_boss"),
-                                item.element ? item.element.displayName + " 마법 피해" : "모든 마법 피해",
-                                $"+{item.attackBonusPercent:0.#}%"
-                            )
-                        );
-                    else if (item.kind == ItemKind.Equipment)
-                    {
-                        craftedRows.Add(
-                            new ResultRow(
-                                SignalSkin.Icon("slot_body"),
-                                "받는 피해",
-                                $"-{item.damageReductionPercent:0.#}%"
-                            )
-                        );
-                        if (item.bonusHealth > 0)
-                            craftedRows.Add(
-                                new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + item.bonusHealth)
-                            );
-                    }
-                }
+                CollectCraftedRows(spell, item, icon);
             }
             string made =
                 spell ? spell.displayName
@@ -294,24 +252,7 @@ namespace SignalHunter
             var slot = new Rect(area.center.x - frame * .5f, area.y + 72, frame, frame);
             SignalSkin.Card(slot, true, false);
             SignalSkin.DrawIcon(new Rect(slot.x + 22, slot.y + 18, frame - 44, frame - 44), icon);
-            (float dx, float dy, float size, float phase)[] stars =
-            {
-                (-.5f, -.5f, 3, 0),
-                (.5f, -.5f, 2, 1.7f),
-                (-.5f, .5f, 2, 2.6f),
-                (.5f, .5f, 3, .9f),
-                (-.86f, 0, 2, 3.4f),
-                (.86f, 0, 2, 1.2f),
-            };
-            foreach (var star in stars)
-            {
-                float glow = .5f + .5f * Mathf.Sin(age * 5 + star.phase * 2);
-                SignalSkin.Star(
-                    new Vector2(slot.center.x + star.dx * (frame + 22), slot.center.y + star.dy * (frame + 14) - 3),
-                    star.size * (.8f + .2f * glow),
-                    new Color(DetailStar.r, DetailStar.g, DetailStar.b, .35f + .65f * glow)
-                );
-            }
+            DrawTwinklingStars(slot, frame, age);
             float y = slot.yMax + 14;
             CozyGui.Title(new Rect(area.x, y, area.width, 34), made, 22, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
             y += 34 + 14;
@@ -329,6 +270,70 @@ namespace SignalHunter
             {
                 CloseCrafted();
                 SignalAudio.Play("confirm");
+            }
+        }
+
+        void CollectCraftedRows(AttackSpellDefinition spell, ItemDefinition item, Texture2D icon)
+        {
+            // What it is worth: a spell's element and damage, an armour's protection, how many of an item are owned now.
+            craftedRows.Clear();
+            if (spell)
+            {
+                var element = catalog.elements.FirstOrDefault(e => e && e.id == spell.elementId);
+                craftedRows.Add(
+                    new ResultRow(
+                        SignalSkin.Icon("element_" + (element ? element.id : "none")),
+                        "속성",
+                        element ? element.displayName : "무속성"
+                    )
+                );
+                craftedRows.Add(new ResultRow(SignalSkin.Icon("action_boss"), "기본 피해", spell.damage.ToString()));
+            }
+            else if (item)
+            {
+                int owned = Progress.Player.Data.inventory.items.Find(s => s.id == item.id)?.quantity ?? 0;
+                craftedRows.Add(new ResultRow(icon, "가진 수", owned + "개"));
+                if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
+                    craftedRows.Add(
+                        new ResultRow(
+                            SignalSkin.Icon("action_boss"),
+                            item.element ? item.element.displayName + " 마법 피해" : "모든 마법 피해",
+                            $"+{item.attackBonusPercent:0.#}%"
+                        )
+                    );
+                else if (item.kind == ItemKind.Equipment)
+                {
+                    craftedRows.Add(
+                        new ResultRow(SignalSkin.Icon("slot_body"), "받는 피해", $"-{item.damageReductionPercent:0.#}%")
+                    );
+                    if (item.bonusHealth > 0)
+                        craftedRows.Add(
+                            new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + item.bonusHealth)
+                        );
+                }
+            }
+        }
+
+        // Six stars at the corners and sides of the golden frame, each twinkling out of step.
+        void DrawTwinklingStars(Rect slot, float frame, float age)
+        {
+            (float dx, float dy, float size, float phase)[] stars =
+            {
+                (-.5f, -.5f, 3, 0),
+                (.5f, -.5f, 2, 1.7f),
+                (-.5f, .5f, 2, 2.6f),
+                (.5f, .5f, 3, .9f),
+                (-.86f, 0, 2, 3.4f),
+                (.86f, 0, 2, 1.2f),
+            };
+            foreach (var star in stars)
+            {
+                float glow = .5f + .5f * Mathf.Sin(age * 5 + star.phase * 2);
+                SignalSkin.Star(
+                    new Vector2(slot.center.x + star.dx * (frame + 22), slot.center.y + star.dy * (frame + 14) - 3),
+                    star.size * (.8f + .2f * glow),
+                    new Color(DetailStar.r, DetailStar.g, DetailStar.b, .35f + .65f * glow)
+                );
             }
         }
     }

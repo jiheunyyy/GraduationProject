@@ -121,7 +121,6 @@ namespace SignalHunter
             listScroll = Vector2.zero;
             notice = "";
             detail = null;
-            selectedEntry = null;
             CloseCrafted();
         }
 
@@ -531,7 +530,6 @@ namespace SignalHunter
                     tab = i;
                     listScroll = Vector2.zero;
                     notice = "";
-                    selectedEntry = null;
                     detail = null;
                     selectedRecipe = null;
                     return;
@@ -547,118 +545,114 @@ namespace SignalHunter
                 ih = sheet.height - 44;
             if (CurrentPage == Page.BossStages)
             {
-                // Only BP is spent here. Each stage shows who waits there, like the codex: a silhouette until it opens.
-                DrawCharges(new Rect(ix, iy, iw, ChargeLine), "BP", "charge_bp", Progress.Player.Data.bossCharges);
-                const float row = 120,
-                    tall = 108,
-                    portrait = 84;
-                float listTop = iy + ChargeLine + 12,
-                    content = catalog.bosses.Length * row - (row - tall),
-                    room = ih - ChargeLine - 12 - (string.IsNullOrEmpty(notice) ? 0 : 68);
-                bool scrolls = content > room + .5f;
-                float listHeight = scrolls ? Mathf.Max(80, room) : content,
-                    cardWidth = scrolls ? iw - 25 : iw;
-                listScroll = GUI.BeginScrollView(
-                    new Rect(ix, listTop, iw, listHeight),
-                    listScroll,
-                    new Rect(0, 0, cardWidth, content)
-                );
-                for (int i = 0; i < catalog.bosses.Length; i++)
-                {
-                    var stage = catalog.bosses[i];
-                    int cleared = Progress.Player.Data.bossStagesCleared;
-                    bool open = stage.stage <= cleared + 1;
-                    var card = new Rect(0, i * row, cardWidth, tall);
-                    // The whole card is the way in; a closed stage is not tappable.
-                    bool chosen = SignalSkin.Card(card, false, open);
-                    var face = new Rect(card.x + 12, card.y + 9, portrait, portrait);
-                    SignalSkin.Slot(face);
-                    if (stage.boss && Event.current.type == EventType.Repaint)
-                    {
-                        var tint = GUI.color;
-                        GUI.color = open ? Color.white : Color.black;
-                        GUI.DrawTexture(
-                            new Rect(face.x + 3, face.y + 3, portrait - 6, portrait - 6),
-                            Preview(stage.boss),
-                            ScaleMode.ScaleToFit,
-                            true
-                        );
-                        GUI.color = tint;
-                    }
-                    float tx = face.xMax + 14,
-                        button = 104,
-                        tw = card.xMax - 14 - button - 10 - tx;
-                    SignalSkin.Text(
-                        new Rect(tx, card.y + 10, tw, 24),
-                        $"{stage.stage}단계",
-                        15,
-                        true,
-                        TextAnchor.MiddleLeft
-                    );
-                    SignalSkin.Text(
-                        new Rect(tx, card.y + 32, tw, 30),
-                        open ? stage.displayName : "???",
-                        21,
-                        false,
-                        TextAnchor.MiddleLeft,
-                        true
-                    );
-                    // What the stage pays, one fact against each edge; a cleared or closed stage says only that.
-                    string state =
-                        stage.stage <= cleared ? "클리어"
-                        : open ? $"경험치 {stage.experienceReward}"
-                        : $"{stage.stage - 1}단계를 클리어하면 열려요";
-                    SignalSkin.Text(new Rect(tx, card.y + 62, tw, 34), state, 15, true, TextAnchor.UpperLeft);
-                    if (open && stage.stage > cleared)
-                        SignalSkin.Coins(
-                            new Rect(tx, card.y + 60, tw, 22),
-                            stage.goldReward.ToString("N0"),
-                            15,
-                            true,
-                            true
-                        );
-                    // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
-                    float bx = card.xMax - 14 - button;
-                    if (open)
-                    {
-                        CozyGui.Title(
-                            new Rect(bx, card.y + 22, button - 24, 32),
-                            "도전",
-                            22,
-                            SignalSkin.Ink,
-                            TextAnchor.MiddleRight,
-                            true
-                        );
-                        CozyIcons.Draw(
-                            new Rect(card.xMax - 14 - 18, card.y + 29, 18, 18),
-                            CozyIcon.Play,
-                            SignalSkin.Ink
-                        );
-                        if (catalog.chargesEnabled)
-                            Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
-                    }
-                    else
-                        SignalSkin.DrawIcon(
-                            new Rect(bx + button - 44, card.y + 34, 32, 32),
-                            SignalSkin.Icon("lock"),
-                            true
-                        );
-                    if (chosen)
-                    {
-                        int entered = stage.stage;
-                        if (StageAllowed(entered))
-                            FadeThrough(() => BeginStage(entered), () => session.Boss.BattleRoot != null);
-                        break;
-                    }
-                }
-                GUI.EndScrollView();
-                SignalSkin.Text(new Rect(ix, listTop + listHeight + 8, iw, 60), notice, 17, true);
+                DrawBossStages(ix, iy, iw, ih);
                 return;
             }
             DrawCatalogPage(ix, iy, iw, ih);
         }
 
-        string selectedEntry;
+        // The list of boss stages: who waits at each, what it pays, and the way in.
+        void DrawBossStages(float ix, float iy, float iw, float ih)
+        {
+            // Only BP is spent here. Each stage shows who waits there, like the codex: a silhouette until it opens.
+            DrawCharges(new Rect(ix, iy, iw, ChargeLine), "BP", "charge_bp", Progress.Player.Data.bossCharges);
+            const float row = 120,
+                tall = 108,
+                portrait = 84;
+            float listTop = iy + ChargeLine + 12,
+                content = catalog.bosses.Length * row - (row - tall),
+                room = ih - ChargeLine - 12 - (string.IsNullOrEmpty(notice) ? 0 : 68);
+            bool scrolls = content > room + .5f;
+            float listHeight = scrolls ? Mathf.Max(80, room) : content,
+                cardWidth = scrolls ? iw - 25 : iw;
+            listScroll = GUI.BeginScrollView(
+                new Rect(ix, listTop, iw, listHeight),
+                listScroll,
+                new Rect(0, 0, cardWidth, content)
+            );
+            for (int i = 0; i < catalog.bosses.Length; i++)
+            {
+                var stage = catalog.bosses[i];
+                int cleared = Progress.Player.Data.bossStagesCleared;
+                bool open = stage.stage <= cleared + 1;
+                var card = new Rect(0, i * row, cardWidth, tall);
+                // The whole card is the way in; a closed stage is not tappable.
+                bool chosen = SignalSkin.Card(card, false, open);
+                var face = new Rect(card.x + 12, card.y + 9, portrait, portrait);
+                SignalSkin.Slot(face);
+                if (stage.boss && Event.current.type == EventType.Repaint)
+                {
+                    var tint = GUI.color;
+                    GUI.color = open ? Color.white : Color.black;
+                    GUI.DrawTexture(
+                        new Rect(face.x + 3, face.y + 3, portrait - 6, portrait - 6),
+                        Preview(stage.boss),
+                        ScaleMode.ScaleToFit,
+                        true
+                    );
+                    GUI.color = tint;
+                }
+                float tx = face.xMax + 14,
+                    button = 104,
+                    tw = card.xMax - 14 - button - 10 - tx;
+                SignalSkin.Text(
+                    new Rect(tx, card.y + 10, tw, 24),
+                    $"{stage.stage}단계",
+                    15,
+                    true,
+                    TextAnchor.MiddleLeft
+                );
+                SignalSkin.Text(
+                    new Rect(tx, card.y + 32, tw, 30),
+                    open ? stage.displayName : "???",
+                    21,
+                    false,
+                    TextAnchor.MiddleLeft,
+                    true
+                );
+                // What the stage pays, one fact against each edge; a cleared or closed stage says only that.
+                string state =
+                    stage.stage <= cleared ? "클리어"
+                    : open ? $"경험치 {stage.experienceReward}"
+                    : $"{stage.stage - 1}단계를 클리어하면 열려요";
+                SignalSkin.Text(new Rect(tx, card.y + 62, tw, 34), state, 15, true, TextAnchor.UpperLeft);
+                if (open && stage.stage > cleared)
+                    SignalSkin.Coins(
+                        new Rect(tx, card.y + 60, tw, 22),
+                        stage.goldReward.ToString("N0"),
+                        15,
+                        true,
+                        true
+                    );
+                // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
+                float bx = card.xMax - 14 - button;
+                if (open)
+                {
+                    CozyGui.Title(
+                        new Rect(bx, card.y + 22, button - 24, 32),
+                        "도전",
+                        22,
+                        SignalSkin.Ink,
+                        TextAnchor.MiddleRight,
+                        true
+                    );
+                    CozyIcons.Draw(new Rect(card.xMax - 14 - 18, card.y + 29, 18, 18), CozyIcon.Play, SignalSkin.Ink);
+                    if (catalog.chargesEnabled)
+                        Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
+                }
+                else
+                    SignalSkin.DrawIcon(new Rect(bx + button - 44, card.y + 34, 32, 32), SignalSkin.Icon("lock"), true);
+                if (chosen)
+                {
+                    int entered = stage.stage;
+                    if (StageAllowed(entered))
+                        FadeThrough(() => BeginStage(entered), () => session.Boss.BattleRoot != null);
+                    break;
+                }
+            }
+            GUI.EndScrollView();
+            SignalSkin.Text(new Rect(ix, listTop + listHeight + 8, iw, 60), notice, 17, true);
+        }
 
         /// <summary>AP or BP as orbs; where there is room, also the minutes until the next one comes back.</summary>
         static void DrawCharges(

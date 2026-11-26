@@ -51,6 +51,25 @@ namespace SignalHunter
             // Two tabs as plain words: the one that is open is dark over a thick gold line.
             float tabWidth = a.width * .5f,
                 y = a.y;
+            DrawSettingsTabs(a, tabWidth, y);
+            y += 42 + 18;
+            if (settingsTab == 1)
+            {
+                DrawCredits(hud, a, y);
+                return;
+            }
+            bool sound = Switch(a, ref y, "소리", hud.SoundOn, CozyIcon.Sound),
+                haptics = Switch(a, ref y, "진동", hud.HapticsOn, CozyIcon.Vibration);
+            hud.SetOutput(sound, haptics);
+            // For a place where the camera cannot read a hand (poor light, a hand that is busy): the signs as buttons in a battle.
+            ManualSigns = Switch(a, ref y, "버튼으로 손동작 입력", ManualSigns, CozyIcon.Target);
+
+            DrawLeaveAction(hud, a);
+        }
+
+        // The two tabs as plain words: the open one is dark over a thick gold line.
+        void DrawSettingsTabs(Rect a, float tabWidth, float y)
+        {
             for (int i = 0; i < SettingsTabs.Length; i++)
             {
                 var tab = new Rect(a.x + i * tabWidth, y, tabWidth, 42);
@@ -68,27 +87,25 @@ namespace SignalHunter
                     0
                 );
             }
-            y += 42 + 18;
-            if (settingsTab == 1)
-            {
-                string credits = hud.CreditsText;
-                float width = a.width - 20,
-                    height = CozyGui.TextHeight(credits, width, 16);
-                settingsCredits = GUI.BeginScrollView(
-                    new Rect(a.x, y, a.width, a.yMax - y),
-                    settingsCredits,
-                    new Rect(0, 0, width, height)
-                );
-                SignalSkin.Text(new Rect(0, 0, width, height), credits, 16, true, TextAnchor.UpperLeft);
-                GUI.EndScrollView();
-                return;
-            }
-            bool sound = Switch(a, ref y, "소리", hud.SoundOn, CozyIcon.Sound),
-                haptics = Switch(a, ref y, "진동", hud.HapticsOn, CozyIcon.Vibration);
-            hud.SetOutput(sound, haptics);
-            // For a place where the camera cannot read a hand (poor light, a hand that is busy): the signs as buttons in a battle.
-            ManualSigns = Switch(a, ref y, "버튼으로 손동작 입력", ManualSigns, CozyIcon.Target);
+        }
 
+        void DrawCredits(FlowHud hud, Rect a, float y)
+        {
+            string credits = hud.CreditsText;
+            float width = a.width - 20,
+                height = CozyGui.TextHeight(credits, width, 16);
+            settingsCredits = GUI.BeginScrollView(
+                new Rect(a.x, y, a.width, a.yMax - y),
+                settingsCredits,
+                new Rect(0, 0, width, height)
+            );
+            SignalSkin.Text(new Rect(0, 0, width, height), credits, 16, true, TextAnchor.UpperLeft);
+            GUI.EndScrollView();
+        }
+
+        // Giving up the battle or the exploration, or quitting from the menu: one red button, asked once more.
+        void DrawLeaveAction(FlowHud hud, Rect a)
+        {
             // The one thing to do from here, against the bottom of the sheet; red, and asked once more.
             var battle = session.Boss;
             bool fighting = battle.Active;

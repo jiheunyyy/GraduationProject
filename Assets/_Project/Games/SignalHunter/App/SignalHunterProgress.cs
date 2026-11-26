@@ -277,6 +277,22 @@ namespace SignalHunter
                 + LootText(grant.Loot);
         }
 
+        string LootText(LootReward loot)
+        {
+            if (loot == null || loot.IsEmpty)
+                return "";
+            var lines = loot
+                .Materials.Select(m =>
+                    $"{catalog.materials.FirstOrDefault(a => a.id == m.Id)?.displayName ?? m.Id} ×{m.Quantity}"
+                )
+                .Concat(
+                    loot.Recipes.Select(id =>
+                        (catalog.recipes.FirstOrDefault(r => r.id == id)?.displayName ?? id) + " 획득"
+                    )
+                );
+            return "\n" + string.Join("\n", lines);
+        }
+
         static string ChargeHint(ActionCharges charges, string label)
         {
             long seconds = charges.SecondsToNextCharge(Now);
@@ -655,117 +671,141 @@ namespace SignalHunter
             }
             if (CurrentPage == Page.Inventory)
             {
-                // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
-                var owned = data
-                    .inventory.materials.Select(m =>
-                        (
-                            id: m.id,
-                            icon: catalog.materials.FirstOrDefault(a => a.id == m.id)?.icon,
-                            name: catalog.materials.FirstOrDefault(a => a.id == m.id)?.displayName ?? m.id,
-                            count: m.quantity,
-                            text: catalog.materials.FirstOrDefault(a => a.id == m.id)?.description,
-                            color: new Color(.8f, .9f, .7f)
-                        )
-                    )
-                    .ToArray();
-                float hint = owned.Length == 0 ? 48 : 0;
-                int slots = FillCells(owned.Length, height - hint, ItemCell);
-                float below = Grid(x, y, width, height - hint, slots, ItemCell, (i, r) =>
-                {
-                    if (i >= owned.Length)
-                    {
-                        SignalSkin.Slot(r);
-                        return;
-                    }
-                    var o = owned[i];
-                    if (
-                        Tile(
-                            r,
-                            o.name,
-                            sprite: o.icon,
-                            iconId: o.id,
-                            glyph: Glyph(o.name),
-                            glyphColor: o.color,
-                            badge: "×" + o.count
-                        )
-                    )
-                        detail = StackDetail(o.id, o.icon, o.name, o.count, o.text);
-                });
-                if (owned.Length == 0)
-                {
-                    SignalSkin.Text(
-                        new Rect(x, below + 8, width, 40),
-                        "아직 재료가 없어요. 몬스터를 토벌하면 얻어요.",
-                        16,
-                        true,
-                        TextAnchor.MiddleCenter
-                    );
-                }
+                DrawMaterialBag(x, y, width, height, data);
                 return;
             }
             if (tab == 0)
             {
-                var monsters = catalog.monsters.OrderBy(m => m.order).ToArray();
-                int found = monsters.Count(m => data.codex.Any(c => c.monsterId == m.monster.id));
-                SignalSkin.Text(
-                    new Rect(x, y, width, 26),
-                    $"발견 {found} / {monsters.Length}",
-                    16,
-                    true,
-                    TextAnchor.MiddleLeft
-                );
-                Grid(x, y + 32, width, height - 32, monsters.Length, PortraitCell, (i, r) =>
-                {
-                    var m = monsters[i];
-                    var entry = data.codex.Find(c => c.monsterId == m.monster.id);
-                    if (
-                        Tile(
-                            r,
-                            entry == null ? "???" : m.monster.displayName,
-                            Preview(m.monster),
-                            entry == null,
-                            stripe: entry == null ? (Color?)null
-                                : m.element ? m.element.color
-                                : (Color?)null,
-                            dim: entry == null,
-                            clickable: entry != null
-                        )
-                    )
-                        detail = MonsterDetail(m, entry);
-                });
+                DrawMonsterCodex(x, y, width, height, data);
                 return;
             }
             if (tab == 1)
             {
-                // A boss counts as found once its stage is cleared: until then it is a silhouette.
-                SignalSkin.Text(
-                    new Rect(x, y, width, 26),
-                    $"발견 {catalog.bosses.Count(b => b.stage <= data.bossStagesCleared)} / {catalog.bosses.Length}",
-                    16,
-                    true,
-                    TextAnchor.MiddleLeft
-                );
-                Grid(x, y + 32, width, height - 32, catalog.bosses.Length, PortraitCell, (i, r) =>
-                {
-                    var b = catalog.bosses[i];
-                    bool cleared = b.stage <= data.bossStagesCleared,
-                        next = b.stage == data.bossStagesCleared + 1;
-                    if (
-                        Tile(
-                            r,
-                            cleared || next ? b.displayName : "???",
-                            Preview(b.boss),
-                            !cleared,
-                            badge: b.stage + "단계",
-                            stripe: cleared && b.element ? b.element.color : (Color?)null,
-                            dim: !cleared,
-                            clickable: cleared || next
-                        )
-                    )
-                        detail = BossDetail(b, cleared);
-                });
+                DrawBossCodex(x, y, width, height, data);
                 return;
             }
+            DrawSpellCodex(x, y, width, height, data);
+        }
+
+        // The inventory's materials tab.
+        void DrawMaterialBag(float x, float y, float width, float height, PlayerProgressData data)
+        {
+            // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
+            var owned = data
+                .inventory.materials.Select(m =>
+                    (
+                        id: m.id,
+                        icon: catalog.materials.FirstOrDefault(a => a.id == m.id)?.icon,
+                        name: catalog.materials.FirstOrDefault(a => a.id == m.id)?.displayName ?? m.id,
+                        count: m.quantity,
+                        text: catalog.materials.FirstOrDefault(a => a.id == m.id)?.description,
+                        color: new Color(.8f, .9f, .7f)
+                    )
+                )
+                .ToArray();
+            float hint = owned.Length == 0 ? 48 : 0;
+            int slots = FillCells(owned.Length, height - hint, ItemCell);
+            float below = Grid(x, y, width, height - hint, slots, ItemCell, (i, r) =>
+            {
+                if (i >= owned.Length)
+                {
+                    SignalSkin.Slot(r);
+                    return;
+                }
+                var o = owned[i];
+                if (
+                    Tile(
+                        r,
+                        o.name,
+                        sprite: o.icon,
+                        iconId: o.id,
+                        glyph: Glyph(o.name),
+                        glyphColor: o.color,
+                        badge: "×" + o.count
+                    )
+                )
+                    detail = StackDetail(o.id, o.icon, o.name, o.count, o.text);
+            });
+            if (owned.Length == 0)
+            {
+                SignalSkin.Text(
+                    new Rect(x, below + 8, width, 40),
+                    "아직 재료가 없어요. 몬스터를 토벌하면 얻어요.",
+                    16,
+                    true,
+                    TextAnchor.MiddleCenter
+                );
+            }
+        }
+
+        // The codex's monsters tab: a silhouette until the monster has been met.
+        void DrawMonsterCodex(float x, float y, float width, float height, PlayerProgressData data)
+        {
+            var monsters = catalog.monsters.OrderBy(m => m.order).ToArray();
+            int found = monsters.Count(m => data.codex.Any(c => c.monsterId == m.monster.id));
+            SignalSkin.Text(
+                new Rect(x, y, width, 26),
+                $"발견 {found} / {monsters.Length}",
+                16,
+                true,
+                TextAnchor.MiddleLeft
+            );
+            Grid(x, y + 32, width, height - 32, monsters.Length, PortraitCell, (i, r) =>
+            {
+                var m = monsters[i];
+                var entry = data.codex.Find(c => c.monsterId == m.monster.id);
+                if (
+                    Tile(
+                        r,
+                        entry == null ? "???" : m.monster.displayName,
+                        Preview(m.monster),
+                        entry == null,
+                        stripe: entry == null ? (Color?)null
+                            : m.element ? m.element.color
+                            : (Color?)null,
+                        dim: entry == null,
+                        clickable: entry != null
+                    )
+                )
+                    detail = MonsterDetail(m, entry);
+            });
+        }
+
+        // The codex's bosses tab.
+        void DrawBossCodex(float x, float y, float width, float height, PlayerProgressData data)
+        {
+            // A boss counts as found once its stage is cleared: until then it is a silhouette.
+            SignalSkin.Text(
+                new Rect(x, y, width, 26),
+                $"발견 {catalog.bosses.Count(b => b.stage <= data.bossStagesCleared)} / {catalog.bosses.Length}",
+                16,
+                true,
+                TextAnchor.MiddleLeft
+            );
+            Grid(x, y + 32, width, height - 32, catalog.bosses.Length, PortraitCell, (i, r) =>
+            {
+                var b = catalog.bosses[i];
+                bool cleared = b.stage <= data.bossStagesCleared,
+                    next = b.stage == data.bossStagesCleared + 1;
+                if (
+                    Tile(
+                        r,
+                        cleared || next ? b.displayName : "???",
+                        Preview(b.boss),
+                        !cleared,
+                        badge: b.stage + "단계",
+                        stripe: cleared && b.element ? b.element.color : (Color?)null,
+                        dim: !cleared,
+                        clickable: cleared || next
+                    )
+                )
+                    detail = BossDetail(b, cleared);
+            });
+        }
+
+        // The codex's spells tab: a lock until the spell is learnt by level or by crafting.
+        void DrawSpellCodex(float x, float y, float width, float height, PlayerProgressData data)
+        {
             var spells = session
                 .settings.attackSpells.spells.OrderBy(s => s.unlockLevel)
                 .ThenBy(s => s.sequence.Length)

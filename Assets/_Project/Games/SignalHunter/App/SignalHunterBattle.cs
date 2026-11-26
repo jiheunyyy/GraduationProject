@@ -189,6 +189,44 @@ namespace SignalHunter
                 top = CozyGui.SafeTop + 8,
                 bottom = h - CozyGui.SafeBottom - 16;
             var head = new Rect(x, top, width, 120);
+            DrawBattleHead(battle, fight, w, h, head, width);
+            if (fight.Finished)
+            {
+                if (!battle.Captured)
+                    DrawBattleResult(battle, w, h);
+                return;
+            }
+            CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
+            if (!battle.Available)
+            {
+                // The fight is held: settings are open, the app lost focus, or (AR) the camera lost the place the
+                // monster stands on. Say so only when it lasts, and never over the opening words or the settings.
+                if (heldSince < 0)
+                    heldSince = Time.unscaledTime;
+                if (
+                    !session.FlowHud.SettingsOpen
+                    && Time.unscaledTime - heldSince > 1.5f
+                    && Time.unscaledTime - introAt > IntroBanner
+                )
+                    Say(w, h * .5f - 70, "몬스터 위치를 다시 찾는 중이에요", 20);
+                return;
+            }
+            heldSince = -1;
+            if (fight.Phase == BattlePhase.PlayerTurn)
+            {
+                DrawPlayerTurn(battle, fight, w, x, width, bottom, head);
+            }
+            else if (fight.Phase == BattlePhase.BossTell)
+            {
+                DrawBossTell(battle, fight, w, h);
+            }
+            else
+                DrawOutcome(battle, fight, w, h);
+        }
+
+        // The panel at the top: the opponent's name, the turn, the gear, and both health bars.
+        void DrawBattleHead(BossBattleController battle, BossBattle fight, float w, float h, Rect head, float width)
+        {
             SignalSkin.Panel(head, dark: true);
             if (!fight.Finished && session.HandForeground.DiagnosticsEnabled && Event.current.type == EventType.Repaint)
                 DrawHandTrace(w, h, head.yMax + 90);
@@ -228,98 +266,84 @@ namespace SignalHunter
                 PlayerBar,
                 $"나  {fight.PlayerHealth} / {fight.MaximumPlayerHealth}"
             );
-            if (fight.Finished)
+        }
+
+        // The player's turn: the spell the signs make so far, the sign buttons when the hand cannot be read,
+        // starting over and casting.
+        void DrawPlayerTurn(
+            BossBattleController battle,
+            BossBattle fight,
+            float w,
+            float x,
+            float width,
+            float bottom,
+            Rect head
+        )
+        {
+            var spell = fight.CanAttack ? SpellAsset(fight.Spell.Id) : null;
+            DrawSpellSlot(new Rect(x, head.yMax + 10, width, 76), fight, battle.ComboText, spell);
+            const float tall = 84,
+                small = 84,
+                gap = 10;
+            // The signs as buttons, above the two actions: when the player asked for them in settings, and
+            // whenever the hand cannot be read just now (recognition waiting to retry or silent, or a PC),
+            // so that a battle is never stuck on a camera that does not answer.
+            bool readable = session.HandForeground && session.HandForeground.InputAvailable;
+            if (ManualSigns || !readable)
             {
-                if (!battle.Captured)
-                    DrawBattleResult(battle, w, h);
-                return;
-            }
-            CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
-            if (!battle.Available)
-            {
-                // The fight is held: settings are open, the app lost focus, or (AR) the camera lost the place the
-                // monster stands on. Say so only when it lasts, and never over the opening words or the settings.
-                if (heldSince < 0)
-                    heldSince = Time.unscaledTime;
-                if (
-                    !session.FlowHud.SettingsOpen
-                    && Time.unscaledTime - heldSince > 1.5f
-                    && Time.unscaledTime - introAt > IntroBanner
-                )
-                    Say(w, h * .5f - 70, "몬스터 위치를 다시 찾는 중이에요", 20);
-                return;
-            }
-            heldSince = -1;
-            if (fight.Phase == BattlePhase.PlayerTurn)
-            {
-                var spell = fight.CanAttack ? SpellAsset(fight.Spell.Id) : null;
-                DrawSpellSlot(new Rect(x, head.yMax + 10, width, 76), fight, battle.ComboText, spell);
-                const float tall = 84,
-                    small = 84,
-                    gap = 10;
-                // The signs as buttons, above the two actions: when the player asked for them in settings, and
-                // whenever the hand cannot be read just now (recognition waiting to retry or silent, or a PC),
-                // so that a battle is never stuck on a camera that does not answer.
-                bool readable = session.HandForeground && session.HandForeground.InputAvailable;
-                if (ManualSigns || !readable)
-                {
-                    const float signTall = 62;
-                    float signY = bottom - tall - gap - signTall,
-                        signWide = (width - gap * 2) / 3;
-                    if (!ManualSigns && !session.Desktop)
-                        Say(w, signY - 34, "손 인식이 잠시 멈췄어요. 버튼으로 입력하세요", 16);
-                    for (int i = 0; i < ManualOrder.Length; i++)
-                        if (
-                            SignalSkin.IconButton(
-                                new Rect(x + i * (signWide + gap), signY, signWide, signTall),
-                                AttackSpellCatalog.SignName(ManualOrder[i]),
-                                SignIcon(ManualOrder[i]),
-                                SignalSkin.Tone.Wood,
-                                true,
-                                20
-                            )
+                const float signTall = 62;
+                float signY = bottom - tall - gap - signTall,
+                    signWide = (width - gap * 2) / 3;
+                if (!ManualSigns && !session.Desktop)
+                    Say(w, signY - 34, "손 인식이 잠시 멈췄어요. 버튼으로 입력하세요", 16);
+                for (int i = 0; i < ManualOrder.Length; i++)
+                    if (
+                        SignalSkin.IconButton(
+                            new Rect(x + i * (signWide + gap), signY, signWide, signTall),
+                            AttackSpellCatalog.SignName(ManualOrder[i]),
+                            SignIcon(ManualOrder[i]),
+                            SignalSkin.Tone.Wood,
+                            true,
+                            20
                         )
-                            battle.Recognize(ManualOrder[i]);
-                }
-                // Starting over is the quieter of the two: an icon and a word on the scene, no box.
-                if (
-                    BareAction(new Rect(x, bottom - tall, small, tall), "다시", CozyIcon.Refresh, fight.Combo.Count > 0)
-                )
-                    battle.ResetCombo();
-                // The spell that the signs make is shown in the slot above; the cast button keeps its own sword.
-                var icon = SignalSkin.Icon("action_boss");
-                if (
-                    ActionButton(
-                        new Rect(x + small + gap, bottom - tall, width - small - gap, tall),
-                        fight.CanAttack ? "발동!" : "손동작을 보여 주세요",
-                        icon,
-                        SignalSkin.Tone.Gold,
-                        fight.CanAttack,
-                        fight.CanAttack ? 30 : 19
                     )
+                        battle.Recognize(ManualOrder[i]);
+            }
+            // Starting over is the quieter of the two: an icon and a word on the scene, no box.
+            if (BareAction(new Rect(x, bottom - tall, small, tall), "다시", CozyIcon.Refresh, fight.Combo.Count > 0))
+                battle.ResetCombo();
+            // The spell that the signs make is shown in the slot above; the cast button keeps its own sword.
+            var icon = SignalSkin.Icon("action_boss");
+            if (
+                ActionButton(
+                    new Rect(x + small + gap, bottom - tall, width - small - gap, tall),
+                    fight.CanAttack ? "발동!" : "손동작을 보여 주세요",
+                    icon,
+                    SignalSkin.Tone.Gold,
+                    fight.CanAttack,
+                    fight.CanAttack ? 30 : 19
                 )
-                    battle.Attack();
-            }
-            else if (fight.Phase == BattlePhase.BossTell)
-            {
-                // The boss strikes one of three sides, kept secret until the count ends; the player turns to face
-                // another one (참참참). The three plates show which side the player is facing now.
-                Say(w, h * .5f - 132, fight.AttackName, 28);
-                Say(w, h * .5f - 92, $"{fight.Remaining:F1}", 34);
-                float py = h * .5f + 74;
-                DrawSides(w, py, (int)battle.PlayerDirection, SignalSkin.Gold);
-                SignalSkin.Outlined(
-                    new Rect(0, py - 40, w, 32),
-                    "피하려면 참참참!",
-                    22,
-                    SignalSkin.Gold,
-                    SignalSkin.TitleOutline,
-                    2
-                );
-                Say(w, py + 48, "타이머가 0이 될 때 보스가 치는 쪽을 보고 있으면 맞아요", 15);
-            }
-            else
-                DrawOutcome(battle, fight, w, h);
+            )
+                battle.Attack();
+        }
+
+        void DrawBossTell(BossBattleController battle, BossBattle fight, float w, float h)
+        {
+            // The boss strikes one of three sides, kept secret until the count ends; the player turns to face
+            // another one (참참참). The three plates show which side the player is facing now.
+            Say(w, h * .5f - 132, fight.AttackName, 28);
+            Say(w, h * .5f - 92, $"{fight.Remaining:F1}", 34);
+            float py = h * .5f + 74;
+            DrawSides(w, py, (int)battle.PlayerDirection, SignalSkin.Gold);
+            SignalSkin.Outlined(
+                new Rect(0, py - 40, w, 32),
+                "피하려면 참참참!",
+                22,
+                SignalSkin.Gold,
+                SignalSkin.TitleOutline,
+                2
+            );
+            Say(w, py + 48, "타이머가 0이 될 때 보스가 치는 쪽을 보고 있으면 맞아요", 15);
         }
 
         static readonly HandSign[] ManualOrder = { HandSign.Scissors, HandSign.Rock, HandSign.Paper };
@@ -612,66 +636,7 @@ namespace SignalHunter
             bool success = result.Won && !lostBattle;
             if (Event.current.type == EventType.Layout)
             {
-                if (scoreRound != round.RoundId)
-                {
-                    scoreRound = round.RoundId;
-                    scoreScroll = Vector2.zero;
-                }
-                scoreRows.Clear();
-                if (success && score != null)
-                {
-                    int quests = 0;
-                    foreach (var quest in score.Quests)
-                        quests += quest.Experience;
-                    scoreRows.Add(new ResultRow(null, "포획", "+" + (score.Experience - quests), mark: CozyIcon.Check));
-                    foreach (var quest in score.Quests)
-                        scoreRows.Add(
-                            new ResultRow(
-                                null,
-                                quest.Quest.Name,
-                                quest.Achieved ? "+" + quest.Experience : "미달성",
-                                mark: CozyIcon.Check,
-                                soft: !quest.Achieved
-                            )
-                        );
-                    Progress.Results.TryGetValue("round:" + round.RoundId, out var huntGrant);
-                    ExperienceGrant combatGrant = default;
-                    if (foughtHere)
-                        Progress.Results.TryGetValue("battle:" + fought.encounterId, out combatGrant);
-                    if (combatGrant.Experience > 0)
-                        scoreRows.Add(
-                            new ResultRow(null, "몬스터 처치", "+" + combatGrant.Experience, mark: CozyIcon.Check)
-                        );
-                    int huntXp = huntGrant.Changed ? huntGrant.Experience : score.Experience;
-                    scoreRows.Add(
-                        new ResultRow(
-                            SignalSkin.Icon("reward_exp"),
-                            "받은 경험치",
-                            "+" + (huntXp + combatGrant.Experience),
-                            true
-                        )
-                    );
-                    if (huntGrant.LeveledUp || combatGrant.LeveledUp)
-                        scoreRows.Add(
-                            new ResultRow(
-                                SignalSkin.Icon("reward_level"),
-                                "레벨 업!",
-                                $"Lv.{(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → Lv.{(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}",
-                                true
-                            )
-                        );
-                    if (combatGrant.Changed)
-                        AppendLoot(scoreRows, combatGrant);
-                    scoreRows.Add(
-                        new ResultRow(
-                            null,
-                            "포획 시간",
-                            RoundRecord.Clock(result.Seconds),
-                            mark: CozyIcon.Clock,
-                            soft: true
-                        )
-                    );
-                }
+                CollectScoreRows(round, result, score, fought, foughtHere, success);
             }
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             const float pad = ResultPad;
@@ -729,6 +694,79 @@ namespace SignalHunter
                 )
             )
                 FadeThrough(session.ReturnToOpening);
+        }
+
+        // The rows of the result card, rebuilt once per layout pass: the catch, each quest, the battle, the sum,
+        // a level up, the loot and the time.
+        void CollectScoreRows(
+            HuntRound round,
+            RoundResult result,
+            RoundScore score,
+            BattleCompletion fought,
+            bool foughtHere,
+            bool success
+        )
+        {
+            if (scoreRound != round.RoundId)
+            {
+                scoreRound = round.RoundId;
+                scoreScroll = Vector2.zero;
+            }
+            scoreRows.Clear();
+            if (success && score != null)
+            {
+                int quests = 0;
+                foreach (var quest in score.Quests)
+                    quests += quest.Experience;
+                scoreRows.Add(new ResultRow(null, "포획", "+" + (score.Experience - quests), mark: CozyIcon.Check));
+                foreach (var quest in score.Quests)
+                    scoreRows.Add(
+                        new ResultRow(
+                            null,
+                            quest.Quest.Name,
+                            quest.Achieved ? "+" + quest.Experience : "미달성",
+                            mark: CozyIcon.Check,
+                            soft: !quest.Achieved
+                        )
+                    );
+                Progress.Results.TryGetValue("round:" + round.RoundId, out var huntGrant);
+                ExperienceGrant combatGrant = default;
+                if (foughtHere)
+                    Progress.Results.TryGetValue("battle:" + fought.encounterId, out combatGrant);
+                if (combatGrant.Experience > 0)
+                    scoreRows.Add(
+                        new ResultRow(null, "몬스터 처치", "+" + combatGrant.Experience, mark: CozyIcon.Check)
+                    );
+                int huntXp = huntGrant.Changed ? huntGrant.Experience : score.Experience;
+                scoreRows.Add(
+                    new ResultRow(
+                        SignalSkin.Icon("reward_exp"),
+                        "받은 경험치",
+                        "+" + (huntXp + combatGrant.Experience),
+                        true
+                    )
+                );
+                if (huntGrant.LeveledUp || combatGrant.LeveledUp)
+                    scoreRows.Add(
+                        new ResultRow(
+                            SignalSkin.Icon("reward_level"),
+                            "레벨 업!",
+                            $"Lv.{(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → Lv.{(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}",
+                            true
+                        )
+                    );
+                if (combatGrant.Changed)
+                    AppendLoot(scoreRows, combatGrant);
+                scoreRows.Add(
+                    new ResultRow(
+                        null,
+                        "포획 시간",
+                        RoundRecord.Clock(result.Seconds),
+                        mark: CozyIcon.Clock,
+                        soft: true
+                    )
+                );
+            }
         }
     }
 }

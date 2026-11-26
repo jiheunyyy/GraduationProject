@@ -381,21 +381,5 @@ namespace SignalHunter
                 detail = null;
             }
         }
-
-        string LootText(LootReward loot)
-        {
-            if (loot == null || loot.IsEmpty)
-                return "";
-            var lines = loot
-                .Materials.Select(m =>
-                    $"{catalog.materials.FirstOrDefault(a => a.id == m.Id)?.displayName ?? m.Id} ×{m.Quantity}"
-                )
-                .Concat(
-                    loot.Recipes.Select(id =>
-                        (catalog.recipes.FirstOrDefault(r => r.id == id)?.displayName ?? id) + " 획득"
-                    )
-                );
-            return "\n" + string.Join("\n", lines);
-        }
     }
 }
