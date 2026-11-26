@@ -65,7 +65,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | 기록·진단 폴더 | persistentDataPath/MoleHunt | persistentDataPath/SignalHunter |
 | 소리·진동·음성 주문 키 | MoleHunt.* | SignalHunter.* |
 | Android 패키지 | com.graduationproject.molehunt.prototype | com.graduationproject.signalhunter |
-| APK | Builds/Android/Prototype_Integrated.apk | Builds/Android/SignalHunter.apk |
+| APK | Builds/Android/MoleHunt.apk | Builds/Android/SignalHunter.apk |
 
 기존 기록을 새 게임에 자동으로 가져오지 않는다. 새 진행도 저장소도 `session.StorageDirectory`를 사용해야 한다.
 새 저장소에서 `RecordStore.DefaultDirectory`를 직접 사용하면 제품 경계가 깨진다.

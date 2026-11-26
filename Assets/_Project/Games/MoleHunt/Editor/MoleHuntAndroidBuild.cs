@@ -10,7 +10,7 @@ namespace MoleHunt.Editor
 {
     public static class MoleHuntAndroidBuild
     {
-        public const string Output = "Builds/Android/Prototype_Integrated.apk";
+        public const string Output = "Builds/Android/MoleHunt.apk";
         /// <summary>The mole game's identity. Set explicitly before every build so a crashed Signal Hunter build
         /// (which swaps these values temporarily) can never leak its name or package into this APK.</summary>
         public const string ProductName = "두더지 몰이", ApplicationIdentifier = "com.graduationproject.molehunt.prototype";
@@ -42,7 +42,7 @@ namespace MoleHunt.Editor
                     scenes = new[] { MoleHuntSceneSetup.ScenePath }, locationPathName = Output,
                     target = BuildTarget.Android, options = BuildOptions.None });
                 Status = $"{report.summary.result}: errors={report.summary.totalErrors}, bytes={report.summary.totalSize}, path={Output}";
-                File.WriteAllText("Builds/Android/Prototype_Integrated-build.txt", Status);
+                File.WriteAllText("Builds/Android/MoleHunt-build.txt", Status);
                 if (report.summary.result != BuildResult.Succeeded) Debug.LogError(Status);
             }
             catch (Exception e) { Status = "failed: " + e; Debug.LogException(e); }

@@ -1,6 +1,6 @@
 # 마지막 폰 통합 시험 순서
 
-현재 빌드: `Builds/Android/Prototype_Integrated.apk`. 기능별 시험 화면이 모두 포함되어 있습니다. 실기기 확인은 여기서부터 한 번에 진행합니다.
+현재 빌드: `Builds/Android/MoleHunt.apk`. 기능별 시험 화면이 모두 포함되어 있습니다. 실기기 확인은 여기서부터 한 번에 진행합니다.
 
 ## 1. 안내와 진입
 
