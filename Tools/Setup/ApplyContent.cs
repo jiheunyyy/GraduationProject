@@ -13,8 +13,8 @@ using UnityEngine;
 /// Existing assets are found by id and updated in place (their GUIDs and the order of the catalog lists stay), new
 /// ones are created next to them; what the Retired table names is taken out of the lists and deleted.
 /// Icons are set afterwards by ApplyIcons (files named after the ids).
-/// Run: unity command run_script --file AgentScripts/Setup/ApplyContent.cs --entry ApplyContent.Apply
-/// then: unity command run_script --file AgentScripts/Setup/ApplyIcons.cs --entry ApplyIcons.Apply
+/// Run: unity command run_script --file Tools/Setup/ApplyContent.cs --entry ApplyContent.Apply
+/// then: unity command run_script --file Tools/Setup/ApplyIcons.cs --entry ApplyIcons.Apply
 /// </summary>
 public static class ApplyContent
 {

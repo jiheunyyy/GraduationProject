@@ -7,7 +7,7 @@ using UnityEngine;
 /// Turns the downloaded CC0 ground textures (ModelSources/오브젝트/Textures, kept unchanged) into the biome tiles:
 /// resampled to 256 px, colour-adjusted to the game's pastel tone, saved as PNG in Engine/Textures/Biomes, imported
 /// as repeating textures and linked to the four biome
-/// definitions. Run: unity command run_script --file AgentScripts/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
+/// definitions. Run: unity command run_script --file Tools/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
 /// </summary>
 public static class ApplyBiomeTextures
 {

@@ -1,6 +1,6 @@
 """Copies the spell effect sheets Signal Hunter uses out of the three downloaded packs (unchanged, renamed) and writes
 Tools/spell_fx.tsv: per spell the sheet, its grid, frame count, length, size, pivot and whether it stands on the ground.
-AgentScripts/Setup/ApplySpellEffects.cs reads that table and links the sheets to the spells.
+Tools/Setup/ApplySpellEffects.cs reads that table and links the sheets to the spells.
 Usage: build_fx.py <PVFX Foundry folder> <Magic Pack 9 folder> <Free Pixel Effects Pack folder> <Assets/_Project/Games/SignalHunter>"""
 import sys, os, json, shutil
 

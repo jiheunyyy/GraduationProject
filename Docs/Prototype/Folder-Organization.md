@@ -6,7 +6,7 @@
 - Core 어셈블리 경계·네임스페이스·클래스 이름·게임 규칙 유지.
 - 문서를 Design / Testing / Archive / Images로 분류하고 상대 링크 갱신.
 - 긴 이전 README는 Archive에 보존하고 현재 안내 작성.
-- Track A/B 도구는 AgentScripts/Archive/Legacy, 일회성 수치 변경 도구는 Archive/Migrations로 분리.
+- Track A/B 도구는 Tools/Archive/Legacy, 일회성 수치 변경 도구는 Archive/Migrations로 분리.
 - 루트 효과음 MP3 11개를 ModelSources/Audio/OriginalEffects로 이동하고 변환 도구의 입력 경로 갱신.
 - Assets/Logs의 캡처와 메타 파일을 Logs/Reviews/ImportedFromAssets에 보존. 빈 Assets/Builds·Assets/Logs는 Unity에서 제거.
 - 모델·음원 원본, 라이선스, 이전 빌드, Unity 캐시는 삭제하지 않음.
@@ -28,4 +28,4 @@ Resources·플러그인·XR 설정·씬·모델·설정 에셋 경로는 그대�
 
 ## 후속 미사용 파일 정리
 
-사용자의 삭제 요청으로 AgentScripts/Archive의 옛 도구와 완료된 마이그레이션은 휴지통으로 이동했다. 위 Archive 설명은 폴더 정리 직후의 기록이다. 자세한 삭제·보존 기준은 [미사용 파일 정리](Unused-Cleanup.md)를 참고한다.
+사용자의 삭제 요청으로 Tools/Archive의 옛 도구와 완료된 마이그레이션은 휴지통으로 이동했다. 위 Archive 설명은 폴더 정리 직후의 기록이다. 자세한 삭제·보존 기준은 [미사용 파일 정리](Unused-Cleanup.md)를 참고한다.

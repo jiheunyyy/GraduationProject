@@ -24,7 +24,7 @@
 검증 명령:
 
 ```powershell
-unity command run_script --file AgentScripts/Verification/VerifyHandGestures.cs --entry VerifyHandGestures.Run --format json
+unity command run_script --file Tools/Verification/VerifyHandGestures.cs --entry VerifyHandGestures.Run --format json
 ```
 
 포즈 안정화, 반복 방지, 카메라 공백, 모델 로드, 양쪽 모바일 플러그인 파일 존재, upstream 엄지 사진의 실제 네이티브 추론을 검사한다. 가위바위보 인식률 자체는 실기기 평가가 필요하다.

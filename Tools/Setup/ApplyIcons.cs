@@ -10,7 +10,7 @@ using UnityEngine;
 /// ModelSources/SignalHunter/Tools/build_images.ps1): materials and items by their id, equipment slots as slot_<id>,
 /// attack spells as spell_<id>, and a recipe takes the icon of what it makes. The icons are imported as sprites so
 /// the fields can hold them; the screens draw the field and fall back to the file name.
-/// Run: unity command run_script --file AgentScripts/Setup/ApplyIcons.cs --entry ApplyIcons.Apply
+/// Run: unity command run_script --file Tools/Setup/ApplyIcons.cs --entry ApplyIcons.Apply
 /// </summary>
 public static class ApplyIcons
 {

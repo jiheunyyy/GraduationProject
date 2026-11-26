@@ -12,7 +12,7 @@ using UnityEngine;
 /// to the game: one prefab per model, scaled to its gameplay height with the pivot on the ground and URP Lit
 /// materials; the ten InteractiveObjectDefinition assets and the four biome definitions; both lists in
 /// GameSettings. Re-runnable: existing prefabs, materials and definitions are overwritten in place.
-/// Run: unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
+/// Run: unity command run_script --file Tools/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
 /// </summary>
 public static class ApplyInteractiveObjects
 {

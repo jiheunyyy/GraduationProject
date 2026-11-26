@@ -7,7 +7,7 @@ Assets/_Project/
   Games/SignalHunter/   시그널 헌터의 화면, 설정, 자원, APK 빌드
 ```
 
-자세한 내용은 `Engine/README.md`와 `Games/SignalHunter/README.md`를 참고하세요. 개발용 도구는 프로젝트 루트 `AgentScripts/`에 있습니다.
+자세한 내용은 `Engine/README.md`와 `Games/SignalHunter/README.md`를 참고하세요. 개발용 도구는 프로젝트 루트 `Tools/`에 있습니다.
 
 트랙 A(PC 시연)와 트랙 B(AR 소리 시연)는 통합 프로토타입으로 합쳐졌고 2026-10-22에 삭제했습니다. 프로토타입이 쓰던 두더지, 굴, 덫 모델과 `BurrowCharacterMotion`, `BurrowSoilMotion`은 지금 `Engine/`에 있습니다.
 

@@ -8,7 +8,7 @@
 
 Signal Hunter 경제 검증은 `VerifySignalEconomy.Core`(AP·BP/골드 저장·이관·중복·복구·비용 데이터)와 `VerifySignalEconomy.Runtime`(실제 탐험/보스 시작·재도전·보상·UI)으로 실행한다. 각각 `SignalCore`/`SignalRuntime` 묶음에 포함되며 Temp 진행도를 사용한다.
 
-게임 코드와 콘텐츠 데이터는 `Assets/_Project`에 있다. AgentScripts는 Unity CLI로 명시적으로 실행하며 게임 빌드에는 포함되지 않는다. 공통 검증 준비·복구는 에디터 전용 `Assets/_Project/Engine/Editor/Verification/VerificationScope.cs` 하나를 사용한다.
+게임 코드와 콘텐츠 데이터는 `Assets/_Project`에 있다. Tools는 Unity CLI로 명시적으로 실행하며 게임 빌드에는 포함되지 않는다. 공통 검증 준비·복구는 에디터 전용 `Assets/_Project/Engine/Editor/Verification/VerificationScope.cs` 하나를 사용한다.
 
 | 폴더 | 용도 |
 |---|---|
@@ -25,22 +25,22 @@ Signal Hunter 경제 검증은 `VerifySignalEconomy.Core`(AP·BP/골드 저장·
 
 ```powershell
 # 도구 전체 컴파일만 검사한다. Setup의 에셋 수정은 실행하지 않는다.
-./AgentScripts/Verification/RunVerification.ps1 -CompileAll
+./Tools/Verification/RunVerification.ps1 -CompileAll
 
 # 기본 규칙과 통합 데이터 검증 (Edit mode)
-./AgentScripts/Verification/RunVerification.ps1 -Suite Core
+./Tools/Verification/RunVerification.ps1 -Suite Core
 # Signal Hunter 전용 데이터·저장 검증 (Edit mode)
-./AgentScripts/Verification/RunVerification.ps1 -Suite SignalCore
+./Tools/Verification/RunVerification.ps1 -Suite SignalCore
 
 # Play mode 회귀. 연속 실행과 역순 실행도 지원한다.
 unity command set_autotick --enable true --format json
 unity command editor_play --format json
-./AgentScripts/Verification/RunVerification.ps1 -Suite Runtime -Repeat 2
-./AgentScripts/Verification/RunVerification.ps1 -Suite Runtime -Reverse
-./AgentScripts/Verification/RunVerification.ps1 -Suite Tooling
-./AgentScripts/Verification/RunVerification.ps1 -Suite StateCleanup -Repeat 2
+./Tools/Verification/RunVerification.ps1 -Suite Runtime -Repeat 2
+./Tools/Verification/RunVerification.ps1 -Suite Runtime -Reverse
+./Tools/Verification/RunVerification.ps1 -Suite Tooling
+./Tools/Verification/RunVerification.ps1 -Suite StateCleanup -Repeat 2
 # SignalHunter_Main 씬에서 실행: 실제 모델·보상·횟수·메뉴 및 화면 캡처
-./AgentScripts/Verification/RunVerification.ps1 -Suite SignalRuntime -Repeat 2
+./Tools/Verification/RunVerification.ps1 -Suite SignalRuntime -Repeat 2
 unity command editor_stop --format json
 ```
 
@@ -51,8 +51,8 @@ Runner는 CLI 종료 코드와 바깥/안쪽 success를 모두 확인하고 첫 
 파일명과 클래스명은 같다. 예를 들어:
 
 ```powershell
-unity command run_script --file AgentScripts/Verification/VerifyMonsterCombat.cs --entry VerifyMonsterCombat.HitAndMesh --format json
-unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --entry VerifyHuntModel.Facing --format json
+unity command run_script --file Tools/Verification/VerifyMonsterCombat.cs --entry VerifyMonsterCombat.HitAndMesh --format json
+unity command run_script --file Tools/Verification/VerifyHuntModel.cs --entry VerifyHuntModel.Facing --format json
 ```
 
 | 파일 | 개별 메서드 / 검증 내용 |
@@ -78,7 +78,7 @@ unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --e
 
 ## 캡처와 에셋 수정
 
-`ReviewOpening.Run`, `ReviewScanUi.Run` 등은 `AgentScripts/Review`로 이동했다. UI 캡처는 공통 Capture로 프레임 진행을 확인하고 출력 폴더를 만든다. 에셋 후보 조회는 `Review/AuditUnusedAssets.Run`이며 자동 삭제하지 않는다.
+`ReviewOpening.Run`, `ReviewScanUi.Run` 등은 `Tools/Review`로 이동했다. UI 캡처는 공통 Capture로 프레임 진행을 확인하고 출력 폴더를 만든다. 에셋 후보 조회는 `Review/AuditUnusedAssets.Run`이며 자동 삭제하지 않는다.
 
 아이콘은 먼저 `Review/RenderObjectPreviews.RenderIcon`으로 `Temp/AppIcon/app_icon.png`를 만든 뒤, 원하는 결과일 때 `Setup/ApplyAppIcon.Apply`로 프로젝트와 Android 아이콘 슬롯에 적용한다.
 
@@ -92,7 +92,7 @@ unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --e
 
 `PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
 
-Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Prototype/Archive/AgentScripts-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
+Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Prototype/Archive/Tools-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
 
 ## 남은 상태 변경 검증의 복구 점검
 

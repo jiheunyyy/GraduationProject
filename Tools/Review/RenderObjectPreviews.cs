@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Renders every object prefab in Assets/_Project/Engine/Models/Objects to a PNG (three-quarter view, lit, on a
 /// grey floor) so the models can be checked without Play. Output folder is the "dir" argument or Temp/ObjectPreviews.
-/// Run: unity command run_script --file AgentScripts/Review/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
+/// Run: unity command run_script --file Tools/Review/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
 /// </summary>
 public static class RenderObjectPreviews
 {

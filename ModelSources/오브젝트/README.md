@@ -1,8 +1,8 @@
 # 터치 오브젝트 모델 원본 (2026-10-28)
 
 게임에서는 `Assets/_Project/Engine/Models/Objects/<이름>/`의 변환본과 프리팹을 쓴다. 프리팹·머티리얼·정의 에셋은
-`AgentScripts/Setup/ApplyInteractiveObjects.cs`가 만든다(크기 규칙: 큰 것 0.35 m, 작은 것 0.18 m, 열매 0.05~0.10 m).
-GLB는 `AgentScripts/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메시, 색·텍스처 유지, 애니메이션 제거).
+`Tools/Setup/ApplyInteractiveObjects.cs`가 만든다(크기 규칙: 큰 것 0.35 m, 작은 것 0.18 m, 열매 0.05~0.10 m).
+GLB는 `Tools/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메시, 색·텍스처 유지, 애니메이션 제거).
 
 ## 라이선스
 
@@ -35,7 +35,7 @@ GLB는 `AgentScripts/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메�
 
 바이옴 가장자리 장식(3~7 cm, 세 칸마다 하나, Kenney Nature Kit CC0): 눈밭 `stone_smallA/B`, 꽃밭 `flower_purpleA/redA/yellowA`, 늪 `mushroom_tan`·`lily_small`·`grass_leafs`, 낙엽 `mushroom_red`·`log`. `Kenney_NatureKit/`에 원본, `Models/Objects/Decor/`에 프리팹.
 
-앱 아이콘: `AgentScripts/Verification/RenderObjectPreviews.cs`의 `RenderIcon`이 두더지 프리팹을 크림색 배경에 렌더해 `Textures/Icon/app_icon.png`로 저장하고 기본 아이콘으로 등록한다.
+앱 아이콘: `Tools/Verification/RenderObjectPreviews.cs`의 `RenderIcon`이 두더지 프리팹을 크림색 배경에 렌더해 `Textures/Icon/app_icon.png`로 저장하고 기본 아이콘으로 등록한다.
 
 팩 전체: Kenney Nature Kit https://kenney.nl/assets/nature-kit (OpenGameArt 미러 `Nature Kit (2.1).zip`),
 Kenney Food Kit https://kenney.nl/assets/food-kit (OpenGameArt 미러 `kenney_food-kit.zip`). 여기에는 쓰는 파일만 복사했다.
@@ -43,7 +43,7 @@ Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 
 
 ## 바이옴 타일 텍스처 (`Textures/`, 전부 CC0)
 
-`AgentScripts/Setup/ApplyBiomeTextures.cs`가 256 px로 줄이고 채도·명도를 맞춰 `Assets/_Project/Engine/Textures/Biomes/biome_<id>.png`로 저장한 뒤 바이옴 정의에 연결한다. 한 칸(0.1 m)에 한 번 반복된다.
+`Tools/Setup/ApplyBiomeTextures.cs`가 256 px로 줄이고 채도·명도를 맞춰 `Assets/_Project/Engine/Textures/Biomes/biome_<id>.png`로 저장한 뒤 바이옴 정의에 연결한다. 한 칸(0.1 m)에 한 번 반복된다.
 
 | 바이옴 | 원본 | 출처 | 라이선스 |
 | --- | --- | --- | --- |
@@ -54,9 +54,9 @@ Kenney 나무의 잎·줄기 색은 FBX 값(민트·살구색)을 쓰지 않고 
 
 ## 효과음 (`Sounds/`)
 
-`AgentScripts/Setup/PrepareSounds.cs`의 `ApplyObjects`가 다듬어(모노, 무음 제거, 음량 맞춤, 반복음은 짧은 녹음 여러 개를 이어 붙여 크로스페이드) `Assets/_Project/Engine/Audio/Objects/`에 wav로 저장하고 정의·바이옴·설정에 연결한다. 터치음과 효과음은 터치 순간에 함께 난다.
+`Tools/Setup/PrepareSounds.cs`의 `ApplyObjects`가 다듬어(모노, 무음 제거, 음량 맞춤, 반복음은 짧은 녹음 여러 개를 이어 붙여 크로스페이드) `Assets/_Project/Engine/Audio/Objects/`에 wav로 저장하고 정의·바이옴·설정에 연결한다. 터치음과 효과음은 터치 순간에 함께 난다.
 
-FLAC 원본은 `python AgentScripts/Export/ConvertFlacToWav.py <flac 폴더> <출력 폴더>`로 변환했다(soundfile·numpy 필요).
+FLAC 원본은 `python Tools/Export/ConvertFlacToWav.py <flac 폴더> <출력 폴더>`로 변환했다(soundfile·numpy 필요).
 
 | 쓰임 | 파일 | 출처 | 라이선스 |
 | --- | --- | --- | --- |

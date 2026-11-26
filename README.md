@@ -33,7 +33,7 @@
 | 음성 인식 | Android 기기 내 한국어 음성 인식. 음성은 서버로 보내거나 저장하지 않습니다 |
 | 공간 음향 | Steam Audio |
 | 저장 | JSON 파일. 형식 검사, 백업에서 복구, 손상 파일 보존 |
-| 검증 | Unity CLI로 실행하는 편집·플레이 모드 검증 스크립트 ([`AgentScripts`](AgentScripts/README.md)) |
+| 검증 | Unity CLI로 실행하는 편집·플레이 모드 검증 스크립트 ([`Tools`](Tools/README.md)) |
 
 게임 규칙(몰이, 전투, 바닥 분류, 진행도)은 `ArHunt.Core` 어셈블리로 따로 묶고, 화면·AR·소리는 그 바깥에서 연결했습니다.
 
@@ -54,7 +54,7 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | [`Assets/_Project/Engine`](Assets/_Project/Engine/README.md) | 두 게임이 함께 쓰는 플레이 코드(AR, 몰이, 전투, 손동작·음성 입력, 소리·진동)와 모델·소리·글꼴 |
 | `Assets/_Project/Games/MoleHunt` | 초기 프로토타입 「두더지 몰이」의 씬과 데이터 |
 | `Assets/Plugins`, `Packages` | 외부 플러그인과 패키지 |
-| [`AgentScripts`](AgentScripts/README.md) | 검증·에셋 설정·변환 스크립트. 게임 빌드에는 들어가지 않습니다 |
+| [`Tools`](Tools/README.md) | 검증·에셋 설정·변환 스크립트. 게임 빌드에는 들어가지 않습니다 |
 | [`Docs/Prototype`](Docs/Prototype/README.md) | 설계 문서, 시험 안내, 단계별 개발 기록 |
 | [`ModelSources`](ModelSources/README.md) | 모델·음원 원본과 출처·라이선스 기록 |
 
@@ -65,14 +65,14 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 규칙과 저장, 화면 흐름은 스크립트로 검사합니다. Unity 에디터를 연 상태에서 실행합니다.
 
 ```powershell
-.\AgentScripts\Verification\RunVerification.ps1 -Suite SignalCore
+.\Tools\Verification\RunVerification.ps1 -Suite SignalCore
 ```
 
 ```powershell
-.\AgentScripts\Verification\RunVerification.ps1 -Suite SignalRuntime
+.\Tools\Verification\RunVerification.ps1 -Suite SignalRuntime
 ```
 
-`SignalCore`는 편집 모드에서, `SignalRuntime`은 `SignalHunter_Main` 씬을 Play한 상태에서 돌립니다. 검증은 임시 저장소를 써서 실제 진행도를 건드리지 않습니다. 묶음별 내용은 [검증 진입점 목록](AgentScripts/Verification/EntryPoints.md)에 있습니다.
+`SignalCore`는 편집 모드에서, `SignalRuntime`은 `SignalHunter_Main` 씬을 Play한 상태에서 돌립니다. 검증은 임시 저장소를 써서 실제 진행도를 건드리지 않습니다. 묶음별 내용은 [검증 진입점 목록](Tools/Verification/EntryPoints.md)에 있습니다.
 
 실기기 시험 기록과 남은 확인 항목은 [`Docs/Prototype/Testing`](Docs/Prototype/Testing)과 [`Docs/Prototype/Archive`](Docs/Prototype/Archive)의 단계별 기록에 있습니다.
 
@@ -123,6 +123,6 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 
 - 코드 작성과 수정, 검증 스크립트, 문서 초안, 무료 에셋 조사와 적용에 AI 도구를 썼습니다.
 - AI 도구와 함께 만든 커밋에는 `Co-Authored-By` 표기가 남아 있습니다.
-- `AgentScripts`는 Unity CLI로 실행하는 검증·설정 스크립트입니다. 검증과 에셋 생성 과정을 재현할 수 있도록 저장소에 포함합니다.
+- `Tools`는 Unity CLI로 실행하는 검증·설정 스크립트입니다. 검증과 에셋 생성 과정을 재현할 수 있도록 저장소에 포함합니다.
 - `.claude`, `.agents`, `.codex` 등의 에이전트 설정·스킬과 인수인계 메모는 로컬 개발용이며 Git 추적에서 제외합니다.
 - 게임 기획, 단계마다의 결정, 실기기 시험은 작성자가 했습니다. 그 과정은 [`Docs/Prototype/Archive`](Docs/Prototype/Archive)의 단계별 기록에 남아 있습니다.

@@ -24,7 +24,7 @@ try {
     New-Item -ItemType Directory -Force $logDir | Out-Null
     $logPath = Join-Path $logDir ('run-' + [guid]::NewGuid().ToString('N') + '.json')
     for ($pass = 1; $pass -le $Repeat; $pass++) {
-        $entries = if ($CompileAll) { Get-ChildItem AgentScripts/Verification,AgentScripts/Review,AgentScripts/Setup -Filter *.cs | Sort-Object FullName } else { $cases }
+        $entries = if ($CompileAll) { Get-ChildItem Tools/Verification,Tools/Review,Tools/Setup -Filter *.cs | Sort-Object FullName } else { $cases }
         foreach ($entry in $entries) {
             if ($CompileAll) {
                 $label = $entry.FullName
@@ -32,7 +32,7 @@ try {
             } else {
                 $label = $entry
                 $className = $entry.Split('.')[0]
-                $arguments = @('command','run_script','--file',"AgentScripts/Verification/$className.cs",'--entry',$entry,'--timeout_ms',"$TimeoutMs",'--format','json')
+                $arguments = @('command','run_script','--file',"Tools/Verification/$className.cs",'--entry',$entry,'--timeout_ms',"$TimeoutMs",'--format','json')
             }
             $raw = & unity @arguments
             $exitCode = $LASTEXITCODE

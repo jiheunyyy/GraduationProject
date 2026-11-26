@@ -28,7 +28,7 @@
 - [문서 목록](../../../Docs/Prototype/README.md)
 - [공통 전투](../../../Docs/Prototype/Design/Shared-Monster-Combat.md)
 - [데이터 편집](../../../Docs/Prototype/Design/Gameplay-Data-Assets.md)
-- [개발·검증 도구](../../../AgentScripts/README.md)
+- [개발·검증 도구](../../../Tools/README.md)
 - [이전 README와 단계별 이력](../../../Docs/Prototype/Archive/Prototype-README-before-organization.md)
 
 과거 문서의 빌드·검증 수치는 당시 상태입니다. 최신 소스의 모바일 실기기 검증 완료를 뜻하지 않습니다.

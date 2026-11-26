@@ -8,7 +8,7 @@ using UnityEngine;
 /// <summary>
 /// Turns the downloaded originals in ModelSources/Audio/OriginalEffects/ (kept unchanged) into game-ready WAVs in Engine/Audio:
 /// mono, silence trimmed, movement loops crossfaded at the seam and loudness-matched, one-shots faded and levelled.
-/// Then links them in GameSettings. Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
+/// Then links them in GameSettings. Run: unity command run_script --file Tools/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
 /// </summary>
 public static class PrepareSounds
 {
@@ -68,7 +68,7 @@ public static class PrepareSounds
     };
     static readonly (string asset, string loop)[] BiomeClips = { ("Biome Snow", "biome_snow"), ("Biome Flower", "biome_flower"), ("Biome Swamp", "biome_swamp"), ("Biome Leaves", "biome_leaves") };
 
-    /// <summary>Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects</summary>
+    /// <summary>Run: unity command run_script --file Tools/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects</summary>
     public static object ApplyObjects() => ApplyObjectJobs(ObjectJobs);
     public static object ApplyShortObjectSounds() => ApplyObjectJobs(Array.FindAll(ObjectJobs,
         job => job.output == "obj_crows" || job.output == "obj_bees"));

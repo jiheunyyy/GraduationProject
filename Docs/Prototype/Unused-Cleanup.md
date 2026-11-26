@@ -3,7 +3,7 @@
 ## 확인 후 제거한 항목
 
 - Unity 에셋 8개와 해당 메타/폴더: 사용을 중단한 grass_leafs·mushroom_tan 장식의 프리팹·모델·재질, Burrow darkness 재질. AssetDatabase 전체 Assets 의존성 검사에서 삭제 집합 밖 참조 0개. 현재 장식 구성 도구에서도 두 장식이 제외된 것을 확인했다.
-- AgentScripts/Archive의 파일 8개: Track A/B 설정 도구, 완료된 크기·센서·배치 조정 및 폴더 이동 스크립트/명세.
+- Tools/Archive의 파일 8개: Track A/B 설정 도구, 완료된 크기·센서·배치 조정 및 폴더 이동 스크립트/명세.
 - Builds/Windows: 예전 Track A 실행 파일과 동반 데이터.
 - Builds/Android: 옛 TrackB_ARSound.apk, Prototype_Integrated.zip, build-result.txt.
 - .utmp/mediapipe: 설치·Gradle 검증용 임시 추출본과 중복 패키지. 현재 Packages/ThirdParty 패키지와 TGZ SHA-256이 동일하며 manifest는 Packages 쪽을 사용한다.
@@ -24,7 +24,7 @@ Unity 에셋은 AssetDatabase로 삭제했다. 나머지는 영구 삭제 명령
 참조 후보를 다시 조회하는 명령:
 
 ```powershell
-unity command run_script --file AgentScripts/Verification/AuditUnusedAssets.cs --entry AuditUnusedAssets.Run
+unity command run_script --file Tools/Verification/AuditUnusedAssets.cs --entry AuditUnusedAssets.Run
 ```
 
 이 명령의 결과는 삭제 목록이 아니다. 문자열 경로로 불러오는 에셋·프로젝트 설정·원본 변환 도구는 별도로 확인한다.

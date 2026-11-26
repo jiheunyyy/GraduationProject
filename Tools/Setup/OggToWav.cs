@@ -7,7 +7,7 @@ using UnityEngine;
 /// <summary>
 /// Decodes the OGG files of a folder to 16-bit WAV, for ModelSources/SignalHunter/Tools/build_audio.py (it reads WAV only). The files pass
 /// through a temporary Assets folder so Unity decodes them; the folder is removed afterwards.
-/// Run: unity command run_script --file AgentScripts/Setup/OggToWav.cs --entry OggToWav.Run --args '["<ogg folder>","<wav folder>"]'
+/// Run: unity command run_script --file Tools/Setup/OggToWav.cs --entry OggToWav.Run --args '["<ogg folder>","<wav folder>"]'
 /// </summary>
 public static class OggToWav
 {

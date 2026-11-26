@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 /// (ModelSources/SignalHunter/Tools/spell_fx.tsv) are written by ModelSources/SignalHunter/Tools/build_fx.py.
 /// Imports the sheets as crisp pixel art, makes the one unlit transparent material they are drawn with, and fills
 /// each spell's flipbook settings from the table.
-/// Run: unity command run_script --file AgentScripts/Setup/ApplySpellEffects.cs --entry ApplySpellEffects.Apply
+/// Run: unity command run_script --file Tools/Setup/ApplySpellEffects.cs --entry ApplySpellEffects.Apply
 /// </summary>
 public static class ApplySpellEffects
 {

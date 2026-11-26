@@ -49,7 +49,7 @@ def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
 
 
 # Juhani Junkala: sfx_*   Little Robot Sound Factory (8-Bit): Craft/Open/Pickup/Jingle_*   FrogPog: level_up, level_passed
-# Kenney (Interface Sounds, OGG decoded to WAV by AgentScripts/Setup/OggToWav.cs): everything a button press makes -
+# Kenney (Interface Sounds, OGG decoded to WAV by Tools/Setup/OggToWav.cs): everything a button press makes -
 # click, back, confirm and equip are one family of plain clicks, not 8-bit blips (back and close are a click
 # too, a little lower than the one that goes forward). What the workbench answers
 # with when something cannot be made is a clear soft tone, not a buzz (that read as a battle sound): a low falling

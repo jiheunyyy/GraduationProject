@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 /// by tranb95; all CC BY 4.0): clip names and loops, materials, animator, prefab, monster definition, combat profile
 /// and the catalog's stage entry. Stage 1 (the skeleton) is left as it is and lends its combat profile as the
 /// starting point. The source FBX and texture are expected in Models/Monsters/&lt;Name&gt;/&lt;Name&gt;.fbx and .png.
-/// Run: unity command run_script --file AgentScripts/Setup/ApplyBosses.cs --entry ApplyBosses.Apply
+/// Run: unity command run_script --file Tools/Setup/ApplyBosses.cs --entry ApplyBosses.Apply
 /// </summary>
 public static class ApplyBosses
 {
@@ -44,7 +44,7 @@ public static class ApplyBosses
     /// <summary>
     /// Holds every boss in place during a battle: writes the pinned bone of each stage's combat profile (the bone is
     /// looked up under the model's animator, wherever that sits in the prefab). Light: no model is re-imported.
-    /// Run: unity command run_script --file AgentScripts/Setup/ApplyBosses.cs --entry ApplyBosses.ApplyPins
+    /// Run: unity command run_script --file Tools/Setup/ApplyBosses.cs --entry ApplyBosses.ApplyPins
     /// </summary>
     public static object ApplyPins()
     {

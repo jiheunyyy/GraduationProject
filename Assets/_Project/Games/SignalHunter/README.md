@@ -99,8 +99,8 @@ Runtime 검증은 기존 VerificationScope의 임시 기록 저장소를 사용�
 공통 시스템을 수정하면 두 씬에서 검증한다. UI는 세로 Game View에서 확인한다.
 
 ```powershell
-unity command run_script --file AgentScripts/Verification/VerifyGameSeparation.cs --entry VerifyGameSeparation.Core --timeout_ms 120000 --format json
-unity command run_script --file AgentScripts/Verification/VerifyGameSeparation.cs --entry VerifyGameSeparation.Runtime --timeout_ms 120000 --format json
+unity command run_script --file Tools/Verification/VerifyGameSeparation.cs --entry VerifyGameSeparation.Core --timeout_ms 120000 --format json
+unity command run_script --file Tools/Verification/VerifyGameSeparation.cs --entry VerifyGameSeparation.Runtime --timeout_ms 120000 --format json
 ```
 
 ## 구현 및 다음 개발 범위
@@ -120,8 +120,8 @@ unity command run_script --file AgentScripts/Verification/VerifyGameSeparation.c
 추가 검사: Edit에서 `VerifySignalProgress.Core`, SignalHunter_Main Play에서 `VerifySignalProgress.Runtime`. 두 검사는 Temp의 임시 저장소를 사용한다. 기존 회귀 도구는 VerificationScope가 새 게임 진행도 변경을 억제하며, Scope는 종료 시 세션의 몰이 대상도 카탈로그 폴백 에셋으로 되돌린다(테스트 몬스터 사본이 다음 검증으로 새지 않도록). `VerifyResultAndCombo.Runtime`도 Scope 안에서 실행한다.
 
 ```powershell
-unity command run_script --file AgentScripts/Verification/VerifySignalProgress.cs --entry VerifySignalProgress.Core --timeout_ms 120000 --format json
-unity command run_script --file AgentScripts/Verification/VerifySignalProgress.cs --entry VerifySignalProgress.Runtime --timeout_ms 120000 --format json
+unity command run_script --file Tools/Verification/VerifySignalProgress.cs --entry VerifySignalProgress.Core --timeout_ms 120000 --format json
+unity command run_script --file Tools/Verification/VerifySignalProgress.cs --entry VerifySignalProgress.Runtime --timeout_ms 120000 --format json
 ```
 
 ## 2026-11-09 초기 구현 검증
