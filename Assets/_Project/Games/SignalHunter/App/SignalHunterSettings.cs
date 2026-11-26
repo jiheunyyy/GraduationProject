@@ -1,5 +1,6 @@
 using ArHunt;
 using UnityEngine;
+using static SignalHunter.DetailWidgets;
 
 namespace SignalHunter
 {

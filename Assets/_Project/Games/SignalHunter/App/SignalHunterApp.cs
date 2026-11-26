@@ -181,8 +181,7 @@ namespace SignalHunter
         // screen out to the home screen.
         const float TitleDrop = .55f,
             TitleWash = .22f;
-        static readonly Color TitleOutline = new Color32(64, 40, 28, 255),
-            TitleWashColor = new Color32(255, 246, 224, 255);
+        static readonly Color TitleWashColor = new Color32(255, 246, 224, 255);
         float titleShown = -1,
             titleLeft = -1;
 
@@ -211,13 +210,20 @@ namespace SignalHunter
                     : Mathf.Sin(Mathf.Min(1, (age - TitleDrop) / .25f) * Mathf.PI) * 10;
             float logo = Snap(top + h * .09f + settle + (age > TitleDrop + .25f ? Mathf.Sin(now * 1.6f) * 4 : 0));
             SignalSkin.Banner(new Rect(w * .5f - 120, logo, 240, 60), "들어라!", 30);
-            SignalSkin.Outlined(new Rect(0, logo + 62, w, 84), "AR 시그널 헌터", 56, SignalSkin.Light, TitleOutline, 3);
+            SignalSkin.Outlined(
+                new Rect(0, logo + 62, w, 84),
+                "AR 시그널 헌터",
+                56,
+                SignalSkin.Light,
+                SignalSkin.TitleOutline,
+                3
+            );
             SignalSkin.Outlined(
                 new Rect(0, logo + 146, w, 30),
                 identity.englishTitle,
                 18,
                 SignalSkin.Gold,
-                TitleOutline,
+                SignalSkin.TitleOutline,
                 2
             );
 
@@ -227,7 +233,7 @@ namespace SignalHunter
                     "화면을 터치하면 시작해요",
                     24,
                     SignalSkin.Light,
-                    TitleOutline,
+                    SignalSkin.TitleOutline,
                     2
                 );
             if (titleLeft < 0)
@@ -769,7 +775,7 @@ namespace SignalHunter
                     "저장 대기 중",
                     15,
                     SignalSkin.Light,
-                    TitleOutline,
+                    SignalSkin.TitleOutline,
                     1
                 );
         }

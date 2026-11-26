@@ -27,6 +27,9 @@ namespace SignalHunter
         public static readonly Color Light = new Color32(255, 246, 224, 255),
             Gold = new Color32(255, 208, 96, 255);
         public static readonly Color Sky = new Color32(108, 194, 217, 255);
+
+        /// <summary>The dark brown that outlines words written straight on the scene (the title, battle words, results).</summary>
+        public static readonly Color TitleOutline = new Color32(64, 40, 28, 255);
         public static readonly Color Track = new Color32(92, 64, 40, 255),
             Experience = new Color32(120, 200, 110, 255);
 

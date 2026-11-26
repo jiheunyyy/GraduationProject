@@ -3,6 +3,7 @@ using System.Linq;
 using ArHunt;
 using ArHunt.Core;
 using UnityEngine;
+using static SignalHunter.DetailWidgets;
 
 namespace SignalHunter
 {

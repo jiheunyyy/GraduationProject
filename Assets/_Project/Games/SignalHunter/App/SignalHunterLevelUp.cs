@@ -3,6 +3,8 @@ using System.Linq;
 using ArHunt;
 using ArHunt.Core;
 using UnityEngine;
+using static SignalHunter.BattleWidgets;
+using static SignalHunter.DetailWidgets;
 
 namespace SignalHunter
 {
@@ -116,8 +118,15 @@ namespace SignalHunter
                     new Color(SignalSkin.Gold.r, SignalSkin.Gold.g, SignalSkin.Gold.b, glow)
                 );
             }
-            SignalSkin.Outlined(new Rect(0, top + 104, w, 70), title, 56, SignalSkin.Gold, TitleOutline, 3);
-            SignalSkin.Outlined(new Rect(0, top + 176, w, 40), subtitle, 28, SignalSkin.Light, TitleOutline, 2);
+            SignalSkin.Outlined(new Rect(0, top + 104, w, 70), title, 56, SignalSkin.Gold, SignalSkin.TitleOutline, 3);
+            SignalSkin.Outlined(
+                new Rect(0, top + 176, w, 40),
+                subtitle,
+                28,
+                SignalSkin.Light,
+                SignalSkin.TitleOutline,
+                2
+            );
             if (rows.Count > 0)
             {
                 var panel = new Rect(x, top + 236, width, height);
@@ -131,7 +140,7 @@ namespace SignalHunter
                     "화면을 터치하면 닫혀요",
                     20,
                     SignalSkin.Light,
-                    TitleOutline,
+                    SignalSkin.TitleOutline,
                     2
                 );
             return CozyGui.Clickable(new Rect(0, 0, w, h), age > .5f, out _);
