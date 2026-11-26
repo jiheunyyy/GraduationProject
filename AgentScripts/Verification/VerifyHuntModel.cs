@@ -115,7 +115,8 @@ public static class VerifyHuntModel
             target.hunt.contactShadowDiameter=diameter;view.ConfigureTarget(target);view.Initialize(app.Grid,false,target.hunt.contactShadowDiameter);
             view.SetHoles(app.Simulation.Navigation.Holes,0,.1f);view.Present(app.Simulation,true,app.settings.obstacleRadius,1);
             var model=(GameObject)typeof(PrototypeBoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);
-            var shadow=root.transform.Find("Contact shadow").GetComponent<MeshFilter>().sharedMesh;
+            // The shadow hangs under the target's facing root, not under the board itself: found by name wherever it is.
+            var shadow=root.GetComponentsInChildren<Transform>(true).Last(t=>t.name=="Contact shadow").GetComponent<MeshFilter>().sharedMesh;
             Check(Mathf.Abs(shadow.bounds.size.x-diameter)<.0001f,"Shadow mesh uses actual authored diameter: "+diameter);
             if(priorScale>0)Check(Mathf.Abs(model.transform.localScale.x-priorScale)<.0001f,"Changing shadow diameter does not resize model");priorScale=model.transform.localScale.x;
             var holders=root.GetComponentsInChildren<Transform>().Where(t=>t.name=="Preinstalled wooden trap").ToArray();var holder=holders.Last();
