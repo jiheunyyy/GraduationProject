@@ -30,7 +30,7 @@ public static class ReviewObjectMotions
     {
         if (!Application.isPlaying)
             throw new Exception("Play mode required");
-        string dir = "Temp/ObjectMotionReview/" + label;
+        string dir = ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/ObjectMotions/" + label;
         Directory.CreateDirectory(dir);
         var scene = EditorSceneManager.NewPreviewScene();
         var report = new List<string>();

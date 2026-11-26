@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,7 +17,7 @@ namespace ArHunt.Editor
             new Vector2(-1, 1),
             new Vector2(1, 1),
         };
-        static GameSettings Settings => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+        static GameSettings Settings => VerificationScope.Settings;
 
         static void Check(bool value, string label, List<string> checks)
         {

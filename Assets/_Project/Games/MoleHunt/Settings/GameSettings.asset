@@ -12,12 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb5aa7fd7b1831b4dae46de37a07b03a, type: 3}
   m_Name: GameSettings
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.GameSettings
-  testBoss: {fileID: 11400000, guid: 2103785db98bdec4c9f294ed94787fe4, type: 2}
+  testBoss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
   huntTarget: {fileID: 11400000, guid: 5e857b2310ea7004886934a60aca2bbe, type: 2}
   playerBattle:
     health: 100
+    damageReductionPercent: 0
     maximumCombo: 5
     attackSeconds: 0.65
+    attackBonusPercent: 0
+    elementAttackBonusPercent: 0
+    elementAttackBonusId:
   attackSpells: {fileID: 11400000, guid: 2feaa6bf54cc2294184335def66caff3, type: 2}
   itemLoadout: {fileID: 11400000, guid: be915fce799c3d24c945cd6d638ef6dd, type: 2}
   questDatabase: {fileID: 11400000, guid: 2debcc9baa48dd14ebce6e1f2347a593, type: 2}
@@ -77,6 +81,11 @@ MonoBehaviour:
   handForeground: 1
   handImageLongEdge: 320
   handFrameInterval: 0.05
+  handIdleFrameInterval: 0.15
+  handForearm: 1
+  handMotionPrediction: 1
+  handEdgeRefine: 1
+  handEdgeSlack: 3
   handMaskMaximumAge: 0.2
   holeOcclusionLift: 0.015
   arOcclusionDepthMode: 2
@@ -116,10 +125,10 @@ MonoBehaviour:
   shadowStrength: 0.85
   biomesEnabled: 1
   biomeDefinitions:
-  - {fileID: 11400000, guid: 35187d63c6df9d542965fc1fdd5918ac, type: 2}
-  - {fileID: 11400000, guid: e9e8ef709e4c8b248a79ed1ea7ffd041, type: 2}
-  - {fileID: 11400000, guid: 46e2a51ffe8e48a46b4870e0ac7626d3, type: 2}
-  - {fileID: 11400000, guid: 921e3a55b0f735848b9081dccbf25afe, type: 2}
+  - {fileID: 11400000, guid: 5719881162e2510478d73932db10b8e2, type: 2}
+  - {fileID: 11400000, guid: 3959f95ce24893947be834ca81c6d443, type: 2}
+  - {fileID: 11400000, guid: 319d1e9975cf9384ab4c90c7708ec050, type: 2}
+  - {fileID: 11400000, guid: 5fad25ea23d3d5a409593fa09d74a4ad, type: 2}
   biomeRegionMinimumArea: 2
   biomeRegionMinimumShare: 0.4
   biomeHoleMargin: 0.3

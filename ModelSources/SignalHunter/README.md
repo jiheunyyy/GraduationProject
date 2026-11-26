@@ -14,15 +14,15 @@
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Resources/SignalIcons/` 72장(2026-11-26에 서리 멈추기·밝은 등불을 게임에서 빼며 그 두 장을 지웠다. 유인 방울은 팩에 방울 그림이 없어 직접 그렸다. 같은 날 무기 6장·무기 칸·퀘스트 1장을 더하고, 한 칸을 두 곳에 쓰던 것을 모두 풀었다: 속성 아이콘은 리본 두루마리 칸으로 옮기고, 연속 참격·자르기·서리 결정은 다른 칸으로 바꾸고, 쓰지 않는 action_reset은 지웠다. `build_images.ps1`이 같은 칸을 두 번 쓰면 멈춘다. 이 팩에서 자른 것. 같은 폴더의 `sign_rock`·`sign_scissors`·`sign_paper`·`level_trophy`·`lure_bell` 5장은 외부 에셋이 아니라 `Tools/build_pixel_art.py`에 문자 지도로 직접 그린 16×16 도트를 2배로 쓴 것이다. 2026-11-26에 가위바위보 손 도트를 찾아봤지만 CC0·CC BY로 쓸 수 있는 것이 없었다: OpenGameArt의 looneybits 아이콘은 CC0이지만 벡터 그림이고, LPC 손 시트는 CC BY-SA, itch.io의 AllanPatrickCo 팩은 내려받을 수 없는 포트폴리오였다. 2026-11-25에 버튼용 action_explore·action_boss·action_craft·action_reset 4장과 마법별 `spell_<id>` 21장 추가, 이후 구슬 3장·보상 2장, 2026-11-26에 재료 9장·소모품 2장·장비 6장·레벨업 팝업의 체력 1장 추가). 공용 화면의 선 아이콘 가운데 이름표가 함께 붙는 가방·망치·재시도만 스킨이 도트 그림으로 바꿔 그린다(`SignalSkin`의 `DrawIcon`). 손전등·장애물·센서·시간·퀘스트는 탐험 중 한눈에 읽히도록 선 아이콘 그대로 둔다. 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`Tools/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄. 색을 바꾼 것은 두 장뿐이다: 다 쓴 구슬 `charge_empty`(AP 구슬의 색을 뺌)와 불씨 옷 `ember_tunic`(초록 옷의 빨강·초록을 맞바꿈). 모양은 고치지 않았다. 칸 위치는 `Tools/build_images.ps1`의 표 |
-| `itch_crusenho-complete-ui-essential-free.7z` | Complete UI Essential Pack (무료판, Flat 테마) | Crusenho Agus Hennihuno | https://crusenho.itch.io/complete-ui-essential-pack | **CC BY 4.0** | 0.04 MB | `Resources/SignalUI/` 8장(panel·panel_dark·button·card·slot·banner·tab_on·tab_off). Frame01a·Button02a_1·Button01a_1·FrameSlot01a·Banner01a·FrameMarker01a의 **색을 나무·양피지·붉은 리본 색으로 바꾸고 2배로 확대**함. 버튼 두 장은 위쪽 빈 4픽셀을 잘라 냄 |
+| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Presentation/SignalIcons/` 72장(2026-11-26에 서리 멈추기·밝은 등불을 게임에서 빼며 그 두 장을 지웠다. 유인 방울은 팩에 방울 그림이 없어 직접 그렸다. 같은 날 무기 6장·무기 칸·퀘스트 1장을 더하고, 한 칸을 두 곳에 쓰던 것을 모두 풀었다: 속성 아이콘은 리본 두루마리 칸으로 옮기고, 연속 참격·자르기·서리 결정은 다른 칸으로 바꾸고, 쓰지 않는 action_reset은 지웠다. `build_images.ps1`이 같은 칸을 두 번 쓰면 멈춘다. 이 팩에서 자른 것. 같은 폴더의 `sign_rock`·`sign_scissors`·`sign_paper`·`level_trophy`·`lure_bell` 5장은 외부 에셋이 아니라 `Tools/build_pixel_art.py`에 문자 지도로 직접 그린 16×16 도트를 2배로 쓴 것이다. 2026-11-26에 가위바위보 손 도트를 찾아봤지만 CC0·CC BY로 쓸 수 있는 것이 없었다: OpenGameArt의 looneybits 아이콘은 CC0이지만 벡터 그림이고, LPC 손 시트는 CC BY-SA, itch.io의 AllanPatrickCo 팩은 내려받을 수 없는 포트폴리오였다. 2026-11-25에 버튼용 action_explore·action_boss·action_craft·action_reset 4장과 마법별 `spell_<id>` 21장 추가, 이후 구슬 3장·보상 2장, 2026-11-26에 재료 9장·소모품 2장·장비 6장·레벨업 팝업의 체력 1장 추가). 공용 화면의 선 아이콘 가운데 이름표가 함께 붙는 가방·망치·재시도만 스킨이 도트 그림으로 바꿔 그린다(`SignalSkin`의 `DrawIcon`). 손전등·장애물·센서·시간·퀘스트는 탐험 중 한눈에 읽히도록 선 아이콘 그대로 둔다. 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`Tools/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄. 색을 바꾼 것은 두 장뿐이다: 다 쓴 구슬 `charge_empty`(AP 구슬의 색을 뺌)와 불씨 옷 `ember_tunic`(초록 옷의 빨강·초록을 맞바꿈). 모양은 고치지 않았다. 칸 위치는 `Tools/build_images.ps1`의 표 |
+| `itch_crusenho-complete-ui-essential-free.7z` | Complete UI Essential Pack (무료판, Flat 테마) | Crusenho Agus Hennihuno | https://crusenho.itch.io/complete-ui-essential-pack | **CC BY 4.0** | 0.04 MB | `Presentation/SignalUI/` 8장(panel·panel_dark·button·card·slot·banner·tab_on·tab_off). Frame01a·Button02a_1·Button01a_1·FrameSlot01a·Banner01a·FrameMarker01a의 **색을 나무·양피지·붉은 리본 색으로 바꾸고 2배로 확대**함. 버튼 두 장은 위쪽 빈 4픽셀을 잘라 냄 |
 
 ### 2026-11-23 추가분 (글꼴·배경)
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `github_mulmaru-v1.0.zip` | 물마루 (Mulmaru) v1.0 | Mushsooni | https://github.com/mushsooni/mulmaru | **SIL OFL 1.1** | 0.61 MB | `Resources/SignalFonts/Mulmaru.ttf`(수정 없음)와 라이선스 원문 `Mulmaru-LICENSE.txt`. 시그널 헌터의 모든 글씨(메뉴·헌팅 HUD)에 쓴다. 12px 도트 글꼴이라 화면에서 12px의 정수배 크기로만 그린다(`CozyGui.UseTypeface`). 두더지 게임은 메이플스토리체 그대로 |
-| `oga_craftpix-simple-nature-pixel-background.zip` | Simple Nature Pixel Background for Video Game | CraftPix.net 2D Game Assets | https://opengameart.org/content/simple-nature-pixel-background-for-video-game | **OGA-BY 3.0** (출처 표기 필수. CC BY 3.0에서 DRM 금지 조항만 뺀 라이선스) | 0.44 MB | `Resources/SignalUI/backdrop.png`. 576×324 레이어 4장의 **왼쪽 384열을 잘라 384×640 세로 화면 아래쪽에 겹치고, 위쪽은 하늘색으로 채운 뒤 구름 띠를 한 번 더 넣음**(`Tools/build_backdrop.ps1`) |
+| `github_mulmaru-v1.0.zip` | 물마루 (Mulmaru) v1.0 | Mushsooni | https://github.com/mushsooni/mulmaru | **SIL OFL 1.1** | 0.61 MB | `Presentation/SignalFonts/Mulmaru.ttf`(수정 없음)와 라이선스 원문 `Mulmaru-LICENSE.txt`. 시그널 헌터의 모든 글씨(메뉴·헌팅 HUD)에 쓴다. 12px 도트 글꼴이라 화면에서 12px의 정수배 크기로만 그린다(`CozyGui.UseTypeface`). 두더지 게임은 메이플스토리체 그대로 |
+| `oga_craftpix-simple-nature-pixel-background.zip` | Simple Nature Pixel Background for Video Game | CraftPix.net 2D Game Assets | https://opengameart.org/content/simple-nature-pixel-background-for-video-game | **OGA-BY 3.0** (출처 표기 필수. CC BY 3.0에서 DRM 금지 조항만 뺀 라이선스) | 0.44 MB | `Presentation/SignalUI/backdrop.png`. 576×324 레이어 4장의 **왼쪽 384열을 잘라 384×640 세로 화면 아래쪽에 겹치고, 위쪽은 하늘색으로 채운 뒤 구름 띠를 한 번 더 넣음**(`Tools/build_backdrop.ps1`) |
 
 OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지만 조건이 출처 표기뿐이라 CC BY와 같은 방식으로 다룬다.
 
@@ -45,10 +45,10 @@ OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지�
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `oga_apple-cider.ogg` | Apple Cider | Zane Little Music | https://opengameart.org/content/apple-cider | CC0 | 3.09 MB | `Resources/SignalAudio/music_menu.ogg` 메뉴 음악. 파일 이름만 바꿨다(Vorbis 스트리밍으로 임포트). 도트풍 화면에 맞춰 칩튠으로 바꿨다 |
-| `oga_juhani-junkala-chiptune-adventures-ogg.zip` | 4 Chiptunes (Adventure) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/4-chiptunes-adventure | CC0 | 7.73 MB | 네 곡 모두 사용: `Resources/SignalAudio/music_battle_1`~`_4.ogg`(Stage 1·Stage 2·Boss Fight·Stage Select 순서). 잡은 몬스터와의 전투 음악. 파일 이름만 바꿨다 |
-| `oga_great-boss.ogg` | Great Boss | Spring Spring | https://opengameart.org/content/great-boss | CC0 | 2.57 MB | `Resources/SignalAudio/music_boss_1.ogg` 보스전 음악. 파일 이름만 바꿨다 |
-| `oga_8-bit-danger-strong-boss.mp3` | 8-bit Danger!! Strong Boss | HydroGene | https://opengameart.org/content/8-bit-danger-strong-boss | CC0 | 5.10 MB | `Resources/SignalAudio/music_boss_2.mp3` 보스전 음악. 파일 이름만 바꿨다 |
+| `oga_apple-cider.ogg` | Apple Cider | Zane Little Music | https://opengameart.org/content/apple-cider | CC0 | 3.09 MB | `Presentation/SignalAudio/music_menu.ogg` 메뉴 음악. 파일 이름만 바꿨다(Vorbis 스트리밍으로 임포트). 도트풍 화면에 맞춰 칩튠으로 바꿨다 |
+| `oga_juhani-junkala-chiptune-adventures-ogg.zip` | 4 Chiptunes (Adventure) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/4-chiptunes-adventure | CC0 | 7.73 MB | 네 곡 모두 사용: `Presentation/SignalAudio/music_battle_1`~`_4.ogg`(Stage 1·Stage 2·Boss Fight·Stage Select 순서). 잡은 몬스터와의 전투 음악. 파일 이름만 바꿨다 |
+| `oga_great-boss.ogg` | Great Boss | Spring Spring | https://opengameart.org/content/great-boss | CC0 | 2.57 MB | `Presentation/SignalAudio/music_boss_1.ogg` 보스전 음악. 파일 이름만 바꿨다 |
+| `oga_8-bit-danger-strong-boss.mp3` | 8-bit Danger!! Strong Boss | HydroGene | https://opengameart.org/content/8-bit-danger-strong-boss | CC0 | 5.10 MB | `Presentation/SignalAudio/music_boss_2.mp3` 보스전 음악. 파일 이름만 바꿨다 |
 
 음악은 상황마다 한 곡씩이다(`SignalHunterApp.MusicFor`): 메뉴 `music_menu`, 잡은 몬스터와의 전투 `music_battle_<번호>`, 보스전 `music_boss_<번호>`. 번호가 붙은 묶음은 전투가 시작될 때마다 그중 한 곡을 무작위로 고른다(`SignalAudio.Music`). 곡을 늘리려면 다음 번호 파일을 넣으면 된다. 탐색과 몰이에는 음악이 없다(몬스터 소리를 듣고 목소리를 인식하는 구간). 전투 승패가 정해지면 승리·패배 효과음을 위해 음악을 멈춘다. 일곱 곡 모두 메뉴 음악과 같은 설정(Vorbis 스트리밍)으로 임포트한다.
 
@@ -56,12 +56,12 @@ OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지�
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `oga_512-sound-effects-8-bit-style.zip` | 512 Sound Effects (8-bit style) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 | 19.63 MB | 몰이: hunt_failure(sfx_sounds_negative1)·hunt_flash(sfx_sounds_button12)·hunt_startle(sfx_sounds_impact13). 주문: spell_wind(sfx_wpn_sword3)·spell_lightning(sfx_wpn_laser9)·spell_earth(sfx_exp_short_hard12)·spell_fire(sfx_exp_short_soft1)·spell_ice(sfx_sounds_high4)·spell_punch(sfx_wpn_punch4)·spell_cut(sfx_wpn_sword1). 전투(2026-11-26 추가, `Resources/SignalAudio/battle_*`): battle_hit(sfx_exp_shortest_hard9, 마법 명중)·battle_miss(sfx_movement_jump12, 빗나감)·battle_tell(sfx_sound_nagger1, 보스 공격 예고)·battle_tick(sfx_sounds_Blip3, 예고 카운트다운 1초마다)·battle_hurt(sfx_sounds_impact11, 피격)·battle_dodge(sfx_movement_jump2, 회피). 주문 시전음 음량은 0.25에서 0.35로 올렸다(`ApplySignalSounds.cs`) |
+| `oga_512-sound-effects-8-bit-style.zip` | 512 Sound Effects (8-bit style) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 | 19.63 MB | 몰이: hunt_failure(sfx_sounds_negative1)·hunt_flash(sfx_sounds_button12)·hunt_startle(sfx_sounds_impact13). 주문: spell_wind(sfx_wpn_sword3)·spell_lightning(sfx_wpn_laser9)·spell_earth(sfx_exp_short_hard12)·spell_fire(sfx_exp_short_soft1)·spell_ice(sfx_sounds_high4)·spell_punch(sfx_wpn_punch4)·spell_cut(sfx_wpn_sword1). 전투(2026-11-26 추가, `Presentation/SignalAudio/battle_*`): battle_hit(sfx_exp_shortest_hard9, 마법 명중)·battle_miss(sfx_movement_jump12, 빗나감)·battle_tell(sfx_sound_nagger1, 보스 공격 예고)·battle_tick(sfx_sounds_Blip3, 예고 카운트다운 1초마다)·battle_hurt(sfx_sounds_impact11, 피격)·battle_dodge(sfx_movement_jump2, 회피). 주문 시전음 음량은 0.25에서 0.35로 올렸다(`ApplySignalSounds.cs`) |
 | `oga_8-bit-sound-effects-library.zip` | 8-Bit Sound Effects Library | Little Robot Sound Factory | https://opengameart.org/content/8-bit-sound-effects-library | **CC BY 3.0** | 5.36 MB | 징글: win(Jingle_Win_00)·lose(Jingle_Lose_00)·craft(Jingle_Achievement_00, 제작 완료 팝업) |
 | `oga_chiptune-sfx-pack/` (wav 12개) | Chiptune SFX Pack | FrogPog | https://opengameart.org/content/chiptune-sfx-pack | CC0 | 1.81 MB | levelup(level_up)·hunt_success(level_passed) |
 | `kenney_interface-sounds.zip` | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 | 0.83 MB | 버튼을 누를 때 나는 소리 전부: click(click_001)·back(back_001)·confirm(select_001)·equip(drop_001)·error(minimize_008). 실패음은 2026-11-26에 바꿨다: 전에 쓰던 error_001(버즈)이 전투 효과음처럼 들린다는 피드백으로, 낮게 내려가는 부드러운 음(minimize_008)을 골랐다(길이·음높이·잡음 정도를 재서 고름). 제작 성공음(craft)은 이 팩이 아니라 Little Robot Sound Factory의 Jingle_Achievement_00이다: 제작 완료 팝업과 함께 나는 징글. 버튼 소리는 8비트 대신 "딸깍" 계열로 통일해 달라는 요청으로 다시 사용. OGG라서 `Tools/Setup/OggToWav.cs`로 WAV로 푼 뒤 빌드한다 |
 
-22개 모두 `Tools/build_audio.py`가 **모노로 섞고, 앞뒤 무음을 자르고, 음량(RMS −26~−27 dBFS, 최대값 0.5 이하)을 맞춰** 16비트 WAV로 쓴다. 메뉴 소리 11개는 `Resources/SignalAudio/`, 몰이 알림음 4개는 `Audio/Hunt/`, 주문 소리 7개는 `Audio/Spells/`에 둔다. 몰이 알림음과 주문 21개의 시전 소리 연결은 `Tools/Setup/ApplySignalSounds.cs`가 한다(주문은 속성별, 속성이 없으면 치기·베기로 나눔). 몬스터가 움직이는 소리와 오브젝트 소리(`Engine/Audio/`)는 소리로 위치를 찾는 규칙에 쓰이므로 그대로 둔다.
+22개 모두 `Tools/build_audio.py`가 **모노로 섞고, 앞뒤 무음을 자르고, 음량(RMS −26~−27 dBFS, 최대값 0.5 이하)을 맞춰** 16비트 WAV로 쓴다. 메뉴 소리 11개는 `Presentation/SignalAudio/`, 몰이 알림음 4개는 `Audio/Hunt/`, 주문 소리 7개는 `Audio/Spells/`에 둔다. 몰이 알림음과 주문 21개의 시전 소리 연결은 `Tools/Setup/ApplySignalSounds.cs`가 한다(주문은 속성별, 속성이 없으면 치기·베기로 나눔). 몬스터가 움직이는 소리와 오브젝트 소리(`Engine/Audio/`)는 소리로 위치를 찾는 규칙에 쓰이므로 그대로 둔다.
 
 ### 2026-11-25 추가분 (마법 이펙트)
 
@@ -126,13 +126,13 @@ python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free
 `Downloads/`의 압축을 팩마다 `<폴더>/<압축 이름>/`(Crusenho는 `<폴더>/crusenho/`)에 푼 뒤 실행한다.
 
 ```powershell
-powershell -File Tools\build_images.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Resources
+powershell -File Tools\build_images.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Presentation
 ```
 
-앱 아이콘은 위에서 만든 배경 그림(`Resources/SignalUI/backdrop.png`, CraftPix, OGA-BY 3.0)에서 산과 구름, 풀밭이 들어오게 잘라 만든다. 빌드할 때만 프로젝트 설정에 들어간다.
+앱 아이콘은 위에서 만든 배경 그림(`Presentation/SignalUI/backdrop.png`, CraftPix, OGA-BY 3.0)에서 산과 구름, 풀밭이 들어오게 잘라 만든다. 시그널 기본 아이콘이며, 논문용 몰헌트 빌드는 자기 아이콘을 적용한 뒤 복원한다.
 
 ```powershell
-powershell -File Tools\build_app_icon.ps1 -Backdrop ..\..\Assets\_Project\Games\SignalHunter\Resources\SignalUI\backdrop.png -Out ..\..\Assets\_Project\Games\SignalHunter\Icon
+powershell -File Tools\build_app_icon.ps1 -Backdrop ..\..\Assets\_Project\Games\SignalHunter\Presentation\SignalUI\backdrop.png -Out ..\..\Assets\_Project\Games\SignalHunter\Icon
 ```
 
 ```powershell
@@ -142,5 +142,5 @@ python Tools\build_audio.py <512 팩을 푼 폴더> <8-Bit 팩을 푼 폴더> Do
 배경은 CraftPix 압축을 `<푼 폴더>/craftpix_nature/`에 풀고 실행한다.
 
 ```powershell
-powershell -File Tools\build_backdrop.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Resources
+powershell -File Tools\build_backdrop.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Presentation
 ```

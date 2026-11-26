@@ -68,7 +68,7 @@ public static class VerifyDeviceControls
             await Task.Delay(200);
             if (!app.GameplayPaused || app.Simulation.Elapsed != pausedTime)
                 throw new Exception("Release menu did not pause movement");
-            await VerificationScope.Capture("Builds/Reviews/release-crosshair.png");
+            await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/release-crosshair.png");
             if (!app.ReleaseSensor(id))
                 throw new Exception("Release rejected");
             await Task.Delay(150);
@@ -76,7 +76,7 @@ public static class VerifyDeviceControls
                 throw new Exception("Release did not remove sensor and marker");
             typeof(HuntHud).GetProperty("Releasing").SetValue(app.hud, false);
             await Task.Delay(150);
-            await VerificationScope.Capture("Builds/Reviews/play-controls-fixed.png");
+            await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/play-controls-fixed.png");
             return new
             {
                 initialDetection = true,

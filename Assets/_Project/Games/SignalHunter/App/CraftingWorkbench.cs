@@ -1,0 +1,100 @@
+using System.Linq;
+using ArHunt;
+using ArHunt.Core;
+using UnityEngine;
+
+namespace SignalHunter
+{
+    public sealed class CraftingWorkbench
+    {
+        public RecipeDefinition Selected { get; private set; }
+        Vector2 needsScroll;
+
+        public void Select(RecipeDefinition recipe)
+        {
+            if (Selected == recipe)
+                return;
+            Selected = recipe;
+            needsScroll = Vector2.zero;
+        }
+
+        public RecipeDefinition[] AvailableRecipes(RecipeDefinition[] recipes, PlayerProgressData data, int tab)
+        {
+            var available = recipes.Where(r =>
+                    data.knownRecipeIds.Contains(r.id)
+                    && (
+                        tab == 2
+                            ? r.resultSpell != null
+                            : r.resultItem && r.resultItem.kind == (tab == 0 ? ItemKind.Consumable : ItemKind.Equipment)
+                    )
+                )
+                .ToArray();
+            if (Selected && !available.Contains(Selected))
+                Select(null);
+            return available;
+        }
+
+        // On the workbench: what the chosen recipe makes, and each material and the gold it needs against what is owned.
+        public void DrawRecipeNeeds(Rect bench, PlayerProgressData data, float needLine, float needRoom)
+        {
+            string result = Selected.resultSpell
+                ? $"{Selected.resultSpell.displayName} 영구 습득"
+                : $"{Selected.resultItem.displayName} ×{Selected.resultAmount}";
+            SignalSkin.Text(
+                new Rect(bench.x + 24, bench.y + 16, bench.width - 48, 34),
+                result,
+                21,
+                false,
+                TextAnchor.MiddleLeft,
+                true
+            );
+            var needs = new Rect(bench.x + 20, bench.y + 54, bench.width - 40, needRoom);
+            SignalSkin.Slot(needs);
+            int lines = Selected.ingredients.Length + 1;
+            bool scrolls = lines * needLine > needs.height - 8 + .5f;
+            float inner = needs.width - 20 - (scrolls ? 18 : 0);
+            needsScroll = GUI.BeginScrollView(
+                new Rect(needs.x + 10, needs.y + 4, needs.width - 20, needs.height - 8),
+                needsScroll,
+                new Rect(0, 0, inner, lines * needLine)
+            );
+            // One line each: its picture and what it is against the left edge, how many against the right.
+            void Need(int index, Texture2D picture, string name, string amount, bool enough)
+            {
+                float line = index * needLine;
+                SignalSkin.DrawIcon(new Rect(0, line + 2, 24, 24), picture, false, true);
+                SignalSkin.Text(new Rect(32, line, inner - 32, needLine), name, 17, !enough, TextAnchor.MiddleLeft);
+                SignalSkin.Text(
+                    new Rect(0, line, inner, needLine),
+                    amount + (enough ? "" : " 부족"),
+                    17,
+                    !enough,
+                    TextAnchor.MiddleRight
+                );
+            }
+            for (int i = 0; i < Selected.ingredients.Length; i++)
+            {
+                var ingredient = Selected.ingredients[i];
+                int have = data.inventory.materials.Find(m => m.id == ingredient.material.id)?.quantity ?? 0;
+                Need(
+                    i,
+                    ingredient.material.icon
+                        ? ingredient.material.icon.texture
+                        : SignalSkin.Icon(ingredient.material.id),
+                    ingredient.material.displayName,
+                    $"{have} / {ingredient.amount}",
+                    have >= ingredient.amount
+                );
+            }
+            Need(
+                lines - 1,
+                SignalSkin.Icon("gold"),
+                "골드",
+                $"{data.gold:N0} / {Selected.goldCost:N0}",
+                Selected.CanAffordGold(data.gold)
+            );
+            GUI.EndScrollView();
+        }
+
+    }
+}

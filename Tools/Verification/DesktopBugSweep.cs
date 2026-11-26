@@ -25,7 +25,7 @@ public static class DesktopBugSweep
                 .EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"))
                 .Focus();
             await Task.Delay(500);
-            await VerificationScope.Capture("Builds/Reviews/desktop-bug-sweep.png");
+            await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/desktop-bug-sweep.png");
             return new
             {
                 app.hud.enabled,

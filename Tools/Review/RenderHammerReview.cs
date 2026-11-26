@@ -56,8 +56,8 @@ public static class RenderHammerReview
             }
             sheet.SetPixels(pixels);
             sheet.Apply();
-            Directory.CreateDirectory("Logs/ArtReview");
-            string path = "Logs/ArtReview/hammer-" + version + ".png";
+            Directory.CreateDirectory(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art");
+            string path = ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/hammer-" + version + ".png";
             File.WriteAllBytes(path, sheet.EncodeToPNG());
             return path;
         }

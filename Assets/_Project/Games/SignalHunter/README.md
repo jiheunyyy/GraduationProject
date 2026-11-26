@@ -2,7 +2,7 @@
 
 English title: **Listen Up! AR Signal Hunter**.
 
-이 폴더에는 시그널 헌터에만 있는 것이 들어 있다. 제목과 메뉴, 성장·도감·제작, 전투와 결과 화면, 밸런스 데이터, 이 게임의 몬스터 모델·아이콘·소리·이펙트다. AR, 몰이, 전투 규칙 같은 플레이 자체는 [`../../Engine`](../../Engine/README.md)의 것을 그대로 쓴다. 전체 구조는 [설계 개요](../../../../Docs/Architecture.md)에 있다.
+이 폴더에서 기본 제품인 시그널 헌터를 관리한다. 제목과 메뉴, 성장·도감·제작, 전투와 결과 화면, 밸런스 데이터, 이 게임의 몬스터 모델·아이콘·소리·이펙트다. AR, 몰이, 전투 규칙 같은 플레이 자체는 [`../../Engine`](../../Engine/README.md)의 것을 그대로 쓴다. 전체 구조는 [설계 개요](../../../../Docs/Architecture.md)에 있다.
 
 ## 엔진과의 경계
 
@@ -23,7 +23,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | `SignalHunterBattle.cs` | 전투 화면과 탐험 결과 화면 |
 | `SignalHunterDetail.cs` | 몬스터·보스·마법·아이템의 상세 카드 |
 | `SignalHunterEquipment.cs` | 아이템·장비 탭, 장착과 휴대, 장비가 주는 전투 능력치 |
-| `SignalHunterCrafting.cs` | 제작대 |
+| `SignalHunterCrafting.cs`, `CraftingWorkbench.cs` | 제작 실행과 화면, 선택한 레시피와 재료 스크롤 |
 | `SignalHunterLevelUp.cs` | 레벨 업과 제작 완료 팝업 |
 | `SignalHunterSettings.cs` | 설정 팝업 |
 | `SignalHunterFade.cs` | 화면 전환 페이드 |
@@ -33,6 +33,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | 파일 | 내용 |
 |---|---|
 | `DetailWidgets.cs`, `BattleWidgets.cs` | 상태 없이 인자만으로 그리는 부품: 카드 머리말·칩·능력치 표, 전투 글자·회피 판·보상 목록 |
+| `SignalPresentation.cs` | 카탈로그에 연결한 UI·음원 조회 |
 | `SignalSkin.cs` | 이 게임의 스킨: 패널, 버튼, 색 |
 | `SignalAudio.cs` | 메뉴·전투 효과음과 음악 |
 | `ProgressStore.cs` | 진행도를 JSON 파일로 읽고 쓰기 (아래 "저장") |
@@ -53,7 +54,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | `Spells`, `Items`, `Recipes`, `CraftMaterials`, `EquipmentSlots`, `Elements` | 마법, 아이템, 제작법, 재료, 장비 슬롯, 속성 |
 | `Biomes`, `Objects`, `Quests`, `Input` | 바이옴, 터치 오브젝트, 퀘스트, 손 인식 설정 |
 
-`GameSettings.asset`과 거기 연결된 밸런스 데이터는 두더지 몰이의 것을 복제한 이 게임 전용 사본이다. 여기서 고쳐도 두더지 몰이는 바뀌지 않는다. 반대로 모델·재질·소리·셰이더는 엔진의 것을 공유하므로, 고치면 두 게임에 모두 반영된다. 이 게임만 외형을 바꿀 때는 전용 프리팹과 재질을 만들어 이 게임의 데이터에서 연결한다.
+시그널 헌터가 기본 제품입니다. 밸런스의 출발점은 이 폴더의 `Settings/GameSettings.asset`입니다. 두더지 몰이는 시그널의 바이옴 4개, 기본 두더지 몰이 프로필, 기본 보스와 그 전투 프로필을 직접 참조합니다. 피해량·효과·보상이 다른 설정은 각 게임에서 관리합니다. 엔진의 모델·재질·소리·셰이더도 두 게임이 함께 씁니다.
 
 ### ID와 이름
 
@@ -137,3 +138,5 @@ unity command eval 'return SignalHunter.Editor.SignalHunterAndroidBuild.Begin();
 - [이 README의 2026-11-26 판](../../../../Docs/Archive/2026-11-26-signal-hunter-readme.md): 기능을 붙여 가던 때의 날짜별 구현·검증 기록과 저장 오류를 재현한 실험 수치가 들어 있다.
 - [메인 화면](../../../../Docs/Design/Main-Screen.md), [몬스터·진행도 설계](../../../../Docs/Design/Monster-Database.md)
 - 두더지 몰이만 있던 시점의 코드는 `feature/prototype-voice-cozy-ui` 브랜치(`92e6051`)에 남아 있다.
+
+시그널의 UI 그림·아이콘·글꼴·메뉴 음원은 `Presentation/`에 있습니다. 씬의 `Catalog.asset`이 파일을 직접 참조합니다. 파일을 추가하거나 이름을 바꾸면 `Tools/Setup/ApplySignalPresentation.cs`의 `Apply`를 실행해 목록을 갱신합니다.

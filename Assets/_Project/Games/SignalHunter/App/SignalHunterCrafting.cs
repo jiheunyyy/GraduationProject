@@ -77,24 +77,12 @@ namespace SignalHunter
             }
         }
 
-        Vector2 needsScroll;
-        RecipeDefinition needsShown;
+        public CraftingWorkbench Workbench { get; } = new CraftingWorkbench();
 
         void DrawCrafting(float x, float y, float width, float height)
         {
             var data = Progress.Player.Data;
-            var available = catalog
-                .recipes.Where(r =>
-                    data.knownRecipeIds.Contains(r.id)
-                    && (
-                        tab == 2
-                            ? r.resultSpell != null
-                            : r.resultItem && r.resultItem.kind == (tab == 0 ? ItemKind.Consumable : ItemKind.Equipment)
-                    )
-                )
-                .ToArray();
-            if (selectedRecipe && !available.Contains(selectedRecipe))
-                selectedRecipe = null;
+            var available = Workbench.AvailableRecipes(catalog.recipes, data, tab);
             // Top: the workbench. The selected recipe, what it needs against what is owned, and the craft button.
             // The bench keeps one size whatever is chosen, so the list under it never moves: what a recipe needs
             // stands in a recessed box of four lines (three materials and the gold), which scrolls when a recipe needs more.
@@ -102,9 +90,9 @@ namespace SignalHunter
                 needRoom = 4 * needLine + 8;
             var bench = new Rect(x, y, width, 16 + 34 + 4 + needRoom + 12 + SignalSkin.ControlHeight + 22);
             SignalSkin.Panel(bench);
-            if (selectedRecipe)
+            if (Workbench.Selected)
             {
-                DrawRecipeNeeds(bench, data, needLine, needRoom);
+                Workbench.DrawRecipeNeeds(bench, data, needLine, needRoom);
             }
             else
                 SignalSkin.Text(
@@ -116,7 +104,7 @@ namespace SignalHunter
                     true,
                     TextAnchor.MiddleCenter
                 );
-            var status = selectedRecipe ? CraftAvailability(selectedRecipe.id) : CraftStatus.UnknownRecipe;
+            var status = Workbench.Selected ? CraftAvailability(Workbench.Selected.id) : CraftStatus.UnknownRecipe;
             if (
                 SignalSkin.IconButton(
                     new Rect(
@@ -132,77 +120,10 @@ namespace SignalHunter
                     22
                 )
             )
-                Craft(selectedRecipe.id, Guid.NewGuid().ToString("N"));
+                Craft(Workbench.Selected.id, Guid.NewGuid().ToString("N"));
             float listTop = bench.yMax + 12;
             DrawRecipeGrid(x, y, width, height, listTop, available);
             DrawCraftNotice(x, width, listTop);
-        }
-
-        // On the workbench: what the chosen recipe makes, and each material and the gold it needs against what is owned.
-        void DrawRecipeNeeds(Rect bench, PlayerProgressData data, float needLine, float needRoom)
-        {
-            string result = selectedRecipe.resultSpell
-                ? $"{selectedRecipe.resultSpell.displayName} 영구 습득"
-                : $"{selectedRecipe.resultItem.displayName} ×{selectedRecipe.resultAmount}";
-            SignalSkin.Text(
-                new Rect(bench.x + 24, bench.y + 16, bench.width - 48, 34),
-                result,
-                21,
-                false,
-                TextAnchor.MiddleLeft,
-                true
-            );
-            var needs = new Rect(bench.x + 20, bench.y + 54, bench.width - 40, needRoom);
-            SignalSkin.Slot(needs);
-            int lines = selectedRecipe.ingredients.Length + 1;
-            bool scrolls = lines * needLine > needs.height - 8 + .5f;
-            float inner = needs.width - 20 - (scrolls ? 18 : 0);
-            if (needsShown != selectedRecipe)
-            {
-                needsShown = selectedRecipe;
-                needsScroll = Vector2.zero;
-            }
-            needsScroll = GUI.BeginScrollView(
-                new Rect(needs.x + 10, needs.y + 4, needs.width - 20, needs.height - 8),
-                needsScroll,
-                new Rect(0, 0, inner, lines * needLine)
-            );
-            // One line each: its picture and what it is against the left edge, how many against the right.
-            void Need(int index, Texture2D picture, string name, string amount, bool enough)
-            {
-                float line = index * needLine;
-                SignalSkin.DrawIcon(new Rect(0, line + 2, 24, 24), picture, false, true);
-                SignalSkin.Text(new Rect(32, line, inner - 32, needLine), name, 17, !enough, TextAnchor.MiddleLeft);
-                SignalSkin.Text(
-                    new Rect(0, line, inner, needLine),
-                    amount + (enough ? "" : " 부족"),
-                    17,
-                    !enough,
-                    TextAnchor.MiddleRight
-                );
-            }
-            for (int i = 0; i < selectedRecipe.ingredients.Length; i++)
-            {
-                var ingredient = selectedRecipe.ingredients[i];
-                int have = data.inventory.materials.Find(m => m.id == ingredient.material.id)?.quantity ?? 0;
-                Need(
-                    i,
-                    ingredient.material.icon
-                        ? ingredient.material.icon.texture
-                        : SignalSkin.Icon(ingredient.material.id),
-                    ingredient.material.displayName,
-                    $"{have} / {ingredient.amount}",
-                    have >= ingredient.amount
-                );
-            }
-            Need(
-                lines - 1,
-                SignalSkin.Icon("gold"),
-                "골드",
-                $"{data.gold:N0} / {selectedRecipe.goldCost:N0}",
-                selectedRecipe.CanAffordGold(data.gold)
-            );
-            GUI.EndScrollView();
         }
 
         void DrawRecipeGrid(float x, float y, float width, float height, float listTop, RecipeDefinition[] available)
@@ -243,12 +164,12 @@ namespace SignalHunter
                             glyph: Glyph(name),
                             glyphColor: new Color(1f, .84f, .5f),
                             badge: recipe.resultAmount > 1 ? "×" + recipe.resultAmount : null,
-                            selected: selectedRecipe == recipe,
+                            selected: Workbench.Selected == recipe,
                             dim: !ready
                         )
                     )
                     {
-                        selectedRecipe = recipe;
+                        Workbench.Select(recipe);
                         notice = "";
                     }
                 }

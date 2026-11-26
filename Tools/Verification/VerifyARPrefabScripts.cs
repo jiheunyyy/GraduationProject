@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,9 +10,11 @@ public static class VerifyARPrefabScripts
     {
         var missing = new List<string>();
         int prefabs = 0;
-        foreach (
-            var path in AssetDatabase.GetDependencies("Assets/_Project/Games/MoleHunt/Scenes/MoleHunt_Main.unity", true)
-        )
+        var scenes = AssetDatabase.FindAssets("t:Scene", new[] { "Assets/_Project/Games" })
+            .Select(AssetDatabase.GUIDToAssetPath).ToArray();
+        if (scenes.Length == 0)
+            throw new Exception("No game scenes found");
+        foreach (var path in AssetDatabase.GetDependencies(scenes, true))
         {
             if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
                 continue;

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -74,7 +73,7 @@ namespace ArHunt.Editor
             log.Record(6, RoundEventKind.SensorEntered, RoundEventSource.System, 100);
             log.Record(7, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, default, "hit");
             log.Record(8, RoundEventKind.Captured);
-            var db = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).questDatabase;
+            var db = VerificationScope.Settings.questDatabase;
             var set = new QuestSet(
                 new[]
                 {

@@ -12,7 +12,7 @@ public static class MeasureDecorations
         foreach (
             var guid in AssetDatabase.FindAssets(
                 "t:BiomeDefinition",
-                new[] { "Assets/_Project/Games/MoleHunt/Settings/Biomes" }
+                new[] { "Assets/_Project/Games/SignalHunter/Settings/Biomes" }
             )
         )
         {

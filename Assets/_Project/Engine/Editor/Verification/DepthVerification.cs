@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -231,7 +230,7 @@ namespace ArHunt.Editor
             map.Clear();
             Check(map.KnownCells == 0 && map.Learning, "new scan clears the height map");
 
-            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+            var settings = VerificationScope.Settings;
             var queue = new HuntInputQueue();
             var holes = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
             var round = new HuntRound(

@@ -77,9 +77,7 @@ public static class VerifyBiomeDataConnections
                 Mathf.Abs(tile.sharedMaterial.GetFloat("_Feather") - .1f) < .001f,
                 "Feather width reaches shader in cell units"
             );
-            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(
-                "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-            );
+            var settings = ArHunt.Editor.VerificationScope.Settings;
             Check(
                 Mathf.Abs(settings.biomeFeatherWidth - .02f) < .001f,
                 "Renamed feather setting preserves serialized value"

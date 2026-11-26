@@ -12,7 +12,7 @@ public static class ReviewOpening
         app.ReturnToOpening();
         app.hud.PhonePreview = true;
         await Task.Delay(300);
-        await VerificationScope.Capture("Builds/Reviews/opening-instructions.png");
+        await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/opening-instructions.png");
         return new { app.Opening };
     }
 }

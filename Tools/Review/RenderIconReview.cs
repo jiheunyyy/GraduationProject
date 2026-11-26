@@ -56,8 +56,8 @@ public static class RenderIconReview
             }
             sheet.SetPixels(pixels);
             sheet.Apply();
-            Directory.CreateDirectory("Logs/ArtReview");
-            string path = "Logs/ArtReview/icons-" + version + ".png";
+            Directory.CreateDirectory(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art");
+            string path = ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/icons-" + version + ".png";
             File.WriteAllBytes(path, sheet.EncodeToPNG());
             return path;
         }

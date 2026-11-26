@@ -28,9 +28,7 @@ public static class VerifyGameplayData
             objects.Add(clone);
             return clone;
         }
-        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(
-            "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-        );
+        var settings = VerificationScope.Settings;
         try
         {
             var item = Clone(settings.itemLoadout.supplies[0].item);

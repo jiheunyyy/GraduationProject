@@ -1,7 +1,7 @@
 """Signal Hunter's own pixel pictures, drawn here as character maps (no outside source): the three hand signs
 (rock, scissors, paper), the level-up trophy and the lure bell. Each is 16x16 art written at two pixels per art pixel, so the files
-are 32x32 like the rest of Resources/SignalIcons.
-Usage: build_pixel_art.py <Assets/_Project/Games/SignalHunter/Resources/SignalIcons> [preview.png]"""
+are 32x32 like the rest of Presentation/SignalIcons.
+Usage: build_pixel_art.py <Assets/_Project/Games/SignalHunter/Presentation/SignalIcons> [preview.png]"""
 import sys, os, zlib, struct
 
 out = sys.argv[1]

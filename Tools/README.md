@@ -112,3 +112,12 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, �
 보스 명중 검증은 현재 피격 메시를 갱신한 뒤 조준·공격 사이에 프레임을 넘기지 않는다. 움직이는 보스의 이전 위치를 조준해 간헐적으로 빗나가던 테스트 경쟁 조건을 제거했다.
 
 `RunVerification.ps1`의 타임아웃 경고는 알림일 뿐이다. run_script는 시간 초과 작업을 중단시키지 않으며, Play 모드 재진입도 모든 작업의 종료를 보장하지 않는다. 의심되면 에디터를 재시작한다.
+
+
+리뷰로 보관하는 화면은 [Docs/Images/Reviews](../Docs/Images/Reviews)에 저장합니다. 자동 검증에서 매번 만드는 임시 비교본은 `Temp`에 있습니다.
+
+각 Android 빌드가 끝난 직후 아래 명령은 Unity 패킹 보고서에서 시그널 전용 연출 자산의 포함 여부를 검사합니다. 시그널 APK에서는 전체가, 두더지 몰이 APK에서는 0개가 검출돼야 통과합니다.
+
+```powershell
+unity command run_script --file Tools/Verification/VerifyPlayerPresentation.cs --entry VerifyPlayerPresentation.Run
+```

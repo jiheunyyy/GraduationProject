@@ -19,11 +19,11 @@ public static class ReviewMultilineUi
         app.Sensors.FreezeGame = false;
         app.Depth.SetInstallationMenu(true);
         await Task.Delay(300);
-        await VerificationScope.Capture("Builds/Reviews/installation-multiline.png");
+        await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/installation-multiline.png");
         app.Depth.SetInstallationMenu(false);
         app.FlowHud.RecordsPanel.Show();
         await Task.Delay(250);
-        await VerificationScope.Capture("Builds/Reviews/records-multiline.png");
+        await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/records-multiline.png");
         int records = app.Records.Records.Count;
         if (records > 0)
         {
@@ -31,7 +31,7 @@ public static class ReviewMultilineUi
                 .GetField("selected", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(app.FlowHud.RecordsPanel, app.Records.Records[0]);
             await Task.Delay(250);
-            await VerificationScope.Capture("Builds/Reviews/record-detail-multiline.png");
+            await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/record-detail-multiline.png");
         }
         app.FlowHud.RecordsPanel.Close();
         return new { records };

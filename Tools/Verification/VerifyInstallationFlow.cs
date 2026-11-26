@@ -30,7 +30,7 @@ public static class VerifyInstallationFlow
             await Task.Delay(200);
             Menu(true);
             await Paused("preview menu");
-            await VerificationScope.Capture("Builds/Reviews/installation-menu-paused.png");
+            await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/installation-menu-paused.png");
             app.hud.enabled = false;
             Check(
                 app.Depth.ChoosingInstallation && app.GameplayPaused,
@@ -51,10 +51,7 @@ public static class VerifyInstallationFlow
         checks.Add(message);
     }
 
-    static void Menu(bool open) =>
-        typeof(HuntHud)
-            .GetProperty("installationMenuOpen", BindingFlags.NonPublic | BindingFlags.Instance)
-            .SetValue(app.hud, open);
+    static void Menu(bool open) => app.Tools.SetMode(ToolMode.Menu, open);
 
     static void Aim(Vector2 point)
     {

@@ -55,8 +55,6 @@ namespace ArHunt
         /// <summary>The player gave the hunt up from settings (any time between leaving the opening screen and the result). Raised before the session returns to the opening screen.</summary>
         public event System.Action HuntAbandoned;
 
-        /// <summary>A won round whose captured battle could not start (round ID). The hunt result stands on its own.</summary>
-        public event System.Action<string> CapturedBattleUnavailable;
         public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
 
         public string PreferenceKey(string name) =>
@@ -178,13 +176,9 @@ namespace ArHunt
         public bool DiagnosticsOpen { get; private set; }
         public ArHandForeground HandForeground { get; private set; }
         public BossBattleController Boss { get; private set; }
-        MonsterDefinition activeHuntMonster,
-            capturedMonster;
-        HuntRound capturedBattleRound;
+        MonsterDefinition activeHuntMonster;
         public MonsterDefinition ActiveHuntMonster => activeHuntMonster;
-
-        /// <summary>A product may hold a caught monster's battle back for a moment (to show the catch, to fade): asked every frame until it answers false.</summary>
-        public System.Func<HuntRound, bool> CapturedBattleHold;
+        public CapturedEncounter Capture { get; } = new CapturedEncounter();
 
         // The monster is chosen once per scan, when the field is confirmed (PC: when the field is prepared);
         // retries keep it, a new scan picks again. Scan previews never reselect.

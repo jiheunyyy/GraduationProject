@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -27,13 +26,14 @@ public static class VerifyResultAndCombo
         var app = scope.App;
         var database = ScriptableObject.CreateInstance<AttackSpellDatabase>();
         var spell = ScriptableObject.CreateInstance<AttackSpellDefinition>();
-        var data = ScriptableObject.CreateInstance<QuestDefinition>();
+        var originalQuests = app.settings.questDatabase;
+        bool questsEnabled = app.settings.questsEnabled;
+        var originalHold = app.Capture.Hold;
         bool preview = app.hud.PhonePreview;
         var oldDatabase = app.settings.attackSpells;
         int oldLimit = app.settings.playerBattle.maximumCombo;
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var hud = app.hud;
-        var scroll = typeof(HuntHud).GetField("resultScroll", flags);
+        var screen = hud.ResultScreen;
         try
         {
             spell.id = "six";
@@ -102,94 +102,69 @@ public static class VerifyResultAndCombo
             }
             var shortLayout = new ResultPanelLayout(650, 1500, 40, 50, 80);
             Check(Mathf.Abs(shortLayout.List.height - 80) < .01f, "Short result list retains natural height");
+            var longList = scope.Own(ScriptableObject.CreateInstance<QuestDatabase>());
+            longList.questsPerRound = 30;
+            longList.quests = Enumerable.Range(0, longList.questsPerRound).Select(i =>
+            {
+                var quest = scope.Own(ScriptableObject.CreateInstance<QuestDefinition>());
+                quest.id = "long-" + i;
+                quest.condition = QuestKind.PerfectHunt;
+                quest.displayName = string.Concat(Enumerable.Repeat("긴 퀘스트 이름 검증 ", 8));
+                quest.description = "검증";
+                return quest;
+            }).ToArray();
+            app.settings.questDatabase = longList;
+            app.settings.questsEnabled = true;
+            app.Capture.Hold = _ => true;
             app.BeginScanning();
             app.Restart();
-            app.StartRound();
-            typeof(HuntRound).GetMethod("Finish", flags).Invoke(app.Round, new object[] { false });
+            Check(app.ShuffleLayout(), "A fresh field selects quests from the long result fixture");
+            Check(app.Quests?.Quests.Length == 30, $"Selected {app.Quests?.Quests.Length} fixture quests");
+            void PlayToResult()
+            {
+                Check(app.StartRound(), "Round starts");
+                for (int i = 0; i < 2400 && !app.Round.Finished; i++)
+                    app.Round.Tick(.25f);
+                Check(app.Round.Finished, "Round settles through normal gameplay");
+            }
+            PlayToResult();
             hud.PhonePreview = true;
             int frame = Time.frameCount;
-            await Task.Delay(200);
-            data.id = "long";
-            data.displayName = string.Concat(Enumerable.Repeat("긴 퀘스트 이름 검증 ", 8));
-            data.description = "검증";
-            var quests = Enumerable
-                .Range(0, 30)
-                .Select(i => new QuestProgress
-                {
-                    Quest = new Quest(QuestKind.CleverHunter, data: data),
-                    Achieved = true,
-                })
-                .ToArray();
-            var settlement = typeof(HuntSession).GetField("settlement", flags).GetValue(app);
-            typeof(RoundSettlement).GetProperty("LastScore").SetValue(settlement, new RoundScore(false, quests));
-            typeof(HuntHud).GetField("resultShownAt", flags).SetValue(hud, Time.unscaledTime - 100);
-            typeof(HuntHud).GetField("revealSkipped", flags).SetValue(hud, true);
-            await Task.Delay(150);
-            Check(
-                Time.frameCount > frame && typeof(HuntHud).GetField("resultRound", flags).GetValue(hud) == app.Round,
-                "Long result is rendered by live phone HUD"
-            );
-            var drag = typeof(HuntHud).GetMethod("HandleResultDrag", flags);
+            await Task.Delay(1950);
+            Check(app.LastScore?.Quests.Length == longList.questsPerRound, $"Settlement produced {app.LastScore?.Quests.Length} result rows");
+            Check(Time.frameCount > frame && screen.Round == app.Round, "Finished round reaches the phone result screen");
+            screen.SkipReveal();
             var view = new Rect(20, 350, 500, 250);
-            drag.Invoke(
-                hud,
-                new object[]
-                {
-                    new Event { type = EventType.MouseDown, mousePosition = new Vector2(50, 400) },
-                    view,
-                    5000f,
-                }
-            );
-            drag.Invoke(
-                hud,
-                new object[]
-                {
-                    new Event { type = EventType.MouseDrag, delta = new Vector2(0, -180) },
-                    view,
-                    5000f,
-                }
-            );
-            Check(((Vector2)scroll.GetValue(hud)).y == 180, "Finger drag scrolls result content");
-            drag.Invoke(
-                hud,
-                new object[]
-                {
-                    new Event { type = EventType.MouseUp },
-                    view,
-                    5000f,
-                }
-            );
-            drag.Invoke(
-                hud,
-                new object[]
-                {
-                    new Event { type = EventType.MouseDrag, delta = new Vector2(0, -180) },
-                    view,
-                    5000f,
-                }
-            );
-            Check(((Vector2)scroll.GetValue(hud)).y == 180, "Released drag no longer changes scroll");
+            void Drag(Event e) => screen.HandleResultDrag(e, view, 5000);
+            Drag(new Event { type = EventType.MouseDown, mousePosition = new Vector2(50, 400) });
+            Drag(new Event { type = EventType.MouseDrag, delta = new Vector2(0, -180) });
+            Check(screen.Scroll.y == 180, "Finger drag scrolls result content");
+            Drag(new Event { type = EventType.MouseUp });
+            Drag(new Event { type = EventType.MouseDrag, delta = new Vector2(0, -180) });
+            Check(screen.Scroll.y == 180, "Released drag no longer changes scroll");
             EditorWindow.GetWindow(typeof(Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
             await Task.Delay(300);
             System.IO.Directory.CreateDirectory("Temp/ResultCombo");
             ScreenCapture.CaptureScreenshot("Temp/ResultCombo/long-results.png");
             await Task.Delay(250);
             app.Restart();
-            app.StartRound();
-            typeof(HuntRound).GetMethod("Finish", flags).Invoke(app.Round, new object[] { false });
+            PlayToResult();
             await Task.Delay(150);
-            Check(((Vector2)scroll.GetValue(hud)) == Vector2.zero, "New round clears old result scroll");
+            Check(screen.Scroll == Vector2.zero, "New round clears old result scroll");
             return new { passed = checks.Count, checks };
         }
         finally
         {
+            app.settings.questDatabase = originalQuests;
+            app.settings.questsEnabled = questsEnabled;
+            app.Capture.Hold = originalHold;
             app.settings.attackSpells = oldDatabase;
             app.settings.playerBattle.maximumCombo = oldLimit;
             app.ReturnToOpening();
             hud.PhonePreview = preview;
             Object.DestroyImmediate(database);
             Object.DestroyImmediate(spell);
-            Object.DestroyImmediate(data);
+
         }
     }
 }

@@ -11,7 +11,7 @@ using UnityEngine;
 public static class RenderFieldSpacing
 {
     public static object Before() =>
-        File.Exists("Logs/ArtReview/field-spacing-before.png")
+        File.Exists(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/field-spacing-before.png")
             ? (object)"Existing baseline preserved"
             : Render("before");
 
@@ -27,7 +27,7 @@ public static class RenderFieldSpacing
 
     static object Render(string version, int seed = 317, bool render = true)
     {
-        const string folder = "Logs/ArtReview";
+        const string folder = ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art";
         Directory.CreateDirectory(folder);
         var scene = EditorSceneManager.NewPreviewScene();
         var saved = RenderTexture.active;

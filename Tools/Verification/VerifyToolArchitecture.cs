@@ -19,9 +19,7 @@ public static class VerifyToolArchitecture
                 throw new Exception(label);
             checks.Add(label);
         }
-        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(
-            "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-        );
+        var settings = VerificationScope.Settings;
         var queue = new HuntInputQueue();
         var fields = new FieldLifecycle(settings, queue);
         fields.Observe(DesktopFloorProvider.Create(settings));

@@ -159,8 +159,7 @@ public static class VerifyHandGestures
                 && HandGestureInput.Map("Thumb_Up") == HandSign.None,
             "RPS mapping"
         );
-        var input = AssetDatabase
-            .LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset")
+        var input = ArHunt.Editor.VerificationScope.Settings
             .handRecognition.CreateInput();
         Check(
             input.Observe("Closed_Fist", .9f, 0) == HandSign.None

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEngine;
 
 namespace ArHunt.Editor
@@ -27,7 +26,7 @@ namespace ArHunt.Editor
         };
 
         static HuntRules Rules() =>
-            UnityEditor.AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).CreateHuntRules(4);
+            VerificationScope.Settings.CreateHuntRules(4);
 
         static FloorGrid Floor(bool gap = false)
         {
@@ -106,8 +105,7 @@ namespace ArHunt.Editor
             var sparse = Floor(true);
             float coverage = HoleLayout.PlayCoverage(sparse, holes, .2f, .1f, .3f, out var missing);
             int index = sparse.Index(missing);
-            float required = UnityEditor
-                .AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath)
+            float required = VerificationScope.Settings
                 .requiredRouteCoverage;
             Check(
                 coverage < required && (index < 0 || !sparse[index].Observed),

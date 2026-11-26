@@ -35,8 +35,7 @@ public static class VerifyObjectPresentationData
                 new QuestCapabilities { BiomeIds = new[] { biome.Id }, BiomeDefinitions = definitions },
                 1,
                 10,
-                AssetDatabase
-                    .LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset")
+                ArHunt.Editor.VerificationScope.Settings
                     .questDatabase
             );
             var quest = set.Quests.First(q => q.Kind == QuestKind.AllAsPlanned);
@@ -139,9 +138,7 @@ public static class VerifyObjectPresentationData
                 InteractiveObjectView.FoodArc(Vector3.zero, Vector3.right, 1, 1, p) == new Vector3(.5f, 2, 0),
                 "Spill time and arc height are data-driven"
             );
-            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(
-                "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-            );
+            var settings = ArHunt.Editor.VerificationScope.Settings;
             Check(
                 settings.objectDefinitions.All(d =>
                     d.presentation != null
@@ -173,14 +170,8 @@ public static class VerifyObjectPresentationData
                 throw new Exception(message);
             checks++;
         }
-        foreach (
-            var guid in AssetDatabase.FindAssets(
-                "t:InteractiveObjectDefinition",
-                new[] { "Assets/_Project/Games/MoleHunt/Settings/Objects" }
-            )
-        )
+        foreach (var d in ArHunt.Editor.VerificationScope.Settings.objectDefinitions)
         {
-            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(guid));
             var owner = new GameObject("Motion verification");
             try
             {

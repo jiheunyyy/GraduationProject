@@ -9,8 +9,7 @@ namespace ArHunt
     {
         void OnDestroy()
         {
-            if (capturedMonster)
-                capturedMonster.ReleaseRuntimeCopy();
+            Capture.Dispose();
             if (settings)
                 settings.ReleaseHuntSessionCopy();
         }

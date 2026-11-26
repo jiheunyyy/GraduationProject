@@ -10,6 +10,23 @@ namespace SignalHunter.Editor
 {
     public static class SignalHunterContentSetup
     {
+        public static SignalPresentation ReadPresentation() =>
+            new SignalPresentation
+            {
+                typeface = LoadPresentationAssets<Font>("SignalFonts").Single(),
+                fontLicense = LoadPresentationAssets<TextAsset>("SignalFonts").Single(),
+                panels = LoadPresentationAssets<Texture2D>("SignalUI"),
+                icons = LoadPresentationAssets<Texture2D>("SignalIcons"),
+                clips = LoadPresentationAssets<AudioClip>("SignalAudio"),
+            };
+
+        static T[] LoadPresentationAssets<T>(string folder) where T : UnityEngine.Object =>
+            AssetDatabase.FindAssets("t:" + typeof(T).Name, new[] { SignalHunterSetup.Root + "/Presentation/" + folder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<T>)
+                .ToArray();
+
         public static void CompleteData()
         {
             var c = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Path + "/Catalog.asset");
@@ -119,6 +136,7 @@ namespace SignalHunter.Editor
                 throw new InvalidOperationException("Content already exists");
             var s = AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunterSetup.SettingsPath);
             var c = Save(ScriptableObject.CreateInstance<SignalHunterCatalog>(), "Catalog");
+            c.presentation = ReadPresentation();
             string[] ids =  { "wind", "lightning", "earth", "fire", "ice" },
                 names =  { "바람", "번개", "대지", "불", "얼음" };
             c.elements = ids.Select(
@@ -281,6 +299,8 @@ namespace SignalHunter.Editor
             c.Validate(s);
             EditorUtility.SetDirty(c);
             AssetDatabase.SaveAssets();
+            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(SignalHunterSetup.ScenePath))
+                return;
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
             {

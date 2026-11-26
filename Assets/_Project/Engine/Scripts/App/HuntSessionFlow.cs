@@ -22,43 +22,7 @@ namespace ArHunt
             ReturnToOpening();
         }
 
-        public bool TryBeginCapturedBattle()
-        {
-            if (
-                BossActive
-                || Round == null
-                || Round.Phase != RoundPhase.Won
-                || ReferenceEquals(capturedBattleRound, Round)
-                || !capturedMonster
-            )
-                return false;
-            if (CapturedBattleHold != null && CapturedBattleHold(Round))
-                return false;
-            // One attempt per captured round. A failed attempt (invalid combat data) is logged once and the
-            // round continues to the ordinary result screen instead of retrying every frame.
-            capturedBattleRound = Round;
-            bool started = false;
-            try
-            {
-                started = Boss.BeginCaptured(capturedMonster, Round.RoundId);
-            }
-            catch (System.Exception error)
-            {
-                Debug.LogException(error);
-            }
-            if (!started)
-            {
-                try
-                {
-                    CapturedBattleUnavailable?.Invoke(Round.RoundId);
-                }
-                catch (System.Exception error)
-                {
-                    Debug.LogException(error);
-                }
-            }
-            return started;
-        }
+        public bool TryBeginCapturedBattle() => Capture.TryBegin(Round, Boss);
 
         /// <summary>Verification: put the session back on the given hunt target asset (a fresh runtime copy, fully rebound).</summary>
         public void RestoreHuntTarget(MonsterDefinition original)
@@ -265,9 +229,7 @@ namespace ArHunt
                 || !Round.Start()
             )
                 return false;
-            if (capturedMonster)
-                capturedMonster.ReleaseRuntimeCopy();
-            capturedMonster = activeHuntMonster.CreateRuntimeCopy();
+            Capture.Remember(activeHuntMonster);
             roundNumber++;
             if (Preparer.CancelSearch())
                 Debug.Log("[Field] search cancelled: the round started on the current layout");

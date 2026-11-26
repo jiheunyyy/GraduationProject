@@ -1,5 +1,4 @@
 using System;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,8 +11,8 @@ namespace ArHunt.Editor
     public static class VerificationSettingsTools
     {
         static GameSettings Settings =>
-            AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath)
-            ?? throw new InvalidOperationException("GameSettings missing: " + MoleHuntSceneSetup.SettingsPath);
+            VerificationScope.Settings
+            ?? throw new InvalidOperationException("The game settings asset is missing.");
 
         /// <summary>Formerly OpeningVerification.SetSkip.</summary>
         public static string SetSkipOpening(bool value)

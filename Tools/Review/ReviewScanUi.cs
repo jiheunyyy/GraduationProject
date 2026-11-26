@@ -14,7 +14,7 @@ public static class ReviewScanUi
         app.hud.PhonePreview = true;
         app.FlowHud.PreviewStep = 0;
         await Task.Delay(350);
-        await VerificationScope.Capture("Builds/Reviews/scan-reset-icon.png");
+        await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/scan-reset-icon.png");
         return ArHunt.Core.ScanReadiness.Hint(10, 1, 3, 4, true, null, null);
     }
 }

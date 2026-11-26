@@ -39,11 +39,9 @@ public static class VerifyFoodAndReaction
         Check(feedback.At == 6 && feedback.Visible(6), "Voice keeps red feedback");
         feedback.Observe(new RoundEventLog("two"));
         Check(!feedback.Visible(0), "Restart clears alert");
-        foreach (var id in new[] { "Basket", "Bait Bucket" })
+        foreach (var id in new[] { "basket", "baitbucket" })
         {
-            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(
-                $"Assets/_Project/Games/MoleHunt/Settings/Objects/Object {id}.asset"
-            );
+            var d = ArHunt.Editor.VerificationScope.Settings.objectDefinitions.Single(asset => asset.Id == id);
             var owner = new GameObject("Food continuity check");
             try
             {

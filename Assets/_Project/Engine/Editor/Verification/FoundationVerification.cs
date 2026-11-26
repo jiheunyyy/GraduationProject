@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -307,7 +306,7 @@ namespace ArHunt.Editor
         {
             var checks = new List<string>();
             VerifyPlayArea(checks);
-            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+            var settings = VerificationScope.Settings;
             if (!settings)
                 throw new InvalidOperationException("Create the prototype scene first.");
             var grid = DesktopFloorProvider.Create(settings);
@@ -498,7 +497,7 @@ namespace ArHunt.Editor
         {
             var checks = new List<string>();
             var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-            Check(app && app.gameObject.scene.path == MoleHuntSceneSetup.ScenePath, "Mole Hunt scene is open", checks);
+            Check(app && app.gameObject.scene.IsValid(), "A hunt scene is open", checks);
             Check(
                 app.settings
                     && app.boardRoot

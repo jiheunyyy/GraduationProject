@@ -18,8 +18,24 @@ namespace ArHunt.Editor
         Action stop;
         bool disposed;
         public HuntSession App { get; private set; }
-        public static GameSettings Settings =>
-            AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
+        public static GameSettings Settings
+        {
+            get
+            {
+                var session = Object.FindAnyObjectByType<HuntSession>();
+                if (session && session.settings && EditorUtility.IsPersistent(session.settings))
+                    return session.settings;
+                if (session && !string.IsNullOrEmpty(session.gameObject.scene.path))
+                {
+                    foreach (var path in AssetDatabase.GetDependencies(session.gameObject.scene.path, false))
+                        if (AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(GameSettings))
+                            return AssetDatabase.LoadAssetAtPath<GameSettings>(path);
+                }
+                return AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+            }
+        }
+
+        public const string ReviewDirectory = "Docs/Images/Reviews";
 
         public void Defer(Action action) => cleanup.Push(action);
 

@@ -13,7 +13,7 @@ public static class ApplyBiomeTextures
 {
     const string Sources = "ModelSources/오브젝트/Textures",
         Output = "Assets/_Project/Engine/Textures/Biomes";
-    const string Biomes = "Assets/_Project/Games/MoleHunt/Settings/Biomes";
+    const string Biomes = "Assets/_Project/Games/SignalHunter/Settings/Biomes";
     const int Size = 256;
 
     struct Job

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -399,7 +398,7 @@ namespace ArHunt.Editor
                 );
 
                 // 8. The preparer: grows only when a count is prepared, keeps the field on a failed reshuffle, ignores an input-method change.
-                var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+                var settings = VerificationScope.Settings;
                 var preparer = new FieldPreparer(settings);
                 int frames = 0;
                 while (!preparer.Update(square, 11, 1000) && frames++ < 50) { }

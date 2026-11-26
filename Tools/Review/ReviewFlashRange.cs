@@ -37,7 +37,7 @@ public static class ReviewFlashRange
                 await Task.Delay(300);
                 if (app.Round.IsLightInRange(app.Round.Player) != near)
                     throw new Exception("Live range mismatch");
-                await VerificationScope.Capture("Builds/Reviews/flash-" + (near ? "near" : "far") + ".png");
+                await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/flash-" + (near ? "near" : "far") + ".png");
             }
             return ArHunt.Editor.RoundVerification.VerifyLiveRescue();
         }

@@ -4,7 +4,7 @@
 
 ## 한눈에 보기
 
-게임이 둘 있고, 둘이 하나의 엔진을 함께 씁니다.
+기본 제품은 시그널 헌터입니다. 논문용 두더지 몰이는 같은 엔진을 쓰며, 바이옴 4개와 기본 몬스터 데이터는 시그널 헌터의 원본을 참조합니다. 시그널 씬과 Android 빌드는 두더지 몰이 폴더에서 읽는 자산이 없습니다.
 
 ```text
 Games/SignalHunter ──┐
@@ -73,6 +73,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | `FieldLayers` | 필드 위의 바이옴과 오브젝트, 각 레이어의 켜짐 여부 |
 | `FieldObjectRuntime` | 오브젝트의 사용 횟수, 재사용 대기, 터치 환불 |
 | `ToolController` | 설치, 철거, 가방의 한 가지 도구 상태 |
+| `CapturedEncounter` | 사냥을 시작할 때 대상의 상태를 복사하고, 포획한 라운드당 한 번 전투를 시작 |
 | `RoundSettlement` | 라운드가 끝났을 때의 점수, 기록, 경험치 통지 |
 
 이 부품들은 세션을 붙들고 있지 않습니다. 필요한 순간에 "지금의 격자, 라운드, 플레이어 위치" 같은 값 묶음(`ToolContext`, `FieldObjectContext`, `FieldLayerContext`)을 받아 일하고, 자기 상태는 자기가 갖습니다.
@@ -120,6 +121,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 ## 시그널 헌터의 구조
 
 `SignalHunterApp`은 메뉴 전체를 그리는 한 클래스이고, 화면별로 파일 아홉 개에 나뉘어 있습니다(파일 지도는 [시그널 헌터 README](../Assets/_Project/Games/SignalHunter/README.md)). 화면은 Unity의 즉시 모드 GUI로 그립니다. 매 프레임 "지금 이 화면"을 코드로 다시 그리는 방식이라, 화면 하나가 메서드 하나입니다.
+
+제작대 선택·레시피 필터·재료 스크롤은 `CraftingWorkbench`가 관리합니다. 공용 결과 화면의 라운드·공개 타이밍·드래그 상태와 렌더링은 `HuntResultScreen`이 맡습니다.
 
 상태를 쓰지 않는 그리기 부품은 별도 클래스로 뺐습니다. `SignalSkin`(패널, 버튼, 색), `DetailWidgets`(상세 카드의 부품), `BattleWidgets`(전투·결과 화면의 부품)입니다.
 

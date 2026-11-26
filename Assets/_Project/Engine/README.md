@@ -38,8 +38,9 @@
 | | `HuntHudDesktop.cs` | PC 개발자 화면과 디버그 글 |
 | | `HuntHudPhone.cs` | 폰 플레이 화면의 뼈대 |
 | | `HuntHudTools.cs` | 도구 막대, 가방, 설치 메뉴, 배치·철거 카드 |
-| | `HuntHudResult.cs` | 몰이 결과 화면 |
 | | `HuntHudQuests.cs` | 퀘스트 토글과 목록 |
+| `HuntResultScreen` | `HuntResultScreen.cs` | 라운드별 결과 표시 지연, 공개 순서, 터치 스크롤과 화면 이동 |
+| `CapturedEncounter` | `CapturedEncounter.cs` | 몰이 시작 시점의 몬스터 복사본과 포획 전투 시작·정리 |
 
 ## 데이터와 에셋
 

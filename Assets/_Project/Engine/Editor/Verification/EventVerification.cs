@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,7 +18,7 @@ namespace ArHunt.Editor
             checks.Add(label);
         }
 
-        static GameSettings Settings => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+        static GameSettings Settings => VerificationScope.Settings;
 
         static HuntRules Rules() =>
             new HuntRules

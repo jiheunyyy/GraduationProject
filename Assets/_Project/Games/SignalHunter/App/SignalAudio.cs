@@ -4,14 +4,13 @@ using UnityEngine;
 namespace SignalHunter
 {
     /// <summary>
-    /// Signal Hunter's menu sounds and music (sources are listed in ModelSources/SignalHunter/README.md). Clips are loaded by name from
-    /// Resources/SignalAudio. The hunt itself stays music-free: the player listens for the monster there.
+    /// Signal Hunter's menu sounds and music (sources are listed in ModelSources/SignalHunter/README.md). The scene supplies the clips. The hunt itself stays music-free: the player listens for the monster there.
     /// The global sound switch (AudioListener.volume) mutes all of it.
     /// </summary>
     public sealed class SignalAudio : MonoBehaviour
     {
         static SignalAudio instance;
-        static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        SignalPresentation presentation;
         AudioSource effects,
             music;
         public static bool Muted { get; set; }
@@ -53,15 +52,9 @@ namespace SignalHunter
                 instance = null;
         }
 
-        static AudioClip Clip(string name)
-        {
-            if (!clips.TryGetValue(name, out var clip) || !clip)
-            {
-                clip = Resources.Load<AudioClip>("SignalAudio/" + name);
-                clips[name] = clip;
-            }
-            return clip;
-        }
+        public void Initialize(SignalPresentation assets) => presentation = assets;
+
+        static AudioClip Clip(string name) => instance ? instance.presentation?.Clip(name) : null;
 
         public static void Play(string name, float volume = 1)
         {
@@ -78,13 +71,15 @@ namespace SignalHunter
         public const string MenuMusic = "music_menu",
             BattleMusic = "music_battle",
             BossMusic = "music_boss";
-        static readonly Dictionary<string, AudioClip[]> musicSets = new Dictionary<string, AudioClip[]>();
+        readonly Dictionary<string, AudioClip[]> musicSets = new Dictionary<string, AudioClip[]>();
         static readonly AudioClip[] noTracks = new AudioClip[0];
-        static string soundingSet;
+        string soundingSet;
 
         public static AudioClip[] MusicSet(string name)
         {
-            if (musicSets.TryGetValue(name, out var tracks))
+            if (!instance || instance.presentation == null)
+                return noTracks;
+            if (instance.musicSets.TryGetValue(name, out var tracks))
                 return tracks;
             var found = new List<AudioClip>();
             var single = Clip(name);
@@ -98,7 +93,7 @@ namespace SignalHunter
                         break;
                     found.Add(clip);
                 }
-            return musicSets[name] = found.ToArray();
+            return instance.musicSets[name] = found.ToArray();
         }
 
         /// <summary>The track that is sounding now, or null.</summary>
@@ -118,16 +113,16 @@ namespace SignalHunter
             {
                 if (source.isPlaying)
                     source.Pause();
-                soundingSet = null;
+                instance.soundingSet = null;
                 return;
             }
-            if (soundingSet == set)
+            if (instance.soundingSet == set)
             {
                 if (!source.isPlaying)
                     source.Play();
                 return;
             }
-            soundingSet = set;
+            instance.soundingSet = set;
             var clip = tracks[Random.Range(0, tracks.Length)];
             if (source.clip != clip || tracks.Length > 1)
             {

@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Sets the icon field of Signal Hunter's content assets from the pixel icons in Resources/SignalIcons (cut by
+/// Sets the icon field of Signal Hunter's content assets from the pixel icons in Presentation/SignalIcons (cut by
 /// ModelSources/SignalHunter/Tools/build_images.ps1): materials and items by their id, equipment slots as slot_<id>,
 /// attack spells as spell_<id>, and a recipe takes the icon of what it makes. The icons are imported as sprites so
 /// the fields can hold them; the screens draw the field and fall back to the file name.
@@ -15,12 +15,12 @@ using UnityEngine;
 public static class ApplyIcons
 {
     const string Game = "Assets/_Project/Games/SignalHunter",
-        Icons = Game + "/Resources/SignalIcons/";
+        Icons = Game + "/Presentation/SignalIcons/";
 
     public static object Apply()
     {
         AssetDatabase.Refresh();
-        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Game + "/Resources/SignalIcons" }))
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Game + "/Presentation/SignalIcons" }))
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
             if (

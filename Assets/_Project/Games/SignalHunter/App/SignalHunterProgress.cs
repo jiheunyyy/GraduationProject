@@ -15,7 +15,6 @@ namespace SignalHunter
         float retryAt;
         Vector2 listScroll;
         string notice = "";
-        RecipeDefinition selectedRecipe;
 
         // The hunt reward of a captured round waits for its battle: only a won battle makes the hunt a success.
         string pendingRoundId,
@@ -132,8 +131,8 @@ namespace SignalHunter
             };
             session.HuntStarted += OnHuntStarted;
             session.ExperienceRewardReady += OnRoundReward;
-            session.CapturedBattleUnavailable += OnCapturedBattleUnavailable;
-            session.CapturedBattleHold = HoldCapturedBattle;
+            session.Capture.Unavailable += OnCapturedBattleUnavailable;
+            session.Capture.Hold = HoldCapturedBattle;
             session.HuntInventorySource = () => VerificationMode ? null : HuntSupplies();
             session.HuntItemUsed += OnHuntItemUsed;
             session.HuntAbandoned += OnHuntAbandoned;
@@ -386,7 +385,8 @@ namespace SignalHunter
             {
                 session.HuntStarted -= OnHuntStarted;
                 session.ExperienceRewardReady -= OnRoundReward;
-                session.CapturedBattleUnavailable -= OnCapturedBattleUnavailable;
+                session.Capture.Unavailable -= OnCapturedBattleUnavailable;
+                session.Capture.Hold = null;
                 session.HuntItemUsed -= OnHuntItemUsed;
                 session.HuntAbandoned -= OnHuntAbandoned;
                 if (session.Boss)
@@ -574,7 +574,7 @@ namespace SignalHunter
         }
 
         /// <summary>One grid tile: picture area on top, caption below, optional corner badge. Returns true when tapped.</summary>
-        // The icon is the sprite set on the content's own asset; iconId (a file of Resources/SignalIcons) is the fallback and names the fixed pictures (lock, empty slot).
+        // The icon is the sprite set on the content's own asset; iconId (a file of Presentation/SignalIcons) is the fallback and names the fixed pictures (lock, empty slot).
         bool Tile(
             Rect r,
             string caption,

@@ -142,9 +142,7 @@ public static class VerifyTouchAndParts
             profile.parts = new[] { new MonsterPartRule { part = BossPart.Body } };
             profile.surfaces = Array.Empty<MonsterSurface>();
             Check(profile.ValidationErrors().Any(), "Empty hit surface configuration is rejected");
-            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(
-                "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-            );
+            var settings = ArHunt.Editor.VerificationScope.Settings;
             Check(
                 !settings.testBoss.combatProfile.ValidationErrors().Any()
                     && !settings.huntTarget.combatProfile.ValidationErrors().Any(),

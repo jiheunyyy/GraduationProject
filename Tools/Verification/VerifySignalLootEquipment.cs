@@ -419,7 +419,7 @@ public static class VerifySignalLootEquipment
                 "Dropped recipe and materials can be crafted immediately"
             );
             front.Navigate(SignalHunterApp.Page.Inventory);
-            typeof(SignalHunterApp).GetField("tab", Private).SetValue(front, 2);
+            front.SelectTab(2);
             Check(front.Equip(chest.id, vest.id) == EquipStatus.Completed, "Crafted equipment can be equipped");
             Check(
                 front.Equip(head.id, vest.id) == EquipStatus.InvalidItem

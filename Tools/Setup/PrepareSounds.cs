@@ -329,7 +329,7 @@ public static class PrepareSounds
         foreach (var (asset, loop) in BiomeClips)
         {
             var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(
-                $"Assets/_Project/Games/MoleHunt/Settings/Biomes/{asset}.asset"
+                $"Assets/_Project/Games/SignalHunter/Settings/Biomes/{asset}.asset"
             );
             if (!d)
                 throw new InvalidOperationException("biome missing: " + asset);

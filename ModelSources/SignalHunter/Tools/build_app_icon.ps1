@@ -5,7 +5,7 @@
 #   app_icon.png             512 x 512, the plain icon
 #   app_icon_background.png  432 x 432, the adaptive icon's picture (a launcher shows its middle two thirds)
 #   app_icon_foreground.png  432 x 432, empty: the picture is the icon, nothing stands in front of it
-# Usage: build_app_icon.ps1 -Backdrop <Resources/SignalUI/backdrop.png> -Out <Assets/_Project/Games/SignalHunter/Icon>
+# Usage: build_app_icon.ps1 -Backdrop <Presentation/SignalUI/backdrop.png> -Out <Assets/_Project/Games/SignalHunter/Icon>
 param([Parameter(Mandatory)][string]$Backdrop, [Parameter(Mandatory)][string]$Out)
 Add-Type -AssemblyName System.Drawing
 $source = [System.Drawing.Image]::FromFile((Resolve-Path -LiteralPath $Backdrop))

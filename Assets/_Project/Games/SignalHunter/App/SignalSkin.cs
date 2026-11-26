@@ -41,11 +41,13 @@ namespace SignalHunter
             DimIcon = new Color(.7f, .66f, .6f, .5f);
         static readonly Dictionary<string, GUIStyle> styles = new Dictionary<string, GUIStyle>();
 
+        static SignalPresentation assets;
+
         static GUIStyle Slice(string name, int horizontal, int top, int bottom)
         {
             if (!styles.TryGetValue(name, out var style) || !style.normal.background)
             {
-                var texture = Resources.Load<Texture2D>("SignalUI/" + name);
+                var texture = assets.Panel(name);
                 style = new GUIStyle
                 {
                     normal = { background = texture },
@@ -77,9 +79,11 @@ namespace SignalHunter
         /// (SIL OFL 1.1, a 12-pixel Korean pixel font) for every text, and this skin's panel and button for the
         /// shared cards and buttons. Remove() hands the shared UI back to the built-in look.
         /// </summary>
-        public static void Apply()
+        public static void Apply(SignalPresentation presentation)
         {
-            var typeface = Resources.Load<Font>("SignalFonts/Mulmaru");
+            assets = presentation;
+            styles.Clear();
+            var typeface = assets.typeface;
             if (typeface)
                 CozyGui.UseTypeface(typeface, 12);
             CozyGui.UseSkin(new Shared());
@@ -87,6 +91,8 @@ namespace SignalHunter
 
         public static void Remove()
         {
+            assets = null;
+            styles.Clear();
             CozyGui.UseTypeface(null);
             CozyGui.UseSkin(null);
         }
@@ -181,8 +187,6 @@ namespace SignalHunter
             }
         }
 
-        static Texture2D backdrop;
-
         /// <summary>
         /// Full-screen backdrop: meadow and mountain under a cloudy sky (CraftPix "Simple Nature Pixel Background",
         /// OGA-BY 3.0). Anchored to the bottom so the meadow meets the screen edge; two units per art pixel like the
@@ -193,8 +197,7 @@ namespace SignalHunter
             if (Event.current.type != EventType.Repaint)
                 return;
             CozyGui.Box(new Rect(-20, -20, width + 40, height + 40), Sky, 0);
-            if (!backdrop)
-                backdrop = Resources.Load<Texture2D>("SignalUI/backdrop");
+            var backdrop = assets.Panel("backdrop");
             if (!backdrop)
                 return;
             float unit = Mathf.Max(2f, width / backdrop.width, height / backdrop.height);
@@ -550,20 +553,7 @@ namespace SignalHunter
             );
         }
 
-        static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
-
-        /// <summary>Icon by content ID from Resources/SignalIcons (32-pixel colour pixel art). Null when there is none.</summary>
-        public static Texture2D Icon(string id)
-        {
-            if (string.IsNullOrEmpty(id))
-                return null;
-            if (!icons.TryGetValue(id, out var texture))
-            {
-                texture = Resources.Load<Texture2D>("SignalIcons/" + id);
-                icons[id] = texture;
-            }
-            return texture;
-        }
+        public static Texture2D Icon(string id) => assets?.Icon(id);
 
         /// <summary>Side of an AP/BP orb, in GUI units: one and a half screen pixels per art pixel on a phone.</summary>
         public const float OrbSize = 24;

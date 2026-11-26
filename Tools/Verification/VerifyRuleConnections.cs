@@ -100,9 +100,7 @@ public static class VerifyRuleConnections
                 !baseline.SameAs(provider.Create(grid, nav, definitions, settings, 17)),
                 "Authored shape settings affect generated layout"
             );
-            var original = AssetDatabase.LoadAssetAtPath<GameSettings>(
-                "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-            );
+            var original = VerificationScope.Settings;
             var config = Own(Object.Instantiate(original));
             config.biomeMinimumWidthCells = 2;
             config.biomeSameTypeDistance = .8f;

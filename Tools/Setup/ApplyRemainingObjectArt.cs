@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 public static class ApplyRemainingObjectArt
 {
     const string Root = "Assets/_Project/Engine/Models/Objects/";
-    const string Output = "Logs/ArtReview";
+    const string Output = ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art";
     static readonly string[] Models =
     {
         "Bell/Bell",

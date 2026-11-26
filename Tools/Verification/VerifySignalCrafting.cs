@@ -325,8 +325,8 @@ public static class VerifySignalCrafting
             app.hud.PhonePreview = true;
             await Task.Delay(150);
             front.Navigate(SignalHunterApp.Page.Crafting);
-            typeof(SignalHunterApp).GetField("tab", Private).SetValue(front, 1);
-            typeof(SignalHunterApp).GetField("selectedRecipe", Private).SetValue(front, equipment);
+            front.SelectTab(1);
+            front.Workbench.Select(equipment);
             Check(
                 front.CraftAvailability(equipment.id) == CraftStatus.Ready && !app.SpellAvailable(spell),
                 "Workbench ready, uncrafted spell locked"
@@ -367,15 +367,15 @@ public static class VerifySignalCrafting
             store = saved;
             Check(app.SpellAvailable(spell), "Reloaded ownership still unlocks spell");
             front.Navigate(SignalHunterApp.Page.Inventory);
-            typeof(SignalHunterApp).GetField("tab", Private).SetValue(front, 2);
+            front.SelectTab(2);
             await VerificationScope.Capture("Temp/SignalCrafting/inventory.png");
             Check(
                 front.Craft(equipment.id, "off_page") == CraftStatus.WorkbenchUnavailable,
                 "Craft cannot run outside workbench"
             );
             front.Navigate(SignalHunterApp.Page.Crafting);
-            typeof(SignalHunterApp).GetField("tab", Private).SetValue(front, 1);
-            typeof(SignalHunterApp).GetField("selectedRecipe", Private).SetValue(front, equipment);
+            front.SelectTab(1);
+            front.Workbench.Select(equipment);
             using (var locked = new FileStream(store.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
                 Check(

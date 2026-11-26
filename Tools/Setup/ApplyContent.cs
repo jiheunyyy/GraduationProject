@@ -411,7 +411,7 @@ public static class ApplyContent
                 ItemFolder + "Item_" + id + ".asset",
                 RecipeFolder + "Recipe_" + id + ".asset",
                 ItemFolder + id + ".asset",
-                Game + "/Resources/SignalIcons/" + id + ".png",
+                Game + "/Presentation/SignalIcons/" + id + ".png",
             }
         )
             if (AssetDatabase.LoadMainAssetAtPath(path) && AssetDatabase.DeleteAsset(path))

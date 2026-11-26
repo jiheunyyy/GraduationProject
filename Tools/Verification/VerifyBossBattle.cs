@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
 using ArHunt.Editor;
-using MoleHunt.Editor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -149,12 +148,9 @@ public static class VerifyBossBattle
                 throw new Exception(text);
             checks.Add(text);
         }
-        var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<GameSettings>(
-            MoleHunt.Editor.MoleHuntSceneSetup.SettingsPath
-        );
+        var settings = VerificationScope.Settings;
         var rules = settings.testBoss.BuildRules(settings.playerBattle);
-        var catalog = UnityEditor
-            .AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHunt.Editor.MoleHuntSceneSetup.SettingsPath)
+        var catalog = VerificationScope.Settings
             .attackSpells.BuildCatalog();
         BossBattle New() => new BossBattle(rules, 17, catalog);
         void Ready(BossBattle b)

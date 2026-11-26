@@ -348,8 +348,8 @@ public static class VerifySignalEconomy
                 Check(!front.CraftGoldText(recipe).Contains("부족"), "Affordable craft preview reads same balance");
                 store.Player.Data.knownRecipeIds.Add(catalog.recipes[0].id);
                 front.Navigate(SignalHunterApp.Page.Crafting);
-                typeof(SignalHunterApp).GetField("tab", Private).SetValue(front, 1);
-                typeof(SignalHunterApp).GetField("selectedRecipe", Private).SetValue(front, catalog.recipes[0]);
+                front.SelectTab(1);
+                front.Workbench.Select(catalog.recipes[0]);
                 await VerificationScope.Capture("Temp/SignalEconomy/crafting.png");
                 front.Navigate(SignalHunterApp.Page.Home);
                 await VerificationScope.Capture("Temp/SignalEconomy/home.png");

@@ -15,7 +15,7 @@ public static class ReviewQuestUi
         using var scope = VerificationScope.Runtime(isolateRecords: false);
         var app = scope.App;
         var original = app.Quests;
-        System.IO.Directory.CreateDirectory("Temp/QuestData");
+        System.IO.Directory.CreateDirectory(VerificationScope.ReviewDirectory + "/Quests");
         app.BeginScanning();
         app.hud.PhonePreview = true;
         app.boardView.SetDebug(false);
@@ -44,14 +44,14 @@ public static class ReviewQuestUi
                 app.StartRound();
                 app.Sensors.FreezeGame = true;
                 await Task.Delay(200);
-                await VerificationScope.Capture("Temp/QuestData/quests-countdown-" + pair + ".png");
+                await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/Quests/quests-countdown-" + pair + ".png");
                 app.Round.Tick(app.settings.confirmationSeconds + .01f);
                 await Task.Delay(100);
                 typeof(HuntHud)
                     .GetField("questsExpanded", BindingFlags.NonPublic | BindingFlags.Instance)
                     .SetValue(app.hud, true);
                 await Task.Delay(200);
-                await VerificationScope.Capture("Temp/QuestData/quests-playing-" + pair + ".png");
+                await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/Quests/quests-playing-" + pair + ".png");
             }
             return new { checkedKinds, captures = 6 };
         }

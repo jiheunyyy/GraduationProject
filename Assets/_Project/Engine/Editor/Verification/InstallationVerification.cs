@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -263,7 +262,7 @@ namespace ArHunt.Editor
             }
 
             // 4. Round result: current vs cumulative, and the release input only works while playing.
-            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+            var settings = VerificationScope.Settings;
             var rq = new HuntInputQueue();
             var rr = settings.CreateRoundRules();
             rr.LightUses = 1;

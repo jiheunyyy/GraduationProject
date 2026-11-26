@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -264,7 +263,7 @@ namespace ArHunt.Editor
             try
             {
                 var view = copy.GetComponent<ArHunt.BoardView>();
-                var settings = AssetDatabase.LoadAssetAtPath<ArHunt.GameSettings>(MoleHuntSceneSetup.SettingsPath);
+                var settings = VerificationScope.Settings;
                 view.Initialize(DesktopFloorProvider.Create(settings), false);
                 Transform Child(string name)
                 {
@@ -317,9 +316,7 @@ namespace ArHunt.Editor
                     throw new Exception("Enter Play first");
                 checks.Clear();
                 int firstFrame = Time.frameCount;
-                var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(
-                    "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-                );
+                var settings = VerificationScope.Settings;
                 go = new GameObject("Material crossfade verification");
                 var output = go.AddComponent<AudioOutput>();
                 output.Initialize(settings);

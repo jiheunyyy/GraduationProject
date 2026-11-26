@@ -10,7 +10,7 @@ public static class RenderLightingReview
     {
         using var scope = VerificationScope.Runtime(isolateRecords: false);
         var app = scope.App;
-        Directory.CreateDirectory("Builds/Reviews");
+        Directory.CreateDirectory(VerificationScope.ReviewDirectory);
         var light = (Light)
             typeof(FieldLighting)
                 .GetField(
@@ -64,7 +64,7 @@ public static class RenderLightingReview
                 tex.ReadPixels(new Rect(0, 0, 512, 512), 0, 0);
                 tex.Apply();
                 RenderTexture.active = before;
-                File.WriteAllBytes("Builds/Reviews/shadow-quality-" + level + ".png", tex.EncodeToPNG());
+                File.WriteAllBytes(VerificationScope.ReviewDirectory + "/shadow-quality-" + level + ".png", tex.EncodeToPNG());
                 Object.Destroy(tex);
             }
             return "Rendered normal and low-quality contact shadows";

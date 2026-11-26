@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,7 +9,7 @@ namespace ArHunt.Editor
 {
     public static class HapticVerification
     {
-        static GameSettings Load() => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+        static GameSettings Load() => VerificationScope.Settings;
 
         static List<string> checks;
 

@@ -57,7 +57,7 @@ def process(folder, name, source, rms_db, ceiling=0.5, tail=0.05):
 # jingle), as a level up is (levelup).
 # The battle's own sounds are 8-bit like the spells: a burst when a spell lands, a whoosh when it misses, a rising
 # alarm when the boss winds up, a blip for each second of its countdown, a heavy thud for a blow taken, a hop for a dodge.
-MENU, HUNT, SPELLS = 'Resources/SignalAudio', 'Audio/Hunt', 'Audio/Spells'
+MENU, HUNT, SPELLS = 'Presentation/SignalAudio', 'Audio/Hunt', 'Audio/Spells'
 process(MENU, 'click', 'click_001.wav', -27)
 process(MENU, 'back', 'click_003.wav', -27)
 process(MENU, 'confirm', 'select_001.wav', -27)

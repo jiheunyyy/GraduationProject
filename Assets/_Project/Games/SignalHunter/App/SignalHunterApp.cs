@@ -42,8 +42,8 @@ namespace SignalHunter
             session.gameIdentity = identity;
             session.FrontEnd = this;
             session.CameraSignsAllowed = () => !ManualSigns;
-            gameObject.AddComponent<SignalAudio>();
-            SignalSkin.Apply();
+            gameObject.AddComponent<SignalAudio>().Initialize(catalog.presentation);
+            SignalSkin.Apply(catalog.presentation);
             InitializeProgress();
             SignalAudio.EffectVolume = catalog.effectVolume;
             SignalAudio.MusicVolume = catalog.musicVolume;
@@ -526,15 +526,22 @@ namespace SignalHunter
                     && !selected
                 )
                 {
-                    ClearPreviews();
-                    tab = i;
-                    listScroll = Vector2.zero;
-                    notice = "";
-                    detail = null;
-                    selectedRecipe = null;
+                    SelectTab(i);
                     return;
                 }
             }
+        }
+
+        public void SelectTab(int index)
+        {
+            if (index < 0 || index > 2)
+                throw new System.ArgumentOutOfRangeException(nameof(index));
+            ClearPreviews();
+            tab = index;
+            listScroll = Vector2.zero;
+            notice = "";
+            detail = null;
+            Workbench.Select(null);
         }
 
         void DrawSheet(Rect sheet)

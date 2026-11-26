@@ -1,10 +1,8 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Editor;
-using MoleHunt.Editor;
 using SignalHunter;
 using SignalHunter.Editor;
 using UnityEditor;
@@ -21,48 +19,34 @@ public static class VerifyGameSeparation
                 throw new Exception(message);
             checks++;
         }
-        var source = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
         var target = AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunterSetup.SettingsPath);
-        Check(source && target && source != target, "Separate settings assets");
         target.ValidateFoundation();
         target.ValidateDataAssets();
-        checks++;
-        foreach (var path in AssetDatabase.GetDependencies(SignalHunterSetup.SettingsPath, true))
-        {
-            var asset = AssetDatabase.LoadMainAssetAtPath(path);
-            if (
-                asset is ScriptableObject
-                && (path.StartsWith("Assets/_Project/Engine/") || path.StartsWith("Assets/_Project/Games/MoleHunt/"))
-            )
-                throw new Exception("Shared mutable balance asset: " + path);
-        }
-        checks++;
-        Check(
-            source.huntTarget != target.huntTarget && source.testBoss != target.testBoss,
-            "Separate monster definitions"
-        );
-        Check(
-            source.huntTarget.huntProfile != target.huntTarget.huntProfile
-                && source.testBoss.combatProfile != target.testBoss.combatProfile,
-            "Separate profiles"
-        );
-        Check(
-            source.attackSpells != target.attackSpells
-                && source.attackSpells.spells.Zip(target.attackSpells.spells, (a, b) => a != b).All(x => x),
-            "Separate spell balance"
-        );
-        var identity = AssetDatabase.LoadAssetAtPath<ArHunt.GameIdentity>(SignalHunterSetup.IdentityPath);
+        const string legacy = "Assets/_Project/Games/MoleHunt";
+        var dependencies = AssetDatabase.GetDependencies(SignalHunterSetup.ScenePath, true);
+        Check(!dependencies.Any(path => path.StartsWith(legacy + "/")), "Primary scene is independent of the legacy game");
+        var presentation = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunterSetup.CatalogPath).presentation;
+        Check(presentation.typeface && presentation.Clip("music_menu") && presentation.Icon("gold") && presentation.Panel("backdrop"),
+            "Menu audio, typeface, icon and backdrop resolve from the primary catalog");
+        var identity = AssetDatabase.LoadAssetAtPath<GameIdentity>(SignalHunterSetup.IdentityPath);
         identity.Validate();
         Check(identity.StorageDirectory != RecordStore.DefaultDirectory, "Separate storage");
-        Check(
-            identity.androidIdentifier
-                != PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android),
-            "Separate Android package"
-        );
-        Check(
-            File.Exists(SignalHunterSetup.ScenePath) && File.Exists(MoleHuntSceneSetup.ScenePath),
-            "Both scenes present"
-        );
+        Check(identity.androidIdentifier == PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android),
+            "Project defaults to the primary Android package");
+
+        if (AssetDatabase.IsValidFolder(legacy))
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameSettings>(legacy + "/Settings/GameSettings.asset");
+            Check(source && source != target && source.huntTarget != target.huntTarget, "Legacy hunt tuning is independent");
+            Check(source.biomeDefinitions.SequenceEqual(target.biomeDefinitions), "Legacy biomes reuse primary definitions");
+            Check(source.huntTarget.huntProfile == target.huntTarget.huntProfile && source.testBoss == target.testBoss,
+                "Legacy fallback monster data uses the primary definitions");
+            Check(source.attackSpells != target.attackSpells && source.attackSpells.spells.Zip(target.attackSpells.spells, (a, b) => a != b).All(x => x),
+                "Each game keeps its own spell tuning");
+            var legacyDependencies = AssetDatabase.GetDependencies(legacy + "/Scenes/MoleHunt_Main.unity", true);
+            Check(!legacyDependencies.Any(path => path.StartsWith(SignalHunterSetup.Root + "/Presentation/")),
+                "Legacy scene excludes primary menu presentation");
+        }
         return new { passed = checks };
     }
 

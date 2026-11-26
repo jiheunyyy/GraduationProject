@@ -18,7 +18,7 @@ public static class ApplyInteractiveObjects
 {
     const string Models = "Assets/_Project/Engine/Models/Objects";
     const string Objects = "Assets/_Project/Games/MoleHunt/Settings/Objects",
-        Biomes = "Assets/_Project/Games/MoleHunt/Settings/Biomes";
+        Biomes = "Assets/_Project/Games/SignalHunter/Settings/Biomes";
     const string SettingsPath = "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset";
 
     // Trees stand above the other props; snowman and scarecrow share the same height.

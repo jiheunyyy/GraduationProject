@@ -1,9 +1,7 @@
 using System;
-using System.IO;
 using ArHunt;
 using ArHunt.Editor;
 using UnityEditor;
-using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace MoleHunt.Editor
@@ -41,44 +39,15 @@ namespace MoleHunt.Editor
         {
             EditorApplication.delayCall -= Build;
             Status = "building";
-            // App name, package ID, portrait orientation and the Activity entry (GameActivity fails in CMake on
-            // this toolchain) are fixed in the project settings; the build only forces an APK instead of a bundle.
-            var bundle = EditorUserBuildSettings.buildAppBundle;
-            var preloads = PlayerSettings.GetPreloadedAssets();
             try
             {
-                Directory.CreateDirectory("Builds/Android");
-                PlayerSettings.productName = ProductName;
-                PlayerSettings.SetApplicationIdentifier(
-                    UnityEditor.Build.NamedBuildTarget.Android,
-                    ApplicationIdentifier
-                );
-                EditorUserBuildSettings.buildAppBundle = false;
-                var report = BuildPipeline.BuildPlayer(
-                    new BuildPlayerOptions
-                    {
-                        scenes = new[] { MoleHuntSceneSetup.ScenePath },
-                        locationPathName = Output,
-                        target = BuildTarget.Android,
-                        options = BuildOptions.None,
-                    }
-                );
-                Status =
-                    $"{report.summary.result}: errors={report.summary.totalErrors}, bytes={report.summary.totalSize}, path={Output}";
-                File.WriteAllText("Builds/Android/MoleHunt-build.txt", Status);
-                if (report.summary.result != BuildResult.Succeeded)
-                    Debug.LogError(Status);
+                Status = HuntAndroidBuild.Build(MoleHuntSceneSetup.ScenePath, Output, ProductName,
+                    ApplicationIdentifier, MoleHuntSceneSetup.Root + "/Icon/");
             }
             catch (Exception e)
             {
                 Status = "failed: " + e;
                 Debug.LogException(e);
-            }
-            finally
-            {
-                PlayerSettings.SetPreloadedAssets(preloads);
-                EditorUserBuildSettings.buildAppBundle = bundle;
-                AssetDatabase.SaveAssets();
             }
         }
     }

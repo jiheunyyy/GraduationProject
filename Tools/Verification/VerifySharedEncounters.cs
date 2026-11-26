@@ -14,9 +14,7 @@ public static class VerifySharedEncounters
 {
     public static object Core()
     {
-        var s = AssetDatabase.LoadAssetAtPath<GameSettings>(
-            "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset"
-        );
+        var s = VerificationScope.Settings;
         var checks = new List<string>();
         void Check(bool ok, string text)
         {

@@ -13,9 +13,7 @@ namespace ArHunt
         /// <summary>Editor: draw the phone HUD on the desktop build for previewing.</summary>
         public bool PhonePreview;
         readonly ReactionFeedbackState reactionFeedback = new ReactionFeedbackState();
-        const float ResultDelay = 1.5f;
-        HuntRound resultRound;
-        float resultShownAt;
+        public HuntResultScreen ResultScreen { get; } = new HuntResultScreen();
 
         /// <summary>Stage 1: the obstacle release card is open (lists registered obstacles with a 해제 button each).</summary>
         public bool Releasing
@@ -28,8 +26,7 @@ namespace ArHunt
             get => bootstrap.Tools.Mode == ToolMode.Inventory;
             private set => bootstrap.Tools.SetMode(ToolMode.Inventory, value);
         }
-        Vector2 inventoryScroll,
-            resultScroll;
+        Vector2 inventoryScroll;
         bool questsExpanded;
         bool installationMenuOpen
         {
@@ -63,20 +60,8 @@ namespace ArHunt
                 DrawPhoneConfirm(app, w, h, sim, round);
             else if (round.Finished)
             {
-                // Let the catch (or the escape) play out on the AR view first; the result card follows.
-                if (resultRound != round)
-                {
-                    resultRound = round;
-                    resultShownAt = Time.unscaledTime + ResultDelay;
-                    revealSkipped = false;
-                    resultScroll = Vector2.zero;
-                    resultDragging = false;
-                }
-                if (Time.unscaledTime < resultShownAt) { }
-                else if (app.FrontEnd is IHuntResultFrontEnd product)
-                    product.DrawHuntResult(round, w, h);
-                else
-                    DrawPhoneResult(app, w, h, round);
+                if (ResultScreen.Draw(app, w, h, round))
+                    refreshAt = 0;
             }
             else
                 DrawPhonePlay(app, w, h, sim, round);
@@ -119,10 +104,6 @@ namespace ArHunt
                 Note(new Rect(CozyGui.Margin, card.yMax + CozyGui.Gap, width, height), note, CozyGui.Leaf);
             }
         }
-
-        bool revealSkipped,
-            resultDragging;
-        const float RevealStep = .7f;
 
         void DrawPhonePlay(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {

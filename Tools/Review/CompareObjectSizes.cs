@@ -32,7 +32,7 @@ public static class CompareObjectSizes
         var rt = new RenderTexture(256, 256, 24);
         var previous = RenderTexture.active;
         var result = new List<object>();
-        Directory.CreateDirectory("Temp/ObjectSizeReview");
+        Directory.CreateDirectory(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/ObjectSizes");
         try
         {
             var light = new GameObject("Size review light").AddComponent<Light>();
@@ -59,7 +59,7 @@ public static class CompareObjectSizes
                 camera.transform.position = new Vector3(0, 1.1f, -2);
                 camera.transform.LookAt(new Vector3(0, .07f, 0));
                 var prefabs = AssetDatabase
-                    .FindAssets("t:BiomeDefinition", new[] { "Assets/_Project/Games/MoleHunt/Settings/Biomes" })
+                    .FindAssets("t:BiomeDefinition", new[] { "Assets/_Project/Games/SignalHunter/Settings/Biomes" })
                     .Select(g => AssetDatabase.LoadAssetAtPath<BiomeDefinition>(AssetDatabase.GUIDToAssetPath(g)))
                     .Where(d => d.decorations != null)
                     .SelectMany(d => d.decorations)
@@ -77,7 +77,7 @@ public static class CompareObjectSizes
                     var tex = new Texture2D(256, 256, TextureFormat.RGB24, false);
                     tex.ReadPixels(new Rect(0, 0, 256, 256), 0, 0);
                     tex.Apply();
-                    File.WriteAllBytes("Temp/ObjectSizeReview/" + prefab.name + ".png", tex.EncodeToPNG());
+                    File.WriteAllBytes(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/ObjectSizes/" + prefab.name + ".png", tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     result.Add(
                         new
@@ -131,7 +131,7 @@ public static class CompareObjectSizes
                 var tex = new Texture2D(256, 256, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, 256, 256), 0, 0);
                 tex.Apply();
-                File.WriteAllBytes("Temp/ObjectSizeReview/" + d.Id + ".png", tex.EncodeToPNG());
+                File.WriteAllBytes(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/ObjectSizes/" + d.Id + ".png", tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);
                 result.Add(
                     new

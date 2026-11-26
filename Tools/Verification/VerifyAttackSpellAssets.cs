@@ -4,7 +4,6 @@ using System.Linq;
 using ArHunt;
 using ArHunt.Core;
 using ArHunt.Editor;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -21,7 +20,7 @@ public static class VerifyAttackSpellAssets
                 throw new Exception(label);
             checks.Add(label);
         }
-        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+        var settings = VerificationScope.Settings;
         var source = settings.attackSpells;
         Check(source && source.ValidationErrors().Count == 0, "Settings reference a valid spell database");
         Check(

@@ -2,7 +2,6 @@ using System;
 using ArHunt;
 using ArHunt.Core;
 using ArHunt.Editor;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,7 +19,7 @@ public static class VerifyInventory
     public static object Run()
     {
         checks = 0;
-        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+        var settings = VerificationScope.Settings;
         var holes = new[]
         {
             new Vector2(-1.5f, -1.5f),

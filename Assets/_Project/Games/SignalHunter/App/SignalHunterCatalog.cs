@@ -65,6 +65,7 @@ namespace SignalHunter
     [CreateAssetMenu(menuName = "Signal Hunter/Catalog")]
     public sealed class SignalHunterCatalog : ScriptableObject
     {
+        public SignalPresentation presentation = new SignalPresentation();
         public int[] levelThresholds = { 0, 100, 250, 450, 700, 1000 };
         public int baseHealth = 100,
             healthPerLevel = 10;

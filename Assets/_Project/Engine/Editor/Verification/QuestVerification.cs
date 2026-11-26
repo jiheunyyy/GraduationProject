@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ArHunt.Core;
-using MoleHunt.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,7 +11,7 @@ namespace ArHunt.Editor
     public static class QuestVerification
     {
         static QuestDatabase Database =>
-            AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).questDatabase;
+            VerificationScope.Settings.questDatabase;
 
         static Quest TestQuest(QuestKind kind, string[] ids = null, IEnumerable<BiomeDefinition> definitions = null) =>
             new Quest(kind, ids, definitions, Database.quests.First(q => q.condition == kind));
@@ -25,7 +24,7 @@ namespace ArHunt.Editor
 
         static List<string> checks;
         static BiomeDefinition[] Definitions =>
-            AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).biomeDefinitions;
+            VerificationScope.Settings.biomeDefinitions;
 
         static void Check(bool value, string label)
         {
@@ -341,7 +340,7 @@ namespace ArHunt.Editor
                     $"the entry time is the boundary crossing (1.0 s) in one tick ({lOne.Last(RoundEventKind.BiomeEntered).Value.Time:F4}) and in twenty ({lMany.Last(RoundEventKind.BiomeEntered).Value.Time:F4})"
                 );
                 // Review fix 2: the round consumes segments once, right after the simulation moves — the arrival tick included.
-                var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+                var settings = VerificationScope.Settings;
                 var floor = DesktopFloorProvider.Create(settings);
                 var holes = new[]
                 {

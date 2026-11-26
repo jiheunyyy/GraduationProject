@@ -2,13 +2,13 @@
 
 먼저 만든 게임입니다. 방 바닥을 스캔해 만든 필드에서 땅속의 두더지를 소리와 진동으로 찾고, 덫이 놓인 굴로 몰아 잡습니다. AR 몰이와 전투는 이 게임에서 완성했고, 시그널 헌터는 같은 플레이 위에 메뉴·성장·도감·제작을 얹은 게임입니다.
 
-이 폴더에는 두더지 몰이에만 있는 것이 들어 있습니다. 플레이 코드와 모델·소리는 [`../../Engine`](../../Engine/README.md)에 있고 두 게임이 함께 씁니다.
+졸업소논문용으로 이전 게임을 보존합니다. 바이옴 네 개와 기본 두더지·보스 프로필은 [시그널 헌터 원본](../SignalHunter/Settings)을 참조하고, 별도 튜닝이 있는 설정과 씬·아이콘은 이 폴더에 둡니다. 플레이 코드와 모델·소리는 [`../../Engine`](../../Engine/README.md)에 있고 두 게임이 함께 씁니다.
 
 | 위치 | 내용 |
 |---|---|
 | `Scenes/MoleHunt_Main.unity` | 실행 씬 |
 | `Settings/GameSettings.asset` | 이 게임의 설정이 시작되는 곳. 아래 폴더의 데이터가 여기에 연결됩니다 |
-| `Settings/Monsters`, `Spells`, `Items`, `Quests`, `Biomes`, `Objects`, `Input` | 몰이 대상과 보스, 마법, 아이템, 퀘스트, 바이옴, 터치 오브젝트, 손 인식 설정 |
+| `Settings/Monsters`, `Spells`, `Items`, `Quests`, `Objects`, `Input` | 몰이 대상과 보스, 마법, 아이템, 퀘스트, 터치 오브젝트, 손 인식 설정 |
 | `Icon` | 앱 아이콘 |
 | `Editor` | 씬을 처음 만든 도구(`MoleHuntSceneSetup`)와 APK 빌드(`MoleHuntAndroidBuild`) |
 

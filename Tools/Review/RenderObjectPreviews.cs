@@ -5,14 +5,14 @@ using UnityEngine;
 
 /// <summary>
 /// Renders every object prefab in Assets/_Project/Engine/Models/Objects to a PNG (three-quarter view, lit, on a
-/// grey floor) so the models can be checked without Play. Output folder is the "dir" argument or Temp/ObjectPreviews.
+/// grey floor) so the models can be checked without Play. Output folder is the "dir" argument or Docs/Images/Reviews/Art/ObjectPreviews.
 /// Run: unity command run_script --file Tools/Review/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
 /// </summary>
 public static class RenderObjectPreviews
 {
     const string Models = "Assets/_Project/Engine/Models/Objects";
 
-    public static object Render() => RenderTo("Temp/ObjectPreviews");
+    public static object Render() => RenderTo(ArHunt.Editor.VerificationScope.ReviewDirectory + "/Art/ObjectPreviews");
 
     /// <summary>App icon: the mole prefab in a pose from one of its clips, on the cream card colour, 512 px, saved to Temp/AppIcon; ApplyAppIcon installs it explicitly.</summary>
     public static string IconClip = "Armature|tudo";
