@@ -77,12 +77,42 @@ public final class SilentSpeechRecognizer {
         try { active = new Session(token); active.prepare(); }
         catch (Exception e) { fatal(token, "음성 인식 준비 실패: " + e); }
     }
+
+    // The recognizer identifies speech. PCM is used only to end its input once that speech falls quiet.
+    static final class SpeechEndpoint {
+        static final int FRAME_BYTES = 640; // 20 ms, mono PCM16 at 16 kHz
+        static final int QUIET_SAMPLES = 8000; // 500 ms
+        private double background = 80, peak;
+        private int quietSamples;
+
+        boolean observe(byte[] pcm, int count, boolean speech) {
+            int samples = count / 2;
+            if (samples == 0) return false;
+            long energy = 0;
+            for (int i = 0; i < samples * 2; i += 2) {
+                int value = (pcm[i] & 255) | (pcm[i + 1] << 8);
+                energy += (long)value * value;
+            }
+            double rms = Math.sqrt((double)energy / samples);
+            if (!speech) {
+                background += (rms - background) * (rms < background ? .15 : .025);
+                peak = 0; quietSamples = 0;
+                return false;
+            }
+            peak = Math.max(peak * .99, rms);
+            double quietLevel = Math.max(80, Math.max(background * 1.7, peak * .10));
+            quietSamples = rms < quietLevel ? quietSamples + samples : 0;
+            return quietSamples >= QUIET_SAMPLES;
+        }
+    }
+
     private final class Session implements RecognitionListener {
         final int token;
         final SpeechRecognizer recognizer;
         Capture capture;
         int segment = ++nextSegment;
         boolean closed, hadSegments;
+        volatile boolean speechInProgress;
         Session(int token) {
             this.token = token;
             recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
@@ -134,18 +164,25 @@ public final class SilentSpeechRecognizer {
             if (errors >= 4) { fatal(token, "음성 인식 반복 실패: " + error); return; }
             emit(token, error == 6 || error == 7 ? "miss" : "log", "session ended error=" + error, segment);
             closeActive();
-            ui.postDelayed(() -> open(token), error == 0 ? 200 : Math.min(5000, 300 * (1 << errors)));
+            ui.postDelayed(() -> open(token), error == 0 ? 0 : Math.min(5000, 300 * (1 << errors)));
         }
         String text(Bundle bundle) {
             ArrayList<String> values = bundle == null ? null : bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             return values == null ? "" : android.text.TextUtils.join(" | ", values);
         }
         @Override public void onReadyForSpeech(Bundle params) { if (current()) emit(token, "ready", "ready", segment); }
-        @Override public void onBeginningOfSpeech() { if (current()) emit(token, "begin", "speech", segment); }
+        @Override public void onBeginningOfSpeech() {
+            if (current()) { speechInProgress = true; emit(token, "begin", "speech", segment); }
+        }
         @Override public void onEndOfSpeech() { if (current()) emit(token, "end", "speech ended", segment); }
-        @Override public void onPartialResults(Bundle results) { if (current()) emit(token, "partial", text(results), segment); }
+        @Override public void onPartialResults(Bundle results) {
+            if (!current()) return;
+            String heard = text(results);
+            if (!heard.isEmpty()) { speechInProgress = true; emit(token, "partial", heard, segment); }
+        }
         @Override public void onSegmentResults(Bundle results) {
             if (!current()) return;
+            speechInProgress = false;
             errors = 0; hadSegments = true; emit(token, "final", text(results), segment); segment = ++nextSegment;
         }
         @Override public void onResults(Bundle results) {
@@ -180,11 +217,19 @@ public final class SilentSpeechRecognizer {
                 recorder.startRecording(); recording = true;
                 thread = new Thread(() -> {
                     try (OutputStream output = new ParcelFileDescriptor.AutoCloseOutputStream(writePipe)) {
-                        byte[] buffer = new byte[bufferSize];
+                        byte[] buffer = new byte[SpeechEndpoint.FRAME_BYTES];
+                        SpeechEndpoint endpoint = new SpeechEndpoint();
                         while (recording) {
                             int count = recorder.read(buffer, 0, buffer.length, AudioRecord.READ_BLOCKING);
                             if (count < 0) throw new IllegalStateException("AudioRecord.read=" + count);
-                            if (count > 0) output.write(buffer, 0, count);
+                            if (count <= 0) continue;
+                            output.write(buffer, 0, count);
+                            if (endpoint.observe(buffer, count, speechInProgress)) {
+                                // EOF after the trailing silence flushes Android's segmented external-audio session.
+                                Log.i("MoleVoice", "PCM endpoint after 500ms quiet");
+                                ui.postDelayed(() -> { if (current()) finish(6); }, 3000);
+                                break;
+                            }
                         }
                     } catch (Exception e) {
                         if (recording) ui.post(() -> { if (current()) { emit(token, "log", "PCM failed: " + e, segment); finish(3); } });

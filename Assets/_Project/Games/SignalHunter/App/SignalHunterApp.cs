@@ -38,6 +38,9 @@ namespace SignalHunter
         {
             TickProgress();
             TickFade();
+            var battle = session.Boss;
+            if (!Fading && battle && battle.Active && battle.Captured && battle.Battle.Finished && battle.LastResult != null)
+                FadeThrough(() => battle.Exit(false));
             // Development aid on a PC: F9 opens everything on this save and leaves the crafting to do by hand;
             // Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
             var keyboard=UnityEngine.InputSystem.Keyboard.current;

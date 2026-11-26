@@ -130,7 +130,12 @@ namespace MoleHunt.Prototype
         /// <summary>Phrase waiting for 결정: the last one spoken during enrollment, else the one saved from an earlier session.</summary>
         public string Candidate { get; private set; }
         /// <summary>Confirms the candidate phrase (the 결정 button).</summary>
-        public void ConfirmCandidate() { if (!string.IsNullOrEmpty(Candidate)) SetKeyword(Candidate); }
+        public void ConfirmCandidate()
+        {
+            if (string.IsNullOrEmpty(Candidate)) return;
+            if (Enrolling) StopSensors(); // Discard later revisions of the utterance the player just confirmed.
+            SetKeyword(Candidate);
+        }
         /// <summary>Phrase saved from an earlier session, offered for reuse.</summary>
         public string SavedPhrase => PlayerPrefs.GetString(KeywordPref, "");
         public string SpeechState => speech.State;
@@ -167,17 +172,18 @@ namespace MoleHunt.Prototype
             }
             if (Enrolling)
             {
-                // Wait for the final text so the whole phrase is captured; all alternatives are kept for looser matching.
-                if (!final || KeywordSpotter.Letters(text).Length == 0) return;
+                if (string.IsNullOrWhiteSpace(text)) return;
                 var alternatives = new System.Collections.Generic.List<string>();
                 foreach (var part in text.Split('|'))
                 {
                     var t = part.Trim();
-                    if (t.Length > 0 && t.Length <= 20 && !alternatives.Contains(t)) alternatives.Add(t);
+                    if (t.Length <= 20 && KeywordSpotter.Letters(t).Length > 0 && !alternatives.Contains(t)) alternatives.Add(t);
                 }
                 if (alternatives.Count == 0) return;
-                Candidate = string.Join(", ", alternatives); Enrolling = false;
-                Debug.Log($"[Voice] candidate phrase \"{Candidate}\" (waiting for 결정)");
+                bool first = string.IsNullOrEmpty(Candidate);
+                Candidate = string.Join(", ", alternatives);
+                if (final) Enrolling = false;
+                if (first || final) Debug.Log($"[Voice] {(final ? "final" : "partial")} candidate #{session} \"{Candidate}\" (waiting for 결정)");
                 return;
             }
             if (!VoiceRegistered) return;

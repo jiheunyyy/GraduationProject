@@ -51,12 +51,16 @@ namespace MoleHunt.Prototype.Editor
             sensors.StartSensors(); sensors.BeginEnrollment();
             Check(sensors.Enrolling && !sensors.VoiceReady, "enrollment waits for the player's phrase before the hunt");
             sensors.SimulateHeard("거기", false);
-            Check(sensors.Enrolling, "partial text does not register a phrase");
+            Check(sensors.Enrolling && sensors.Candidate == "거기" && !sensors.VoiceReady, "First partial can be confirmed immediately and can still grow into a longer phrase");
             sensors.SimulateHeard("거기 서 | 거기서"); sensors.Poll();
             Check(!sensors.Enrolling && !sensors.VoiceReady && sensors.Candidate == "거기 서, 거기서" && sensors.Accepted == 0,
                 "spoken phrase (with alternatives) becomes the candidate, is not a scare, and waits for 결정");
             sensors.ConfirmCandidate();
             Check(sensors.VoiceReady && sensors.Keyword.Keyword == "거기 서, 거기서", "결정 registers the candidate phrase");
+            sensors.BeginEnrollment();
+            sensors.SimulateHeard("거기 서", false); sensors.ConfirmCandidate();
+            Check(sensors.VoiceReady && sensors.Keyword.Keyword == "거기 서" && !sensors.Running && sensors.Accepted == 0,
+                "Confirming a partial stops its listener and never sends it into the hunt");
             int acceptedBefore = sensors.Accepted, deliveredBefore = sensors.Delivered, matchesBefore = sensors.Keyword.Events;
             sensors.BeginPractice();
             Check(sensors.Practicing && app.FlowHud.VoiceTesting, "practice opens microphone demand");

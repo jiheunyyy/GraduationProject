@@ -69,6 +69,13 @@ public static class VerifyHandForeground
             buffers.Build(synthetic,w,h,points,true);
             int different=0;for(int i=0;i<reference.Length;i++)if(reference[i]!=buffers.Result[i])different++;
             Check(different<=reference.Length/200,"Burst mask matches the reference on the synthetic hand and forearm ("+different+" of "+reference.Length+" pixels differ)");
+            // A bright nail differs from the skin sample. Its centre still occludes; the gap between fingers does not.
+            var nailImage=synthetic;
+            for(int y=10;y<=17;y++)for(int x=31;x<=37;x++){int i=(y*w+x)*3;nailImage[i]=245;nailImage[i+1]=245;nailImage[i+2]=245;}
+            buffers.Build(synthetic,w,h,points,true);
+            int nail=13*w+35,gap=13*w+40;
+            Check(buffers.Packed[nail*2]==255 && buffers.Packed[nail*2+1]==255 && buffers.Packed[gap*2]==0,
+                "Distal finger core survives nail colour and GPU refinement without filling the finger gap");
             buffers.Build(synthetic,w,h,null,true);
             bool empty=true;for(int i=0;i<buffers.Result.Length;i++)empty&=buffers.Result[i]==0;
             Check(empty,"Burst mask is empty without a hand");
@@ -188,6 +195,26 @@ public static class VerifyHandForeground
             Check(!Model(24,103)&&Model(65,97)&&Model(62,97)&&Model(100,97),"GPU edge: the band over other-coloured camera pixels is not hand, even where the coarse mask said so; the core stays hand");
             mask.CopyCamera=false;mask.Show(two,128,128,range);Read();
             Check(!Model(62,97)&&Model(65,97),"Without the camera copy the coarse mask is taken as it is");
+            // Exercise the captured monsters' actual material passes with a known hand silhouette.
+            var catalog=AssetDatabase.LoadAssetAtPath<SignalHunter.SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset");
+            var renderer=quad.GetComponent<Renderer>();
+            camera.backgroundColor=Color.magenta;
+            renderer.enabled=false;mask.Hide();Read();
+            Color background=readback.GetPixel(24,104);
+            renderer.enabled=true;
+            var checkedMaterials=new HashSet<Material>();
+            foreach(var entry in catalog.monsters)
+            foreach(var surface in entry.monster.combatProfile.prefab.GetComponentsInChildren<Renderer>(true))
+            foreach(var material in surface.sharedMaterials)
+            {
+                if(!material||!checkedMaterials.Add(material))continue;
+                renderer.sharedMaterial=material;mask.Hide();Read();
+                Color inside=readback.GetPixel(24,104),outside=readback.GetPixel(104,104);
+                mask.Show(pixels,128,128);Read();
+                Check(Distance(inside,background)>.12f && Distance(readback.GetPixel(24,104),background)<.06f &&
+                    Distance(readback.GetPixel(104,104),outside)<.06f,"Captured monster material respects the hand silhouette: "+material.name);
+            }
+            static float Distance(Color a,Color b)=>Mathf.Abs(a.r-b.r)+Mathf.Abs(a.g-b.g)+Mathf.Abs(a.b-b.b);
             void Read(){camera.Render();RenderTexture.active=rt;readback.ReadPixels(new Rect(0,0,128,128),0,0);readback.Apply();RenderTexture.active=previous;}
         }
         finally { RenderTexture.active=previous;Object.DestroyImmediate(root);Object.DestroyImmediate(mat);Object.DestroyImmediate(readback);rt.Release();Object.DestroyImmediate(rt); }

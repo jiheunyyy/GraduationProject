@@ -51,6 +51,8 @@ namespace MoleHunt.Prototype.Core
             float palmWidth = Vector2.Distance(p[5], p[17]);
             if (palmWidth < 5 || palmWidth > Mathf.Max(width, height) * .9f) return result;
             float seedRadius = Mathf.Max(.8f, palmWidth * .025f);
+            float tipRadius = Mathf.Max(.8f, palmWidth * .05f);
+            float tipRadiusSquared = tipRadius * tipRadius;
             float envelopeRadius = Mathf.Max(3, palmWidth * .22f);
             float seedRadiusSquared = seedRadius * seedRadius, envelopeRadiusSquared = envelopeRadius * envelopeRadius;
             float minX = width, minY = height, maxX = 0, maxY = 0;
@@ -74,7 +76,11 @@ namespace MoleHunt.Prototype.Core
                 int index = y * width + x; var q = new Vector2(x + .5f, y + .5f);
                 float distance = float.PositiveInfinity;
                 for (int b = 0; b < Bones.Length; b += 2)
-                    distance = Mathf.Min(distance, SegmentDistanceSquared(q, p[Bones[b]], p[Bones[b + 1]]));
+                {
+                    int end = Bones[b + 1];
+                    float d = SegmentDistanceSquared(q, p[Bones[b]], p[end]); distance = Mathf.Min(distance, d);
+                    if (end % 4 == 0 && d <= tipRadiusSquared) seed[index] = true;
+                }
                 envelope[index] = distance <= envelopeRadiusSquared || InPalm(q, p)
                     || arm && SegmentDistanceSquared(q, p[0], elbow) <= armRadiusSquared;
                 if (distance > seedRadiusSquared) continue;

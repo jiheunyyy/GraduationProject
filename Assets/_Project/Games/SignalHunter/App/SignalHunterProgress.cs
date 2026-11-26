@@ -121,12 +121,12 @@ namespace SignalHunter
         /// workbench is left to try by hand, crafted spells included. The save file is copied aside first (once).
         /// F9 on a PC opens without crafting, Shift+F9 with.
         /// </summary>
-        public string UnlockEverythingForTesting(bool craft=true)
+        public string UnlockEverythingForTesting(bool craft=true) => UnlockEverythingForTesting(craft, Guid.NewGuid().ToString("N"));
+        string UnlockEverythingForTesting(bool craft, string run)
         {
             if(VerificationMode||!Progress.CanSpend)return "지금은 저장할 수 없어요";
             string backup=Progress.Path+".before-unlock";
             if(System.IO.File.Exists(Progress.Path)&&!System.IO.File.Exists(backup))System.IO.File.Copy(Progress.Path,backup);
-            string run=Guid.NewGuid().ToString("N");
             var loot=new LootReward(catalog.materials.Where(m=>m).Select(m=>new LootStack(m.id,99)),catalog.recipes.Where(r=>r).Select(r=>r.id));
             Progress.Apply(new ProgressEvent("test-unlock:"+run,ProgressEventKind.Experience,catalog.levelThresholds[catalog.levelThresholds.Length-1],Now,null,99999,loot));
             int crafted=0;
@@ -151,7 +151,43 @@ namespace SignalHunter
             if(Progress==null||VerificationMode)return;
             EnsureStartingRecipes();
             if(Time.unscaledTime>=retryAt){retryAt=Time.unscaledTime+2;Progress.Retry();}
+#if SIGNAL_TEST_UNLOCK && UNITY_ANDROID && !UNITY_EDITOR
+            if(session.Opening && CurrentPage!=Page.Title && !testUnlockComplete && Progress.CanSpend && Time.unscaledTime>=testUnlockRetryAt)
+                TryUnlockTestMenu();
+#endif
         }
+#if SIGNAL_TEST_UNLOCK && UNITY_ANDROID && !UNITY_EDITOR
+        bool testUnlockComplete;
+        float testUnlockRetryAt;
+        string testInstallId;
+        void TryUnlockTestMenu()
+        {
+            testUnlockRetryAt = Time.unscaledTime + 2;
+            try
+            {
+                if (testInstallId == null)
+                {
+                    using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                    using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                    using var manager = activity.Call<AndroidJavaObject>("getPackageManager");
+                    using var package = manager.Call<AndroidJavaObject>("getPackageInfo", Application.identifier, 0);
+                    long updated = package.Get<long>("lastUpdateTime");
+                    if (updated <= 0) return;
+                    testInstallId = Application.buildGUID + "-" + updated.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                bool prepared = Progress.Player.Granted("test-install:" + testInstallId);
+                if (!Progress.PrepareTestInstall(testInstallId, catalog, Now)) return;
+                PlayerPrefs.SetString(session.PreferenceKey("TestUnlocked"), testInstallId);
+                PlayerPrefs.Save();
+                testUnlockComplete = true;
+                var data = Progress.Player.Data;
+                Debug.Log($"[TestUnlock] install={testInstallId} reset={!prepared} AP={data.explorationCharges.current} BP={data.bossCharges.current} items={data.inventory.items.Count} recipes={data.knownRecipeIds.Count}");
+            }
+            catch (AndroidJavaException error) { Debug.LogWarning("[TestUnlock] " + error.Message); }
+            catch (System.IO.IOException error) { Debug.LogWarning("[TestUnlock] " + error.Message); }
+            catch (UnauthorizedAccessException error) { Debug.LogWarning("[TestUnlock] " + error.Message); }
+        }
+#endif
         void OnApplicationPause(bool pause){if(pause&&!VerificationMode)Progress?.Retry();}
         void StopProgress()
         {

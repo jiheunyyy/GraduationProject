@@ -127,7 +127,7 @@ namespace SignalHunter
                 $"{(battle.Captured ? "몬스터" : "보스")}  {fight.BossHealth} / {fight.MaximumBossHealth}");
             SignalSkin.Bar(new Rect(head.x + 18, head.y + 78, width - 36, 26), fight.PlayerHealth / (float)Mathf.Max(1, fight.MaximumPlayerHealth), PlayerBar,
                 $"나  {fight.PlayerHealth} / {fight.MaximumPlayerHealth}");
-            if (fight.Finished) { DrawBattleResult(battle, w, h); return; }
+            if (fight.Finished) { if (!battle.Captured) DrawBattleResult(battle, w, h); return; }
             CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
             if (!battle.Available)
             {
@@ -322,6 +322,10 @@ namespace SignalHunter
             if (!grant.Changed) { rows.Add(new ResultRow(null, "이미 받은 보상이에요", "")); return; }
             if (grant.Experience > 0) rows.Add(new ResultRow(SignalSkin.Icon("reward_exp"), "경험치", "+" + grant.Experience));
             if (grant.LeveledUp) rows.Add(new ResultRow(SignalSkin.Icon("reward_level"), "레벨 업!", $"Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}", true));
+            AppendLoot(rows, grant);
+        }
+        void AppendLoot(List<ResultRow> rows, ExperienceGrant grant)
+        {
             if (grant.Gold > 0) rows.Add(new ResultRow(SignalSkin.Icon("gold"), "골드", "+" + grant.Gold.ToString("N0")));
             foreach (var stack in grant.Loot.Materials)
             {
@@ -390,11 +394,11 @@ namespace SignalHunter
         /// <summary>
         /// The end of a battle: the outcome written large over the scene, then one card - the rewards as a list in
         /// their own box (a picture, a name and an amount per row) and the way out under it. A lost boss fight can
-        /// be tried again for one BP; the card says what leaving ends (the boss hunt, or on to the exploration's result).
+        /// be tried again for one BP. A captured monster uses the exploration result instead.
         /// </summary>
         void DrawBattleResult(BossBattleController battle, float w, float h)
         {
-            bool won = battle.Battle.Phase == BattlePhase.Won, retry = !won && !battle.Captured;
+            bool won = battle.Battle.Phase == BattlePhase.Won, retry = !won;
             if (rewardShown != battle.LastResult?.encounterId) { rewardShown = battle.LastResult?.encounterId; rewardScroll = Vector2.zero; }
             if (Event.current.type == EventType.Layout) CollectRewards(rewardRows, battle.LastResult == null ? null : "battle:" + battle.LastResult.encounterId);
             const float pad = ResultPad;
@@ -404,19 +408,17 @@ namespace SignalHunter
             float buttons = retry ? RetryHeight + 8 + SignalSkin.LinkHeight : SignalSkin.MainHeight;
             float height = pad + list + message + (hint ? 34 : 0) + buttons + pad + 6;
             var panel = new Rect(x, Mathf.Max(CozyGui.SafeTop + 230, (h - height) * .5f + 40), width, height);
-            ResultTitle(w, panel.y - 76, won ? (battle.Captured ? "토벌 성공!" : "클리어!") : battle.Captured ? "토벌 실패" : "전투 패배", won);
+            ResultTitle(w, panel.y - 76, won ? "클리어!" : "전투 패배", won);
             SignalSkin.Panel(panel);
             float y = panel.y + pad;
             if (rewardRows.Count > 0) y = DrawList(bx, y, bw, "보상", rewardRows, 6, ref rewardScroll);
             else
             {
-                SignalSkin.Text(new Rect(bx, y, bw, 36), won ? "받은 보상이 없어요" : battle.Captured ? "몬스터를 놓쳐서 보상이 없어요" : "보스에게 쓰러졌어요", 18, true, TextAnchor.MiddleCenter);
+                SignalSkin.Text(new Rect(bx, y, bw, 36), won ? "받은 보상이 없어요" : "보스에게 쓰러졌어요", 18, true, TextAnchor.MiddleCenter);
                 y += message;
             }
             if (hint) { SignalSkin.Text(new Rect(bx, y, bw, 28), battle.RetryHint, 16, true, TextAnchor.MiddleCenter); y += 34; }
-            // A captured monster's battle is one step of an exploration: the exploration's own result comes next.
-            if (battle.Captured) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "탐험 결과 보기")) FadeThrough(() => battle.Exit(false)); }
-            else if (won) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "토벌 종료")) FadeThrough(() => battle.Exit()); }
+            if (won) { if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "토벌 종료")) FadeThrough(() => battle.Exit()); }
             else
             {
                 if (DrawRetry(bx, y, bw, "BP", "charge_bp", Progress.Player.Data.bossCharges, "다시 도전", battle.CanRetry)) { FadeThrough(battle.Retry); return; }
@@ -425,6 +427,7 @@ namespace SignalHunter
             }
         }
         Vector2 scoreScroll;
+        string scoreRound;
         /// <summary>
         /// The end of an exploration, in the same shape as the end of a battle: the outcome written large, then one
         /// card with the experience the hunt earned, item by item (the catch, each quest, the sum; the name left and
@@ -435,20 +438,28 @@ namespace SignalHunter
         public void DrawHuntResult(HuntRound round, float w, float h)
         {
             var result = round.Result.Value; var score = session.LastScore; var fought = session.Boss.LastResult;
-            bool lostBattle = result.Won && fought != null && fought.sourceRoundId == round.RoundId && fought.outcome != EncounterOutcome.Won;
+            bool foughtHere = fought != null && fought.sourceRoundId == round.RoundId;
+            bool lostBattle = result.Won && foughtHere && fought.outcome != EncounterOutcome.Won;
             bool success = result.Won && !lostBattle;
             if (Event.current.type == EventType.Layout)
             {
-                rewardRows.Clear(); scoreRows.Clear();
+                if (scoreRound != round.RoundId) { scoreRound = round.RoundId; scoreScroll = Vector2.zero; }
+                scoreRows.Clear();
                 if (success && score != null)
                 {
                     int quests = 0; foreach (var quest in score.Quests) quests += quest.Experience;
                     scoreRows.Add(new ResultRow(null, "포획", "+" + (score.Experience - quests), mark: CozyIcon.Check));
                     foreach (var quest in score.Quests)
                         scoreRows.Add(new ResultRow(null, quest.Quest.Name, quest.Achieved ? "+" + quest.Experience : "미달성", mark: CozyIcon.Check, soft: !quest.Achieved));
-                    scoreRows.Add(new ResultRow(SignalSkin.Icon("reward_exp"), "받은 경험치", "+" + score.Experience, true));
-                    if (Progress.Results.TryGetValue("round:" + round.RoundId, out var grant) && grant.LeveledUp)
-                        scoreRows.Add(new ResultRow(SignalSkin.Icon("reward_level"), "레벨 업!", $"Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}", true));
+                    Progress.Results.TryGetValue("round:" + round.RoundId, out var huntGrant);
+                    ExperienceGrant combatGrant = default;
+                    if (foughtHere) Progress.Results.TryGetValue("battle:" + fought.encounterId, out combatGrant);
+                    if (combatGrant.Experience > 0) scoreRows.Add(new ResultRow(null, "몬스터 처치", "+" + combatGrant.Experience, mark: CozyIcon.Check));
+                    int huntXp = huntGrant.Changed ? huntGrant.Experience : score.Experience;
+                    scoreRows.Add(new ResultRow(SignalSkin.Icon("reward_exp"), "받은 경험치", "+" + (huntXp + combatGrant.Experience), true));
+                    if (huntGrant.LeveledUp || combatGrant.LeveledUp)
+                        scoreRows.Add(new ResultRow(SignalSkin.Icon("reward_level"), "레벨 업!", $"Lv.{(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → Lv.{(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}", true));
+                    if (combatGrant.Changed) AppendLoot(scoreRows, combatGrant);
                     scoreRows.Add(new ResultRow(null, "포획 시간", RoundRecord.Clock(result.Seconds), mark: CozyIcon.Clock, soft: true));
                 }
             }
@@ -463,7 +474,7 @@ namespace SignalHunter
             ResultTitle(w, panel.y - 76, success ? "탐험 성공!" : "탐험 실패", success);
             SignalSkin.Panel(panel);
             float y = panel.y + pad;
-            y = DrawList(bx, y, bw, "경험치", scoreRows, 7, ref scoreScroll);
+            y = DrawList(bx, y, bw, "탐험 보상", scoreRows, 7, ref scoreScroll);
             if (none)
             {
                 SignalSkin.Text(new Rect(bx, y, bw, 36), !result.Won ? "몬스터가 달아났어요" : lostBattle ? "전투에서 져서 몬스터를 놓쳤어요" : "받은 보상이 없어요", 18, true, TextAnchor.MiddleCenter);

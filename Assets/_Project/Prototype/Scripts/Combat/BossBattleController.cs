@@ -156,7 +156,12 @@ namespace MoleHunt.Prototype
             // The boss is visible immediately at a world pose; a free anchor is requested for the same pose so that
             // ARCore keeps it on the real spot across drift and relocalisation. No floor plane is needed.
             anchorAttempts=0; nextAnchorRecovery=0; anchorWaitStarted=-1; absorb=Vector3.zero; rootBase=Vector3.zero;
-            if(!app.Desktop) RequestAnchor(pose);
+            if (!app.Desktop)
+            {
+                // Camera frames can already have classified a held sign while this fight was waiting for placement.
+                app.HandForeground.ResetGestureInput();
+                RequestAnchor(pose);
+            }
         }
         /// <summary>One anchor request. Counts against the per-spawn budget; a late or stale result is destroyed.</summary>
         void RequestAnchor(Pose pose)

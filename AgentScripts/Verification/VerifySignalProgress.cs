@@ -10,6 +10,44 @@ using MoleHunt.Prototype;
 
 public static class VerifySignalProgress
 {
+    public static object TestInstall()
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset");
+        string dir = Path.Combine("Temp", "TestInstall", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        int checks = 0;
+        void Check(bool ok, string message) { if (!ok) throw new Exception(message); checks++; }
+        ProgressStore Open() => new ProgressStore(dir, catalog.levelThresholds, catalog.baseHealth, catalog.healthPerLevel);
+        try
+        {
+            var store = Open();
+            var recipe = catalog.recipes.First(r => r.resultItem && r.resultItem.kind == ItemKind.Consumable);
+            Check(store.PrepareTestInstall("first", catalog, 1000), "First installation is ready");
+            var data = store.Player.Data;
+            Check(data.gold == 99999 && catalog.materials.All(m => data.inventory.materials.Find(x => x.id == m.id)?.quantity == 99), "Test supplies");
+            Check(store.Player.AtMaxLevel && catalog.recipes.All(r => data.knownRecipeIds.Contains(r.id)), "Every recipe and level unlocked");
+            Check(store.TryCraft(recipe.CraftRules(), "crafted") == CraftStatus.Completed, "Can craft from the test balance");
+            store.Apply(new ProgressEvent("explore:first", ProgressEventKind.ExplorationSpend, 0, 1001));
+            store.Apply(new ProgressEvent("boss:first", ProgressEventKind.BossSpend, 0, 1001));
+            string played = File.ReadAllText(store.Path);
+            store = Open();
+            Check(store.PrepareTestInstall("first", catalog, 1002) && File.ReadAllText(store.Path) == played, "Relaunch keeps play without another save");
+            // Create the optional backup, so the lock specifically exercises the atomic file replacement.
+            File.Copy(store.Path, store.Path + ".before-unlock", true);
+            using (var locked = new FileStream(store.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Check(!store.PrepareTestInstall("second", catalog, 1003), "Failed reset retries later");
+            Check(!store.Player.Granted("test-install:second") && File.ReadAllText(store.Path) == played, "Failed reset preserved play and marker");
+            Check(store.PrepareTestInstall("second", catalog, 1004), "Reinstall with a new timestamp resets once");
+            data = Open().Player.Data;
+            Check(data.inventory.items.Count == 0 && data.inventory.equipped.Count == 0 && data.inventory.carried.Count == 0 && data.craftedSpellIds.Count == 0, "Crafting starts empty");
+            Check(data.explorationCharges.current == ActionCharges.Maximum && data.bossCharges.current == ActionCharges.Maximum, "AP and BP refilled");
+            Check(data.gold == 99999 && catalog.materials.All(m => data.inventory.materials.Find(x => x.id == m.id)?.quantity == 99), "Supplies do not accumulate");
+            Check(data.codex.All(entry => entry.seen == 1) && File.ReadAllText(store.Path + ".before-unlock") == played, "Codex and backup are preserved");
+            return new { passed = checks };
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     public static Task<object> Ui()=>MoleHunt.Prototype.Editor.VerificationScope.RunAsync(async scope=>
     {
         var app=scope.App;var product=app.GetComponent<SignalHunterApp>();if(!product)throw new Exception("Open Signal Hunter scene");
@@ -94,7 +132,16 @@ public static class VerifySignalProgress
             Check(isolated.Player.Data.codex.Find(x=>x.monsterId==monster).defeated==1,"Defeated event");
             Check(isolated.Results["round:"+round].Experience==app.LastScore.Experience&&isolated.Player.Data.codex.Find(x=>x.monsterId==monster).captured==1,"Hunt reward and capture recorded with the won battle");
             Check(isolated.Player.Data.totalExperience>=30,"Actual monster XP");
-            app.Boss.Exit(false);app.ReturnToOpening();Check(product.BeginStage(1),"Stage 1 entry");
+            await Until(()=>!app.Boss.Active,"Captured battle returns to exploration result without a tap");
+            Check(!app.Opening&&app.Round.RoundId==round&&app.Round.Finished,"Combined result belongs to the finished exploration");
+            await Until(()=>!product.Fading,"Exploration result fade completed");
+            await Until(()=>Hidden<string>(product,"scoreRound")==round,"Combined result drawn");
+            var rows=Hidden<System.Collections.IList>(product,"scoreRows");
+            var amounts=rows.Cast<object>().ToDictionary(row=>(string)row.GetType().GetField("Name").GetValue(row),row=>(string)row.GetType().GetField("Amount").GetValue(row));
+            var battleReward=isolated.Results["battle:"+app.Boss.LastResult.encounterId];
+            Check(amounts["받은 경험치"]=="+"+(isolated.Results["round:"+round].Experience+battleReward.Experience) &&
+                (battleReward.Gold==0||amounts["골드"]=="+"+battleReward.Gold.ToString("N0")),"Result shows the combined XP and battle gold");
+            app.ReturnToOpening();Check(product.BeginStage(1),"Stage 1 entry");
             Check(isolated.Player.Data.bossCharges.current==4,"Boss charged once");
             app.Boss.Exit();Check(isolated.Player.Data.bossStagesCleared==0,"Abandon does not unlock");
             Check(product.BeginStage(1),"Reenter stage 1");
@@ -156,6 +203,26 @@ public static class VerifySignalProgress
             Check(!string.IsNullOrEmpty(seenAt),"First seen recorded");
             isolated=product.Progress;
             var again=new ProgressStore(dir,product.catalog.levelThresholds);Check(again.Player.Data.totalExperience==isolated.Player.Data.totalExperience,"Runtime persisted");
+            Check(!app.settings.arOcclusion && app.settings.handForeground &&
+                app.settings.arOcclusionDepthMode != UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Disabled,
+                "Signal Hunter measures depth while displaying the field and masks the hand in combat");
+            // The Android player uses a stable operation ID to recover a partial unlock across launches.
+            // Exercise the same grant on the isolated save, leaving the real device/editor preferences alone.
+            var grantUnlock=typeof(SignalHunterApp).GetMethod("UnlockEverythingForTesting",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            long beforeGold=again.Player.Data.gold;
+            int beforeItems=again.Player.Data.inventory.items.Sum(item=>item.quantity);
+            int beforeSpells=again.Player.Data.craftedSpellIds.Count;
+            property.SetValue(product,again);
+            grantUnlock.Invoke(product,new object[]{false,"verification-menu"});
+            var unlocked=new ProgressStore(dir,product.catalog.levelThresholds);
+            Check(unlocked.Player.Data.gold==beforeGold+99999 && unlocked.Player.Data.bossStagesCleared==product.catalog.bosses.Length,"Test boost unlocks bosses and saves gold");
+            Check(product.catalog.recipes.All(recipe=>unlocked.Player.Data.knownRecipeIds.Contains(recipe.id)) &&
+                product.catalog.materials.All(material=>unlocked.Player.Data.inventory.materials.Any(stack=>stack.id==material.id&&stack.quantity>=99)), "Recipes and materials available");
+            Check(unlocked.Player.Data.inventory.items.Sum(item=>item.quantity)==beforeItems && unlocked.Player.Data.craftedSpellIds.Count==beforeSpells,"Workbench left for manual crafting");
+            property.SetValue(product,unlocked);
+            string saved=File.ReadAllText(unlocked.Path);
+            grantUnlock.Invoke(product,new object[]{false,"verification-menu"});
+            Check(File.ReadAllText(unlocked.Path)==saved,"Replay after restart does not duplicate any unlock reward");
             return new{passed=checks};
         }
         finally

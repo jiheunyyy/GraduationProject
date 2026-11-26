@@ -60,6 +60,7 @@ namespace MoleHunt.Prototype
             5,9, 9,10, 10,11, 11,12, 9,13, 13,14, 14,15, 15,16,
             13,17, 0,17, 17,18, 18,19, 19,20 };
         const float ForearmLengths = 3, ForearmRadius = .55f;
+        const byte SkeletonSeed = 1, FingertipCore = 2;
 
         public void Execute()
         {
@@ -79,6 +80,8 @@ namespace MoleHunt.Prototype
             float palmWidth = math.distance(p[5], p[17]);
             if (palmWidth < 5 || palmWidth > math.max(Width, Height) * .9f) return;
             float seedRadius = math.max(.8f, palmWidth * .025f);
+            float tipRadius = math.max(.8f, palmWidth * .05f);
+            float tipRadiusSquared = tipRadius * tipRadius;
             float envelopeRadius = math.max(3, palmWidth * .22f);
             float seedRadiusSquared = seedRadius * seedRadius, envelopeRadiusSquared = envelopeRadius * envelopeRadius;
             float minX = Width, minY = Height, maxX = 0, maxY = 0;
@@ -98,11 +101,18 @@ namespace MoleHunt.Prototype
             {
                 int index = y * Width + x; var q = new float2(x + .5f, y + .5f);
                 float distance = float.PositiveInfinity;
-                for (int b = 0; b < Bones.Length; b += 2) distance = math.min(distance, SegmentDistanceSquared(q, p[Bones[b]], p[Bones[b + 1]]));
+                for (int b = 0; b < Bones.Length; b += 2)
+                {
+                    int end = Bones[b + 1];
+                    float d = SegmentDistanceSquared(q, p[Bones[b]], p[end]);
+                    distance = math.min(distance, d);
+                    // Landmarks 4, 8, 12, 16 and 20 end the distal phalanges. A nail can differ from skin in colour.
+                    if (end % 4 == 0 && d <= tipRadiusSquared) Seed[index] = FingertipCore;
+                }
                 bool inside = distance <= envelopeRadiusSquared || InPalm(q, p) || arm && SegmentDistanceSquared(q, p[0], elbow) <= armRadiusSquared;
                 Envelope[index] = (byte)(inside ? 1 : 0);
                 if (distance > seedRadiusSquared) continue;
-                Seed[index] = 1;
+                Seed[index] |= SkeletonSeed;
                 Chroma(index * 3, out float a, out float c);
                 ChromaA.Add(a); ChromaB.Add(c);
             }
@@ -138,7 +148,8 @@ namespace MoleHunt.Prototype
                     for (int dx = -2; dx <= 2; dx++) { int xx = x + dx; if (xx >= 0 && xx < Width && Result[yy * Width + xx] != 0) around++; }
                 }
                 int index = y * Width + x;
-                Packed[index * 2] = Result[index]; Packed[index * 2 + 1] = (byte)(around * 255 / 25);
+                Packed[index * 2] = Result[index];
+                Packed[index * 2 + 1] = (Seed[index] & FingertipCore) != 0 ? (byte)255 : (byte)(around * 255 / 25);
             }
         }
         void Visit(int i, ref int tail) { if (Accepted[i] != 0 && Result[i] == 0) { Result[i] = 255; Queue[tail++] = i; } }

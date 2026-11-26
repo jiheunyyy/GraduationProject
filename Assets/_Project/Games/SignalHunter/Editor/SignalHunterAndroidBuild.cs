@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using MoleHunt.Shared;
 using UnityEditor;
 using UnityEditor.Build;
@@ -12,6 +13,8 @@ namespace SignalHunter.Editor
     public static class SignalHunterAndroidBuild
     {
         public const string Output="Builds/Android/SignalHunter.apk";
+        public const string TestOutput="Builds/Android/SignalHunter-test.apk";
+        const string TestDefine = "SIGNAL_TEST_UNLOCK";
         // The game's own icon (its menu backdrop; made by ModelSources/SignalHunter/Tools/build_app_icon.ps1) and
         // the mole game's, which the project settings carry between builds.
         const string IconFolder="Assets/_Project/Games/SignalHunter/Icon/", MoleIconFolder="Assets/_Project/Prototype/Textures/Icon/";
@@ -46,16 +49,29 @@ namespace SignalHunter.Editor
             return icons.Length>0&&icons[0]&&AssetDatabase.GetAssetPath(icons[0])==folder+"app_icon.png";
         }
         public static string Status {get;private set;}="idle";
-        public static string Begin()
+        static bool queuedTest;
+        public static string Begin() => QueueBuild(false);
+        public static string BeginTest() => QueueBuild(true);
+        static string QueueBuild(bool test)
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer)throw new InvalidOperationException("Stop Play/build first.");
             if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)throw new InvalidOperationException("Switch to Android first.");
-            Status="queued"; EditorApplication.update-=Scheduled; EditorApplication.update+=Scheduled; return Status;
+            if(Status=="queued")throw new InvalidOperationException("An Android build is already queued.");
+            queuedTest=test; Status="queued"; EditorApplication.update+=Scheduled; return Status;
         }
-        static void Scheduled(){EditorApplication.update-=Scheduled;Build();}
+        static void Scheduled(){EditorApplication.update-=Scheduled;Build(queuedTest);}
         [MenuItem("Signal Hunter/Build Android APK")]
-        public static void Build()
+        public static void Build() => Build(false);
+        [MenuItem("Signal Hunter/Build Android APK (테스트 해금)")]
+        public static void BuildTest() => Build(true);
+        static void Build(bool test)
         {
+            var android=NamedBuildTarget.Android;
+            PlayerSettings.GetScriptingDefineSymbols(android, out string[] defines);
+            var cleanDefines=defines.Where(symbol=>symbol!=TestDefine).ToArray();
+            if(cleanDefines.Length!=defines.Length)PlayerSettings.SetScriptingDefineSymbols(android,cleanDefines);
+            string output=test?TestOutput:Output;
+            string statusPath=Path.ChangeExtension(output,null)+"-build.txt";
             var identity=AssetDatabase.LoadAssetAtPath<GameIdentity>(SignalHunterSetup.IdentityPath);
             if(!identity)throw new InvalidOperationException("Run Signal Hunter setup first.");
             identity.Validate();
@@ -81,18 +97,22 @@ namespace SignalHunter.Editor
                 ApplyIcons(IconFolder);
                 EditorUserBuildSettings.buildAppBundle=false;
                 Directory.CreateDirectory("Builds/Android");
-                var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{SignalHunterSetup.ScenePath},locationPathName=Output,target=BuildTarget.Android,options=BuildOptions.None});
-                Status=$"{report.summary.result}: errors={report.summary.totalErrors}, path={Output}";
-                File.WriteAllText("Builds/Android/SignalHunter-build.txt",Status);
+                // Unity adds these symbols to this player's compilation only, even if the build is interrupted.
+                var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{SignalHunterSetup.ScenePath},locationPathName=output,target=BuildTarget.Android,options=BuildOptions.None,
+                    extraScriptingDefines=test?new[]{TestDefine}:Array.Empty<string>()});
+                Status=$"{report.summary.result}: errors={report.summary.totalErrors}, path={output}";
                 if(report.summary.result!=BuildResult.Succeeded)Debug.LogError(Status);
             }
             catch(Exception error){Status="failed: "+error; Debug.LogException(error);}
             finally
             {
+                PlayerSettings.GetScriptingDefineSymbols(android, out string[] current);
+                if(!current.SequenceEqual(cleanDefines))PlayerSettings.SetScriptingDefineSymbols(android,cleanDefines);
                 PlayerSettings.productName=product; PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,id);
                 // Back to the mole game's icon when that is what the project carried (it is, unless someone changed the icons by hand).
                 try{if(moleIcons)ApplyIcons(MoleIconFolder);}catch(Exception error){Debug.LogException(error);}
                 EditorUserBuildSettings.buildAppBundle=bundle; PlayerSettings.SetPreloadedAssets(preloads); AssetDatabase.SaveAssets();
+                File.WriteAllText(statusPath,Status);
             }
         }
     }

@@ -101,6 +101,7 @@ public static class VerifyHandGestures
         Check(input.Observe("None", .9f, 9.6, HandSign.Paper) == HandSign.None, "Two lost readings let the sign go and the hold starts over");
         Check(input.Observe("None", .9f, 9.9, HandSign.Paper) == HandSign.Paper, "The same sign can be given again after it was let go");
         Poses();
+        QuickBattleInput();
 
         var model = Resources.Load<TextAsset>(MediaPipeGestureDetector.ModelResource);
         Check(model != null, "gesture model included in player Resources");
@@ -124,5 +125,38 @@ public static class VerifyHandGestures
             return new { passed = checks, nativeGesture = category.categoryName, confidence = category.score };
         }
         finally { UnityEngine.Object.DestroyImmediate(texture); }
+    }
+
+    static void QuickBattleInput()
+    {
+        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/SignalHunter/Settings/PrototypeSettings.asset");
+        var input = settings.handRecognition.CreateInput();
+        double time = 0;
+        HandSign Sample(int index, int middle, int ring, int little, bool thumbOut, Quaternion rotation, string category = "None", float score = 0)
+        {
+            var pose = HandPoseClassifier.Read(Hand(index, middle, ring, little, thumbOut, rotation));
+            time += .04;
+            return input.Observe(category, score, time, pose.Sign, pose.AllFingersKnown);
+        }
+        var top = Quaternion.Euler(80, 0, 25);
+        var side = Quaternion.Euler(15, 85, 90);
+        Check(Sample(-1,-1,-1,-1,false,top) == HandSign.Rock, "Finished fist enters on its first frame");
+        Check(Sample(-1,-1,-1,-1,true,side) == HandSign.None, "Turning the held fist cannot add another sign");
+        Check(Sample(1,1,1,1,false,side) == HandSign.Paper, "Opening the hand switches directly to paper");
+        Check(Sample(1,1,-1,-1,false,side) == HandSign.Scissors, "Sideways V enters immediately");
+        input.Reset();
+        Check(Sample(1,-1,-1,-1,true,top) == HandSign.Scissors, "Thumb and index scissors enter immediately");
+        input.Reset();
+        Check(Sample(1,1,0,1,false,side) == HandSign.None &&
+            Sample(1,1,0,1,false,side) == HandSign.Paper, "Uncertain finger needs a second agreeing frame");
+        input.Reset();
+        Check(Sample(1,1,0,1,false,side,"Open_Palm",.91f) == HandSign.Paper, "Model agreement confirms a partial pose immediately");
+        input.Reset();
+        Check(Sample(-1,-1,-1,-1,false,top,"Open_Palm",.91f) == HandSign.None &&
+            Sample(-1,-1,-1,-1,false,top,"Closed_Fist",.91f) == HandSign.Rock, "Transient model disagreement cannot insert a false paper");
+        input.Reset();
+        Check(Sample(-1,-1,0,-1,false,side) == HandSign.None, "First uncertain fist waits");
+        time += 1;
+        Check(Sample(-1,-1,0,-1,false,side) == HandSign.None, "A camera gap cannot confirm an earlier sample");
     }
 }

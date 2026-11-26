@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: HandRecognition
   m_EditorClassIdentifier: Assembly-CSharp::MoleHunt.Prototype.HandRecognitionSettings
   minimumConfidence: 0.7
+  confirmByFrame: 1
   holdSeconds: 0.25
   releaseSeconds: 0.15
   maximumSampleGap: 0.5

@@ -177,6 +177,36 @@ namespace SignalHunter
             if(!Write(candidate.Data))return false;
             Player=candidate;return true;
         }
+#if UNITY_EDITOR || SIGNAL_TEST_UNLOCK
+        public bool PrepareTestInstall(string installId, SignalHunterCatalog catalog, long now)
+        {
+            if (string.IsNullOrWhiteSpace(installId)) throw new ArgumentException("Missing installation identifier", nameof(installId));
+            if (!CanSpend) return false;
+            string marker = "test-install:" + installId;
+            if (Player.Granted(marker)) return true;
+
+            var candidate = Candidate();
+            var data = candidate.Data;
+            data.inventory = new PlayerInventoryData();
+            data.craftedSpellIds.Clear();
+            data.gold = 0;
+            data.explorationCharges = new ActionCharges { lastRefillUtc = now };
+            data.bossCharges = new ActionCharges { lastRefillUtc = now };
+            var supplies = new LootReward(
+                System.Array.ConvertAll(catalog.materials, material => new LootStack(material.id, 99)),
+                System.Array.ConvertAll(catalog.recipes, recipe => recipe.id));
+            int experience = Math.Max(0, levels[levels.Length - 1] - data.totalExperience);
+            candidate.Apply(new ProgressEvent(marker, ProgressEventKind.Experience, experience, now, gold: 99999, loot: supplies));
+            foreach (var stage in catalog.bosses) data.bossStagesCleared = Math.Max(data.bossStagesCleared, stage.stage);
+            foreach (var entry in catalog.monsters)
+                if (!data.codex.Exists(seen => seen.monsterId == entry.monster.id))
+                    candidate.Apply(new ProgressEvent("test-codex:" + entry.monster.id, ProgressEventKind.Seen, 0, now, entry.monster.id));
+
+            // Commit the installation marker and reset together so a relaunch cannot erase later play twice.
+            if (File.Exists(Path) && !File.Exists(Path + ".before-unlock")) File.Copy(Path, Path + ".before-unlock");
+            return Commit(candidate);
+        }
+#endif
         public EquipStatus TryEquip(string slotId,string itemId)
         {
             if(!CanWrite||HasUnsaved)return EquipStatus.StorageUnavailable;

@@ -32,6 +32,7 @@ namespace MoleHunt.Prototype
         double lastHandAt = double.NegativeInfinity;
         // Where the hand was in the last two results, to draw the mask where the hand has moved to since (top-down, 0..1).
         Vector2 lastCentre, velocity; double lastCentreAt = double.NaN;
+        int missingMasks;
         const float MinimumSpeed = .2f, MaximumShift = .12f;
         // The upright picture of the frame in work and the mask's arrays: this component's, on the main thread.
         NativeArray<byte> frame; int frameWidth, frameHeight; bool frameMask, frameForearm;
@@ -125,7 +126,7 @@ namespace MoleHunt.Prototype
             public Vector4? chroma;
             // milliseconds: the recognition on the worker thread. prepare and mask: the main thread's share.
             public double capturedAt, milliseconds, prepareMilliseconds, maskMilliseconds;
-            public string category; public float confidence; public HandSign landmarkSign;
+            public string category; public float confidence; public HandPoseReading pose;
         }
         sealed class Worker : IDisposable
         {
@@ -134,6 +135,8 @@ namespace MoleHunt.Prototype
             // Kept between frames: this worker's own copy of the picture (it may outlive the component's when it is
             // abandoned mid-frame) and the hand's points.
             NativeArray<byte> input; Vector2[] points = new Vector2[21];
+            readonly Vector3[] worldJoints = new Vector3[21];
+            readonly Vector2[] pixelJoints = new Vector2[21];
             public Worker(byte[] bytes) { model = bytes; }
             /// <summary>Main thread, while this worker is idle: takes the picture of the next frame.</summary>
             public void Load(NativeArray<byte> picture)
@@ -156,7 +159,7 @@ namespace MoleHunt.Prototype
                     for (int i = 0; i < points.Length; i++) { points[i] = new Vector2(hand[i].x, hand[i].y); sum += points[i]; }
                     // The points are this worker's own array: the main thread reads them before it gives the worker its next frame.
                     result.hand = true; result.centre = points.Length > 0 ? sum / points.Length : Vector2.zero; result.points = points;
-                    result.landmarkSign = MediaPipeGestureDetector.LandmarkSign(output, width, height);
+                    result.pose = MediaPipeGestureDetector.ReadPose(output, width, height, worldJoints, pixelJoints);
                     if (output.gestures != null && output.gestures.Count > 0 && output.gestures[0].categories.Count > 0)
                     {
                         var category = output.gestures[0].categories[0];
@@ -216,7 +219,7 @@ namespace MoleHunt.Prototype
                 if (app && !stopped && !paused && !app.Opening && !Wanted) Status = "손 인식 쉬는 중 (전투에서만 사용)";
                 return;
             }
-            if(!app.settings.handForeground) view.Hide();
+            if(!app.settings.handForeground) ClearMask("disabled", now);
             if (pending != null && !pending.IsCompleted && Time.realtimeSinceStartupAsDouble - pendingSince > WorkerTimeoutSeconds)
             { Fail("손 인식 응답 없음", null, replaceWorker: true); return; }
             if (pending != null && pending.IsCompleted)
@@ -226,25 +229,15 @@ namespace MoleHunt.Prototype
                 try
                 {
                     var result = completed.GetAwaiter().GetResult();
-                    if (!StartMask(result)) { Consume(result, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge); failures = 0; }
+                    Consume(result, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge);
+                    failures = 0;
                 }
                 catch (Exception e) { Fail("손 인식 오류", e, replaceWorker: true); }
             }
             if (masking != null && maskHandle.IsCompleted)
-            {
-                var result = masking; masking = null; maskHandle.Complete();
-                // Two bytes a pixel: the mask, and how much hand is around (the band the shader decides in).
-                int size = result.width * result.height * 2;
-                if (maskBytes == null || maskBytes.Length != size) maskBytes = new byte[size];
-                maskBuffers.Packed.CopyTo(maskBytes);
-                var range = maskBuffers.Range; float slack = app.settings.handEdgeSlack;
-                result.chroma = app.settings.handEdgeRefine && !float.IsNaN(range[0])
-                    ? new Vector4(range[0] - slack, range[1] + slack, range[2] - slack, range[3] + slack) : (Vector4?)null;
-                // From handing the job out to finding it done: the time of the job itself and the wait for this frame.
-                result.mask = maskBytes; result.maskMilliseconds = (Time.realtimeSinceStartupAsDouble - maskingSince) * 1000;
-                Consume(result, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge); failures = 0;
-            }
-            if (!Fresh(maskTime, Time.realtimeSinceStartupAsDouble, app.settings.handMaskMaximumAge)) view.Hide();
+                FinishMask();
+            now = Time.realtimeSinceStartupAsDouble;
+            if (!Fresh(maskTime, now, app.settings.handMaskMaximumAge)) ClearMask("expired", now);
             else
             {
                 // The mask is as old as the recognition took: draw it where the hand has moved to meanwhile.
@@ -267,41 +260,91 @@ namespace MoleHunt.Prototype
             if (!result.hand || !frameMask || result.generation != generation || result.points == null || result.points.Length != 21
                 || !frame.IsCreated || result.width != frameWidth || result.height != frameHeight) return false;
             maskHandle = maskBuffers.Schedule(frame, frameWidth, frameHeight, result.points, frameForearm);
+            JobHandle.ScheduleBatchedJobs();
             masking = result; maskingSince = Time.realtimeSinceStartupAsDouble;
             return true;
         }
+
+        void FinishMask()
+        {
+            var result = masking; masking = null; maskHandle.Complete();
+            if (result.generation != generation) return;
+            // Two bytes per pixel: the mask and the band where the shader refines its edge.
+            var range = maskBuffers.Range; float slack = app.settings.handEdgeSlack;
+            // The job only publishes a colour range after it has filled a nonempty mask.
+            if (!float.IsNaN(range[0]))
+            {
+                int size = result.width * result.height * 2;
+                if (maskBytes == null || maskBytes.Length != size) maskBytes = new byte[size];
+                maskBuffers.Packed.CopyTo(maskBytes);
+                result.mask = maskBytes;
+                if (app.settings.handEdgeRefine) result.chroma = new Vector4(range[0] - slack, range[1] + slack, range[2] - slack, range[3] + slack);
+            }
+            double now = Time.realtimeSinceStartupAsDouble;
+            result.maskMilliseconds = (now - maskingSince) * 1000;
+            PresentMask(result, now, app.settings.handMaskMaximumAge);
+        }
+
         void Consume(Result result, double now, double maximumAge)
         {
-            ProcessingMilliseconds = result.prepareMilliseconds + result.milliseconds + result.maskMilliseconds;
             if (result.generation != generation) return;
-            // Mask lifetime and gesture lifetime are independent. A late result must not paint a stale mask,
-            // but it is still a correctly time-stamped pose sample: hold timing keeps accumulating, so a slow
-            // device loses hand occlusion, not spell input. HandGestureInput handles sample gaps itself.
+            if (result.gestureGeneration == gestureGeneration)
+            {
+                signTime = result.capturedAt;
+                var sign = gestures.Observe(result.category, result.confidence, result.capturedAt, result.pose.Sign, result.pose.AllFingersKnown);
+                LastSign = gestures.SampleSign;
+                if (DiagnosticsEnabled) Trace(result, now, sign != HandSign.None);
+                if (sign != HandSign.None) GestureRecognized?.Invoke(sign);
+            }
+            // A listener can reset the combo or invalidate the camera. Only a camera reset discards the mask.
+            if (result.generation == generation && !StartMask(result)) PresentMask(result, now, maximumAge);
+        }
+
+        void PresentMask(Result result, double now, double maximumAge)
+        {
+            if (result.generation != generation) return;
+            ProcessingMilliseconds = result.prepareMilliseconds + result.milliseconds + result.maskMilliseconds;
             bool fresh = Fresh(result.capturedAt, now, maximumAge);
             string cost = $"준비 {result.prepareMilliseconds:F1} 인식 {result.milliseconds:F0} 마스크 {result.maskMilliseconds:F1}ms";
-            // A combo reset invalidates gesture history, never a valid camera mask.
-            // Render before notifying listeners, which may reset input or invalidate the camera.
-            maskTime = fresh && result.mask != null ? result.capturedAt : double.NegativeInfinity;
+            if (result.hand) lastHandAt = now;
+            if (!app.settings.handForeground) { ClearMask("disabled", now); Status = $"손동작 인식 {cost} · 가림 표시 꺼짐"; return; }
+            if (!fresh) { ClearMask("late", now); Status = $"손 결과 지연 {cost} · 가림 생략"; return; }
+            if (result.mask == null)
+            {
+                string reason = result.hand ? "empty" : "no-hand";
+                // Preserve the last good texture across one missed observation, without extending its capture time.
+                if (view.Visible)
+                {
+                    missingMasks++;
+                    Vector2 predicted = lastCentre + Vector2.ClampMagnitude(velocity * (float)(now - maskTime), MaximumShift);
+                    bool leaving = predicted.x < 0 || predicted.x > 1 || predicted.y < 0 || predicted.y > 1;
+                    if (leaving || missingMasks >= 2 || !Fresh(maskTime, now, maximumAge))
+                        ClearMask(leaving ? "left-frame" : reason, now);
+                }
+                Status = view.Visible ? $"손 가림 유지 · {cost}" : $"손 가림 대기 · {cost}";
+                return;
+            }
             if (result.hand)
             {
-                lastHandAt = now;
                 double between = result.capturedAt - lastCentreAt;   // NaN (no earlier hand) fails both comparisons
                 var moved = between > .001 && between <= .3 ? (result.centre - lastCentre) / (float)between : Vector2.zero;
                 // A hand held still trembles by a pixel or two: only a real movement shifts the mask.
                 velocity = moved.magnitude >= MinimumSpeed ? moved : Vector2.zero;
                 lastCentre = result.centre; lastCentreAt = result.capturedAt;
             }
-            else { velocity = Vector2.zero; lastCentreAt = double.NaN; }
-            if (!fresh) { view.Hide(); Status = $"손 결과 지연 {cost} · 가림 생략"; }
-            else if (!app.settings.handForeground) { view.Hide(); Status = $"손동작 인식 {cost} · 가림 표시 꺼짐"; }
-            else if (result.mask == null) { view.Hide(); Status = $"손 없음 · {cost}"; }
-            else { view.Show(result.mask, result.width, result.height, result.chroma); Status = $"손 가림 · {cost}"; }
-            if (result.gestureGeneration != gestureGeneration) return;
-            signTime = result.capturedAt;
-            var sign = gestures.Observe(result.category, result.confidence, result.capturedAt, result.landmarkSign);
-            LastSign = gestures.SampleSign;
-            if (DiagnosticsEnabled) Trace(result, now, sign != HandSign.None);
-            if (sign != HandSign.None) GestureRecognized?.Invoke(sign);
+            missingMasks = 0; maskTime = result.capturedAt;
+            view.Show(result.mask, result.width, result.height, result.chroma); Status = $"손 가림 · {cost}";
+        }
+
+        void ClearMask(string reason, double now)
+        {
+            if (view.Visible)
+            {
+                Debug.Log($"[HandMask] hide={reason} ageMs={(now-maskTime)*1000:F0} misses={missingMasks}");
+                view.Hide();
+            }
+            maskTime = double.NegativeInfinity; missingMasks = 0;
+            velocity = Vector2.zero; lastCentreAt = double.NaN;
         }
 
         void Trace(Result result, double now, bool emitted)
@@ -320,7 +363,8 @@ namespace MoleHunt.Prototype
             traceLine.Clear().Append("[HandTrace] ").Append(traceLabel);
             traceLine.AppendFormat(CultureInfo.InvariantCulture,
                 " threshold={0:F2} jointsPose={1} intervalMs={2:F0} ageMs={3:F0} size={4}x{5}",
-                gestures.MinimumConfidence, result.landmarkSign, interval, (now - result.capturedAt) * 1000, result.width, result.height);
+                gestures.MinimumConfidence, result.pose.Sign, interval, (now - result.capturedAt) * 1000, result.width, result.height);
+            traceLine.Append($" fingers(index,middle,ring,little)={result.pose.Index},{result.pose.Middle},{result.pose.Ring},{result.pose.Little}");
             if (traceHasHand)
             {
                 traceLine.Append(" joints(x,y)");
@@ -449,6 +493,7 @@ namespace MoleHunt.Prototype
         void Invalidate()
         {
             generation++; maskTime = signTime = double.NegativeInfinity; view?.Hide(); ResetGestureInput();
+            missingMasks = 0;
             velocity = Vector2.zero; lastCentreAt = double.NaN; lastHandAt = double.NegativeInfinity;
         }
         void OnApplicationPause(bool value) { paused = value; Invalidate(); }

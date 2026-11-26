@@ -110,6 +110,7 @@ namespace MoleHunt.Prototype
             /// <paramref name="onDark"/>: the colour is used on the product's dark bar (Plank), not on a card.
             /// </summary>
             Color Tone(Color builtIn, bool onDark);
+            Color MicrophoneFace(bool speaking);
             /// <summary>Draws the product's own picture for a line icon and returns true; false leaves the line icon.</summary>
             bool DrawIcon(Rect rect, CozyIcon icon, Color color);
             /// <summary>Draws the product's picture of a hunt item (by its ID) and returns true; false when it has none.</summary>

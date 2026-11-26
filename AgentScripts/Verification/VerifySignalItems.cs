@@ -98,6 +98,9 @@ public static class VerifySignalItems
         boss.combatProfile.attackPresentations=new[]{new MonsterAttackPresentation{attackId="tell",effectPrefab=effect,animationTrigger="Missing"}};
         scope.Defer(()=>{front.VerificationMode=true;if(app.Boss.Active)app.Boss.Exit();front.catalog=oldCatalog;property.SetValue(front,previous);});
         var seed=new PlayerProgressData{gold=10};
+        const string retired = "freeze_long";
+        seed.inventory.items.Add(new OwnedQuantity{id=retired,quantity=1});
+        seed.inventory.carried.Add(retired);
         seed.inventory.items.Add(new OwnedQuantity{id=consumable.id,quantity=2});
         seed.inventory.items.Add(new OwnedQuantity{id=gear.id,quantity=1});
         foreach(var ingredient in starter.ingredients)seed.inventory.materials.Add(new OwnedQuantity{id=ingredient.material.id,quantity=ingredient.amount});
@@ -107,6 +110,13 @@ public static class VerifySignalItems
         app.hud.PhonePreview=true;app.Boss.SendMessage("OnApplicationFocus",true);app.Boss.SendMessage("OnApplicationPause",false);
         await Task.Delay(150);
         Check(catalog.startingRecipes.All(r=>store.Player.Data.knownRecipeIds.Contains(r.id))&&File.ReadAllText(store.Path)==seeded&&!store.HasUnsaved,"Starting recipes are known without a save write");
+        var cleanup = typeof(SignalHunterApp).GetMethod("LeaveRetiredItems", Private);
+        double now = Time.realtimeSinceStartupAsDouble;
+        using (var locked = new FileStream(store.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            cleanup.Invoke(front, new object[] { now });
+        Check(store.Player.Data.inventory.carried.Contains(retired), "Failed save preserves the carried item");
+        cleanup.Invoke(front, new object[] { now + 4 });
+        Check(!store.Player.Data.inventory.carried.Contains(retired) && Owned(store,retired)==1, "Retry frees the retired slot and preserves its stock");
         front.Navigate(SignalHunterApp.Page.Crafting);
         Check(front.Craft(starter.id,"starter")==CraftStatus.Completed&&Owned(store,consumable.id)==3,"A starting recipe crafts a consumable from owned materials");
         Check(new ProgressStore(dir,catalog.levelThresholds).Player.Data.knownRecipeIds.Contains(starter.id),"Starting recipe is persisted with the next ordinary save");

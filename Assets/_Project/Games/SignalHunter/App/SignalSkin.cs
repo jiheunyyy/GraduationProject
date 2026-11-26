@@ -58,6 +58,7 @@ namespace SignalHunter
             public void Panel(Rect rect, Color? face) => Draw(rect, "panel", 12, 12, 12, face ?? Color.white);
             public void Button(Rect rect, Color face) => Draw(rect, "button", 8, 8, 12, face);
             public float ButtonLip => 6;
+            public Color MicrophoneFace(bool speaking) => speaking ? Experience : Gold;
             public void Plank(Rect rect) => Draw(rect, "panel_dark", 12, 12, 12, Color.white);
             // The shared screens (exploration, settings) in this game's colours: gold for the main action, parchment
             // for the rest, brown ink, an earthy green for good news.

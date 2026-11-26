@@ -45,8 +45,8 @@ public static class VerifyVoiceLifecycle
  });
  public static object Regression()
  {
-  const string key="MoleHunt.ScarePhrase";bool had=PlayerPrefs.HasKey(key);string saved=PlayerPrefs.GetString(key);
   var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+  string key=app.PreferenceKey("ScarePhrase");bool had=PlayerPrefs.HasKey(key);string saved=PlayerPrefs.GetString(key);
   try{return new{rules=MoleHunt.Prototype.Editor.VoiceVerification.Run(),live=MoleHunt.Prototype.Editor.VoiceVerification.Live()};}
   finally{if(had)PlayerPrefs.SetString(key,saved);else PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();app.Sensors.StopSensors();app.ReturnToOpening();}
  }

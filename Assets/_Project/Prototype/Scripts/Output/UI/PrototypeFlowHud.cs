@@ -517,18 +517,19 @@ namespace MoleHunt.Prototype
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 224);
             float x = card.x + CardPad, cw = card.width - CardPad * 2, content = card.y + 56;
             if (DrawVoiceProblem(card, sensors)) return;
-            if (sensors.Enrolling)
+            if (sensors.Enrolling && string.IsNullOrEmpty(sensors.Candidate))
             {
                 PrepTitle(card, W("음성을 입력받고 있어요"));
                 if (TopRight(card, CozyIcon.Close)) sensors.CancelEnrollment();
-                string say = sensors.RecentlyMissed ? W("알아듣지 못했어요. 등록할 말을 다시 말해 주세요.") : W("놀래킬 말을 한 번 말해 주세요.");
-                CozyGui.Text(new Rect(x, content, cw, 64), say, CozyGui.BodySize, sensors.RecentlyMissed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
-                // Mic bubble: green while speech is heard.
+                bool missed = !sensors.SpeechActive && sensors.RecentlyMissed;
+                string say = sensors.SpeechActive ? "말소리를 듣고 있어요" : missed ? W("알아듣지 못했어요. 등록할 말을 다시 말해 주세요.") : W("놀래킬 말을 한 번 말해 주세요.");
+                CozyGui.Text(new Rect(x, content, cw, 56), say, CozyGui.BodySize, missed ? CozyGui.PeachDark : CozyGui.InkSoft, TextAnchor.UpperLeft);
                 float pulse = 54;
-                var centre = new Vector2(card.center.x, card.yMax - 50);
+                var centre = new Vector2(card.center.x, card.yMax - 66);
                 CozyGui.Circle(new Rect(centre.x - pulse * .5f - 10, centre.y - pulse * .5f - 10, pulse + 20, pulse + 20), new Color(1, 1, 1, .85f));
-                CozyGui.Circle(new Rect(centre.x - pulse * .5f, centre.y - pulse * .5f, pulse, pulse), sensors.SpeechActive ? CozyGui.Leaf : CozyGui.Peach);
-                CozyIcons.Draw(new Rect(centre.x - 26, centre.y - 26, 52, 52), CozyIcon.Mic, Color.white);
+                Color micFace = CozyGui.Skin?.MicrophoneFace(sensors.SpeechActive) ?? (sensors.SpeechActive ? CozyGui.Leaf : CozyGui.Sun);
+                CozyGui.Circle(new Rect(centre.x - pulse * .5f, centre.y - pulse * .5f, pulse, pulse), micFace);
+                CozyIcons.Draw(new Rect(centre.x - 26, centre.y - 26, 52, 52), CozyIcon.Mic, CozyGui.Ink);
                 return;
             }
             PrepTitle(card, "음성 등록");

@@ -22,15 +22,14 @@ namespace MoleHunt.Prototype
             cameraPosition = camera.transform.position; cameraRotation = camera.transform.rotation;
             depthEnabled = app.Depth.enabled; scannerEnabled = app.FloorScanner.enabled;
             boardActive = app.boardRoot.gameObject.activeSelf;
-            // A standalone arena uses a free world anchor and its own hand mask. A nearby
-            // wall or a plane visualization must not cover a boss placed in front of the camera.
-            if (!app.Desktop && app.Opening)
+            // Both arenas use the hand-only foreground. Suspend field depth for the duration of either fight.
+            if (!app.Desktop)
             {
+                occlusion = camera.GetComponent<AROcclusionManager>();
+                if (occlusion) { occlusionEnabled = occlusion.enabled; occlusion.enabled = false; }
                 app.arInput.HidePlanes();
                 planes = app.arRig.GetComponent<ARPlaneManager>();
-                occlusion = camera.GetComponent<AROcclusionManager>();
                 if (planes) { planesEnabled = planes.enabled; planes.enabled = false; }
-                if (occlusion) { occlusionEnabled = occlusion.enabled; occlusion.enabled = false; }
             }
             app.DiscardInputs("전투 시작"); app.Tools.Reset();
             app.Pauses.Set(PauseReason.Battle, true);

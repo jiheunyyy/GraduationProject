@@ -74,11 +74,11 @@ MonoBehaviour:
   obstacleOutlineSearchRadius: 0.4
   obstacleOutlineMinimumHeight: 0.06
   obstacleOutlineSeconds: 0.5
-  arOcclusion: 1
+  arOcclusion: 0
   handForeground: 1
   handImageLongEdge: 448
   handFrameInterval: 0.05
-  handMaskMaximumAge: 0.2
+  handMaskMaximumAge: 0.3
   holeOcclusionLift: 0.015
   arOcclusionDepthMode: 2
   obstacleDepthConfidence: 128

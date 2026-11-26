@@ -129,8 +129,7 @@ namespace MoleHunt.Prototype
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
             occlusion = cameraManager.GetComponent<AROcclusionManager>();
             if (!occlusion) occlusion = cameraManager.gameObject.AddComponent<AROcclusionManager>();
-            // Real hands and objects in front of a hole must hide it: the camera background writes environment depth.
-            // Smoothing only affects that occlusion texture; obstacle and floor detection read the raw depth image.
+            // Floor and obstacle measurements need raw depth even when the game keeps its holes fully visible.
             occlusion.requestedEnvironmentDepthMode = s.arOcclusionDepthMode;
             occlusion.environmentDepthTemporalSmoothingRequested = true;
             occlusion.requestedOcclusionPreferenceMode = s.arOcclusion ? OcclusionPreferenceMode.PreferEnvironmentOcclusion : OcclusionPreferenceMode.NoOcclusion;

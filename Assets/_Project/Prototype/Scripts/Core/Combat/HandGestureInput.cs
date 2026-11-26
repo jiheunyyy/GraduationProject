@@ -15,11 +15,12 @@ namespace MoleHunt.Prototype.Core
     {
         public float MinimumConfidence { get; }
         readonly double HoldSeconds, ReleaseSeconds, MaximumSampleGap;
+        readonly bool confirmByFrame;
         public string Decision { get; private set; } = "입력 대기";
         public bool UsedLandmarks { get; private set; }
         public HandSign SampleSign { get; private set; }
-        public HandGestureInput(float confidence, double hold, double release, double gap)
-        { MinimumConfidence=confidence; HoldSeconds=hold; ReleaseSeconds=release; MaximumSampleGap=gap; }
+        public HandGestureInput(float confidence, double hold, double release, double gap, bool confirmByFrame = false)
+        { MinimumConfidence=confidence; HoldSeconds=hold; ReleaseSeconds=release; MaximumSampleGap=gap; this.confirmByFrame=confirmByFrame; }
         HandSign candidate, emitted;
         double since, last = double.NaN, missingSince = double.NaN;
         int missing;
@@ -32,7 +33,7 @@ namespace MoleHunt.Prototype.Core
             _ => HandSign.None
         };
 
-        public HandSign Observe(string category, float confidence, double seconds, HandSign landmarks = HandSign.None)
+        public HandSign Observe(string category, float confidence, double seconds, HandSign landmarks = HandSign.None, bool allFingersKnown = false)
         {
             if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds <= last)
             { Decision = "이전 프레임"; return HandSign.None; }
@@ -53,10 +54,24 @@ namespace MoleHunt.Prototype.Core
                 return HandSign.None;
             }
             missingSince = double.NaN; missing = 0;
-            if (candidate != SampleSign) { candidate = SampleSign; since = seconds; }
+            bool repeated = candidate == SampleSign;
+            if (!repeated) { candidate = SampleSign; since = seconds; }
             if (candidate == emitted) { Decision = "이미 입력한 동작"; return HandSign.None; }
-            if (seconds - since < HoldSeconds) { Decision = gap ? "프레임 간격 초과" : "유지 중"; return HandSign.None; }
-            Decision = "입력";
+            if (confirmByFrame)
+            {
+                bool clear = landmarks != HandSign.None && (model == landmarks || model == HandSign.None && allFingersKnown);
+                if (!clear && !repeated)
+                {
+                    Decision = model != HandSign.None && landmarks != HandSign.None ? "판정 불일치 · 재확인" : "다음 프레임 확인";
+                    return HandSign.None;
+                }
+                Decision = clear ? "즉시 입력" : "재확인 입력";
+            }
+            else
+            {
+                if (seconds - since < HoldSeconds) { Decision = gap ? "프레임 간격 초과" : "유지 중"; return HandSign.None; }
+                Decision = "입력";
+            }
             emitted = candidate; return candidate;
         }
 

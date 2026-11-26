@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using MoleHunt.Prototype;
+using MoleHunt.Prototype.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -8,6 +10,42 @@ using UnityEngine.XR.ARSubsystems;
 public static class VerifyArOcclusion
 {
     const string RigPath = "Assets/_Project/Prototype/ARRig/Prefabs/XR Origin (AR Rig).prefab";
+
+    public static object CapturedBattle() => VerificationScope.Run(scope =>
+    {
+        var app = scope.App;
+        app.BeginScanning();
+        var camera = app.arInput.playerCamera;
+        var manager = camera.GetComponent<AROcclusionManager>();
+        var planes = app.arRig.GetComponent<ARPlaneManager>();
+        var desktop = typeof(PrototypeBootstrap).GetProperty(nameof(app.Desktop));
+        bool wasDesktop = app.Desktop, wasEnabled = manager.enabled, wasTracking = planes.enabled;
+        try
+        {
+            // Use the scene's inactive phone rig synchronously, without starting an XR session in the editor.
+            desktop.SetValue(app, false);
+            int checks = 0;
+            bool fieldWasActive = app.boardRoot.gameObject.activeSelf;
+            bool cameraWasEnabled = camera.enabled;
+            foreach (bool fieldDepth in new[] { true, false })
+            foreach (bool detectPlanes in new[] { true, false })
+            {
+                manager.enabled = fieldDepth;
+                planes.enabled = detectPlanes;
+                using (new BattleEnvironmentScope(app, camera))
+                {
+                    if (manager.enabled || planes.enabled || app.boardRoot.gameObject.activeSelf || camera.enabled != cameraWasEnabled)
+                        throw new Exception("Captured fight did not isolate the field from the hand mask.");
+                    checks++;
+                }
+                if (manager.enabled != fieldDepth || planes.enabled != detectPlanes || app.boardRoot.gameObject.activeSelf != fieldWasActive)
+                    throw new Exception("Leaving the captured fight changed the field's AR settings.");
+                checks++;
+            }
+            return new { passed = checks };
+        }
+        finally { desktop.SetValue(app, wasDesktop); manager.enabled = wasEnabled; planes.enabled = wasTracking; }
+    });
 
     public static string Verify()
     {

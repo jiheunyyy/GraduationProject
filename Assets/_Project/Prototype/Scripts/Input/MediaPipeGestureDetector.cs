@@ -51,21 +51,24 @@ namespace MoleHunt.Prototype
         /// all three axes even on a tall portrait picture, and for a flat open hand from the picture itself.
         /// </summary>
         public static HandSign LandmarkSign(GestureRecognizerResult result, int width, int height)
+            => ReadPose(result, width, height, new Vector3[21], new Vector2[21]).Sign;
+
+        internal static HandPoseReading ReadPose(GestureRecognizerResult result, int width, int height, Vector3[] worldBuffer, Vector2[] imageBuffer)
         {
             Vector3[] world = null; Vector2[] image = null;
             if (result.handWorldLandmarks != null && result.handWorldLandmarks.Count > 0)
             {
                 var joints = result.handWorldLandmarks[0].landmarks;
                 if (joints != null && joints.Count == 21)
-                { world = new Vector3[21]; for (int i = 0; i < 21; i++) world[i] = new Vector3(joints[i].x, joints[i].y, joints[i].z); }
+                { world = worldBuffer; for (int i = 0; i < 21; i++) world[i] = new Vector3(joints[i].x, joints[i].y, joints[i].z); }
             }
             if (result.handLandmarks != null && result.handLandmarks.Count > 0)
             {
                 var joints = result.handLandmarks[0].landmarks;
                 if (joints != null && joints.Count == 21)
-                { image = new Vector2[21]; for (int i = 0; i < 21; i++) image[i] = new Vector2(joints[i].x * width, joints[i].y * height); }
+                { image = imageBuffer; for (int i = 0; i < 21; i++) image[i] = new Vector2(joints[i].x * width, joints[i].y * height); }
             }
-            return HandPoseClassifier.Classify(world, image);
+            return HandPoseClassifier.Read(world, image);
         }
     }
 }

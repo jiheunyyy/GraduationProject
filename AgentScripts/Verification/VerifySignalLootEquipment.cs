@@ -119,7 +119,10 @@ public static class VerifySignalLootEquipment
         Check(Material(store.Player.Data,material)==3&&store.Player.Data.knownRecipeIds.Single()==recipe.id,"Captured victory grants snapshotted loot and recipe");
         typeof(SignalHunterApp).GetMethod("OnBattleCompleted",Private).Invoke(front,new object[]{completion});
         Check(Material(store.Player.Data,material)==3&&app.Boss.RewardText.Contains("×3")&&app.Boss.RewardText.Contains(recipe.displayName),"Repeated completion preserves single loot and result display");
-        await VerificationScope.Capture("Temp/SignalLootEquipment/rewards.png");app.Boss.Exit();await Task.Delay(100);
+        await Until(()=>!app.Boss.Active && !front.Fading);
+        Check(!app.Opening && app.Round.Phase==RoundPhase.Won,"Captured victory returns to the exploration result");
+        await VerificationScope.Capture("Temp/SignalLootEquipment/rewards.png");
+        app.ReturnToOpening();await Until(()=>app.Opening);
         front.Navigate(SignalHunterApp.Page.Crafting);Check(front.Craft(recipe.id,"from_drop")==CraftStatus.Completed&&Material(store.Player.Data,material)==0,"Dropped recipe and materials can be crafted immediately");
         front.Navigate(SignalHunterApp.Page.Inventory);typeof(SignalHunterApp).GetField("tab",Private).SetValue(front,2);
         Check(front.Equip(chest.id,vest.id)==EquipStatus.Completed,"Crafted equipment can be equipped");
