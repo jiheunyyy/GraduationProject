@@ -90,46 +90,6 @@ namespace ArHunt
             CozyGui.End();
         }
 
-        /// <summary>
-        /// PC test shown with the phone screens: a phone prepares a hunt by scanning the floor, which a PC has no
-        /// camera for. This card stands in for those steps: it starts the round on the test floor.
-        /// </summary>
-        void DrawDesktopStart(HuntSession app)
-        {
-            if (app.Simulation != null || app.Opening || app.BossActive)
-                return;
-            if (app.FlowHud && (app.FlowHud.SettingsOpen || app.FlowHud.RecordsOpen))
-                return;
-            var round = app.Round;
-            CozyGui.Begin();
-            float w = CozyGui.Width,
-                h = CozyGui.Height;
-            if (app.FlowHud)
-                FlowHud.DrawToolColumn(app, w, CozyGui.SafeTop, app.FlowHud.OpenSettings);
-            var card = new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 16 - 232, w - CozyGui.Margin * 2, 232);
-            CozyGui.Card(card);
-            float x = card.x + CozyGui.Padding,
-                cw = card.width - CozyGui.Padding * 2;
-            CozyGui.Title(new Rect(x, card.y + CozyGui.Padding, cw, 32), "PC 시험 모드", CozyGui.TitleSize);
-            CozyGui.Text(
-                new Rect(x, card.y + CozyGui.Padding + 40, cw, 84),
-                "휴대폰에서는 바닥을 스캔한 뒤 몰이를 시작해요. PC에서는 시험용 바닥에서 바로 시작해요.\nWASD 이동, 우클릭 시점, Space 놀래키기, F 빛",
-                CozyGui.HintSize,
-                CozyGui.InkSoft
-            );
-            bool ready = round != null && round.CanStart && (app.CanStartHunt?.Invoke(round) ?? true);
-            if (
-                CozyGui.Primary(
-                    new Rect(x, card.yMax - CozyGui.Padding - CozyGui.Action, cw, CozyGui.Action),
-                    "몰이 시작",
-                    ready,
-                    CozyIcon.Play
-                )
-            )
-                app.StartRound();
-            CozyGui.End();
-        }
-
         void DrawPhoneConfirm(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             var card = new Rect(w * .5f - 160, CozyGui.SafeTop, 320, 124);
@@ -164,241 +124,6 @@ namespace ArHunt
             resultDragging;
         const float RevealStep = .7f;
 
-        /// <summary>
-        /// Result card (stage 7): the items appear one after another (outcome, capture points, quest 1, quest 2,
-        /// total and time, rank / personal best) and the total counts up with them; a tap on the card skips the
-        /// reveal only: the score and the record were fixed and saved when the round ended, nothing is recomputed.
-        /// </summary>
-        void DrawPhoneResult(HuntSession app, float w, float h, HuntRound round)
-        {
-            var result = round.Result.Value;
-            var score = app.LastScore;
-            // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
-            float contentWidth = w - CozyGui.Margin * 2 - CozyGui.Padding * 2 - 24;
-            float rowsH = 0;
-            string progressText = app.HuntResultText?.Invoke(round.RoundId);
-            if (score != null)
-            {
-                rowsH = 26;
-                foreach (var q in score.Quests)
-                    rowsH += QuestResultHeight(q, contentWidth - 90);
-                rowsH += 60 + 52 + (app.Records.LastError != null ? 26 : 0);
-            }
-            if (!string.IsNullOrEmpty(progressText))
-                rowsH += 55;
-            var layout = new ResultPanelLayout(w, h, CozyGui.SafeTop, CozyGui.SafeBottom, rowsH);
-            var card = layout.Card;
-            CozyGui.Card(card);
-            float x = card.x + CozyGui.Padding,
-                cw = card.width - CozyGui.Padding * 2;
-            int items = 2 + (score?.Quests.Length ?? 0) + 2;
-            float elapsed = Time.unscaledTime - resultShownAt;
-            int shown = revealSkipped ? items : Mathf.Min(items, 1 + (int)(elapsed / RevealStep));
-            HandleResultDrag(Event.current, layout.List, rowsH);
-            if (
-                !revealSkipped
-                && Event.current.type == EventType.MouseDown
-                && card.Contains(Event.current.mousePosition)
-            )
-            {
-                revealSkipped = true;
-                shown = items;
-                Event.current.Use();
-            }
-            // Caught mole sways dizzily; a mole that got away hops and waves.
-            if (MonsterPortrait.Instance)
-                MonsterPortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
-            // The enlarged portrait (slot x Spread) must sit wholly inside the card so moving arms are never cut off.
-            CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
-            CozyGui.Title(
-                new Rect(x, card.y + 228, cw, 48),
-                result.Won ? "포획 성공" : "몰이 종료",
-                40,
-                result.Won ? CozyGui.LeafDark : CozyGui.PeachDark,
-                TextAnchor.MiddleCenter,
-                true
-            );
-            string reason = result.Won ? "몰이 대상을 잡았어요" : "몰이 대상이 탈출했어요";
-            CozyGui.Text(
-                new Rect(x, card.y + 278, cw, 36),
-                reason,
-                CozyGui.BodySize,
-                CozyGui.InkSoft,
-                TextAnchor.MiddleCenter
-            );
-            // Items in order; the running total adds each item as it appears and counts up to it.
-            resultScroll = GUI.BeginScrollView(layout.List, resultScroll, new Rect(0, 0, contentWidth, rowsH));
-            float ly = 0;
-            int running = 0,
-                item = 1;
-            float outerX = x,
-                outerWidth = cw;
-            x = 0;
-            cw = contentWidth;
-            if (!string.IsNullOrEmpty(progressText))
-            {
-                CozyGui.Text(new Rect(x, ly, cw, 50), progressText, CozyGui.HintSize, CozyGui.LeafDark);
-                ly += 55;
-            }
-            if (score != null)
-            {
-                if (shown > item++)
-                {
-                    CozyGui.Text(
-                        new Rect(x, ly, cw - 90, 26),
-                        result.Won ? "기본 포획 점수" : "포획 실패",
-                        CozyGui.SmallSize,
-                        CozyGui.Ink,
-                        TextAnchor.MiddleLeft
-                    );
-                    CozyGui.Numbers(
-                        new Rect(cw - 90, ly, 90, 26),
-                        $"+{score.Capture}",
-                        CozyGui.SmallSize,
-                        CozyGui.Ink,
-                        TextAnchor.MiddleRight,
-                        true
-                    );
-                    running += score.Capture;
-                }
-                ly += 26;
-                foreach (var q in score.Quests)
-                {
-                    float rowHeight = QuestResultHeight(q, cw - 90);
-                    if (shown > item++)
-                    {
-                        CozyGui.Text(
-                            new Rect(x, ly, cw - 90, rowHeight - 6),
-                            QuestResultText(q),
-                            CozyGui.SmallSize,
-                            q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft,
-                            TextAnchor.UpperLeft
-                        );
-                        CozyGui.Numbers(
-                            new Rect(cw - 90, ly, 90, 26),
-                            $"+{q.Points}",
-                            CozyGui.SmallSize,
-                            q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft,
-                            TextAnchor.MiddleRight,
-                            true
-                        );
-                        running += q.Points;
-                    }
-                    ly += rowHeight;
-                }
-                if (shown > item++)
-                {
-                    // The total ticks up to the running sum over the step after it appears.
-                    // item was incremented past this entry: it appeared when elapsed reached (item - 1) × step.
-                    float t = revealSkipped ? 1 : Mathf.Clamp01((elapsed - (item - 1) * RevealStep) / RevealStep);
-                    int lastGain =
-                        score.Quests.Length > 0 ? score.Quests[score.Quests.Length - 1].Points : score.Capture;
-                    int counted = Mathf.RoundToInt(Mathf.Lerp(Mathf.Max(0, running - lastGain), running, t));
-                    CozyGui.Text(
-                        new Rect(x, ly, cw - 120, 56),
-                        $"총점\n{(result.Won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(result.Seconds)}",
-                        CozyGui.BodySize,
-                        CozyGui.Ink,
-                        TextAnchor.MiddleLeft,
-                        true
-                    );
-                    CozyGui.Numbers(
-                        new Rect(cw - 120, ly, 120, 30),
-                        $"{counted}점",
-                        CozyGui.TitleSize,
-                        CozyGui.LeafDark,
-                        TextAnchor.MiddleRight,
-                        true
-                    );
-                }
-                ly += 60;
-                if (shown >= items)
-                {
-                    int holes = app.LastRecord?.holeCount ?? 0;
-                    string rank =
-                        !result.Won ? "실패한 판은 랭킹에 오르지 않아요"
-                        : app.LastPersonalBest ? $"개인 최고 기록!\n굴 {holes}개 랭킹 1위"
-                        : app.LastRank > 0 ? $"굴 {holes}개 랭킹 {app.LastRank}위"
-                        : $"굴 {holes}개 랭킹 10위 밖";
-                    bool best = app.LastPersonalBest && result.Won;
-                    CozyGui.Text(
-                        new Rect(x, ly, cw, 52),
-                        rank,
-                        CozyGui.SmallSize,
-                        best ? CozyGui.LeafDark : CozyGui.InkSoft,
-                        TextAnchor.MiddleLeft,
-                        best
-                    );
-                    if (app.Records.LastError != null)
-                        CozyGui.Text(
-                            new Rect(x, ly + 52, cw, 24),
-                            app.Records.LastError,
-                            CozyGui.SmallSize,
-                            CozyGui.PeachDark,
-                            TextAnchor.MiddleLeft
-                        );
-                }
-            }
-            GUI.EndScrollView();
-            x = outerX;
-            cw = outerWidth;
-            if (shown < items)
-                return;
-            // Same field again on its own row; the records and the opening share the row under it.
-            float half = (cw - 12) * .5f,
-                second = layout.FooterY,
-                first = layout.RetryY;
-            bool retryAllowed = app.CanStartHunt?.Invoke(app.Round) ?? true;
-            string retryText = retryAllowed
-                ? (app.HuntRetryText?.Invoke() ?? "다시 도전")
-                : (app.HuntRetryHint?.Invoke() ?? "지금은 시작할 수 없어요");
-            if (CozyGui.Primary(new Rect(x, first, cw, CozyGui.Action), retryText, retryAllowed, CozyIcon.Refresh))
-            {
-                app.Restart();
-                refreshAt = 0;
-            }
-            if (CozyGui.Secondary(new Rect(x, second, half, CozyGui.Touch), "내 기록", true, CozyIcon.Clock))
-                app.FlowHud.OpenRecords();
-            if (
-                CozyGui.Button(
-                    new Rect(x + half + 12, second, half, CozyGui.Touch),
-                    "처음으로",
-                    CozyGui.AlertRed,
-                    new Color32(170, 45, 40, 255),
-                    true,
-                    CozyGui.BodySize,
-                    CozyIcon.Back
-                )
-            )
-            {
-                app.ReturnToOpening();
-                refreshAt = 0;
-            }
-        }
-
-        void HandleResultDrag(Event e, Rect viewport, float contentHeight)
-        {
-            var dragArea = viewport;
-            dragArea.width = Mathf.Max(0, dragArea.width - 24);
-            if (e.type == EventType.MouseDown)
-                resultDragging = dragArea.Contains(e.mousePosition);
-            else if (e.type == EventType.MouseDrag && resultDragging)
-            {
-                resultScroll.y -= e.delta.y;
-                e.Use();
-            }
-            else if (e.type == EventType.MouseUp || e.type == EventType.Ignore)
-                resultDragging = false;
-            resultScroll.y = Mathf.Clamp(resultScroll.y, 0, Mathf.Max(0, contentHeight - viewport.height));
-        }
-
-        static string QuestResultText(QuestProgress q) =>
-            $"{q.Quest.Name} {(q.Achieved ? "달성" : "미달성")}"
-            + (q.Quest.Kind == QuestKind.AllAsPlanned ? "\n" + q.Detail : "");
-
-        static float QuestResultHeight(QuestProgress q, float width) =>
-            Mathf.Max(26, CozyGui.TextHeight(QuestResultText(q), width, CozyGui.SmallSize) + 6);
-
         void DrawPhonePlay(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             // Slim top bar: mole model, breath, time / lights / objects. Tool icons on the right.
@@ -419,6 +144,74 @@ namespace ArHunt
             );
             float popupBottom = app.boardView.DebugVisible ? debugPanel.y - 12 : h - CozyGui.SafeBottom;
             bool toolsOpen = InventoryOpen || installationMenuOpen || Releasing || app.Tools.Mode == ToolMode.Placement;
+            CloseOpenPopupOnOutsideTouch(app, w, h, sim, round, bar, alignedWidth, popupBottom, toolsOpen);
+            DrawStatusHeader(app, w, top, bar, sim, round);
+            var depth = app.Tools;
+
+            TrackRoundFeedback(sim);
+            // The crosshair is the one aiming tool: flashlight, obstacle placement and debug. During the plain
+            // chase there is nothing to aim at, so it stays hidden. Flashlight state goes in the note under the bar.
+            bool aiming = round.Phase == RoundPhase.AwaitingLight;
+            bool lightInRange = round.IsLightInRange(round.Player);
+            DrawCrosshair(app, w, h, depth, aiming, lightInRange);
+            DrawReactionAlert(w, h, sim, round);
+
+            bool debug = app.boardView.DebugVisible;
+            // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
+            float bottom = h - CozyGui.SafeBottom;
+            if (debug)
+            {
+                bottom = DrawDebugStrip(app, sim, debugPanel);
+            }
+
+            // Draw the quest control behind the installation overlay and lock it while a tool panel is open.
+            float notesTop = DrawQuestToggle(app, bar.yMax + CozyGui.Gap, alignedWidth, h, interactive: !toolsOpen);
+
+            // Bottom: nothing unless needed. Flashlight while the mole is out, or the confirm button while registering
+            // (kept above the debug panel when it is open).
+            if (round.LightEnabled && lightInRange && app.Ready && !app.Sensors.FreezeGame)
+            {
+                DrawFlashlightButton(app, w, bottom);
+            }
+            else if ((depth.Mode == ToolMode.Placement))
+            {
+                if (DrawPlacementCard(app, w, bottom, depth))
+                    return;
+            }
+            else if (round.Phase == RoundPhase.Playing && InventoryOpen && CozyGui.Skin != null)
+                DrawInventoryPopup(app, w, h, sim, round);
+            else if (round.Phase == RoundPhase.Playing && InventoryOpen)
+            {
+                DrawPlainInventory(app, w, h, sim, round, bottom);
+            }
+            else if (round.Phase == RoundPhase.Playing && installationMenuOpen)
+            {
+                DrawInstallationMenu(app, w, h, sim, round, bottom, depth);
+            }
+            else if (round.Phase == RoundPhase.Playing && Releasing)
+            {
+                DrawReleaseCard(app, w, h, sim, round, bottom);
+            }
+            else if (round.Phase == RoundPhase.Playing)
+            {
+                DrawToolBar(app, w, h, round, bottom, depth);
+            }
+            DrawNoteUnderHeader(app, sim, round, depth, aiming, alignedWidth, notesTop);
+        }
+
+        // A touch outside the popup that is open (installation menu, release card or quest list) closes it.
+        void CloseOpenPopupOnOutsideTouch(
+            HuntSession app,
+            float w,
+            float h,
+            HuntSimulation sim,
+            HuntRound round,
+            Rect bar,
+            float alignedWidth,
+            float popupBottom,
+            bool toolsOpen
+        )
+        {
             Rect? openPopup = null;
             if (installationMenuOpen)
                 openPopup = InstallationPanel(w, popupBottom);
@@ -441,6 +234,11 @@ namespace ArHunt
                 else if (installationMenuOpen && CozyGui.Skin != null)
                     installationMenuOpen = false;
             }
+        }
+
+        // The card at the top: the hunt target, its breath, the time, lights and obstacles left; the tool column beside it.
+        void DrawStatusHeader(HuntSession app, float w, float top, Rect bar, HuntSimulation sim, HuntRound round)
+        {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, CozyGui.HeaderFrameRect(w, top).yMax + CozyGui.Gap));
             CozyGui.Card(CozyGui.HeaderFrameRect(w, top));
             // Body slot centred on the bar height; only the flapping arms may reach past the card.
@@ -490,8 +288,11 @@ namespace ArHunt
                 $"{sim.Navigation.Obstacles.Count}/{app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count)}"
             );
             FlowHud.DrawToolColumn(app, w, top, app.FlowHud.OpenSettings);
-            var depth = app.Tools;
+        }
 
+        // Notices a new round, a new obstacle decision and a new pass over the trap, and times their notes.
+        void TrackRoundFeedback(HuntSimulation sim)
+        {
             if (feedbackSimulation != sim)
             {
                 // Drawing a new round resets visual feedback only. ToolController owns tool lifetime;
@@ -514,10 +315,10 @@ namespace ArHunt
                 trapPasses = sim.TrapPasses;
                 trapNoteUntil = Time.unscaledTime + 4;
             }
-            // The crosshair is the one aiming tool: flashlight, obstacle placement and debug. During the plain
-            // chase there is nothing to aim at, so it stays hidden. Flashlight state goes in the note under the bar.
-            bool aiming = round.Phase == RoundPhase.AwaitingLight;
-            bool lightInRange = round.IsLightInRange(round.Player);
+        }
+
+        void DrawCrosshair(HuntSession app, float w, float h, ToolController depth, bool aiming, bool lightInRange)
+        {
             if (
                 (aiming && lightInRange)
                 || (depth.Mode == ToolMode.Placement)
@@ -526,6 +327,10 @@ namespace ArHunt
             )
                 CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
             FlowHud.DrawCrosshairMaterial(app, w, h * .5f);
+        }
+
+        void DrawReactionAlert(float w, float h, HuntSimulation sim, HuntRound round)
+        {
             // Accepted voice/object reactions share the same central alert. Rejected taps never flash.
             reactionFeedback.Observe(round.Events);
             if (reactionFeedback.Visible(sim.Elapsed) || sim.State == TargetState.Startled)
@@ -544,381 +349,57 @@ namespace ArHunt
                 CozyGui.Circle(new Rect(c.x - d * .5f, c.y - d * .5f, d, d), reactionColor);
                 CozyIcons.Draw(new Rect(c.x - d * .3f, c.y - d * .3f, d * .6f, d * .6f), CozyIcon.Alert, Color.white);
             }
+        }
 
-            bool debug = app.boardView.DebugVisible;
-            // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
-            float bottom = h - CozyGui.SafeBottom;
-            if (debug)
+        // The debug text in a scrolling strip. Returns the line everything at the bottom must now stay above.
+        float DrawDebugStrip(HuntSession app, HuntSimulation sim, Rect debugPanel)
+        {
+            if (Time.unscaledTime >= refreshAt || debugText == null)
             {
-                if (Time.unscaledTime >= refreshAt || debugText == null)
-                {
-                    RefreshDebug(sim);
-                    refreshAt = Time.unscaledTime + Mathf.Max(.05f, app.settings.debugRefreshSeconds);
-                }
-                var panel = debugPanel;
-                CozyGui.Glass(panel);
-                var view = new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20);
-                float content = CozyGui.TextHeight(debugText, view.width - 20, CozyGui.SmallSize);
-                phoneDebugScroll = GUI.BeginScrollView(
-                    view,
-                    phoneDebugScroll,
-                    new Rect(0, 0, view.width - 20, content)
-                );
-                CozyGui.Text(
-                    new Rect(0, 0, view.width - 20, content),
-                    debugText,
-                    CozyGui.SmallSize,
-                    CozyGui.Ink,
-                    TextAnchor.UpperLeft
-                );
-                GUI.EndScrollView();
-                bottom = panel.y - 12;
+                RefreshDebug(sim);
+                refreshAt = Time.unscaledTime + Mathf.Max(.05f, app.settings.debugRefreshSeconds);
             }
+            var panel = debugPanel;
+            CozyGui.Glass(panel);
+            var view = new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20);
+            float content = CozyGui.TextHeight(debugText, view.width - 20, CozyGui.SmallSize);
+            phoneDebugScroll = GUI.BeginScrollView(view, phoneDebugScroll, new Rect(0, 0, view.width - 20, content));
+            CozyGui.Text(
+                new Rect(0, 0, view.width - 20, content),
+                debugText,
+                CozyGui.SmallSize,
+                CozyGui.Ink,
+                TextAnchor.UpperLeft
+            );
+            GUI.EndScrollView();
+            return panel.y - 12;
+        }
 
-            // Draw the quest control behind the installation overlay and lock it while a tool panel is open.
-            float notesTop = DrawQuestToggle(app, bar.yMax + CozyGui.Gap, alignedWidth, h, interactive: !toolsOpen);
+        void DrawFlashlightButton(HuntSession app, float w, float bottom)
+        {
+            // Large round button raised into the thumb's resting zone; the remaining count is in the top bar.
+            const float light = 168;
+            if (
+                CozyGui.CircleButton(
+                    new Rect(w * .5f - light * .5f, bottom - light - 150, light, light),
+                    CozyIcon.Flashlight,
+                    CozyGui.Leaf,
+                    CozyGui.LeafDark
+                )
+            )
+                app.SubmitButton(HuntInputKind.FlashRequested);
+        }
 
-            // Bottom: nothing unless needed. Flashlight while the mole is out, or the confirm button while registering
-            // (kept above the debug panel when it is open).
-            if (round.LightEnabled && lightInRange && app.Ready && !app.Sensors.FreezeGame)
-            {
-                // Large round button raised into the thumb's resting zone; the remaining count is in the top bar.
-                const float light = 168;
-                if (
-                    CozyGui.CircleButton(
-                        new Rect(w * .5f - light * .5f, bottom - light - 150, light, light),
-                        CozyIcon.Flashlight,
-                        CozyGui.Leaf,
-                        CozyGui.LeafDark
-                    )
-                )
-                    app.SubmitButton(HuntInputKind.FlashRequested);
-            }
-            else if ((depth.Mode == ToolMode.Placement))
-            {
-                var panel = new Rect(CozyGui.Margin, bottom - 256, w - CozyGui.Margin * 2, 256);
-                if (!depth.RegistrationPending && DismissOutside(panel, Event.current))
-                {
-                    depth.SetMode(ToolMode.Placement, false);
-                    return;
-                }
-                CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                CozyGui.Title(
-                    new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
-                    app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정" : "장애물 위치 지정",
-                    CozyGui.TitleSize,
-                    CozyGui.Ink,
-                    TextAnchor.MiddleLeft,
-                    true
-                );
-                CozyGui.Text(
-                    new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28),
-                    "일시정지 중",
-                    CozyGui.HintSize,
-                    CozyGui.InkSoft
-                );
-                string instruction =
-                    depth.RegistrationPending ? "등록 결과를 확인하고 있어요."
-                    : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있어요."
-                    : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춰 주세요.";
-                CozyGui.Text(
-                    new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64),
-                    instruction.Replace(" · ", "\n"),
-                    CozyGui.BodySize,
-                    CozyGui.InkSoft,
-                    TextAnchor.MiddleLeft
-                );
-                if (
-                    CozyGui.Secondary(
-                        new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64),
-                        "취소",
-                        !depth.RegistrationPending,
-                        CozyIcon.Back
-                    )
-                )
-                    depth.SetMode(ToolMode.Placement, false);
-                if (
-                    CozyGui.Primary(
-                        new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64),
-                        depth.RegistrationPending ? "등록 중" : "이 위치에 등록",
-                        depth.CanDeliver && depth.PlacementValid && !depth.RegistrationPending,
-                        CozyIcon.Check
-                    )
-                )
-                    depth.CorrectAtCentre();
-            }
-            else if (round.Phase == RoundPhase.Playing && InventoryOpen && CozyGui.Skin != null)
-                DrawInventoryPopup(app, w, h, sim, round);
-            else if (round.Phase == RoundPhase.Playing && InventoryOpen)
-            {
-                CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-                CozyGui.Scrim(w, h, SheetScrim);
-                var panel = new Rect(CozyGui.Margin, bottom - 320, w - CozyGui.Margin * 2, 320);
-                CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                CozyGui.IconTitle(new Rect(panel.x + 16, panel.y + 16, panel.width - 80, 40), "인벤토리", CozyIcon.Bag);
-                if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge))
-                    InventoryOpen = false;
-                // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
-                const string empty = "쓸 수 있는 아이템이 없어요";
-                CozyGui.Text(
-                    new Rect(panel.x + 16, panel.y + 58, panel.width - 32, round.Inventory.Items.Count == 0 ? 60 : 28),
-                    round.Inventory.Items.Count == 0
-                        ? (bootstrap.Wording?.Invoke(empty) ?? empty)
-                        : "일시정지 중이에요. 아이템을 누르면 사용해요",
-                    CozyGui.HintSize
-                );
-                var viewport = new Rect(panel.x + 16, panel.y + 96, panel.width - 32, 208);
-                float rowWidth = viewport.width - 20;
-                inventoryScroll = GUI.BeginScrollView(
-                    viewport,
-                    inventoryScroll,
-                    new Rect(0, 0, rowWidth, round.Inventory.Items.Count * 100)
-                );
-                int index = 0;
-                foreach (var item in round.Inventory.Items)
-                {
-                    float remaining = round.Inventory.Remaining(item, sim);
-                    string label = $"{item.Name} ×{round.Inventory.Count(item.Id)}\n{item.Description}";
-                    if (remaining > 0)
-                        label += $" ({remaining:0.0}초 남음)";
-                    if (
-                        CozyGui.Secondary(
-                            new Rect(0, index++ * 100, rowWidth, 92),
-                            label,
-                            app.Ready && !app.Sensors.FreezeGame && remaining <= 0 && round.Inventory.Count(item.Id) > 0
-                        )
-                    )
-                    {
-                        app.Tools.UseItem(item.Id);
-                    }
-                }
-                GUI.EndScrollView();
-            }
-            else if (round.Phase == RoundPhase.Playing && installationMenuOpen)
-            {
-                CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-                CozyGui.Scrim(w, h, SheetScrim);
-                var panel = InstallationPanel(w, bottom);
-                CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                float tiles = panel.y + 96;
-                if (CozyGui.Skin != null)
-                {
-                    if (SheetHeader(panel, "설치", CozyIcon.Hammer))
-                        installationMenuOpen = false;
-                    tiles = panel.y + SheetPad + SheetHead;
-                }
-                else
-                {
-                    CozyGui.IconTitle(
-                        new Rect(
-                            panel.x + CozyGui.Padding,
-                            panel.y + CozyGui.Padding,
-                            panel.width - CozyGui.Padding * 2 - 48,
-                            40
-                        ),
-                        "설치 / 철거",
-                        CozyIcon.Hammer,
-                        iconSize: 32
-                    );
-                    if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge))
-                        installationMenuOpen = false;
-                    CozyGui.Text(
-                        new Rect(panel.x + CozyGui.Padding, panel.y + 58, panel.width - CozyGui.Padding * 2, 28),
-                        "일시정지 중",
-                        CozyGui.HintSize,
-                        CozyGui.InkSoft
-                    );
-                }
-                int obstacleLimit = app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count);
-                var detection = round.Detection;
-                int sensorCount = detection?.Count ?? 0,
-                    sensorLimit = detection?.Rules.Limit ?? 0;
-                float tileWidth = (panel.width - CozyGui.Padding * 2 - CozyGui.Gap) * .5f;
-                if (
-                    ToolChoice(
-                        new Rect(panel.x + CozyGui.Padding, tiles, tileWidth, 144),
-                        "장애물",
-                        "이동 경로를 막아요",
-                        CozyIcon.Obstacle,
-                        sim.Navigation.Obstacles.Count,
-                        obstacleLimit,
-                        depth.CanDeliver && sim.Navigation.Obstacles.Count < obstacleLimit,
-                        CozyGui.Sky
-                    )
-                )
-                {
-                    installationMenuOpen = false;
-                    app.BeginInstallation(InstallationKind.Obstacle);
-                }
-                if (
-                    ToolChoice(
-                        new Rect(panel.x + CozyGui.Padding + CozyGui.Gap + tileWidth, tiles, tileWidth, 144),
-                        "센서",
-                        "주변 움직임을 알려줘요",
-                        CozyIcon.Sensor,
-                        sensorCount,
-                        sensorLimit,
-                        depth.CanDeliver && sensorCount < sensorLimit,
-                        CozyGui.Leaf
-                    )
-                )
-                {
-                    installationMenuOpen = false;
-                    app.BeginInstallation(InstallationKind.Sensor);
-                }
-                if (
-                    CozyGui.Secondary(
-                        new Rect(panel.x + CozyGui.Padding, tiles + 156, panel.width - CozyGui.Padding * 2, 56),
-                        "철거",
-                        sim.Navigation.Obstacles.Count > 0 || sensorCount > 0,
-                        CozyIcon.Close
-                    )
-                )
-                {
-                    installationMenuOpen = false;
-                    Releasing = true;
-                }
-            }
-            else if (round.Phase == RoundPhase.Playing && Releasing)
-            {
-                CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-                bool tracked = app.Desktop || app.arInput.Tracking;
-                if (GUIUtility.hotControl == 0)
-                    releaseTarget = FindReleaseTarget(app, out releaseSensor, out releaseName);
-                var panel = ReleasePanel(w, bottom, sim, round);
-                CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-                CozyGui.Title(
-                    new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
-                    "철거할 도구를 조준하세요",
-                    CozyGui.TitleSize,
-                    CozyGui.Ink,
-                    TextAnchor.MiddleLeft,
-                    true
-                );
-                CozyGui.Text(
-                    new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28),
-                    "일시정지 중",
-                    CozyGui.HintSize
-                );
-                string hint =
-                    !tracked ? "바닥을 비춰 추적을 회복해 주세요."
-                    : releaseTarget < 0 ? "십자선을 설치한 센서나 장애물 밑부분에 맞춰 주세요."
-                    : releaseName + (releaseSensor ? "\n철거할 수 있어요." : "\n실제 물건을 치운 뒤 철거해 주세요.");
-                CozyGui.Text(
-                    new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64),
-                    hint,
-                    CozyGui.BodySize,
-                    releaseTarget >= 0 && tracked ? CozyGui.LeafDark : CozyGui.InkSoft,
-                    TextAnchor.MiddleLeft
-                );
-                if (
-                    CozyGui.Secondary(
-                        new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64),
-                        "취소",
-                        true,
-                        CozyIcon.Back
-                    )
-                )
-                    Releasing = false;
-                if (
-                    CozyGui.Primary(
-                        new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64),
-                        "이 도구 철거",
-                        tracked && releaseTarget >= 0,
-                        CozyIcon.Check
-                    )
-                )
-                {
-                    bool removed = releaseSensor
-                        ? app.ReleaseSensor(releaseTarget)
-                        : app.ReleaseObstacle(releaseTarget);
-                    if (removed)
-                    {
-                        Releasing = false;
-                        releaseTarget = -1;
-                    }
-                }
-            }
-            else if (round.Phase == RoundPhase.Playing)
-            {
-                var detection = round.Detection;
-                const float toolWidth = 96,
-                    toolHeight = 76;
-                // Reserve the entire bottom action strip, including the gaps around the buttons.
-                CozyGui.BlockWorldInput(new Rect(0, bottom - toolHeight - 16, w, h - bottom + toolHeight + 16));
-                if (CozyGui.Skin != null)
-                {
-                    // A skinned product shows the two tools as one labelled bar (its tab-bar look), not two bare buttons.
-                    // The bar stays at the bottom edge whatever is drawn above it (the debug text).
-                    float barBottom = h - CozyGui.SafeBottom;
-                    CozyGui.BlockWorldInput(
-                        new Rect(0, barBottom - toolHeight - 16, w, h - barBottom + toolHeight + 16)
-                    );
-                    var plank = new Rect(CozyGui.Margin, barBottom - toolHeight, w - CozyGui.Margin * 2, toolHeight);
-                    CozyGui.Skin.Plank(plank);
-                    float half = (plank.width - 24) * .5f;
-                    if (
-                        PlankTool(
-                            new Rect(plank.x + 12, plank.y + 8, half, plank.height - 22),
-                            bootstrap.Wording?.Invoke("인벤토리") ?? "인벤토리",
-                            CozyIcon.Bag,
-                            depth.CanDeliver
-                        )
-                    )
-                    {
-                        InventoryOpen = true;
-                        questsExpanded = false;
-                    }
-                    if (
-                        PlankTool(
-                            new Rect(plank.x + 12 + half, plank.y + 8, half, plank.height - 22),
-                            "설치",
-                            CozyIcon.Hammer,
-                            depth.CanDeliver
-                        )
-                    )
-                    {
-                        installationMenuOpen = true;
-                        questsExpanded = false;
-                    }
-                    // A divider between the two, as between the cells of a tab bar.
-                    CozyGui.Box(
-                        new Rect(plank.center.x - 1, plank.y + 14, 2, plank.height - 34),
-                        new Color(.3f, .2f, .12f, .6f)
-                    );
-                }
-                else
-                {
-                    if (
-                        CozyGui.Button(
-                            new Rect(w - CozyGui.Margin - toolWidth, bottom - toolHeight, toolWidth, toolHeight),
-                            "",
-                            CozyGui.Sky,
-                            CozyGui.SkyDark,
-                            depth.CanDeliver,
-                            icon: CozyIcon.Hammer
-                        )
-                    )
-                    {
-                        installationMenuOpen = true;
-                        questsExpanded = false;
-                    }
-                    if (
-                        CozyGui.Button(
-                            new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight),
-                            "",
-                            CozyGui.Sky,
-                            CozyGui.SkyDark,
-                            depth.CanDeliver,
-                            icon: CozyIcon.Bag
-                        )
-                    )
-                    {
-                        InventoryOpen = true;
-                        questsExpanded = false;
-                    }
-                }
-            }
+        void DrawNoteUnderHeader(
+            HuntSession app,
+            HuntSimulation sim,
+            HuntRound round,
+            ToolController depth,
+            bool aiming,
+            float alignedWidth,
+            float notesTop
+        )
+        {
             // One short note at a time, under the status bar; the voice box, when there is one, goes under the note so nothing moves.
             string note = SelectNote(app, sim, round, depth, aiming, out Color accent);
             var sensors = app.Sensors;
@@ -948,204 +429,16 @@ namespace ArHunt
         Vector2 questScroll;
         Vector2 phoneDebugScroll;
 
-        static Rect InstallationPanel(float width, float bottom)
-        {
-            // Under a skin the sheet's header is one line (the pause note stands beside the title), so it is shorter.
-            float height = CozyGui.Skin != null ? SheetPad + SheetHead + 212 + 16 : 324;
-            return new Rect(CozyGui.Margin, bottom - height, width - CozyGui.Margin * 2, height);
-        }
-
         const float SheetPad = 20,
             SheetHead = 54;
-
-        /// <summary>The wash under a bottom sheet (the bag, installation): one and the same for both. A skinned product's is warmer and darker.</summary>
-        static Color SheetScrim => CozyGui.Skin != null ? new Color(.13f, .08f, .05f, .6f) : new Color(0, 0, 0, .18f);
-
-        /// <summary>
-        /// The one header of a skinned product's bottom sheets (the bag, installation): the picture, the title, the
-        /// quiet note that the hunt is paused right after the title, and the X against the right edge. The same
-        /// place on every sheet. Returns true when the X is tapped.
-        /// </summary>
-        static bool SheetHeader(Rect panel, string title, CozyIcon icon)
-        {
-            float x = panel.x + SheetPad,
-                y = panel.y + SheetPad;
-            CozyGui.IconTitle(new Rect(x, y, panel.width - SheetPad * 2 - 44, 40), title, icon, iconSize: 28);
-            float words = CozyGui
-                .Style(CozyGui.TitleSize, TextAnchor.MiddleLeft, true, true)
-                .CalcSize(new GUIContent(title))
-                .x;
-            CozyGui.Text(
-                new Rect(x + 28 + CozyGui.Gap + words + 14, y + 3, 160, 40),
-                "일시정지 중",
-                CozyGui.HintSize,
-                CozyGui.InkSoft,
-                TextAnchor.MiddleLeft
-            );
-            return CozyGui.IconButton(
-                new Rect(panel.xMax - SheetPad - 30, y + 5, 30, 30),
-                CozyIcon.Close,
-                CozyGui.Cream,
-                CozyGui.CreamEdge
-            );
-        }
 
         string chosenItem,
             itemNote;
         int inventoryFrame = -10;
 
-        /// <summary>
-        /// A skinned product's hunt inventory (the product may word it otherwise: a bag): a sheet at the bottom of
-        /// the screen. The items are cards in rows of four, as in the product's menu (picture, name, how many); a
-        /// tap on one shows under them what it does. The sheet keeps one size whatever is chosen: the place of the
-        /// description and the button that uses the item are always there, the button unlit until an item is
-        /// chosen. A touch outside the sheet or its X closes it. The hunt is paused meanwhile.
-        /// </summary>
-        void DrawInventoryPopup(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
-        {
-            CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-            CozyGui.Scrim(w, h, SheetScrim);
-            // Opened anew: what was said about the last try is forgotten.
-            if (Time.frameCount - inventoryFrame > 2)
-                itemNote = null;
-            inventoryFrame = Time.frameCount;
-            var items = round.Inventory.Items;
-            int count = items.Count;
-            HuntItemDefinition chosen = null;
-            foreach (var item in items)
-                if (item.Id == chosenItem && round.Inventory.Count(item.Id) > 0)
-                    chosen = item;
-            const float cell = 108,
-                gap = 8,
-                head = SheetHead,
-                pad = SheetPad;
-            const int columns = 4;
-            int rows = Mathf.Clamp((count + columns - 1) / columns, 1, 2);
-            const float note = 56,
-                foot = 4 + note + 6 + CozyGui.Action;
-            float listHeight = rows * (cell + gap) - gap;
-            float height = pad + head + listHeight + foot + pad + 6;
-            float sheetBottom = app.boardView.DebugVisible
-                ? h - CozyGui.SafeBottom - 76 - 12 - Mathf.Min(380, h * .26f) - 12
-                : h - CozyGui.SafeBottom;
-            var panel = new Rect(CozyGui.Margin, sheetBottom - height, w - CozyGui.Margin * 2, height);
-            if (DismissOutside(panel, Event.current))
-            {
-                InventoryOpen = false;
-                return;
-            }
-            CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-            float x = panel.x + pad,
-                cw = panel.width - pad * 2,
-                y = panel.y + pad;
-            if (SheetHeader(panel, bootstrap.Wording?.Invoke("인벤토리") ?? "인벤토리", CozyIcon.Bag))
-            {
-                InventoryOpen = false;
-                return;
-            }
-            y += head;
-            int allRows = Mathf.Max(1, (count + columns - 1) / columns);
-            bool scrolls = allRows > rows;
-            float rowWidth = cw - (scrolls ? 20 : 0);
-            float cellWidth = (rowWidth - gap * (columns - 1)) / columns;
-            inventoryScroll = GUI.BeginScrollView(
-                new Rect(x, y, cw, listHeight),
-                inventoryScroll,
-                new Rect(0, 0, rowWidth, allRows * (cell + gap) - gap)
-            );
-            int index = 0;
-            foreach (var item in items)
-            {
-                var r = new Rect(index % columns * (cellWidth + gap), index / columns * (cell + gap), cellWidth, cell);
-                index++;
-                bool selected = item == chosen;
-                int owned = round.Inventory.Count(item.Id);
-                bool tapped = CozyGui.Clickable(r, owned > 0, out _);
-                CozyGui.Card(
-                    r,
-                    false,
-                    face: selected ? Color.Lerp(CozyGui.QuestFace, CozyGui.Leaf, .55f) : CozyGui.QuestFace
-                );
-                // A card as in the bag: the picture on top, the name under it, how many in the corner.
-                var picture = new Rect(r.center.x - 24, r.y + 10, 48, 48);
-                if (!CozyGui.Skin.DrawItem(picture, item.Id))
-                    CozyIcons.Draw(new Rect(picture.x + 8, picture.y + 8, 32, 32), CozyIcon.Box, CozyGui.InkSoft);
-                CozyGui.Text(
-                    new Rect(r.x + 4, r.yMax - 40, r.width - 8, 26),
-                    item.Name,
-                    14,
-                    owned > 0 ? CozyGui.Ink : CozyGui.InkSoft,
-                    TextAnchor.MiddleCenter,
-                    true
-                );
-                var badge = new Rect(r.xMax - 42, r.y + 6, 36, 22);
-                CozyGui.Box(badge, CozyGui.Ink, 8);
-                CozyGui.Text(badge, "×" + owned, 14, CozyGui.Cream, TextAnchor.MiddleCenter, true);
-                if (tapped)
-                {
-                    chosenItem = selected ? null : item.Id;
-                    itemNote = null;
-                }
-            }
-            for (; index < rows * columns; index++)
-                CozyGui.Box(
-                    new Rect(index % columns * (cellWidth + gap), index / columns * (cell + gap), cellWidth, cell),
-                    new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .08f),
-                    6
-                );
-            GUI.EndScrollView();
-            y += listHeight + 4;
-            const string empty = "쓸 수 있는 아이템이 없어요";
-            float remaining = chosen != null ? round.Inventory.Remaining(chosen, sim) : 0;
-            // Why the item could not be used just now takes the description's place until another is chosen.
-            if (chosen != null && itemNote != null)
-                CozyGui.Text(
-                    new Rect(x, y, cw, note),
-                    itemNote,
-                    CozyGui.SmallSize,
-                    CozyGui.AlertRed,
-                    TextAnchor.MiddleCenter,
-                    true
-                );
-            else if (chosen != null)
-                CozyGui.Text(
-                    new Rect(x, y, cw, note),
-                    chosen.Description + (remaining > 0 ? $"\n사용 중 ({remaining:0.0}초 남음)" : ""),
-                    CozyGui.SmallSize,
-                    CozyGui.Ink,
-                    TextAnchor.MiddleCenter
-                );
-            else
-                CozyGui.Text(
-                    new Rect(x, y, cw, note),
-                    count == 0 ? bootstrap.Wording?.Invoke(empty) ?? empty : "아이템을 누르면 설명이 나와요",
-                    CozyGui.SmallSize,
-                    CozyGui.InkSoft,
-                    TextAnchor.MiddleCenter
-                );
-            if (
-                CozyGui.Primary(
-                    new Rect(x, y + note + 6, cw, CozyGui.Action),
-                    "사용",
-                    chosen != null && app.Ready && !app.Sensors.FreezeGame && remaining <= 0
-                )
-                && chosen != null
-            )
-            {
-                if (!app.Tools.UseItem(chosen.Id))
-                    itemNote = round.Inventory.LastNote;
-            }
-        }
-
         int releaseTarget = -1;
         bool releaseSensor;
         string releaseName;
-
-        static Rect ReleasePanel(float width, float bottom, HuntSimulation sim, HuntRound round) =>
-            new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
-
-        public static int FindReleaseTarget(HuntSession app, out bool sensor, out string name) =>
-            app.Tools.FindReleaseTarget(out sensor, out name);
 
         /// <summary>Consume the down event: dismissal must not also select a background control or touch the field.</summary>
         public static bool DismissOutside(Rect popup, Event input)
@@ -1160,107 +453,6 @@ namespace ArHunt
             GUIUtility.hotControl = 0;
             input.Use();
             return true;
-        }
-
-        /// <summary>One labelled tool on the plank: icon and name side by side, lit while pressed.</summary>
-        /// <summary>
-        /// A skinned product's wide toggle (the quest list): a dark wooden plate like the tool bar's, so that it
-        /// stands apart from the light status card above it, with a picture and a light label. A press lightens
-        /// the plate and moves nothing: a pixel picture snaps to whole screen pixels and the label does not, so
-        /// a button that sinks makes the two jump apart.
-        /// </summary>
-        static bool PlateToggle(Rect rect, string label, CozyIcon icon, bool enabled)
-        {
-            bool clicked = CozyGui.Clickable(rect, enabled, out bool hot);
-            CozyGui.Skin.Plank(rect);
-            if (hot)
-                CozyGui.Box(
-                    new Rect(rect.x + 6, rect.y + 6, rect.width - 12, rect.height - 14),
-                    new Color(1, 1, 1, .14f)
-                );
-            var face = new Rect(rect.x, rect.y, rect.width, rect.height - 6);
-            Color ink = new Color(CozyGui.Cream.r, CozyGui.Cream.g, CozyGui.Cream.b, enabled ? 1 : .45f);
-            const float s = 30;
-            float textWidth = CozyGui
-                .Style(CozyGui.ButtonSize, TextAnchor.MiddleLeft, true, true)
-                .CalcSize(new GUIContent(label))
-                .x;
-            float start = face.center.x - (s + 12 + textWidth) * .5f;
-            CozyIcons.Draw(new Rect(start, face.center.y - s * .5f, s, s), icon, ink);
-            CozyGui.Title(
-                new Rect(start + s + 12, face.y, textWidth + 4, face.height),
-                label,
-                CozyGui.ButtonSize,
-                ink,
-                TextAnchor.MiddleLeft,
-                true
-            );
-            return clicked;
-        }
-
-        static bool PlankTool(Rect cell, string label, CozyIcon icon, bool enabled)
-        {
-            bool clicked = CozyGui.Clickable(cell, enabled, out bool hot);
-            if (hot)
-                CozyGui.Box(cell, new Color(1, 1, 1, .14f));
-            Color ink = new Color(CozyGui.Cream.r, CozyGui.Cream.g, CozyGui.Cream.b, enabled ? 1 : .45f);
-            const float s = 32;
-            float textWidth = CozyGui.Style(20, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
-            float start = cell.center.x - (s + 10 + textWidth) * .5f;
-            CozyIcons.Draw(new Rect(start, cell.center.y - s * .5f, s, s), icon, ink);
-            CozyGui.Title(
-                new Rect(start + s + 10, cell.y, textWidth + 6, cell.height),
-                label,
-                20,
-                ink,
-                TextAnchor.MiddleLeft,
-                true
-            );
-            return clicked;
-        }
-
-        static bool ToolChoice(
-            Rect rect,
-            string name,
-            string description,
-            CozyIcon icon,
-            int count,
-            int limit,
-            bool enabled,
-            Color color
-        )
-        {
-            bool selected = CozyGui.Button(rect, "", color, color, enabled);
-            Color ink =
-                !enabled ? CozyGui.InkSoft
-                : color.grayscale > .72f ? CozyGui.Ink
-                : Color.white;
-            Color detail = enabled && color.grayscale <= .72f ? Color.Lerp(Color.white, color, .12f) : CozyGui.InkSoft;
-            // Four rows with an eight-unit gap; keep the existing 144-unit card height.
-            CozyIcons.Draw(new Rect(rect.center.x - 16, rect.y + 40, 32, 32), icon, ink);
-            CozyGui.Title(
-                new Rect(rect.x + 8, rect.y + 8, rect.width - 16, 24),
-                name,
-                CozyGui.BodySize,
-                ink,
-                TextAnchor.MiddleCenter,
-                true
-            );
-            CozyGui.Text(
-                new Rect(rect.x + 8, rect.y + 80, rect.width - 16, 24),
-                description,
-                CozyGui.SmallSize,
-                detail,
-                TextAnchor.MiddleCenter
-            );
-            CozyGui.Text(
-                new Rect(rect.x + 8, rect.y + 112, rect.width - 16, 24),
-                $"설치 {count}/{limit}",
-                CozyGui.SmallSize,
-                detail,
-                TextAnchor.MiddleCenter
-            );
-            return selected;
         }
 
         int trapPasses;
@@ -1309,156 +501,6 @@ namespace ArHunt
             if (Time.unscaledTime < feedbackUntil)
                 return sim.ObstacleFeedback;
             return null;
-        }
-
-        // Shared by map review and gameplay: same toggle, cards, scrolling and open state.
-        public float DrawQuestToggle(
-            HuntSession app,
-            float notesTop,
-            float width,
-            float h,
-            bool dismissOutside = false,
-            bool interactive = true
-        )
-        {
-            if (!interactive)
-                questsExpanded = false;
-            if (dismissOutside && questsExpanded)
-            {
-                var popup = new Rect(
-                    CozyGui.Margin,
-                    notesTop,
-                    width,
-                    (CozyGui.Skin != null ? 58 : 48)
-                        + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, width, h)), h * .32f)
-                );
-                if (DismissOutside(popup, Event.current))
-                    questsExpanded = false;
-            }
-            var progress = app.QuestProgress;
-            if (progress.Length > 0)
-            {
-                int achieved = 0;
-                foreach (var quest in progress)
-                    if (quest.Achieved)
-                        achieved++;
-                var toggle = new Rect(CozyGui.Margin, notesTop, width, CozyGui.Skin != null ? 50 : 40);
-                if (
-                    CozyGui.Skin != null
-                        ? PlateToggle(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyIcon.Notebook, interactive)
-                        : CozyGui.Button(
-                            toggle,
-                            $"퀘스트 {achieved}/{progress.Length}",
-                            CozyGui.Cream,
-                            CozyGui.CreamEdge,
-                            interactive,
-                            18,
-                            CozyIcon.Notebook
-                        )
-                )
-                    questsExpanded = !questsExpanded;
-                notesTop = toggle.yMax + 8;
-                if (questsExpanded)
-                {
-                    float contentWidth = QuestContentWidth(app, width, h);
-                    float contentHeight = QuestListHeight(app, contentWidth);
-                    float listHeight = Mathf.Min(contentHeight, h * .32f);
-                    var listRect = new Rect(CozyGui.Margin, notesTop, width, listHeight);
-                    CozyGui.BlockWorldInput(listRect);
-                    questScroll = GUI.BeginScrollView(
-                        listRect,
-                        questScroll,
-                        new Rect(0, 0, contentWidth, contentHeight)
-                    );
-                    DrawQuestList(app, new Rect(0, 0, contentWidth, contentHeight));
-                    GUI.EndScrollView();
-                    notesTop = listRect.yMax + 8;
-                }
-            }
-            return notesTop;
-        }
-
-        /// <summary>Space between a quest card's edge and its text; a skinned card has a drawn rim inside that space.</summary>
-        static float QuestPad => CozyGui.Skin != null ? CozyGui.Padding + 6 : CozyGui.Padding;
-
-        static float QuestCardHeight(QuestProgress quest, float width)
-        {
-            return QuestPad * 2
-                + Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 64, CozyGui.BodySize, true, true))
-                + CozyGui.Gap
-                + CozyGui.TextHeight(quest.Quest.Description, width - 32, CozyGui.SmallSize)
-                + (
-                    quest.Quest.BiomeIds.Length > 0
-                        ? CozyGui.Gap + CozyGui.TextHeight(quest.Detail, width - 32, CozyGui.SmallSize)
-                        : 0
-                );
-        }
-
-        static float QuestContentWidth(HuntSession app, float width, float screenHeight) =>
-            QuestListHeight(app, width) > screenHeight * .32f ? width - 18 : width;
-
-        static float QuestListHeight(HuntSession app, float width)
-        {
-            var progress = app.QuestProgress;
-            float height = Mathf.Max(0, progress.Length - 1) * 8;
-            foreach (var quest in progress)
-                height += QuestCardHeight(quest, width);
-            return height;
-        }
-
-        static void DrawQuestList(HuntSession app, Rect bounds)
-        {
-            float y = bounds.y;
-            foreach (var quest in app.QuestProgress)
-            {
-                float height = QuestCardHeight(quest, bounds.width);
-                var card = new Rect(bounds.x, y, bounds.width, height);
-                CozyGui.Card(card, false, face: CozyGui.QuestFace); // The scroll viewport owns input blocking in screen coordinates.
-                float x = card.x + QuestPad,
-                    width = card.width - QuestPad * 2;
-                Color accent =
-                    quest.Achieved ? CozyGui.LeafDark
-                    : quest.Failed ? CozyGui.PeachDark
-                    : CozyGui.InkSoft;
-                float titleHeight = Mathf.Max(
-                    24,
-                    CozyGui.TextHeight(quest.Quest.Name, width - 32, CozyGui.BodySize, true, true)
-                );
-                float lineY = card.y + QuestPad;
-                CozyIcons.Draw(
-                    new Rect(x, lineY + 1, 24, 24),
-                    CozyIcon.Check,
-                    quest.Achieved ? CozyGui.LeafDark : new Color32(150, 154, 150, 255)
-                );
-                CozyGui.Title(
-                    new Rect(x + 32, lineY, width - 32, titleHeight),
-                    quest.Quest.Name,
-                    CozyGui.BodySize,
-                    CozyGui.Ink,
-                    TextAnchor.UpperLeft,
-                    true
-                );
-                lineY += titleHeight + CozyGui.Gap;
-                string description = quest.Quest.Description;
-                float descriptionHeight = CozyGui.TextHeight(description, width, CozyGui.SmallSize);
-                CozyGui.Text(
-                    new Rect(x, lineY, width, descriptionHeight),
-                    description,
-                    CozyGui.SmallSize,
-                    CozyGui.InkSoft
-                );
-                if (quest.Quest.BiomeIds.Length > 0)
-                {
-                    lineY += descriptionHeight + CozyGui.Gap;
-                    CozyGui.Text(
-                        new Rect(x, lineY, width, CozyGui.TextHeight(quest.Detail, width, CozyGui.SmallSize)),
-                        quest.Detail,
-                        CozyGui.SmallSize,
-                        accent
-                    );
-                }
-                y += height + 8;
-            }
         }
 
         static void Note(Rect r, string text, Color accent)
