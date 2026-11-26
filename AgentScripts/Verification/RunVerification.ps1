@@ -13,7 +13,7 @@ $groups = @{
     Core = @('VerifyCoreRegression.Run', 'VerifyHuntModel.Core', 'VerifyMonsterCombat.Core', 'VerifyPortrait.Run', 'VerifyBiomeDataConnections.Regression')
     Runtime = @('VerifyHuntModel.Runtime', 'VerifyMonsterCombat.Runtime', 'VerifySensorOutput.Runtime', 'VerifyBiomeDataConnections.Run', 'VerifyAppLifecycle.Runtime', 'VerifyFieldIsolation.Runtime', 'VerifyObjectPresentationData.Motions')
     Tooling = @('VerifyVerificationTools.Runtime')
-    StateCleanup = @('VerifyInstallationFlow.Preview','VerifyInstallationFlow.Run','VerifyDeviceControls.Run','VerifyBossBattle.Runtime','VerifyBossBattle.MovingUi','VerifyBossBattle.Review','VerifyBiomeRetry.Run','VerifyGameplayData.Runtime','VerifyVoiceLifecycle.Runtime','VerifyAdaptiveLighting.Live','VerifyFieldMainLight.Live','VerifyPrototypeModels.Live','DesktopBugSweep.Preview','DesktopBugSweep.Run','VerifyRuleConnections.Runtime','VerifyToolArchitecture.Runtime','VerifySharedEncounters.Runtime')
+    StateCleanup = @('VerifyInstallationFlow.Preview','VerifyInstallationFlow.Run','VerifyDeviceControls.Run','VerifyBossBattle.Runtime','VerifyBossBattle.MovingUi','VerifyBossBattle.Review','VerifyBiomeRetry.Run','VerifyGameplayData.Runtime','VerifyVoiceLifecycle.Runtime','VerifyAdaptiveLighting.Live','VerifyFieldMainLight.Live','VerifyEngineModels.Live','DesktopBugSweep.Preview','DesktopBugSweep.Run','VerifyRuleConnections.Runtime','VerifyToolArchitecture.Runtime','VerifySharedEncounters.Runtime')
 }
 Push-Location $projectRoot
 try {

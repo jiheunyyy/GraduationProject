@@ -42,12 +42,12 @@ public static class VerifyHuntModel
 
         target.prefab=prefab;target.hunt.clipToBurrow=false;target.hunt.modelReferenceDiameter=1;
         target.hunt.modelScaleMultiplier=2;target.hunt.surfaceHeight=.3f;target.hunt.emergenceStretch=Vector3.zero;
-        var view=owner.AddComponent<PrototypeBoardView>();
-        foreach(var field in typeof(PrototypeBoardView).GetFields()) if(field.FieldType==typeof(Material))field.SetValue(view,field.GetValue(app.boardView));
+        var view=owner.AddComponent<BoardView>();
+        foreach(var field in typeof(BoardView).GetFields()) if(field.FieldType==typeof(Material))field.SetValue(view,field.GetValue(app.boardView));
         view.ConfigureTarget(target);view.Initialize(app.Grid,false,target.hunt.contactShadowDiameter);
         view.SetHoles(app.Simulation.Navigation.Holes,0,.1f);
         view.Present(app.Simulation,true,app.settings.obstacleRadius,1,true,false,RoundPhase.Confirming);
-        var model=(GameObject)typeof(PrototypeBoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);
+        var model=(GameObject)typeof(BoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);
         Check(model.name.StartsWith("Alternative target")&&!model.GetComponent<BurrowCharacterMotion>(),"Alternative model used");
         Check(Mathf.Abs(model.transform.localScale.x-.4f)<=.001f&&Mathf.Abs(model.transform.localPosition.y-.12f)<=.001f,"Non-mole model applies scale and emergence offset");
         view.Present(app.Simulation,true,app.settings.obstacleRadius,0);
@@ -61,13 +61,13 @@ public static class VerifyHuntModel
         var app=scope.App;if(!Application.isPlaying || !app)throw new Exception("Play mode required");
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var viewer=scope.Own(new GameObject("Facing verification viewer"));var view=app.boardView;
-        var creature=(HuntCreatureSettings)typeof(PrototypeBoardView).GetField("creature",flags).GetValue(view);var original=creature.modelEuler;
-        var originalViewer=(Transform)typeof(PrototypeBoardView).GetField("viewer",flags).GetValue(view);
+        var creature=(HuntCreatureSettings)typeof(BoardView).GetField("creature",flags).GetValue(view);var original=creature.modelEuler;
+        var originalViewer=(Transform)typeof(BoardView).GetField("viewer",flags).GetValue(view);
         scope.Defer(()=>{creature.modelEuler=original;view.SetViewer(originalViewer);});
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
 
         scope.StartHunt();
-        var model=(GameObject)typeof(PrototypeBoardView).GetField("surface",flags).GetValue(view);var pivot=model.transform.parent;
+        var model=(GameObject)typeof(BoardView).GetField("surface",flags).GetValue(view);var pivot=model.transform.parent;
         var motion=model.GetComponent<BurrowCharacterMotion>();float speed=motion.bodyTurnSpeed;
         view.SetViewer(viewer.transform);
         foreach(var correction in new[]{Vector3.zero,new Vector3(15,90,10)})
@@ -109,12 +109,12 @@ public static class VerifyHuntModel
         float priorScale=0;
         foreach(float diameter in new[]{.168f,.336f})
         {
-            var root=new GameObject("Hunt presentation verification");owned.Add(root);var view=root.AddComponent<PrototypeBoardView>();
-            foreach(var f in typeof(PrototypeBoardView).GetFields())if(f.FieldType==typeof(Material))f.SetValue(view,f.GetValue(app.boardView));
+            var root=new GameObject("Hunt presentation verification");owned.Add(root);var view=root.AddComponent<BoardView>();
+            foreach(var f in typeof(BoardView).GetFields())if(f.FieldType==typeof(Material))f.SetValue(view,f.GetValue(app.boardView));
             view.burrowPrefab=app.boardView.burrowPrefab;view.trapPrefab=app.boardView.trapPrefab;
             target.hunt.contactShadowDiameter=diameter;view.ConfigureTarget(target);view.Initialize(app.Grid,false,target.hunt.contactShadowDiameter);
             view.SetHoles(app.Simulation.Navigation.Holes,0,.1f);view.Present(app.Simulation,true,app.settings.obstacleRadius,1);
-            var model=(GameObject)typeof(PrototypeBoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);
+            var model=(GameObject)typeof(BoardView).GetField("surface",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(view);
             // The shadow hangs under the target's facing root, not under the board itself: found by name wherever it is.
             var shadow=root.GetComponentsInChildren<Transform>(true).Last(t=>t.name=="Contact shadow").GetComponent<MeshFilter>().sharedMesh;
             Check(Mathf.Abs(shadow.bounds.size.x-diameter)<.0001f,"Shadow mesh uses actual authored diameter: "+diameter);

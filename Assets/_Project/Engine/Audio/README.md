@@ -2,7 +2,7 @@
 
 원본은 저장소 루트 `효과음/`(다운로드한 mp3, 수정하지 않음)에 있고, 이 폴더의 WAV는 원본을 손질한 결과입니다.
 다시 만들 때: `unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply`
-(손질 후 `Settings/PrototypeSettings.asset`에 자동 연결)
+(손질 후 `Settings/GameSettings.asset`에 자동 연결)
 
 손질 내용: 모노 변환 · 앞뒤 무음 제거 · 이동음은 4.7초 이하로 고르게 자르고 이음새를 0.3초 교차 페이드 · 이동음 6개를 평균 -24dBFS로 맞춤(튀는 소리는 부드럽게 눌러 줌) · 효과음은 -20dBFS 근처, 끝 30ms 페이드.
 

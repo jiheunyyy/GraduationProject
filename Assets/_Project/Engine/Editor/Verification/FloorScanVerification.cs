@@ -38,7 +38,7 @@ namespace ArHunt.Editor
             Check(FloorMaterials.Virtual(new Vector2(-1, 0)) == FloorMaterial.Stone, "negative virtual coordinate wraps correctly");
             // Colour rule (user decision 2026-10-20): white/grey/black stone, red/pink and wood floors wood, dark brown earth,
             // yellow sand, green-teal grass, sky-blue/blue/indigo/purple water.
-            var rule = new PrototypeColorRule(.2f, .42f);
+            var rule = new FloorColorRule(.2f, .42f);
             foreach (FloorMaterial m in Enum.GetValues(typeof(FloorMaterial)))
                 Check(FloorMaterials.Classify(FloorMaterials.Tint(m), rule) == m, "color classification " + m);
             FloorMaterial Hue(float degrees, float s = .8f, float v = .8f) => FloorMaterials.Classify(Color.HSVToRGB(degrees / 360, s, v), rule);
@@ -125,15 +125,15 @@ namespace ArHunt.Editor
             }
             // Review fix: the board view must initialise on a PC floor with the debug view off (the floor materials are
             // shared with the debug cells, which are built only when the debug view is turned on).
-            var sceneView = UnityEngine.Object.FindFirstObjectByType<ArHunt.PrototypeBoardView>(FindObjectsInactive.Include);
+            var sceneView = UnityEngine.Object.FindFirstObjectByType<ArHunt.BoardView>(FindObjectsInactive.Include);
             Check(sceneView != null, "setup: the prototype scene's board view is loaded");
             // Copy configuration only: a playing board already has generated children with the same names.
             var copy = new GameObject("Floor scan verification") { hideFlags = HideFlags.HideAndDontSave };
-            EditorUtility.CopySerialized(sceneView, copy.AddComponent<ArHunt.PrototypeBoardView>());
+            EditorUtility.CopySerialized(sceneView, copy.AddComponent<ArHunt.BoardView>());
             try
             {
-                var view = copy.GetComponent<ArHunt.PrototypeBoardView>();
-                var settings = AssetDatabase.LoadAssetAtPath<ArHunt.PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                var view = copy.GetComponent<ArHunt.BoardView>();
+                var settings = AssetDatabase.LoadAssetAtPath<ArHunt.GameSettings>(MoleHuntSceneSetup.SettingsPath);
                 view.Initialize(DesktopFloorProvider.Create(settings), false);
                 Transform Child(string name) { foreach (Transform t in copy.transform) if (t.name == name) return t; return null; }   // Transform.Find would read the '/' in the name as a path
                 var floor = Child("PC observed floor"); var cells = Child("Debug floor cells - observed / movement only / excluded");
@@ -155,8 +155,8 @@ namespace ArHunt.Editor
             {
                 if (!Application.isPlaying) throw new Exception("Enter Play first");
                 checks.Clear(); int firstFrame = Time.frameCount;
-                var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
-                go = new GameObject("Material crossfade verification"); var output = go.AddComponent<PrototypeAudioOutput>(); output.Initialize(settings);
+                var settings = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
+                go = new GameObject("Material crossfade verification"); var output = go.AddComponent<AudioOutput>(); output.Initialize(settings);
                 var frame = new BoardFrame(Vector3.zero, 0);
                 for (int m = 0; m < 6; m++)
                 {
@@ -171,7 +171,7 @@ namespace ArHunt.Editor
                 bool stopped = true; foreach (var source in go.GetComponents<AudioSource>()) if (source.isPlaying) stopped = false;
                 Check(stopped, "tracking loss stops all material loops");
                 Check(Time.frameCount > firstFrame + 5, "live player loop advances");
-                var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+                var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
                 app.MaterialTrial.Begin(); await Task.Delay(6500);
                 Check(app.MaterialTrial.Running && app.FloorScanner.ObservedCount == 0, "virtual six-zone trial never fabricates AR observations");
                 app.MaterialTrial.Stop();

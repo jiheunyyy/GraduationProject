@@ -21,7 +21,7 @@ public static class VerifyResultAndCombo
   var data=ScriptableObject.CreateInstance<QuestDefinition>();bool preview=app.hud.PhonePreview;
   var oldDatabase=app.settings.attackSpells;int oldLimit=app.settings.playerBattle.maximumCombo;
   var flags=BindingFlags.Instance|BindingFlags.NonPublic;
-  var hud=app.hud;var scroll=typeof(PrototypeHud).GetField("resultScroll",flags);
+  var hud=app.hud;var scroll=typeof(HuntHud).GetField("resultScroll",flags);
   try
   {
    spell.id="six";spell.displayName="6콤보 검증";spell.sequence=new[]{HandSign.Rock,HandSign.Paper,HandSign.Rock,HandSign.Paper,HandSign.Rock,HandSign.Paper};database.spells=new[]{spell};
@@ -47,13 +47,13 @@ public static class VerifyResultAndCombo
    hud.PhonePreview=true;int frame=Time.frameCount;await Task.Delay(200);
    data.id="long";data.displayName=string.Concat(Enumerable.Repeat("긴 퀘스트 이름 검증 ",8));data.description="검증";
    var quests=Enumerable.Range(0,30).Select(i=>new QuestProgress{Quest=new Quest(QuestKind.CleverHunter,data:data),Achieved=true}).ToArray();
-   var settlement=typeof(PrototypeBootstrap).GetField("settlement",flags).GetValue(app);
+   var settlement=typeof(HuntSession).GetField("settlement",flags).GetValue(app);
    typeof(RoundSettlement).GetProperty("LastScore").SetValue(settlement,new RoundScore(false,quests));
-   typeof(PrototypeHud).GetField("resultShownAt",flags).SetValue(hud,Time.unscaledTime-100);
-   typeof(PrototypeHud).GetField("revealSkipped",flags).SetValue(hud,true);
+   typeof(HuntHud).GetField("resultShownAt",flags).SetValue(hud,Time.unscaledTime-100);
+   typeof(HuntHud).GetField("revealSkipped",flags).SetValue(hud,true);
    await Task.Delay(150);
-   Check(Time.frameCount>frame && typeof(PrototypeHud).GetField("resultRound",flags).GetValue(hud)==app.Round,"Long result is rendered by live phone HUD");
-   var drag=typeof(PrototypeHud).GetMethod("HandleResultDrag",flags);var view=new Rect(20,350,500,250);
+   Check(Time.frameCount>frame && typeof(HuntHud).GetField("resultRound",flags).GetValue(hud)==app.Round,"Long result is rendered by live phone HUD");
+   var drag=typeof(HuntHud).GetMethod("HandleResultDrag",flags);var view=new Rect(20,350,500,250);
    drag.Invoke(hud,new object[]{new Event{type=EventType.MouseDown,mousePosition=new Vector2(50,400)},view,5000f});
    drag.Invoke(hud,new object[]{new Event{type=EventType.MouseDrag,delta=new Vector2(0,-180)},view,5000f});
    Check(((Vector2)scroll.GetValue(hud)).y==180,"Finger drag scrolls result content");

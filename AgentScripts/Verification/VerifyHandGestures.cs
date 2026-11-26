@@ -60,7 +60,7 @@ public static class VerifyHandGestures
         Check(HandGestureInput.Map("Closed_Fist") == HandSign.Rock && HandGestureInput.Map("Open_Palm") == HandSign.Paper
             && HandGestureInput.Map("Victory") == HandSign.Scissors && HandGestureInput.Map("Thumb_Up") == HandSign.None,
             "RPS mapping");
-        var input = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset").handRecognition.CreateInput();
+        var input = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset").handRecognition.CreateInput();
         Check(input.Observe("Closed_Fist", .9f, 0) == HandSign.None
             && input.Observe("Closed_Fist", .9f, .1) == HandSign.None
             && input.Observe("Closed_Fist", .9f, .26) == HandSign.Rock, "stable pose emits once");
@@ -129,7 +129,7 @@ public static class VerifyHandGestures
 
     static void QuickBattleInput()
     {
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/SignalHunter/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/SignalHunter/Settings/GameSettings.asset");
         var input = settings.handRecognition.CreateInput();
         double time = 0;
         HandSign Sample(int index, int middle, int ring, int little, bool thumbOut, Quaternion rotation, string category = "None", float score = 0)

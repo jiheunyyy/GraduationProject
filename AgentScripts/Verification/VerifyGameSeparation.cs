@@ -16,8 +16,8 @@ public static class VerifyGameSeparation
     {
         int checks=0;
         void Check(bool value,string message){if(!value)throw new Exception(message);checks++;}
-        var source=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
-        var target=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunterSetup.SettingsPath);
+        var source=AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+        var target=AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunterSetup.SettingsPath);
         Check(source && target && source!=target,"Separate settings assets");
         target.ValidateFoundation(); target.ValidateDataAssets(); checks++;
         foreach(var path in AssetDatabase.GetDependencies(SignalHunterSetup.SettingsPath,true))
@@ -34,7 +34,7 @@ public static class VerifyGameSeparation
         identity.Validate();
         Check(identity.StorageDirectory!=RecordStore.DefaultDirectory,"Separate storage");
         Check(identity.androidIdentifier!=PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android),"Separate Android package");
-        Check(File.Exists(SignalHunterSetup.ScenePath) && File.Exists(PrototypeSceneSetup.ScenePath),"Both scenes present");
+        Check(File.Exists(SignalHunterSetup.ScenePath) && File.Exists(MoleHuntSceneSetup.ScenePath),"Both scenes present");
         return new {passed=checks};
     }
     public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>

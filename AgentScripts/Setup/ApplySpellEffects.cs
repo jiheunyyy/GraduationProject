@@ -48,7 +48,7 @@ public static class ApplySpellEffects
         material.SetShaderPassEnabled("DepthOnly", false); material.SetShaderPassEnabled("ShadowCaster", false);
         EditorUtility.SetDirty(material);
 
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(Game + "/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(Game + "/Settings/GameSettings.asset");
         var spells = settings.attackSpells.spells.Where(s => s).ToDictionary(s => s.id);
         var report = new List<string>(); var linked = new HashSet<string>();
         float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);

@@ -10,19 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb5aa7fd7b1831b4dae46de37a07b03a, type: 3}
-  m_Name: PrototypeSettings
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.PrototypeSettings
-  testBoss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
-  huntTarget: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
+  m_Name: GameSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.GameSettings
+  testBoss: {fileID: 11400000, guid: 2103785db98bdec4c9f294ed94787fe4, type: 2}
+  huntTarget: {fileID: 11400000, guid: 5e857b2310ea7004886934a60aca2bbe, type: 2}
   playerBattle:
     health: 100
-    damageReductionPercent: 0
     maximumCombo: 5
     attackSeconds: 0.65
-  attackSpells: {fileID: 11400000, guid: ae669f2010326a64cbcfeee08ff1f316, type: 2}
-  itemLoadout: {fileID: 11400000, guid: 93969fc417b882a4b8dc50680f502148, type: 2}
-  questDatabase: {fileID: 11400000, guid: 92159bbdfcabad94eb654ff3bfd68a5c, type: 2}
-  handRecognition: {fileID: 11400000, guid: 72215c8f62933ea4ba116ca371203c44, type: 2}
+  attackSpells: {fileID: 11400000, guid: 2feaa6bf54cc2294184335def66caff3, type: 2}
+  itemLoadout: {fileID: 11400000, guid: be915fce799c3d24c945cd6d638ef6dd, type: 2}
+  questDatabase: {fileID: 11400000, guid: 2debcc9baa48dd14ebce6e1f2347a593, type: 2}
+  handRecognition: {fileID: 11400000, guid: 2bb49fd7ab9b7e64a86bb1be5fe7a143, type: 2}
   cellSize: 0.1
   mergeHeightTolerance: 0.05
   walkableDistance: 1
@@ -74,11 +73,11 @@ MonoBehaviour:
   obstacleOutlineSearchRadius: 0.4
   obstacleOutlineMinimumHeight: 0.06
   obstacleOutlineSeconds: 0.5
-  arOcclusion: 0
+  arOcclusion: 1
   handForeground: 1
-  handImageLongEdge: 448
+  handImageLongEdge: 320
   handFrameInterval: 0.05
-  handMaskMaximumAge: 0.3
+  handMaskMaximumAge: 0.2
   holeOcclusionLift: 0.015
   arOcclusionDepthMode: 2
   obstacleDepthConfidence: 128
@@ -117,10 +116,10 @@ MonoBehaviour:
   shadowStrength: 0.85
   biomesEnabled: 1
   biomeDefinitions:
-  - {fileID: 11400000, guid: 5719881162e2510478d73932db10b8e2, type: 2}
-  - {fileID: 11400000, guid: 3959f95ce24893947be834ca81c6d443, type: 2}
-  - {fileID: 11400000, guid: 319d1e9975cf9384ab4c90c7708ec050, type: 2}
-  - {fileID: 11400000, guid: 5fad25ea23d3d5a409593fa09d74a4ad, type: 2}
+  - {fileID: 11400000, guid: 35187d63c6df9d542965fc1fdd5918ac, type: 2}
+  - {fileID: 11400000, guid: e9e8ef709e4c8b248a79ed1ea7ffd041, type: 2}
+  - {fileID: 11400000, guid: 46e2a51ffe8e48a46b4870e0ac7626d3, type: 2}
+  - {fileID: 11400000, guid: 921e3a55b0f735848b9081dccbf25afe, type: 2}
   biomeRegionMinimumArea: 2
   biomeRegionMinimumShare: 0.4
   biomeHoleMargin: 0.3
@@ -153,16 +152,16 @@ MonoBehaviour:
   biomePitchMaximum: 1.2
   objectsEnabled: 1
   objectDefinitions:
-  - {fileID: 11400000, guid: ac43a1c80f1e0bf418d00ee3cb73c6e0, type: 2}
-  - {fileID: 11400000, guid: 3dab6d79be18ea2409debcead5130864, type: 2}
-  - {fileID: 11400000, guid: d9c2bdff2cc99fe408badb3a0fbf2dfa, type: 2}
-  - {fileID: 11400000, guid: 494bb5802c7fc5e41950357a2f8093ec, type: 2}
-  - {fileID: 11400000, guid: 0e5e6e57575b118468d05df7a0a28667, type: 2}
-  - {fileID: 11400000, guid: 72f355ded61a17e4484d1947ad096e47, type: 2}
-  - {fileID: 11400000, guid: 90fce3dae0cb93945bc61898284316cc, type: 2}
-  - {fileID: 11400000, guid: 8ac5b813a647f08489b1e2a1c628aa8c, type: 2}
-  - {fileID: 11400000, guid: 3a198e82a6928ba4a8c663a3cedb5498, type: 2}
-  - {fileID: 11400000, guid: abe7854654dcdbe468f4372de1e42a43, type: 2}
+  - {fileID: 11400000, guid: abe7e03ddbd9a5441908e002a35131ee, type: 2}
+  - {fileID: 11400000, guid: 7ccde67194763704d81fd9617c2e40c0, type: 2}
+  - {fileID: 11400000, guid: 74eca85bbeca81648977e3c69855d659, type: 2}
+  - {fileID: 11400000, guid: a41538653bbd3f24cb0dea92cabeed46, type: 2}
+  - {fileID: 11400000, guid: 7a4c45e21ee5c9546a61855d24f5946a, type: 2}
+  - {fileID: 11400000, guid: a1bbd67f16a79af48ab1c5d22b0985ba, type: 2}
+  - {fileID: 11400000, guid: 0a1ee8e0ce0373243818d03c9db28691, type: 2}
+  - {fileID: 11400000, guid: e3760e388905ec74eadfdacb2162312e, type: 2}
+  - {fileID: 11400000, guid: 03fdf5e6a65559a4aba67955719e0428, type: 2}
+  - {fileID: 11400000, guid: cbd136f7fa4d0684eb1f023b677c8697, type: 2}
   objectAreaPerObject: 2
   objectMaximum: 8
   objectDoublePatchArea: 0.8
@@ -184,10 +183,10 @@ MonoBehaviour:
   sensorSpacing: 0.3
   sensorVolume: 0.7
   sensorClip: {fileID: 8300000, guid: b23e72502f75bae4c8f10c7241dbc63d, type: 3}
-  scareClip: {fileID: 8300000, guid: a7c893549cd46e0488503206d49a2a32, type: 3}
-  successClip: {fileID: 8300000, guid: 82b77332b3a7c1e46820fd93de2aea86, type: 3}
-  failureClip: {fileID: 8300000, guid: 71e28800124e4e14bae06b5afa9e5914, type: 3}
-  flashClip: {fileID: 8300000, guid: 56a95ed78eb2a414f87b91db7648fb30, type: 3}
+  scareClip: {fileID: 8300000, guid: 68feb001b250e8945a61857473f36941, type: 3}
+  successClip: {fileID: 8300000, guid: b6f5c48c03d91ad4db7c4425e55d19b6, type: 3}
+  failureClip: {fileID: 8300000, guid: 15d629ad10bdd0e4a93571d8eb9eee6e, type: 3}
+  flashClip: {fileID: 8300000, guid: ca27b7519e9ff534d82c156186d061e4, type: 3}
   uiVolume: 0.3
   floorScanInterval: 0.2
   floorScanColumns: 40

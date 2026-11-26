@@ -13,9 +13,9 @@ public static class VerifyInventory
     public static object Run()
     {
         checks = 0;
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
         var holes = new[] { new Vector2(-1.5f,-1.5f), new Vector2(1.5f,-1.5f), new Vector2(1.5f,1.5f), new Vector2(-1.5f,1.5f) };
-        var round = new HuntRound(DesktopFloorProvider.Create(settings), holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1);
+        var round = new HuntRound(DesktopFloorProvider.Create(settings), holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new HuntInputQueue(), 1);
         Check(!round.TryUseItem("freeze") && round.Inventory.Count("freeze") == 1, "Before start does not consume");
         round.Start(); round.Tick(settings.confirmationSeconds + .01f);
         Check(round.TryUseItem("freeze"), "Freeze accepted");
@@ -41,7 +41,7 @@ public static class VerifyInventory
     }
 
     // The lure item: the monster comes to where the player stood, stays, and goes on; it is no stimulus.
-    static void Lure(PrototypeSettings settings, Vector2[] holes)
+    static void Lure(GameSettings settings, Vector2[] holes)
     {
         const float reach = 3, stay = 4;
         var rules = settings.CreateRoundRules();
@@ -50,7 +50,7 @@ public static class VerifyInventory
             var supplies = new HuntInventory(new[] { new HuntItemDefinition("bell", "방울", "", HuntItemEffect.Lure, stay, reach) });
             supplies.Add("bell", 4); return supplies;
         };
-        var round = new HuntRound(DesktopFloorProvider.Create(settings), holes, settings.CreateHuntRules(4), rules, new PrototypeInputQueue(), 1);
+        var round = new HuntRound(DesktopFloorProvider.Create(settings), holes, settings.CreateHuntRules(4), rules, new HuntInputQueue(), 1);
         round.Start(); round.Tick(settings.confirmationSeconds + .01f);
         var sim = round.Simulation; var bag = round.Inventory;
         void Stand(Vector2 ground) { round.Player = new PlayerPose(new Vector3(ground.x, 1.4f, ground.y), Quaternion.identity, true); sim.Player = round.Player; }

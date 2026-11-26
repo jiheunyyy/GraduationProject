@@ -32,17 +32,17 @@ public static class ReviewQuestUi
                     if (Regex.IsMatch(quests[i].Name + quests[i].Description + progress.Detail, "[A-Za-z]")) throw new Exception("English visible in " + kind);
                     checkedKinds++;
                 }
-                typeof(PrototypeBootstrap).GetProperty("Quests").SetValue(app, new QuestSet(quests, 1));
+                typeof(HuntSession).GetProperty("Quests").SetValue(app, new QuestSet(quests, 1));
                 app.StartRound(); app.Sensors.FreezeGame = true;
                 await Task.Delay(200);
                 await VerificationScope.Capture("Temp/QuestData/quests-countdown-" + pair + ".png");
                 app.Round.Tick(app.settings.confirmationSeconds + .01f); await Task.Delay(100);
-                typeof(PrototypeHud).GetField("questsExpanded", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(app.hud, true);
+                typeof(HuntHud).GetField("questsExpanded", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(app.hud, true);
                 await Task.Delay(200);
                 await VerificationScope.Capture("Temp/QuestData/quests-playing-" + pair + ".png");
             }
             return new { checkedKinds, captures = 6 };
         }
-        finally { typeof(PrototypeBootstrap).GetProperty("Quests").SetValue(app, original); }
+        finally { typeof(HuntSession).GetProperty("Quests").SetValue(app, original); }
     }
 }

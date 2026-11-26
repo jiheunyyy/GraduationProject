@@ -82,7 +82,7 @@ namespace SignalHunter.Editor
             if(product==identity.title || id==identity.androidIdentifier)
             {
                 Debug.LogWarning($"[Signal Hunter build] ProjectSettings still carried the Signal Hunter identity ({product} / {id}); restoring the mole game identity first.");
-                product=MoleHunt.Editor.PrototypeAndroidBuild.ProductName; id=MoleHunt.Editor.PrototypeAndroidBuild.ApplicationIdentifier;
+                product=MoleHunt.Editor.MoleHuntAndroidBuild.ProductName; id=MoleHunt.Editor.MoleHuntAndroidBuild.ApplicationIdentifier;
                 PlayerSettings.productName=product; PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,id);
             }
             // The same for the icon: one left behind by a build that did not finish goes back to the mole game's first.

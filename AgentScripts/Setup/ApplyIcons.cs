@@ -39,7 +39,7 @@ public static class ApplyIcons
             assign(icon); EditorUtility.SetDirty(asset); report.Add(label + " -> " + icon.name);
         }
         var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Game + "/Settings/Catalog.asset");
-        var prototype = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(Game + "/Settings/PrototypeSettings.asset");
+        var prototype = AssetDatabase.LoadAssetAtPath<GameSettings>(Game + "/Settings/GameSettings.asset");
         foreach (var material in catalog.materials.Where(m => m)) Set(material, "material " + material.id, Icon(material.id), i => material.icon = i);
         foreach (var item in catalog.items.Where(i => i)) Set(item, "item " + item.id, Icon(item.id), i => item.icon = i);
         foreach (var slot in catalog.equipmentSlots.Where(s => s)) Set(slot, "slot " + slot.id, Icon("slot_" + slot.id), i => slot.icon = i);

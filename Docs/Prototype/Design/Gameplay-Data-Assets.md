@@ -1,6 +1,6 @@
 # 게임 데이터 편집
 
-`PrototypeSettings.asset`에는 사용할 데이터 에셋 참조를 연결한다. 종류별 값은 아래 에셋에서 편집한다.
+`GameSettings.asset`에는 사용할 데이터 에셋 참조를 연결한다. 종류별 값은 아래 에셋에서 편집한다.
 
 | 대상 | 경로 (`Assets/_Project/Games/MoleHunt/Settings` 기준) | 편집 내용 |
 |---|---|---|
@@ -37,6 +37,6 @@ Create → Mole Hunt → Items → Item으로 아이템을 만들고 지급 목�
 
 Points와 Experience는 독립된 값이다. 점수 0·경험치만 있는 퀘스트도 지원한다. `QuestProgress.Experience`와 `RoundScore.Experience`로 달성 보상을 집계하고, `RoundRecord.experience` 및 각 `QuestRecord.experience`에 저장한다. 과거 기록의 누락된 경험치는 0으로 읽으며 점수를 경험치로 자동 환산하지 않는다.
 
-`PrototypeBootstrap.ExperienceRewardReady(roundId, experience)`는 한 라운드 결과가 확정될 때 한 번 전달되는 연동 지점이다. 저장 재시도와 결과 화면 재표시는 이 이벤트를 다시 발생시키지 않는다. **플레이어 누적 경험치·레벨 곡선·레벨업 UI는 아직 구현하지 않았다.** 이후 레벨 서비스는 처리한 roundId를 영구 저장하고, 미처리 라운드 기록을 복구할 수 있어야 앱 재실행에도 경험치를 중복 지급하거나 누락하지 않는다. 현재 이벤트만으로 계정 경험치 지급이 완료되는 것은 아니다.
+`HuntSession.ExperienceRewardReady(roundId, experience)`는 한 라운드 결과가 확정될 때 한 번 전달되는 연동 지점이다. 저장 재시도와 결과 화면 재표시는 이 이벤트를 다시 발생시키지 않는다. **플레이어 누적 경험치·레벨 곡선·레벨업 UI는 아직 구현하지 않았다.** 이후 레벨 서비스는 처리한 roundId를 영구 저장하고, 미처리 라운드 기록을 복구할 수 있어야 앱 재실행에도 경험치를 중복 지급하거나 누락하지 않는다. 현재 이벤트만으로 계정 경험치 지급이 완료되는 것은 아니다.
 
 기록에는 퀘스트 고유 ID를 함께 저장한다. 기존 기록은 조건 종류로 이름을 찾는 호환 경로를 사용한다. 아이템·퀘스트의 표시 이름은 바꿔도 되지만 저장 식별용 ID는 유지한다.

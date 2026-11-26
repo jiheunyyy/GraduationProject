@@ -17,7 +17,7 @@ namespace ArHunt
         Func<Vector2, Vector2[]> outlineAt;
         public int Count => markers.Count;
         /// <summary>Materials come from the board view (same shader as the obstacle lines); outlineAt is the depth input's measured footprint lookup.</summary>
-        public void Initialize(PrototypeBoardView board, Func<Vector2, Vector2[]> outlineAt)
+        public void Initialize(BoardView board, Func<Vector2, Vector2[]> outlineAt)
         {
             sensorMaterial = board.LineMaterial(new Color(.25f, .55f, .95f));
             blinkMaterial = board.LineMaterial(new Color(1f, .9f, .25f));
@@ -31,11 +31,11 @@ namespace ArHunt
                 keep.Add(sensor.Id);
                 if (!markers.TryGetValue(sensor.Id, out var m))
                 {
-                    var root = PrototypeBoardView.Polygon("Sensor #" + sensor.Id, Array.Empty<Vector2>(), sensorMaterial, transform);
+                    var root = BoardView.Polygon("Sensor #" + sensor.Id, Array.Empty<Vector2>(), sensorMaterial, transform);
                     m = new Marker { Root = root, Line = root.GetComponent<LineRenderer>() }; markers[sensor.Id] = m;
                 }
                 // The outline may be measured after registration (or never, on the PC): refresh it like the obstacles do.
-                PrototypeBoardView.SetObjectOutline(m.Line, sensor.Position, outlineAt?.Invoke(sensor.Position));
+                BoardView.SetObjectOutline(m.Line, sensor.Position, outlineAt?.Invoke(sensor.Position));
                 // Use the simulation clock so pausing freezes the blink as well as movement.
                 // Occupancy also covers a sensor resynced after tracking resumes.
                 bool blink = sensor.Inside && Mathf.Repeat(now, .2f) < .1f;

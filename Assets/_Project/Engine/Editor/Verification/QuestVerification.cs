@@ -11,12 +11,12 @@ namespace ArHunt.Editor
     /// <summary>Expansion stage 5: quest selection, judgement pairs (works / does not), biome visits by segment, the score.</summary>
     public static class QuestVerification
     {
-        static QuestDatabase Database => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).questDatabase;
+        static QuestDatabase Database => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).questDatabase;
         static Quest TestQuest(QuestKind kind,string[] ids=null,IEnumerable<BiomeDefinition> definitions=null) => new Quest(kind,ids,definitions,Database.quests.First(q=>q.condition==kind));
         static QuestSet Select(QuestCapabilities c,int seed,int count=-1) => QuestSet.Select(c,seed,count,Database);
         static RoundScore Compute(QuestSet set,RoundEventLog events,bool won,int limit=3) => RoundScore.Compute(set,events,won,Database);
         static List<string> checks;
-        static BiomeDefinition[] Definitions => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).biomeDefinitions;
+        static BiomeDefinition[] Definitions => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).biomeDefinitions;
         static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
         static RoundEventLog Log(params (RoundEventKind kind, RoundEventSource source, int id, string detail)[] events)
         {
@@ -112,33 +112,33 @@ namespace ArHunt.Editor
                 Check(Mathf.Abs(lOne.Last(RoundEventKind.BiomeEntered).Value.Time - 1) < .001f && Mathf.Abs(lMany.Last(RoundEventKind.BiomeEntered).Value.Time - 1) < .001f,
                     $"the entry time is the boundary crossing (1.0 s) in one tick ({lOne.Last(RoundEventKind.BiomeEntered).Value.Time:F4}) and in twenty ({lMany.Last(RoundEventKind.BiomeEntered).Value.Time:F4})");
                 // Review fix 2: the round consumes segments once, right after the simulation moves — the arrival tick included.
-                var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
                 var floor = DesktopFloorProvider.Create(settings);
                 var holes = new[] { new Vector2(-1.5f, -1.5f), new Vector2(1.5f, -1.5f), new Vector2(1.5f, 1.5f), new Vector2(-1.5f, 1.5f) };
-                var queue = new PrototypeInputQueue();
+                var queue = new HuntInputQueue();
                 var round = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), queue, 1);
                 round.Start(); round.Tick(settings.confirmationSeconds + .01f); round.Tick(.5f);
                 // A patch of the destination burrow's surroundings, attached after the first move so the mole is outside it.
                 int dest = round.Simulation.Destination; var around = new List<int>();
                 for (int i = 0; i < floor.Count; i++) if (Vector2.Distance(floor.Centre(i), holes[dest]) < .35f) around.Add(i);
                 var ring = BiomeLayout.Manual(floor, around, 0, new List<BiomeDefinition> { swamp });
-                var r2 = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1); r2.SetBiomes(ring);
+                var r2 = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new HuntInputQueue(), 1); r2.SetBiomes(ring);
                 r2.Start(); r2.Tick(settings.confirmationSeconds + .01f);
                 for (int i = 0; i < 2400 && r2.Phase == RoundPhase.Playing; i++) r2.Tick(.05f);
                 Check(r2.Visits != null && r2.Events.CountOf(RoundEventKind.BiomeEntered) >= 1, $"the round's own tracker saw the entry into the patch around the burrow it arrived at (phase {r2.Phase})");
                 // Review fix 3: toggling biomes mid-round swaps the tracker. OFF: passing the patch records nothing; ON while outside: the next pass records; ON while inside: the switch itself is no entry.
-                var offRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1); offRound.SetBiomes(ring);
+                var offRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new HuntInputQueue(), 1); offRound.SetBiomes(ring);
                 offRound.Start(); offRound.Tick(settings.confirmationSeconds + .01f); offRound.SetBiomes(null);
                 for (int i = 0; i < 2400 && offRound.Phase == RoundPhase.Playing; i++) offRound.Tick(.05f);
                 Check(offRound.Visits == null && offRound.Events.CountOf(RoundEventKind.BiomeEntered) == 0, "biomes switched off during play: no visit events");
-                var onRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1);
+                var onRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new HuntInputQueue(), 1);
                 onRound.Start(); onRound.Tick(settings.confirmationSeconds + .01f); onRound.Tick(.5f); onRound.SetBiomes(ring);
                 Check(onRound.Visits != null && onRound.Events.CountOf(RoundEventKind.BiomeEntered) == 0, "biomes switched on while the mole is outside: a tracker, no event yet");
                 for (int i = 0; i < 2400 && onRound.Phase == RoundPhase.Playing; i++) onRound.Tick(.05f);
                 Check(onRound.Events.CountOf(RoundEventKind.BiomeEntered) >= 1, "…and the pass afterwards is recorded");
                 var everywhere = new List<int>(); for (int i = 0; i < floor.Count; i++) everywhere.Add(i);
                 var all = BiomeLayout.Manual(floor, everywhere, 0, new List<BiomeDefinition> { swamp });
-                var insideRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new PrototypeInputQueue(), 1);
+                var insideRound = new HuntRound(floor, holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), new HuntInputQueue(), 1);
                 insideRound.Start(); insideRound.Tick(settings.confirmationSeconds + .01f); insideRound.SetBiomes(all); insideRound.Tick(1);
                 Check(insideRound.Events.CountOf(RoundEventKind.BiomeEntered) == 0, "biomes switched on while the mole is already inside a patch: the switch is no entry");
                 int afterArrival = r2.Events.CountOf(RoundEventKind.BiomeEntered); r2.Tick(0); r2.Tick(0);

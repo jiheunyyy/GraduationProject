@@ -12,7 +12,7 @@ namespace ArHunt
     /// </summary>
     public sealed class PhoneVoiceInput : MonoBehaviour
     {
-        PrototypeBootstrap app;
+        HuntSession app;
         bool paused, running;
 #if UNITY_ANDROID && !UNITY_EDITOR
         bool requested;
@@ -30,7 +30,7 @@ namespace ArHunt
         int responseGeneration;
         void ShowVoiceFeedback(string message)
         { VoiceFeedback = message; VoiceFeedbackUntil = Time.realtimeSinceStartupAsDouble + 2; }
-        void ReceiveResult(PrototypeInputResult result, HuntRound round, int generation)
+        void ReceiveResult(HuntInputResult result, HuntRound round, int generation)
         {
             if(!this || generation!=responseGeneration || round!=app.Round) return;
             GameResponseMilliseconds=(Time.realtimeSinceStartupAsDouble-result.Input.Timestamp)*1000;
@@ -218,7 +218,7 @@ namespace ArHunt
             else if (!needed && running) StopSensors();
         }
         public void StopSensors() { running = false; Practicing = false; speech.Stop(); pendingVoice = 0; Status = "음성 인식 중지"; }
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         {
             app = owner;
             Keyword.Similarity = app.settings.voiceSimilarity;
@@ -270,7 +270,7 @@ namespace ArHunt
                 if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !app.GameplayPaused)
                 {
                     var round = app.Round; int generation=responseGeneration;
-                    app.Inputs.SubmitTracked(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Voice, pose.Ground, pose, now),
+                    app.Inputs.SubmitTracked(new HuntInput(HuntInputKind.Stomp, HuntInputSource.Voice, pose.Ground, pose, now),
                         result => ReceiveResult(result,round,generation));
                     Delivered++; Delivery = "게임에 음성 놀래키기 전달";
                 }

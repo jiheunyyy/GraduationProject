@@ -11,7 +11,7 @@ public static class VerifyVoiceLifecycle
  public static Task<object> Runtime() => VerificationScope.RunAsync(() => new VerificationScope(), async scope =>
  {
   if(!Application.isPlaying)throw new Exception("Play mode required");
-  var app=Object.FindAnyObjectByType<PrototypeBootstrap>();var go=scope.Own(new GameObject("Voice lifecycle verification"));
+  var app=Object.FindAnyObjectByType<HuntSession>();var go=scope.Own(new GameObject("Voice lifecycle verification"));
   var voice=go.AddComponent<PhoneVoiceInput>();voice.Initialize(app);
   var flags=BindingFlags.NonPublic|BindingFlags.Instance;
   var speech=(AndroidKeywordListener)typeof(PhoneVoiceInput).GetField("speech",flags).GetValue(voice);
@@ -45,7 +45,7 @@ public static class VerifyVoiceLifecycle
  });
  public static object Regression()
  {
-  var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+  var app=Object.FindAnyObjectByType<HuntSession>();
   string key=app.PreferenceKey("ScarePhrase");bool had=PlayerPrefs.HasKey(key);string saved=PlayerPrefs.GetString(key);
   try{return new{rules=ArHunt.Editor.VoiceVerification.Run(),live=ArHunt.Editor.VoiceVerification.Live()};}
   finally{if(had)PlayerPrefs.SetString(key,saved);else PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();app.Sensors.StopSensors();app.ReturnToOpening();}

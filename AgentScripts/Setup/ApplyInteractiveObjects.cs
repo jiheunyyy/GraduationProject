@@ -11,14 +11,14 @@ using UnityEngine;
 /// Links the downloaded object models (Assets/_Project/Engine/Models/Objects, originals in ModelSources/오브젝트)
 /// to the game: one prefab per model, scaled to its gameplay height with the pivot on the ground and URP Lit
 /// materials; the ten InteractiveObjectDefinition assets and the four biome definitions; both lists in
-/// PrototypeSettings. Re-runnable: existing prefabs, materials and definitions are overwritten in place.
+/// GameSettings. Re-runnable: existing prefabs, materials and definitions are overwritten in place.
 /// Run: unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
 /// </summary>
 public static class ApplyInteractiveObjects
 {
     const string Models = "Assets/_Project/Engine/Models/Objects";
     const string Objects = "Assets/_Project/Games/MoleHunt/Settings/Objects", Biomes = "Assets/_Project/Games/MoleHunt/Settings/Biomes";
-    const string SettingsPath = "Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset";
+    const string SettingsPath = "Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset";
     // Trees stand above the other props; snowman and scarecrow share the same height.
     const float Tall = .35f, TreeHeight = .65f, Small = .18f;
 
@@ -102,8 +102,8 @@ public static class ApplyInteractiveObjects
     {
         if (File.Exists(BellSource) && !File.Exists(BellColor)) AdjustBellTexture();
         var report = new List<object>();
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SettingsPath);
-        if (!settings) throw new InvalidOperationException("PrototypeSettings missing: " + SettingsPath);
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(SettingsPath);
+        if (!settings) throw new InvalidOperationException("GameSettings missing: " + SettingsPath);
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         var prefabs = new Dictionary<string, GameObject>();
         GameObject Prefab(Model m)

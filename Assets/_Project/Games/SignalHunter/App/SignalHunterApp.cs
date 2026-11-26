@@ -6,10 +6,10 @@ namespace SignalHunter
 {
     /// <summary>Signal Hunter's product flow. Hunt, AR and combat are supplied by the existing session host.</summary>
     [DefaultExecutionOrder(-250)]
-    [RequireComponent(typeof(PrototypeBootstrap))]
+    [RequireComponent(typeof(HuntSession))]
     public sealed partial class SignalHunterApp : MonoBehaviour, IGameFrontEnd
     {
-        public PrototypeBootstrap session;
+        public HuntSession session;
         public GameIdentity identity;
         public enum Page { Title, Home, Inventory, Codex, Crafting, BossStages }
         public Page CurrentPage { get; private set; } = Page.Title;
@@ -22,7 +22,7 @@ namespace SignalHunter
 
         void Awake()
         {
-            if (!session) session = GetComponent<PrototypeBootstrap>();
+            if (!session) session = GetComponent<HuntSession>();
             if (!identity) throw new System.InvalidOperationException("Signal Hunter identity is required.");
             identity.Validate();
             session.gameIdentity = identity;
@@ -57,7 +57,7 @@ namespace SignalHunter
         /// its set at random. Scanning and the hunt have none (the player listens for the monster), and a decided
         /// battle goes quiet for its win or lose jingle.
         /// </summary>
-        public static string MusicFor(PrototypeBootstrap session)
+        public static string MusicFor(HuntSession session)
         {
             var battle = session.Boss;
             if (battle.Active)

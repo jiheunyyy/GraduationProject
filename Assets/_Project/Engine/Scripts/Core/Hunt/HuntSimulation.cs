@@ -20,7 +20,7 @@ namespace ArHunt.Core
     public sealed class HuntSimulation
     {
         readonly HuntRules rules;
-        readonly PrototypeInputQueue inputs;
+        readonly HuntInputQueue inputs;
         readonly System.Random random;
         readonly List<string> recoveryLog = new List<string>();
         float pauseRemaining, retryRemaining, blockedSeconds;
@@ -101,13 +101,13 @@ namespace ArHunt.Core
         public string LastLureResult { get; private set; }
         /// <summary>Counts each time a fleeing mole crossed the trap with too much breath to be caught; the HUD shows a note.</summary>
         public int TrapPasses { get; private set; }
-        public PrototypeInput LastInput { get; private set; }
+        public HuntInput LastInput { get; private set; }
 
         /// <summary>Round facts (expansion plan §2). Shared with the round that owns this simulation; never null.</summary>
         public RoundEventLog Events { get; }
         /// <summary>Set by the round that owns this simulation: it commits the tick's events after its trackers. Standalone (tests) the simulation commits itself.</summary>
         public bool OwnerCommits { get; set; }
-        public HuntSimulation(HuntNavigation navigation, HuntRules rules, PrototypeInputQueue inputs,
+        public HuntSimulation(HuntNavigation navigation, HuntRules rules, HuntInputQueue inputs,
             int startHole = 0, int seed = 1, RoundEventLog events = null)
         {
             Events = events ?? new RoundEventLog();
@@ -598,26 +598,26 @@ namespace ArHunt.Core
             segments.Clear();
             Events.BeginTick();
             // Scares (voice, object, obstacle) first, lures after: in one tick a scare always beats a lure.
-            var lures = new List<PrototypeInput>();
+            var lures = new List<HuntInput>();
             while (inputs.TryRead(out var input))
             {
                 LastInput = input; InputCount++;
-                if (input.Kind == PrototypeInputKind.Stomp)
+                if (input.Kind == HuntInputKind.Stomp)
                 {
                     StompInputs++;
                     bool accepted = HuntNavigation.Finite(input.GroundPosition) && Scare(input.GroundPosition, rules.StompRange, true, RoundEventSource.Voice);
                     if (accepted) EffectiveStomps++;
                     input.Complete(accepted, HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치");
                 }
-                else if (input.Kind == PrototypeInputKind.ScareAt)
+                else if (input.Kind == HuntInputKind.ScareAt)
                 {
                     ObjectScareInputs++;
                     bool accepted = HuntNavigation.Finite(input.GroundPosition) && Scare(input.GroundPosition, input.Radius, false, RoundEventSource.Object);
                     input.Complete(accepted, HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치");
                 }
-                else if (input.Kind == PrototypeInputKind.LureAt) lures.Add(input);
-                else if (input.Kind == PrototypeInputKind.ObstacleRequested) { ObstacleInputs++; bool accepted = RegisterObstacle(input.GroundPosition); input.Complete(accepted, ObstacleFeedback); }
-                else if (input.Kind == PrototypeInputKind.ObstacleReleaseRequested) { ReleaseInputs++; bool accepted = RemoveObstacle(input.InstallationId); input.Complete(accepted, accepted ? "장애물 해제" : "이미 해제된 장애물"); }
+                else if (input.Kind == HuntInputKind.LureAt) lures.Add(input);
+                else if (input.Kind == HuntInputKind.ObstacleRequested) { ObstacleInputs++; bool accepted = RegisterObstacle(input.GroundPosition); input.Complete(accepted, ObstacleFeedback); }
+                else if (input.Kind == HuntInputKind.ObstacleReleaseRequested) { ReleaseInputs++; bool accepted = RemoveObstacle(input.InstallationId); input.Complete(accepted, accepted ? "장애물 해제" : "이미 해제된 장애물"); }
                 else { FlashInputs++; LastDecision = "빛 입력은 한 판 진행기가 처리해요"; input.Complete(false, LastDecision); }
             }
             foreach (var lure in lures)

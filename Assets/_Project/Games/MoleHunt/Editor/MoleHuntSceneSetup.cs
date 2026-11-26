@@ -12,11 +12,11 @@ using ArHunt.Editor;
 
 namespace MoleHunt.Editor
 {
-    public static class PrototypeSceneSetup
+    public static class MoleHuntSceneSetup
     {
         public const string Root = "Assets/_Project/Games/MoleHunt", EngineRoot = "Assets/_Project/Engine";
         public const string ScenePath = Root + "/Scenes/Prototype_Main.unity";
-        public const string SettingsPath = Root + "/Settings/PrototypeSettings.asset";
+        public const string SettingsPath = Root + "/Settings/GameSettings.asset";
         const string ArPrefab = "Assets/Samples/XR Interaction Toolkit/3.5.1/AR Starter Assets/Prefabs/XR Origin (AR Rig).prefab";
 
         [MenuItem("Mole Hunt/Prototype/Create Stage 1 Scene")]
@@ -32,10 +32,10 @@ namespace MoleHunt.Editor
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArPrefab);
             if (!prefab) throw new InvalidOperationException("AR rig prefab is missing.");
             EnsureFolder(Root + "/Scenes"); EnsureFolder(Root + "/Settings"); EnsureFolder(EngineRoot + "/Materials");
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SettingsPath);
+            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(SettingsPath);
             if (!settings)
             {
-                settings = ScriptableObject.CreateInstance<PrototypeSettings>();
+                settings = ScriptableObject.CreateInstance<GameSettings>();
                 AssetDatabase.CreateAsset(settings, SettingsPath);
             }
             var original = SceneManager.GetActiveScene();
@@ -43,10 +43,10 @@ namespace MoleHunt.Editor
             SceneManager.SetActiveScene(scene);
             try
             {
-                var app = new GameObject("Prototype - shared simulation and adapters").AddComponent<PrototypeBootstrap>();
+                var app = new GameObject("Prototype - shared simulation and adapters").AddComponent<HuntSession>();
                 app.settings = settings;
                 app.boardRoot = new GameObject("Board frame - one unit equals one metre").transform;
-                var view = app.boardRoot.gameObject.AddComponent<PrototypeBoardView>();
+                var view = app.boardRoot.gameObject.AddComponent<BoardView>();
                 app.boardView = view;
                 view.floorMaterial = Material("Floor", new Color(.14f, .19f, .19f));
                 view.observedMaterial = Material("Observed", new Color(.15f, .39f, .32f));
@@ -56,7 +56,7 @@ namespace MoleHunt.Editor
                 view.requestMaterial = Material("InputRequest", new Color(1, .66f, .25f));
                 var audio = new GameObject("Underground movement audio");
                 audio.transform.SetParent(app.boardRoot, false);
-                app.audioOutput = audio.AddComponent<PrototypeAudioOutput>();
+                app.audioOutput = audio.AddComponent<AudioOutput>();
 
                 app.desktopRig = new GameObject("Desktop rig");
                 var camera = new GameObject("PC camera", typeof(Camera), typeof(AudioListener));
@@ -96,7 +96,7 @@ namespace MoleHunt.Editor
                 app.arSession = new GameObject("AR Session", typeof(ARSession), typeof(ARInputManager));
                 app.arRig.SetActive(false); app.arSession.SetActive(false);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(app.arRig);
-                app.hud = app.gameObject.AddComponent<PrototypeHud>();
+                app.hud = app.gameObject.AddComponent<HuntHud>();
                 app.hud.bootstrap = app;
                 if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Scene save failed.");
                 AssetDatabase.SaveAssetIfDirty(settings);

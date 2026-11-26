@@ -26,7 +26,7 @@ namespace ArHunt
             e.count = now - e.time <= 1 ? e.count + 1 : 1; e.time = now; evidence[key] = e;
             return e.count >= Mathf.Max(1, requiredFrames);
         }
-        public void Reset(PrototypeSettings s)
+        public void Reset(GameSettings s)
         {
             ClearEvidence();
             Brightness.DarkEnter = s.brightnessDarkEnter; Brightness.DarkExit = s.brightnessDarkExit;
@@ -34,7 +34,7 @@ namespace ArHunt
             GrayWorld.MinimumGain = s.grayWorldGainMin; GrayWorld.MaximumGain = s.grayWorldGainMax; GrayWorld.UpdateRate = s.grayWorldUpdateRate; GrayWorld.Reset();
             darkSince = double.NegativeInfinity; DarkWarning = null;
         }
-        public void AnalyzeFrame(NativeArray<byte> data, int width, int height, bool grayWorld, double now, PrototypeSettings settings)
+        public void AnalyzeFrame(NativeArray<byte> data, int width, int height, bool grayWorld, double now, GameSettings settings)
         {
             // Frame brightness and channel means over the same downsampled buffer (every 2nd pixel each way).
             double sumR = 0, sumG = 0, sumB = 0; int samples = 0, referenceCount = 0;

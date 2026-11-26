@@ -5,19 +5,19 @@ namespace ArHunt
 {
     public sealed class VirtualMaterialTrial : MonoBehaviour
     {
-        PrototypeBootstrap app;
-        PrototypeAudioOutput audioOutput;
-        PrototypeHapticOutput haptics;
+        HuntSession app;
+        AudioOutput audioOutput;
+        HapticOutput haptics;
         public bool Running { get; private set; }
         public float Position { get; private set; }
         public FloorMaterial Material => FloorMaterials.Virtual(new Vector2(Position, 0));
         public FloorMaterial HapticMaterial => haptics ? haptics.Material : FloorMaterial.Earth;
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         {
             app = owner;
             var output = new GameObject("Virtual material transition diagnostic"); output.transform.SetParent(transform, false);
-            audioOutput = output.AddComponent<PrototypeAudioOutput>(); audioOutput.Initialize(app.settings);
-            haptics = output.AddComponent<PrototypeHapticOutput>(); haptics.Initialize(app.settings);
+            audioOutput = output.AddComponent<AudioOutput>(); audioOutput.Initialize(app.settings);
+            haptics = output.AddComponent<HapticOutput>(); haptics.Initialize(app.settings);
         }
         public void Begin()
         {

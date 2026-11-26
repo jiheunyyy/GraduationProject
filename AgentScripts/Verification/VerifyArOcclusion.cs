@@ -18,7 +18,7 @@ public static class VerifyArOcclusion
         var camera = app.arInput.playerCamera;
         var manager = camera.GetComponent<AROcclusionManager>();
         var planes = app.arRig.GetComponent<ARPlaneManager>();
-        var desktop = typeof(PrototypeBootstrap).GetProperty(nameof(app.Desktop));
+        var desktop = typeof(HuntSession).GetProperty(nameof(app.Desktop));
         bool wasDesktop = app.Desktop, wasEnabled = manager.enabled, wasTracking = planes.enabled;
         try
         {

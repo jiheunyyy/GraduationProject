@@ -13,7 +13,7 @@ namespace ArHunt.Editor
         [MenuItem("Mole Hunt/Prototype/Verify Floor Stability")]
         public static void RunAll()
         {
-            Debug.Log(PrototypeVerification.Rules());
+            Debug.Log(FoundationVerification.Rules());
             Debug.Log(RoundVerification.Run());
             Debug.Log(BehaviourVerification.Run());
             checks = 0;

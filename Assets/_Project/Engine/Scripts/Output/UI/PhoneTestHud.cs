@@ -7,7 +7,7 @@ namespace ArHunt
     /// <summary>Landscape phone laboratory: counters continue after a game ends.</summary>
     public sealed class PhoneTestHud : MonoBehaviour
     {
-        public PrototypeBootstrap app;
+        public HuntSession app;
         public bool scanTab;
         readonly FloorScanPanel scanPanel = new FloorScanPanel();
         public bool torchTab = true;
@@ -117,7 +117,7 @@ namespace ArHunt
                             $"{(result.Won ? "성공" : "실패")} · {result.Seconds:F1}초\n놀래키기 {result.Stomps}회 · 물건 {result.Objects}개 · 빛 {result.Lights}회", 19);
                     }
                     GUI.enabled = round.LightEnabled && !input.FreezeGame;
-                    if (GUI.Button(new Rect(width - 196, 530, 168, 48), $"빛 사용 · {round.LightsRemaining}회")) app.SubmitButton(PrototypeInputKind.FlashRequested);
+                    if (GUI.Button(new Rect(width - 196, 530, 168, 48), $"빛 사용 · {round.LightsRemaining}회")) app.SubmitButton(HuntInputKind.FlashRequested);
                     GUI.enabled = true;
                 }
             }

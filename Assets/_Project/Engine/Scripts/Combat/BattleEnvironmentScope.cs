@@ -7,7 +7,7 @@ namespace ArHunt
     /// <summary>Restores the environment exactly as it was before combat.</summary>
     public sealed class BattleEnvironmentScope : System.IDisposable
     {
-        readonly PrototypeBootstrap app;
+        readonly HuntSession app;
         readonly bool depthEnabled, scannerEnabled, boardActive;
         readonly ARPlaneManager planes;
         readonly AROcclusionManager occlusion;
@@ -16,7 +16,7 @@ namespace ArHunt
         readonly Vector3 cameraPosition;
         readonly Quaternion cameraRotation;
         bool disposed;
-        public BattleEnvironmentScope(PrototypeBootstrap app, Camera camera)
+        public BattleEnvironmentScope(HuntSession app, Camera camera)
         {
             this.app = app; this.camera = camera;
             cameraPosition = camera.transform.position; cameraRotation = camera.transform.rotation;

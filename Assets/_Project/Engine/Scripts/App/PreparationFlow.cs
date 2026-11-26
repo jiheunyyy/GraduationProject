@@ -5,14 +5,14 @@ namespace ArHunt
     /// <summary>Owns preparation progress independently of the screen that displays it.</summary>
     public sealed class PreparationFlow
     {
-        readonly PrototypeBootstrap app;
+        readonly HuntSession app;
         PreparedField shownField;
         public event System.Action ResetOccurred;
         public bool ShownReady { get; private set; }
         public bool ScanConfirmed { get; private set; }
         public bool FieldShown { get; private set; }
         public bool VoiceReview { get; private set; }
-        public PreparationFlow(PrototypeBootstrap app) { this.app = app; }
+        public PreparationFlow(HuntSession app) { this.app = app; }
         public int Step => !ScanConfirmed ? 0 : !app.Sensors.VoiceReady || VoiceReview ? 1 : 2;
         public bool ScanDone => app.arInput.BoardPlaced && app.Prepared != null
             && app.FloorScanner.Area >= app.settings.minimumArea && app.arInput.Tracking && app.FloorScanner.PlayAreaReady;

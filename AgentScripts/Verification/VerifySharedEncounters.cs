@@ -14,7 +14,7 @@ public static class VerifySharedEncounters
 {
     public static object Core()
     {
-        var s=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+        var s=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         var catalog=s.attackSpells.BuildCatalog();
         var normal=s.huntTarget.BuildRules(s.playerBattle,true);
@@ -47,11 +47,11 @@ public static class VerifySharedEncounters
     }
     public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         var checks=new List<string>();void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add(text);}
         bool phonePreview=app.hud.PhonePreview;
         var originalStore=app.Records;var target=app.settings.huntTarget;var alternative=target.CreateRuntimeCopy();alternative.id="other-species";
-        var records=typeof(PrototypeBootstrap).GetProperty("Records");
+        var records=typeof(HuntSession).GetProperty("Records");
         int completions=0;void Completed(BattleCompletion value){completions++;}
         app.Boss.Completed+=Completed;
         try

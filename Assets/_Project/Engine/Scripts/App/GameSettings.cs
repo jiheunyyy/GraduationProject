@@ -17,7 +17,7 @@ namespace ArHunt
     }
 
     [CreateAssetMenu(menuName = "Mole Hunt/Prototype Settings")]
-    public sealed class PrototypeSettings : ScriptableObject
+    public sealed class GameSettings : ScriptableObject
     {
         [Header("보스전 시스템 테스트")]
         public MonsterDefinition testBoss;
@@ -37,7 +37,7 @@ namespace ArHunt
             runtimeHuntTarget=next;huntTarget=next;if(old)old.ReleaseRuntimeCopy();
         }
         /// <summary>One owned snapshot for preparation, models, rules and captured combat throughout this session.</summary>
-        public PrototypeSettings CreateHuntSessionCopy()
+        public GameSettings CreateHuntSessionCopy()
         {
             var copy = Instantiate(this);
             copy.hideFlags = HideFlags.HideAndDontSave;
@@ -56,12 +56,12 @@ namespace ArHunt
         /// reference fails before play instead of at the first capture or boss button.</summary>
         public void ValidateDataAssets()
         {
-            if (!huntTarget) throw new InvalidOperationException("PrototypeSettings: Hunt Target을 지정하세요.");
-            if (!testBoss) throw new InvalidOperationException("PrototypeSettings: Test Boss를 지정하세요.");
-            if (!attackSpells) throw new InvalidOperationException("PrototypeSettings: Attack Spell Database를 지정하세요.");
-            if (!itemLoadout) throw new InvalidOperationException("PrototypeSettings: Item Loadout을 지정하세요.");
-            if (!handRecognition) throw new InvalidOperationException("PrototypeSettings: Hand Recognition 설정을 지정하세요.");
-            if (questsEnabled && !questDatabase) throw new InvalidOperationException("PrototypeSettings: Quest Database를 지정하세요.");
+            if (!huntTarget) throw new InvalidOperationException("GameSettings: Hunt Target을 지정하세요.");
+            if (!testBoss) throw new InvalidOperationException("GameSettings: Test Boss를 지정하세요.");
+            if (!attackSpells) throw new InvalidOperationException("GameSettings: Attack Spell Database를 지정하세요.");
+            if (!itemLoadout) throw new InvalidOperationException("GameSettings: Item Loadout을 지정하세요.");
+            if (!handRecognition) throw new InvalidOperationException("GameSettings: Hand Recognition 설정을 지정하세요.");
+            if (questsEnabled && !questDatabase) throw new InvalidOperationException("GameSettings: Quest Database를 지정하세요.");
             var errors = attackSpells.ValidationErrors(playerBattle.maximumCombo);
             if (errors.Count > 0) throw new InvalidOperationException(attackSpells.name + ":" + System.Environment.NewLine + string.Join(System.Environment.NewLine, errors));
         }
@@ -374,7 +374,7 @@ namespace ArHunt
         [Range(0, 1)] public float lowSaturationThreshold = 0.2f;
         [Tooltip("갈색·주황 계열 중 이보다 어두우면 흙(짙은 갈색), 밝으면 나무(마루·원목)로 분류합니다.")]
         [Range(0, 1)] public float earthBrightnessThreshold = 0.42f;
-        public PrototypeColorRule ColorRule => new PrototypeColorRule(lowSaturationThreshold, earthBrightnessThreshold);
+        public FloorColorRule ColorRule => new FloorColorRule(lowSaturationThreshold, earthBrightnessThreshold);
 
         [Header("색 판정 안정화 (2단계) · 밝기 단계 · 화이트밸런스 · 칸별 투표")]
         [Tooltip("프레임 평균 휘도가 이 값 이하로 내려가면 Dark")]
@@ -509,14 +509,14 @@ namespace ArHunt
                 || float.IsNaN(desktopFloorSize.x) || float.IsNaN(desktopFloorSize.y)
                 || float.IsInfinity(desktopFloorSize.x) || float.IsInfinity(desktopFloorSize.y)
                 || normalSpeed <= 0 || desktopEyeHeight <= 0 || audioFarDistance <= audioNearDistance)
-                throw new InvalidOperationException("PrototypeSettings: check cell size, floor size, speed, eye height and audio distances.");
+                throw new InvalidOperationException("GameSettings: check cell size, floor size, speed, eye height and audio distances.");
             // The switch hold must be shorter than the shortest biome traverse, even at the tired speed, or a patch could pass unheard.
             if (biomesEnabled && soundSwitchHoldSeconds >= biomeMinimumTraverseSeconds / Mathf.Max(1, exhaustedSpeedMultiplier))
-                throw new InvalidOperationException("PrototypeSettings: soundSwitchHoldSeconds must be below biomeMinimumTraverseSeconds / exhaustedSpeedMultiplier.");
+                throw new InvalidOperationException("GameSettings: soundSwitchHoldSeconds must be below biomeMinimumTraverseSeconds / exhaustedSpeedMultiplier.");
             // Stage 5: a biome may slow the mole to a crawl or speed it up, but never stop it or make a patch unhearable.
             if (biomeDefinitions != null) foreach (var b in biomeDefinitions)
                 if (b && (b.speedMultiplier < .25f || b.speedMultiplier > 3 || float.IsNaN(b.speedMultiplier)))
-                    throw new InvalidOperationException($"PrototypeSettings: biome '{b.Id}' speedMultiplier must be within 0.25~3.");
+                    throw new InvalidOperationException($"GameSettings: biome '{b.Id}' speedMultiplier must be within 0.25~3.");
         }
     }
 }

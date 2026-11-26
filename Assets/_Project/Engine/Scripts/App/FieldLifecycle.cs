@@ -5,13 +5,13 @@ namespace ArHunt
 {
     public sealed class FieldLifecycle
     {
-        readonly PrototypeSettings settings;
-        readonly PrototypeInputQueue inputs;
+        readonly GameSettings settings;
+        readonly HuntInputQueue inputs;
         public FieldPreparer Preparer { get; }
         public FloorGrid Grid { get; private set; }
         public HuntRound Round { get; private set; }
         public string Message { get; private set; }
-        public FieldLifecycle(PrototypeSettings settings, PrototypeInputQueue inputs)
+        public FieldLifecycle(GameSettings settings, HuntInputQueue inputs)
         { this.settings=settings; this.inputs=inputs; Preparer=new FieldPreparer(settings); }
         public void Observe(FloorGrid grid) => Grid=grid;
         public bool Restart(bool desktop, bool boardPlaced, bool frozen, int layoutSeed, int roundSeed)

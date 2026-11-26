@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
-    /// <summary>Generation parameters (plan stage 3), copied out of PrototypeSettings so the provider is testable.</summary>
+    /// <summary>Generation parameters (plan stage 3), copied out of GameSettings so the provider is testable.</summary>
     public struct BiomeSettings
     {
         public float RegionMinimumArea, RegionMinimumShare;

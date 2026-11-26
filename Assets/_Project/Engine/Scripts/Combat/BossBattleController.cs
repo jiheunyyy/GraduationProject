@@ -9,7 +9,7 @@ namespace ArHunt
     public sealed class BossBattleController : MonoBehaviour
     {
         readonly System.Collections.Generic.HashSet<string> capturedRounds=new System.Collections.Generic.HashSet<string>();
-        PrototypeBootstrap app;
+        HuntSession app;
         BossMoleView boss;
         // Hierarchy: ARAnchor (device only, when one could be created) → battle root → boss view → model.
         // The model motion moves the boss view in root-local space, so anchor corrections and motion never fight.
@@ -55,7 +55,7 @@ namespace ArHunt
         public bool Available => Active && boss && Tracking && !paused && focused && !app.Pauses.SuspendedExcept(PauseReason.Battle);
         public BossPart AimPart { get; private set; }
         public DodgeDirection PlayerDirection => BossBattle.Direction(Mathf.DeltaAngle(defenceYaw,Camera.transform.eulerAngles.y),Battle?.DodgeAngle ?? 15);
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         { app=owner; effects=new SpellEffects(gameObject); app.HandForeground.GestureRecognized+=OnGesture; }
         void OnGesture(HandSign sign)
         {

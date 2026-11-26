@@ -65,7 +65,7 @@ public static class VerifyTouchAndParts
             Check(profile.ValidationErrors().Any(),"Nonfinite part damage is rejected");
             profile.parts=new[]{new MonsterPartRule {part=BossPart.Body}};profile.surfaces=Array.Empty<MonsterSurface>();
             Check(profile.ValidationErrors().Any(),"Empty hit surface configuration is rejected");
-            var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+            var settings=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
             Check(!settings.testBoss.combatProfile.ValidationErrors().Any() && !settings.huntTarget.combatProfile.ValidationErrors().Any(),"Existing boss and captured profiles remain valid");
             return new {passed=checks.Count,checks};
         }

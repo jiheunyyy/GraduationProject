@@ -17,8 +17,8 @@ namespace ArHunt.Editor
         readonly Stack<Action> cleanup = new Stack<Action>();
         Action stop;
         bool disposed;
-        public PrototypeBootstrap App { get; private set; }
-        public static PrototypeSettings Settings => AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+        public HuntSession App { get; private set; }
+        public static GameSettings Settings => AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
         public void Defer(Action action) => cleanup.Push(action);
         public T Own<T>(T value) where T : Object
         {
@@ -36,8 +36,8 @@ namespace ArHunt.Editor
         public static Action<VerificationScope> SetupProbe;
         public static VerificationScope Runtime(bool isolateRecords = true)
         {
-            var app = Object.FindAnyObjectByType<PrototypeBootstrap>();
-            if (!Application.isPlaying || !app) throw new InvalidOperationException("Play mode with PrototypeBootstrap is required.");
+            var app = Object.FindAnyObjectByType<HuntSession>();
+            if (!Application.isPlaying || !app) throw new InvalidOperationException("Play mode with HuntSession is required.");
             var scope = new VerificationScope { App = app };
             try
             {
@@ -69,7 +69,7 @@ namespace ArHunt.Editor
                     app.settings.testBoss = boss;
                     battleType.GetField("paused",flags).SetValue(app.Boss,battlePaused);
                     battleType.GetField("focused",flags).SetValue(app.Boss,battleFocused);
-                    typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app, records);
+                    typeof(HuntSession).GetProperty("Records").SetValue(app, records);
                     app.hud.PhonePreview = preview; app.FlowHud.PreviewStep = previewStep;
                     app.Sensors.FreezeGame = frozen; Time.timeScale = timeScale;
                     app.boardView.SetDebug(debug);
@@ -84,7 +84,7 @@ namespace ArHunt.Editor
                 app.Sensors.FreezeGame = false; app.FlowHud.PreviewStep = -1;
                 foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason))) app.Pauses.Set(reason, false);
                 var directory = Path.GetFullPath(Path.Combine("Temp", "VerificationRecords", Guid.NewGuid().ToString("N")));
-                if (isolateRecords) typeof(PrototypeBootstrap).GetProperty("Records").SetValue(app, new RecordStore(directory));
+                if (isolateRecords) typeof(HuntSession).GetProperty("Records").SetValue(app, new RecordStore(directory));
                 return scope;
             }
             catch (Exception setup)

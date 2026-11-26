@@ -11,7 +11,7 @@ public static class VerifyVerificationTools
 {
     public static object Runtime()
     {
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         if(!Application.isPlaying || !app)throw new InvalidOperationException("Play required");
         using var originalState=new VerificationScope();
         var preview=app.hud.PhonePreview;var frozen=app.Sensors.FreezeGame;var boss=app.settings.testBoss;

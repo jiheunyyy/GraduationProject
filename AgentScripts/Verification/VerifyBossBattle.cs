@@ -15,7 +15,7 @@ public static class VerifyBossBattle
     {
         var checks=new List<string>();
         void Check(bool value,string label) { if(!value) throw new Exception(label); checks.Add(label); }
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         app.ReturnToOpening(); await Task.Delay(100);
         app.Boss.SendMessage("OnApplicationFocus",true); app.Boss.Begin(); await Task.Delay(100);
         var c=app.Boss; var v=Object.FindAnyObjectByType<BossMoleView>();
@@ -51,7 +51,7 @@ public static class VerifyBossBattle
     });
     public static Task<object> Review() => VerificationScope.RunAsync(async scope =>
     {
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         app.ReturnToOpening();
         UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
         System.IO.Directory.CreateDirectory("Temp/Boss");
@@ -72,9 +72,9 @@ public static class VerifyBossBattle
     {
         var checks=new List<string>();
         void Check(bool yes,string text) { if(!yes) throw new Exception(text); checks.Add(text); }
-        var settings=UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(MoleHunt.Editor.PrototypeSceneSetup.SettingsPath);
+        var settings=UnityEditor.AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHunt.Editor.MoleHuntSceneSetup.SettingsPath);
         var rules=settings.testBoss.BuildRules(settings.playerBattle);
-        var catalog=UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(MoleHunt.Editor.PrototypeSceneSetup.SettingsPath).attackSpells.BuildCatalog();
+        var catalog=UnityEditor.AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHunt.Editor.MoleHuntSceneSetup.SettingsPath).attackSpells.BuildCatalog();
         BossBattle New() => new BossBattle(rules,17,catalog);
         void Ready(BossBattle b) { b.Add(HandSign.Scissors); b.Add(HandSign.Rock); b.Add(HandSign.Paper); }
         var battle=New();
@@ -143,7 +143,7 @@ public static class VerifyBossBattle
         if(!Application.isPlaying) throw new Exception("Enter Play mode first");
         var checks=new List<string>();
         void Check(bool yes,string text){if(!yes)throw new Exception(text);checks.Add(text);}
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         if(app.BossActive) { app.Boss.Exit(); await Task.Delay(100); }
         app.ReturnToOpening();
         // The batch-mode editor has no OS focus. Simulate focus for the runtime input test.

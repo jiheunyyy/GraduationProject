@@ -17,7 +17,7 @@ namespace ArHunt.Editor
         {
             try
             {
-                checks.Clear(); var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+                checks.Clear(); var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
                 if (!Application.isPlaying || !app) throw new Exception("Play first");
                 int frame = Time.frameCount;
                 Check(app.Opening && !app.hud.enabled, "opening exclusively visible on default launch");
@@ -27,7 +27,7 @@ namespace ArHunt.Editor
                 app.BeginScanning(); Check(!app.Opening && app.hud.enabled && !app.Sensors.FreezeGame, "dismiss opens ready screen");
                 Check(app.StartRound() && app.Round.Phase == RoundPhase.Confirming, "ready starts shared countdown");
                 app.SetDiagnostics(true); float remaining = app.Round.Remaining;
-                app.SubmitButton(PrototypeInputKind.Stomp);
+                app.SubmitButton(HuntInputKind.Stomp);
                 await Task.Delay(350);
                 Check(app.Round.Remaining == remaining && app.Round.Stomps == 0 && app.Inputs.Count == 0, "diagnostic pause freezes countdown and drops input");
                 Check(!app.hud.enabled && app.GetComponent<PhoneTestHud>().enabled, "diagnostic screen replaces game HUD");
@@ -54,7 +54,7 @@ namespace ArHunt.Editor
         }
         public static object CheckSkip()
         {
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             if (!Application.isPlaying || !app || app.Opening || !app.hud.enabled || app.Sensors.Running) throw new Exception("Skip-opening launch failed");
             return new { passed = 1, message = "skipOpening launches PC ready screen without microphone" };
         }

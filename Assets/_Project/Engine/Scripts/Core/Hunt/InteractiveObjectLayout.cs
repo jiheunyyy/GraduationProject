@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
-    /// <summary>Placement parameters (plan stage 4), copied from PrototypeSettings so the spawner is testable.</summary>
+    /// <summary>Placement parameters (plan stage 4), copied from GameSettings so the spawner is testable.</summary>
     public struct InteractiveObjectSettings
     {
         public float AreaPerObject, DoublePatchArea, HoleMargin, Spacing, ObstacleMargin;

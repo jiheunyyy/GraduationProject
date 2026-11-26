@@ -11,7 +11,7 @@ public static class VerifyRealtimeShadows
     public static object Run()
     {
         var root = new GameObject("Shadow diagnostic"); root.transform.position = new Vector3(100, 0, 100);
-        var settings = ScriptableObject.CreateInstance<PrototypeSettings>();
+        var settings = ScriptableObject.CreateInstance<GameSettings>();
         var originalSun = RenderSettings.sun;
         var originalActive = RenderTexture.active;
         var rt = new RenderTexture(256, 256, 24);

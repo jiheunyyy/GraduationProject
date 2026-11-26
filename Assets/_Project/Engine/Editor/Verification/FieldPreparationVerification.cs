@@ -39,8 +39,8 @@ namespace ArHunt.Editor
             checks = new List<string>(); var owned = new List<UnityEngine.Object>();
             try
             {
-                var sourceSettings = ScriptableObject.CreateInstance<PrototypeSettings>(); owned.Add(sourceSettings);
-                var restoredSettings = ScriptableObject.CreateInstance<PrototypeSettings>(); owned.Add(restoredSettings);
+                var sourceSettings = ScriptableObject.CreateInstance<GameSettings>(); owned.Add(sourceSettings);
+                var restoredSettings = ScriptableObject.CreateInstance<GameSettings>(); owned.Add(restoredSettings);
                 sourceSettings.holeScoreWeights = new HoleScoreWeights { DirectionSpread = 2, RouteVariety = 3, LengthMix = 4, TrapLure = 5, SpaceUse = 6, Extras = 7 };
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(sourceSettings), restoredSettings);
                 var weights = restoredSettings.holeScoreWeights;
@@ -140,7 +140,7 @@ namespace ArHunt.Editor
                     && ScanReadiness.Hint(4, 3, 0, 3, false, "x", "옆쪽 바닥도 비춰 주세요") == "옆쪽 바닥도 비춰 주세요", "hints per state");
 
                 // 8. The preparer: grows only when a count is prepared, keeps the field on a failed reshuffle, ignores an input-method change.
-                var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+                var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
                 var preparer = new FieldPreparer(settings);
                 int frames = 0; while (!preparer.Update(square, 11, 1000) && frames++ < 50) { }
                 Check(preparer.Prepared != null && preparer.PreparedCount == 7 && !preparer.Searching, $"the preparer prepares 7 on 16 ㎡ ({preparer.Status})");
@@ -180,9 +180,9 @@ namespace ArHunt.Editor
                 Check(voiceOnly.Revalidations == before + 1, $"three updates on the same new floor re-validate once ({voiceOnly.Revalidations - before})");
                 // Review fix 4 (2nd pass): the round is rebuilt only when the field changes, not when the latest floor grows.
                 var f1 = voiceOnly.Prepared; var grown = Floor(2.5f, 1.5f);
-                Check(!PrototypeBootstrap.RoundStale(f1.Grid, f1.Grid, f1, f1) && PrototypeBootstrap.RoundStale(null, f1.Grid, f1, f1), "a round on the field's grid is kept; no round means build");
-                Check(!PrototypeBootstrap.RoundStale(f1.Grid, f1.Grid, f1, f1) && !ReferenceEquals(grown, f1.Grid), "a newer floor alone does not make the round stale");
-                Check(PrototypeBootstrap.RoundStale(f1.Grid, f1.Grid, f1, null) && PrototypeBootstrap.RoundStale(grown, f1.Grid, f1, f1), "a changed field or a round on another grid is stale");
+                Check(!HuntSession.RoundStale(f1.Grid, f1.Grid, f1, f1) && HuntSession.RoundStale(null, f1.Grid, f1, f1), "a round on the field's grid is kept; no round means build");
+                Check(!HuntSession.RoundStale(f1.Grid, f1.Grid, f1, f1) && !ReferenceEquals(grown, f1.Grid), "a newer floor alone does not make the round stale");
+                Check(HuntSession.RoundStale(f1.Grid, f1.Grid, f1, null) && HuntSession.RoundStale(grown, f1.Grid, f1, f1), "a changed field or a round on another grid is stale");
                 var frozen = new FieldPreparer(settings); frames = 0; while (!frozen.Update(threeFloor, 5, 1000) && frames++ < 50) { }
                 frozen.Update(sixFloor, 5, 1000, allowGrow: false);
                 Check(frozen.PreparedCount == 3 && !frozen.Searching, "a confirmed field never grows its count");

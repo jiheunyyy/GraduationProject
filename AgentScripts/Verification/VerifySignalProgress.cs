@@ -233,7 +233,7 @@ public static class VerifySignalProgress
         }
     });
     static T Hidden<T>(object instance,string field)=>(T)instance.GetType().GetField(field,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(instance);
-    static GameObject Surface(PrototypeBootstrap app)=>Hidden<GameObject>(app.boardView,"surface");
+    static GameObject Surface(HuntSession app)=>Hidden<GameObject>(app.boardView,"surface");
     static async Task Until(Func<bool> ready,string label)
     {
         var timer=System.Diagnostics.Stopwatch.StartNew();
@@ -300,7 +300,7 @@ public static class VerifySignalProgress
         VerifyNestedSaveRecovery(Check);
         VerifyRepeatedSave(Check);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
-        var settings=AssetDatabase.LoadAssetAtPath<ArHunt.PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+        var settings=AssetDatabase.LoadAssetAtPath<ArHunt.GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         catalog.Validate(settings);Check(catalog.monsters.Length==5&&catalog.elements.All(e=>catalog.monsters.Any(m=>m.element==e))&&catalog.bosses.Length==4,"Content graph: every element has a monster and there are four boss stages");
         Check(catalog.bosses.All(b=>b.boss&&!b.boss.huntProfile)&&catalog.bosses.Select(b=>b.boss).Distinct().Count()==catalog.bosses.Length&&catalog.bosses.Select(b=>b.boss.prefab).Distinct().Count()==catalog.bosses.Length,"Each product stage has its own boss definition and model");
         Check(settings.questDatabase.captureExperience>0&&settings.questDatabase.quests.All(q=>q.experience>0),"Positive capture and quest rewards in product assets");
@@ -451,7 +451,7 @@ public static class VerifySignalProgress
         }
         finally{Directory.Delete(dir,true);}
     }
-    static void ValidateBadCatalogs(SignalHunterCatalog original,PrototypeSettings settings,Action<bool,string> check)
+    static void ValidateBadCatalogs(SignalHunterCatalog original,GameSettings settings,Action<bool,string> check)
     {
         void Reject(Action<SignalHunterCatalog> change,string label)
         {

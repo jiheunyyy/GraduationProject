@@ -38,7 +38,7 @@ namespace ArHunt.Core
     /// <summary>Single-round lifecycle. Input adapters supply snapshots; rendering never determines a result.</summary>
     public sealed class HuntRound
     {
-        readonly PrototypeInputQueue inputs, movementInputs = new PrototypeInputQueue();
+        readonly HuntInputQueue inputs, movementInputs = new HuntInputQueue();
         readonly RoundRules rules;
         readonly Vector2[] holes;
         float phaseDuration;
@@ -88,7 +88,7 @@ namespace ArHunt.Core
         public void ResyncTrackers() { if (Simulation == null) return; Detection?.Sync(Simulation.Motion.Position); Visits?.Sync(Simulation.Motion.Position); }
         public int Stomps { get; private set; }
         public int InputCount { get; private set; }
-        public PrototypeInput LastInput { get; private set; }
+        public HuntInput LastInput { get; private set; }
         public string Message { get; private set; }
         public RoundResult? Result { get; private set; }
         public PlayerPose Player { get; set; }
@@ -109,7 +109,7 @@ namespace ArHunt.Core
             new HuntNavigation(grid, holes, behaviour.HoleRadius, behaviour.ObstacleRadius));
 
         public HuntRound(FloorGrid grid, Vector2[] preparedHoles, HuntRules behaviour, RoundRules rules,
-            PrototypeInputQueue inputs, int seed, string unavailableReason = null)
+            HuntInputQueue inputs, int seed, string unavailableReason = null)
         {
             behaviour.Validate(); rules.Validate(behaviour.Threshold);
             this.grid = grid; holes = preparedHoles == null ? null : (Vector2[])preparedHoles.Clone();
@@ -158,12 +158,12 @@ namespace ArHunt.Core
             return Mathf.Abs(viewport.x - .5f) <= rules.CentralViewport.x * .5f
                 && Mathf.Abs(viewport.y - .5f) <= rules.CentralViewport.y * .5f;
         }
-        bool HandleSensor(PrototypeInput input)
+        bool HandleSensor(HuntInput input)
         {
             SensorInputs++;
-            if (input.Kind == PrototypeInputKind.SensorRequested) { LastSensorPoint = input.GroundPosition; LastSensorAccepted = false; }
+            if (input.Kind == HuntInputKind.SensorRequested) { LastSensorPoint = input.GroundPosition; LastSensorAccepted = false; }
             if (Phase != RoundPhase.Playing) { LastSensorResult = "센서: 게임 진행 중에만"; return false; }
-            if (input.Kind == PrototypeInputKind.SensorRequested)
+            if (input.Kind == HuntInputKind.SensorRequested)
             {
                 string issue = Detection.PlacementIssue(input.GroundPosition, grid);
                 if (issue != null) { LastSensorResult = issue; return false; }
@@ -183,7 +183,7 @@ namespace ArHunt.Core
             }
             return true;
         }
-        bool Flash(PrototypeInput input)
+        bool Flash(HuntInput input)
         {
             if (!LightEnabled || !IsLightInRange(input.Player)) return false;
             LightsUsed++; LightsRemaining--;
@@ -206,21 +206,21 @@ namespace ArHunt.Core
             {
                 if (placementOnly)
                 {
-                    bool placing = (input.Kind == PrototypeInputKind.ObstacleRequested || input.Kind == PrototypeInputKind.SensorRequested) && input.Source == PrototypeInputSource.TouchCorrection;
-                    bool releasing = (input.Kind == PrototypeInputKind.ObstacleReleaseRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested)
-                        && (input.Source == PrototypeInputSource.PhoneButton || input.Source == PrototypeInputSource.Desktop);
+                    bool placing = (input.Kind == HuntInputKind.ObstacleRequested || input.Kind == HuntInputKind.SensorRequested) && input.Source == HuntInputSource.TouchCorrection;
+                    bool releasing = (input.Kind == HuntInputKind.ObstacleReleaseRequested || input.Kind == HuntInputKind.SensorReleaseRequested)
+                        && (input.Source == HuntInputSource.PhoneButton || input.Source == HuntInputSource.Desktop);
                     if (!placing && !releasing) { input.Cancel("도구 사용 중"); continue; }
                 }
                 if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished) { input.Complete(false, "현재 입력을 처리하는 단계가 아니에요"); continue; }
                 LastInput = input; InputCount++;
-                if (input.Kind == PrototypeInputKind.FlashRequested)
+                if (input.Kind == HuntInputKind.FlashRequested)
                 { bool accepted = Flash(input); input.Complete(accepted, accepted ? Message : "빛을 사용할 수 없어요"); }
-                else if (input.Kind == PrototypeInputKind.SensorRequested || input.Kind == PrototypeInputKind.SensorReleaseRequested)
+                else if (input.Kind == HuntInputKind.SensorRequested || input.Kind == HuntInputKind.SensorReleaseRequested)
                 {
                     bool accepted = HandleSensor(input);
                     input.Complete(accepted, LastSensorResult);
                 }
-                else if (input.Kind == PrototypeInputKind.Stomp)
+                else if (input.Kind == HuntInputKind.Stomp)
                 { Stomps++; if (Phase == RoundPhase.Playing) movementInputs.Submit(input); else input.Complete(false, "현재 몰이 시간이 아니에요"); }
                 else if (Phase == RoundPhase.Playing) movementInputs.Submit(input);
                 else input.Complete(false, "현재 몰이 시간이 아니에요");

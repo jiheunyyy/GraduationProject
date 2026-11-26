@@ -20,7 +20,7 @@ public static class VerifyHandAndModelIsolation
     {
         var checks=new List<string>();
         void Check(bool ok,string message) { if(!ok) throw new Exception(message); checks.Add(message); }
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>(); bool oldMask=app.settings.handForeground; app.settings.handForeground=true;
+        var app=Object.FindAnyObjectByType<HuntSession>(); bool oldMask=app.settings.handForeground; app.settings.handForeground=true;
         var owned=new List<Object>();
         GameObject New(string name) { var go=new GameObject(name); owned.Add(go); return go; }
         try

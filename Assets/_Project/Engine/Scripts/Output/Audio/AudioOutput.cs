@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ArHunt
 {
     /// <summary>Receives state; never reads input, mutates game rules or derives haptics from audio.</summary>
-    public sealed class PrototypeAudioOutput : MonoBehaviour
+    public sealed class AudioOutput : MonoBehaviour
     {
         AudioSource source;
         // Sound slots: 0~5 the six floor materials, then one per biome definition (SetBiomes).
@@ -18,7 +18,7 @@ namespace ArHunt
         public int SlotCount => loops.Count;
         public float Weight(FloorMaterial material) => weights[(int)material];
         public float SlotWeight(int slot) => slot >= 0 && slot < weights.Length ? weights[slot] : 0;
-        PrototypeSettings settings;
+        GameSettings settings;
         AudioSource uiSource, emergeSource;
         RoundPhase lastPhase;
         AudioClip[] uiPlaceholders;
@@ -41,7 +41,7 @@ namespace ArHunt
             return Mathf.Pow(linear, power);
         }
 
-        public void Initialize(PrototypeSettings configuration)
+        public void Initialize(GameSettings configuration)
         {
             settings = configuration;
             for (int m = 0; m < 6; m++) AddSlot("Temporary mono " + (FloorMaterial)m, m, settings.Feedback((FloorMaterial)m)?.movementLoop);

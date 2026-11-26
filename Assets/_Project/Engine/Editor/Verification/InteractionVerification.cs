@@ -12,7 +12,7 @@ namespace ArHunt.Editor
         static List<string> checks;
         static void Check(bool value, string message) { if (!value) throw new Exception(message); checks.Add(message); }
         static readonly Vector2[] holes = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
-        static HuntRules Rules() => UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).CreateHuntRules(4);
+        static HuntRules Rules() => UnityEditor.AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).CreateHuntRules(4);
         static FloorGrid Floor(bool gap = false)
         {
             var b = new FloorGridBuilder(.1f);
@@ -25,12 +25,12 @@ namespace ArHunt.Editor
             checks = new List<string>(); var grid = Floor(); var rules = Rules();
             var popup = new Rect(20, 200, 300, 200);
             var outside = new Event { type = EventType.MouseDown, button = 0, mousePosition = new Vector2(10, 100) };
-            Check(PrototypeHud.DismissOutside(popup, outside) && outside.type == EventType.Used, "Outside press closes popup and is consumed before background/world input");
+            Check(HuntHud.DismissOutside(popup, outside) && outside.type == EventType.Used, "Outside press closes popup and is consumed before background/world input");
             var inside = new Event { type = EventType.MouseDown, button = 0, mousePosition = popup.center };
-            Check(!PrototypeHud.DismissOutside(popup, inside) && inside.type == EventType.MouseDown, "Inside press remains available to popup choices");
+            Check(!HuntHud.DismissOutside(popup, inside) && inside.type == EventType.MouseDown, "Inside press remains available to popup choices");
             var release = new Event { type = EventType.MouseUp, button = 0, mousePosition = Vector2.zero };
-            Check(!PrototypeHud.DismissOutside(popup, release), "Release after opening a popup does not immediately close it");
-            var sim = new HuntSimulation(new HuntNavigation(grid, holes, rules.HoleRadius, rules.ObstacleRadius), rules, new PrototypeInputQueue());
+            Check(!HuntHud.DismissOutside(popup, release), "Release after opening a popup does not immediately close it");
+            var sim = new HuntSimulation(new HuntNavigation(grid, holes, rules.HoleRadius, rules.ObstacleRadius), rules, new HuntInputQueue());
             int revision = sim.Navigation.Revision, destination = sim.Destination;
             float breath = sim.Breath;
             Check(sim.ObstaclePlacementIssue(Vector2.zero) == null, "Open floor accepts a preview");
@@ -44,13 +44,13 @@ namespace ArHunt.Editor
             var sparse = Floor(true);
             float coverage = HoleLayout.PlayCoverage(sparse, holes, .2f, .1f, .3f, out var missing);
             int index = sparse.Index(missing);
-            float required = UnityEditor.AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).requiredRouteCoverage;
+            float required = UnityEditor.AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).requiredRouteCoverage;
             Check(coverage < required && (index < 0 || !sparse[index].Observed), "Walkable but unobserved route gap blocks confirmation and supplies a real missing point");
             Check(HoleLayout.PlayCoverage(grid, null, .2f, .1f, .3f, out _) == 0, "No prepared layout cannot pass coverage");
             var selection = typeof(HuntSimulation).GetMethod("SelectEscape", BindingFlags.NonPublic | BindingFlags.Instance);
             var escapeHoles = new[] { Vector2.zero, new Vector2(.6f, .1f), new Vector2(.3f, 1), new Vector2(-2, 1) };
             rules.MinimumEscapeDistance = 100; rules.EscapeConeDegrees = 90;
-            var escape = new HuntSimulation(new HuntNavigation(grid, escapeHoles, .1f, .3f), rules, new PrototypeInputQueue());
+            var escape = new HuntSimulation(new HuntNavigation(grid, escapeHoles, .1f, .3f), rules, new HuntInputQueue());
             var paths = new List<HuntPath>();
             for (int i = 1; i < escapeHoles.Length; i++) paths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, escapeHoles[i] }, PathSafety.Normal));
             var chosen = (HuntPath)selection.Invoke(escape, new object[] { paths, new Vector2(-1, 0), true });
@@ -62,7 +62,7 @@ namespace ArHunt.Editor
             // Player - mole - hole - trap in a line: the nearer hole must not hide the trap beyond it.
             var lineHoles = new[] { Vector2.zero, new Vector2(.6f, .05f), new Vector2(2, .3f), new Vector2(-1, 0) };
             rules.MinimumEscapeDistance = 0; rules.EscapeTieDegrees = 30;
-            var line = new HuntSimulation(new HuntNavigation(grid, lineHoles, .1f, .3f), rules, new PrototypeInputQueue());
+            var line = new HuntSimulation(new HuntNavigation(grid, lineHoles, .1f, .3f), rules, new HuntInputQueue());
             var linePaths = new List<HuntPath>();
             for (int i = 1; i < lineHoles.Length; i++) linePaths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, lineHoles[i] }, PathSafety.Normal));
             chosen = (HuntPath)selection.Invoke(line, new object[] { linePaths, new Vector2(-.5f, 0), true });
@@ -76,7 +76,7 @@ namespace ArHunt.Editor
             chosen = (HuntPath)selection.Invoke(escape, new object[] { backOnly, new Vector2(-1, 0), true });
             // Hole 1 is farther from the sound than hole 3 even though the latter has the longer path.
             Check(chosen.Hole == 1, "When all initial directions are blocked, the fallback still picks a destination");
-            var trapSim = new HuntSimulation(new HuntNavigation(grid, holes, .1f, .3f), Rules(), new PrototypeInputQueue());
+            var trapSim = new HuntSimulation(new HuntNavigation(grid, holes, .1f, .3f), Rules(), new HuntInputQueue());
             Vector2 awayFromTrap = (holes[0] - holes[trapSim.TrapHole]).normalized;
             Check(trapSim.PreviewScare(holes[0] + awayFromTrap * .5f)?.Hole == trapSim.TrapHole,
                 "A reachable sound position can herd into the trap without trap priority");
@@ -85,7 +85,7 @@ namespace ArHunt.Editor
         public static object Live()
         {
             checks = new List<string>();
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             if (!Application.isPlaying || !app) throw new Exception("Enter prototype Play mode first");
             app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = false;
@@ -124,7 +124,7 @@ namespace ArHunt.Editor
         public static object FeedbackAndOutlineLive()
         {
             checks = new List<string>();
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             if (!Application.isPlaying || !app) throw new Exception("Enter prototype Play mode first");
             app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = false;

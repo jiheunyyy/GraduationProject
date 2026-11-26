@@ -6,9 +6,9 @@ using UnityEngine.InputSystem;
 
 namespace ArHunt
 {
-    public sealed partial class PrototypeHud : MonoBehaviour
+    public sealed partial class HuntHud : MonoBehaviour
     {
-        public PrototypeBootstrap bootstrap;
+        public HuntSession bootstrap;
         float Scale => Mathf.Max(.1f, Mathf.Min(Screen.width / 1000f, Screen.height / 700f));
         float Width => Screen.width / Scale;
         float Height => Screen.height / Scale;
@@ -170,7 +170,7 @@ namespace ArHunt
             DemoGui.Label(new Rect(28, top + 32, Width - 56, 24), debug ? $"놀래키기 {round.Stomps}회 / 놀람 인정 {sim.ScareCount}회 · {sim.LastDecision}"
                 : $"놀래키기 {round.Stomps}회{(sim.ObstacleFeedback == null ? "" : " · " + sim.ObstacleFeedback)}", 15);
             if (GUI.Button(new Rect(28, top + 61, 175, 30), app.boardView.DebugVisible ? "디버그 끄기 [Q]" : "디버그 켜기 [Q]")) app.ToggleDebug();
-            if (GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]")) app.SubmitButton(PrototypeInputKind.Stomp);
+            if (GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]")) app.SubmitButton(HuntInputKind.Stomp);
             // Grey while unusable; lights up (gently pulsing yellow) only during the rescue window.
             bool lightReady = round.LightEnabled && app.Ready && !app.Sensors.FreezeGame;
             var lightRect = new Rect(387, top + 61, 160, 30);
@@ -186,11 +186,11 @@ namespace ArHunt
             GUI.backgroundColor = lightReady ? new Color(1, .85f, .3f) : new Color(.4f, .4f, .4f);
             GUI.contentColor = lightReady ? new Color(1, .92f, .4f) : new Color(.6f, .6f, .6f);
             if (GUI.Button(lightRect, lightReady ? $"빛 비추기! · {round.LightsRemaining}회" : $"빛 · {round.LightsRemaining}회"))
-                app.SubmitButton(PrototypeInputKind.FlashRequested);
+                app.SubmitButton(HuntInputKind.FlashRequested);
             GUI.backgroundColor = savedBackground; GUI.contentColor = savedContent; GUI.enabled = true;
             GUI.enabled = round.Phase == RoundPhase.Playing && !app.Sensors.FreezeGame;
             if (GUI.Button(new Rect(560, top + 61, 190, 30), "물건 놓기 [E]"))
-                app.SubmitButton(PrototypeInputKind.ObstacleRequested);
+                app.SubmitButton(HuntInputKind.ObstacleRequested);
             GUI.enabled = true;
             DemoGui.Label(new Rect(760, top + 61, Width - 788, 30), "중앙 + 아래 바닥에 배치", 15);
             if (app.desktopInput.PlacementHint != null)

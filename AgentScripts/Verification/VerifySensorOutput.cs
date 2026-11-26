@@ -16,7 +16,7 @@ public static class VerifySensorOutput
     {
         var app=scope.App;
         var host=scope.Own(new GameObject("Sensor loop verification"));
-        var audio=host.AddComponent<PrototypeAudioOutput>(); audio.Initialize(app.settings);
+        var audio=host.AddComponent<AudioOutput>(); audio.Initialize(app.settings);
         audio.Listener=app.desktopInput.playerCamera.transform;
 
         var rules=SensorRules.Default;

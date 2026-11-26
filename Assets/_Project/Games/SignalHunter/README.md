@@ -9,7 +9,7 @@ English title: **Listen Up! AR Signal Hunter**.
 두 씬은 동시에 로드하지 않는다. 카메라·오디오·초상화 등 기존 세션 서비스는 한 개의 활성 게임을 전제로 한다.
 
 `SignalHunterApp`이 새 게임의 제목·메인 메뉴·탐험/보스 진입을 소유한다.
-`PrototypeBootstrap`은 현재 공통 플레이 세션 호스트이며, AR·몰이·포획 전투·보스전·준비 HUD를 제공한다.
+`HuntSession`은 현재 공통 플레이 세션 호스트이며, AR·몰이·포획 전투·보스전·준비 HUD를 제공한다.
 공통 호스트는 `IGameFrontEnd`만 알며 `SignalHunterApp`을 참조하지 않는다.
 기존 씬은 프런트엔드나 정체성 에셋 없이 이전 화면과 저장 경로를 그대로 사용한다.
 기존 코드 전체를 이동/복제하거나 Core/Hunt 규칙을 바꾸지 않았다.
@@ -32,7 +32,7 @@ English title: **Listen Up! AR Signal Hunter**.
 
 `VerifySignalEconomy.Core` 27개, `Runtime` 19개 통과. SignalRuntime 묶음은 같은 Play 세션에서 2회 통과했고, 공통 Core 5개 진입점과 포획 전투 14개·보스전 18개 검사도 통과했다. 임시 저장소로 검증했으며 실기기 검증은 남아 있다.
 
-`Settings/PrototypeSettings.asset`과 그 아래 연결된 ScriptableObject 밸런스 데이터는 새 게임 전용 복사본이다.
+`Settings/GameSettings.asset`과 그 아래 연결된 ScriptableObject 밸런스 데이터는 새 게임 전용 복사본이다.
 몬스터, 몰이/전투 프로필, 마법, 아이템, 퀘스트, 바이옴 설정 등을 새 게임 쪽에서 변경한다.
 모델·재질·소리·셰이더는 공유한다. 공유 시각 자원을 바꾸면 두 게임 모두에 영향을 준다.
 새 게임만 외형을 바꿀 때는 전용 프리팹 Variant 및 재질을 만들고 새 게임의 데이터에서 연결한다.
@@ -82,7 +82,7 @@ Android 활성 플랫폼, Play 모드 종료 상태에서:
 CLI 예약 실행:
 
 ```powershell
-unity command eval 'return MoleHunt.Editor.PrototypeAndroidBuild.Begin();' --format json
+unity command eval 'return MoleHunt.Editor.MoleHuntAndroidBuild.Begin();' --format json
 unity command eval 'return SignalHunter.Editor.SignalHunterAndroidBuild.Begin();' --format json
 ```
 

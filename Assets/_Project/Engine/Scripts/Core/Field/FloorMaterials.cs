@@ -3,13 +3,13 @@ using UnityEngine;
 namespace ArHunt.Core
 {
     /// <summary>Thresholds of the HSV colour rule (see FloorMaterials.Explain).</summary>
-    public readonly struct PrototypeColorRule
+    public readonly struct FloorColorRule
     {
         /// <summary>Below this saturation the colour is white/grey (Stone).</summary>
         public readonly float Saturation;
         /// <summary>Brown below this brightness is dark soil (Earth); brighter brown, orange and beige are wood floors.</summary>
         public readonly float EarthBrightness;
-        public PrototypeColorRule(float saturation, float earthBrightness) { Saturation = saturation; EarthBrightness = earthBrightness; }
+        public FloorColorRule(float saturation, float earthBrightness) { Saturation = saturation; EarthBrightness = earthBrightness; }
     }
 
     public static class FloorMaterials
@@ -22,7 +22,7 @@ namespace ArHunt.Core
         // yellow sand, green-to-teal grass, sky-blue/blue/indigo/purple water.
         public const float BrownFrom = 10, YellowFrom = 45, GreenFrom = 70, BlueFrom = 185, PinkFrom = 315;
 
-        public static FloorMaterial Classify(Color color, PrototypeColorRule rule) => Explain(color, rule, out _);
+        public static FloorMaterial Classify(Color color, FloorColorRule rule) => Explain(color, rule, out _);
 
         // Sunlit red paving can be desaturated by exposure. Require a real red-channel
         // lead as well as hue, so a slightly warm grey floor remains achromatic.
@@ -42,7 +42,7 @@ namespace ArHunt.Core
         /// Colour rule only: hue/saturation/brightness of one camera pixel mapped to a game material.
         /// It does not recognise what the floor is made of (a grey carpet and grey tiles look the same).
         /// </summary>
-        public static FloorMaterial Explain(Color color, PrototypeColorRule rule, out string reason)
+        public static FloorMaterial Explain(Color color, FloorColorRule rule, out string reason)
         {
             Color.RGBToHSV(color, out float h, out float s, out float v);
             float degrees = h * 360;

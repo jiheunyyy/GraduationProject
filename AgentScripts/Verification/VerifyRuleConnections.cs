@@ -45,7 +45,7 @@ public static class VerifyRuleConnections
             Check(baseline.SameAs(provider.Create(grid,nav,definitions,settings,17)),"Configured generation is deterministic");
             settings.StretchMinimum=settings.StretchMaximum=3;settings.NoiseStrength=0;
             Check(!baseline.SameAs(provider.Create(grid,nav,definitions,settings,17)),"Authored shape settings affect generated layout");
-            var original=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+            var original=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
             var config=Own(Object.Instantiate(original));
             config.biomeMinimumWidthCells=2;config.biomeSameTypeDistance=.8f;
             config.biomeStretchMinimum=1.8f;config.biomeStretchMaximum=2;config.biomeNoiseWorldSize=.7f;
@@ -58,7 +58,7 @@ public static class VerifyRuleConnections
             profile.settings.underfootDistance=.8f;profile.settings.playerPassMargin=.2f;
             var rules=plainConfig.CreateHuntRules(4);
             Check(rules.UnderfootDistance==.8f && rules.PlayerPassMargin==.2f,"Species hunt data reaches escape rules");
-            var sim=new HuntSimulation(nav,rules,new PrototypeInputQueue());
+            var sim=new HuntSimulation(nav,rules,new HuntInputQueue());
             sim.Player=new PlayerPose(new Vector3(.7f,1,.5f),Quaternion.identity,true);
             var away=typeof(HuntSimulation).GetMethod("AwayFrom",BindingFlags.Instance|BindingFlags.NonPublic);
             var sound=new Vector2(.7f,.5f);
@@ -105,7 +105,7 @@ public static class VerifyRuleConnections
     public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         if(!app || !app.Desktop) throw new Exception("Desktop Play mode is required");
         // This case verifies the legacy opening shortcut. A product menu intentionally owns its
         // opening input; Enter must not start a hunt while browsing its inventory or codex.

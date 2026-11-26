@@ -14,7 +14,7 @@ public static class VerifyInstallationFlow
         checks.Clear();
         bool initialHudEnabled=scope.App.hud.enabled;scope.Defer(()=>scope.App.hud.enabled=initialHudEnabled);
         var previousApp=app; scope.Defer(()=>app=previousApp);
-        app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.hud.PhonePreview = true; app.boardView.SetDebug(false);
         UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
@@ -27,10 +27,10 @@ public static class VerifyInstallationFlow
         Check(!app.Depth.ChoosingInstallation && !app.GameplayPaused, "closing selection releases its own pause");
         return new { passed = checks.Count };
     });
-    static PrototypeBootstrap app;
+    static HuntSession app;
     static readonly List<string> checks = new List<string>();
     static void Check(bool ok, string message) { if (!ok) throw new Exception(message); checks.Add(message); }
-    static void Menu(bool open) => typeof(PrototypeHud).GetProperty("installationMenuOpen", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(app.hud, open);
+    static void Menu(bool open) => typeof(HuntHud).GetProperty("installationMenuOpen", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(app.hud, open);
     static void Aim(Vector2 point)
     {
         var position = new Vector3(point.x, 1.2f, point.y - .2f);
@@ -62,7 +62,7 @@ public static class VerifyInstallationFlow
         checks.Clear();
         bool initialHudEnabled=scope.App.hud.enabled;scope.Defer(()=>scope.App.hud.enabled=initialHudEnabled);
         var previousApp=app; scope.Defer(()=>app=previousApp);
-        checks.Clear(); app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        checks.Clear(); app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.hud.PhonePreview = true; app.Sensors.FreezeGame = false;
         await Task.Delay(100);

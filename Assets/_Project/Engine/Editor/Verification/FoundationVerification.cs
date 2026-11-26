@@ -9,7 +9,7 @@ using MoleHunt.Editor;
 
 namespace ArHunt.Editor
 {
-    public static class PrototypeVerification
+    public static class FoundationVerification
     {
         static void Check(bool condition, string description, List<string> checks)
         {
@@ -116,13 +116,13 @@ namespace ArHunt.Editor
         {
             // Inactive objects keep AR and bootstrap lifecycle out of this deterministic editor check.
             var root = new GameObject("Snapshot read verification"); root.SetActive(false);
-            var settings = ScriptableObject.CreateInstance<PrototypeSettings>();
+            var settings = ScriptableObject.CreateInstance<GameSettings>();
             try
             {
-                var app = root.AddComponent<PrototypeBootstrap>(); app.settings = settings;
+                var app = root.AddComponent<HuntSession>(); app.settings = settings;
                 var scanner = root.AddComponent<ArFloorScanner>();
                 const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                typeof(PrototypeBootstrap).GetProperty("Desktop").SetValue(app, true);
+                typeof(HuntSession).GetProperty("Desktop").SetValue(app, true);
                 scanner.Initialize(app);
                 var builder = (FloorGridBuilder)typeof(ArFloorScanner).GetField("builder", fields).GetValue(scanner);
                 var revision = typeof(ArFloorScanner).GetField("observationRevision", fields);
@@ -172,7 +172,7 @@ namespace ArHunt.Editor
         {
             var checks = new List<string>();
             VerifyPlayArea(checks);
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
             if (!settings) throw new InvalidOperationException("Create the prototype scene first.");
             var grid = DesktopFloorProvider.Create(settings);
             Check(grid.PlayableCellCount == 3600 && Mathf.Abs(grid.PlayableArea - 36) < .0001f,
@@ -243,32 +243,32 @@ namespace ArHunt.Editor
             Check(Vector2.Distance(oneStep.Position, manySteps.Position) < .0001f,
                 "Movement is stable across frame partitions", checks);
 
-            var pcQueue = new PrototypeInputQueue(); var phoneQueue = new PrototypeInputQueue();
+            var pcQueue = new HuntInputQueue(); var phoneQueue = new HuntInputQueue();
             var holes = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
             var pc = new HuntSimulation(new HuntNavigation(grid, holes, .4f, .3f), settings.CreateHuntRules(4), pcQueue);
             var phone = new HuntSimulation(new HuntNavigation(grid, holes, .4f, .3f), settings.CreateHuntRules(4), phoneQueue);
             var pose = new PlayerPose(p, Quaternion.identity, true);
-            foreach (PrototypeInputKind kind in Enum.GetValues(typeof(PrototypeInputKind)))
+            foreach (HuntInputKind kind in Enum.GetValues(typeof(HuntInputKind)))
             {
-                pcQueue.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, pose.Ground, pose, 1));
-                phoneQueue.Submit(new PrototypeInput(kind, PrototypeInputSource.PhoneButton, pose.Ground, pose, 1));
+                pcQueue.Submit(new HuntInput(kind, HuntInputSource.Desktop, pose.Ground, pose, 1));
+                phoneQueue.Submit(new HuntInput(kind, HuntInputSource.PhoneButton, pose.Ground, pose, 1));
             }
             pc.Tick(1); phone.Tick(1);
-            Check(pc.InputCount == Enum.GetValues(typeof(PrototypeInputKind)).Length && pc.StompInputs == phone.StompInputs && pc.ObstacleInputs == phone.ObstacleInputs
+            Check(pc.InputCount == Enum.GetValues(typeof(HuntInputKind)).Length && pc.StompInputs == phone.StompInputs && pc.ObstacleInputs == phone.ObstacleInputs
                 && pc.FlashInputs == phone.FlashInputs && pc.Motion.Position == phone.Motion.Position,
                 "PC and phone event sources use the same simulation", checks);
-            Check(pcQueue.Count == 0 && (int)pc.LastInput.Kind == Enum.GetValues(typeof(PrototypeInputKind)).Length - 1,
+            Check(pcQueue.Count == 0 && (int)pc.LastInput.Kind == Enum.GetValues(typeof(HuntInputKind)).Length - 1,
                 "Input order is stable and events are consumed once", checks);
             pc.Tick(0);
-            Check(pc.InputCount == Enum.GetValues(typeof(PrototypeInputKind)).Length, "Paused tick does not replay consumed events", checks);
+            Check(pc.InputCount == Enum.GetValues(typeof(HuntInputKind)).Length, "Paused tick does not replay consumed events", checks);
             return new { passed = checks.Count, checks };
         }
 
         public static object Scene()
         {
             var checks = new List<string>();
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
-            Check(app && app.gameObject.scene.path == PrototypeSceneSetup.ScenePath, "Prototype scene is open", checks);
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
+            Check(app && app.gameObject.scene.path == MoleHuntSceneSetup.ScenePath, "Prototype scene is open", checks);
             Check(app.settings && app.boardRoot && app.desktopInput && app.arInput && app.audioOutput && app.boardView && app.hud,
                 "Scene references are wired", checks);
             Check(app.arInput.playerCamera && app.arInput.anchors && app.arInput.raycasts && app.arSession,
@@ -286,7 +286,7 @@ namespace ArHunt.Editor
         /// <summary>Play mode: show the phone play HUD with debug on, frozen, for screenshots on the desktop.</summary>
         public static object PhonePlayPreview()
         {
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             if (!Application.isPlaying || !app) throw new Exception("Enter Play first");
             app.BeginScanning(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = true; app.hud.PhonePreview = true;
@@ -297,7 +297,7 @@ namespace ArHunt.Editor
         public static async Task<object> Live()
         {
             if (!EditorApplication.isPlaying) throw new InvalidOperationException("Enter Play first.");
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             var checks = new List<string>();
             // Independent of the opening setting and of earlier tests that leave the game frozen.
             if (app.Opening) app.BeginScanning();
@@ -319,7 +319,7 @@ namespace ArHunt.Editor
                 "Mono clip plays as a spatialized 3D source", checks);
             Check(source.GetSpatializerFloat(0, out _), "Native spatializer DSP is attached", checks);
             int stomps = app.Simulation.StompInputs, flashes = app.Round.LightsUsed;
-            app.SubmitButton(PrototypeInputKind.Stomp); app.SubmitButton(PrototypeInputKind.FlashRequested);
+            app.SubmitButton(HuntInputKind.Stomp); app.SubmitButton(HuntInputKind.FlashRequested);
             await Task.Delay(150);
             // The flashlight only counts while the mole is out (rescue window); during roaming it is ignored.
             Check(app.Simulation.StompInputs == stomps + 1 && app.Round.LightsUsed == flashes,

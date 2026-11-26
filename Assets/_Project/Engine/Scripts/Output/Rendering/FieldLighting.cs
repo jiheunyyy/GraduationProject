@@ -14,7 +14,7 @@ namespace ArHunt
     public sealed class FieldLighting : MonoBehaviour
     {
         public readonly FieldLightingState State = new FieldLightingState();
-        PrototypeSettings settings;
+        GameSettings settings;
         ARCameraManager cameraManager;
         Transform boardRoot;
         Light fieldLight;
@@ -56,7 +56,7 @@ namespace ArHunt
             set { State.Enabled = value; Apply(0); }
         }
 
-        public void Initialize(PrototypeSettings configuration, ARCameraManager manager, Transform board)
+        public void Initialize(GameSettings configuration, ARCameraManager manager, Transform board)
         {
             settings = configuration; cameraManager = manager; boardRoot = board;
             State.Enabled = settings.fieldLightingEnabled;
@@ -101,7 +101,7 @@ namespace ArHunt
             // Match the AR objects/contact shadows: the depth camera can otherwise occlude
             // a receiver only 3 mm above the estimated floor while the lifted objects remain visible.
             float lift = cameraManager && settings.arOcclusion ? settings.holeOcclusionLift : 0;
-            receiverMesh = PrototypeBoardView.BuildCellMesh("Shadow receiver", grid, 0, lift + .003f, 0);
+            receiverMesh = BoardView.BuildCellMesh("Shadow receiver", grid, 0, lift + .003f, 0);
             receiver.GetComponent<MeshFilter>().sharedMesh = receiverMesh;
             Apply(0);
         }

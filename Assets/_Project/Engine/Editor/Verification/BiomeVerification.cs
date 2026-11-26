@@ -172,7 +172,7 @@ namespace ArHunt.Editor
                     Speed = .15f, ExhaustedMultiplier = 2, BreathSeconds = 40, ScareLoss = .2f, Threshold = .25f,
                     PauseSeconds = 2.5f, RetrySeconds = 1, RecoverySeconds = 3, StompRange = 1.2f, ObstacleLimit = 3, MinimumEscapeDistance = 1.5f, TrapCaptureBreath = .5f, ObstacleBlockDegrees = 30 };
                 var speedHoles = new[] { new Vector2(.5f, .5f), new Vector2(2.5f, .5f), new Vector2(3.5f, 3.5f) };
-                Func<HuntSimulation> make = () => new HuntSimulation(new HuntNavigation(grid, speedHoles, .4f, .3f), rules, new PrototypeInputQueue(), 0, 3);
+                Func<HuntSimulation> make = () => new HuntSimulation(new HuntNavigation(grid, speedHoles, .4f, .3f), rules, new HuntInputQueue(), 0, 3);
                 var plain = make(); var half = make(); half.SpeedScale = p => .5f;
                 plain.Tick(5); half.Tick(5);
                 Check(Mathf.Abs(plain.Motion.Travelled - .75f) < .001f && Mathf.Abs(half.Motion.Travelled - .375f) < .001f, $"a 0.5× floor halves the distance covered in the same time ({half.Motion.Travelled:F3} vs {plain.Motion.Travelled:F3})");

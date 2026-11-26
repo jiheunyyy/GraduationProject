@@ -72,7 +72,7 @@ namespace SignalHunter
             }
             return errors;
         }
-        public void Validate(PrototypeSettings settings)
+        public void Validate(GameSettings settings)
         {
             new PlayerProgress(null,levelThresholds,baseHealth,healthPerLevel);
             void Need(bool ok,string text){if(!ok)throw new InvalidOperationException(text);}

@@ -50,7 +50,7 @@ public static class VerifySignalItems
             Check(store.Retry()&&new ProgressStore(dir,levels).Player.Data.inventory.items[0].quantity==2,"Pending spend is written once after recovery");
         }
         finally{Directory.Delete(dir,true);}
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+        var settings=AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         catalog.Validate(settings);
         var consumables=catalog.items.Where(i=>i.kind==ItemKind.Consumable).ToArray();
@@ -165,7 +165,7 @@ public static class VerifySignalItems
         return new{passed=checks};
     });
     // Items work once the confirmation countdown is over and the hunt is actually playing.
-    static void Play(PrototypeBootstrap app)=>app.Round.Tick(app.settings.confirmationSeconds+.01f);
+    static void Play(HuntSession app)=>app.Round.Tick(app.settings.confirmationSeconds+.01f);
     static int Owned(ProgressStore store,string id)=>store.Player.Data.inventory.items.Find(i=>i.id==id)?.quantity??0;
     static async Task Until(Func<bool> done){var timer=System.Diagnostics.Stopwatch.StartNew();while(!done()){if(timer.ElapsedMilliseconds>4000)throw new Exception("Runtime event timeout");await Task.Delay(20);}}
 }

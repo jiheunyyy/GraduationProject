@@ -5,11 +5,11 @@ namespace ArHunt
     /// <summary>
     /// Performance diagnostics only. Automatic quality reduction was removed; the field keeps the initial quality
     /// (shadows, decorations, render scale) and this component merely logs thermal state and frame time. The frame
-    /// rate target comes from PrototypeSettings.mobileFrameRate (applied by the bootstrap), not from here.
+    /// rate target comes from GameSettings.mobileFrameRate (applied by the bootstrap), not from here.
     /// </summary>
     public sealed class FieldPerformance : MonoBehaviour
     {
-        PrototypeBootstrap app;
+        HuntSession app;
         float elapsed, frameTotal, headroom = float.NaN;
         int frames, status = -1;
         double nextHeadroom;
@@ -18,7 +18,7 @@ namespace ArHunt
         int api;
         bool statusWarning, headroomWarning;
 #endif
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         {
             app = owner;
             if (app.Desktop) { enabled = false; return; }

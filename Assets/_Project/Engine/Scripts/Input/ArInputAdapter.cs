@@ -322,16 +322,16 @@ namespace ArHunt
             finally { if (this && version == generation) Placing = false; }
         }
 
-        public bool Submit(PrototypeInputKind kind, IPrototypeInputSink sink)
+        public bool Submit(HuntInputKind kind, IHuntInputSink sink)
         {
             if (!Tracking) return false;
             Vector2 point = Pose.Ground;
-            if (kind == PrototypeInputKind.ObstacleRequested)
+            if (kind == HuntInputKind.ObstacleRequested)
             {
                 if (!HasSurface) return false;
                 point = new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y).GroundPoint(surface.position);
             }
-            sink.Submit(new PrototypeInput(kind, PrototypeInputSource.PhoneButton, point, Pose, Time.realtimeSinceStartupAsDouble));
+            sink.Submit(new HuntInput(kind, HuntInputSource.PhoneButton, point, Pose, Time.realtimeSinceStartupAsDouble));
             return true;
         }
 

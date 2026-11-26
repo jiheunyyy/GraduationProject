@@ -5,7 +5,7 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace ArHunt
 {
-    public sealed class PrototypeTorchOutput : MonoBehaviour
+    public sealed class TorchOutput : MonoBehaviour
     {
         sealed class ArTorch : ITorchDevice
         {
@@ -16,7 +16,7 @@ namespace ArHunt
             public void Request(bool on) => Camera.requestedCameraTorchMode = on ? XRCameraTorchMode.On : XRCameraTorchMode.Off;
         }
         ArTorch device;
-        PrototypeSettings settings;
+        GameSettings settings;
         TorchPulse pulse;
         HuntRound previousRound;
         int seenLights;
@@ -30,7 +30,7 @@ namespace ArHunt
         public string Current { get { try { return CameraAvailable ? (device.IsOn ? "On" : "Off") : "미확인"; } catch { return "조회 오류"; } } }
         public string Requested { get { try { return device?.Camera ? device.Camera.requestedCameraTorchMode.ToString() : "없음"; } catch { return "조회 오류"; } } }
         public float ScreenAlpha => settings ? Mathf.Clamp01((float)((screenUntil - Time.realtimeSinceStartupAsDouble) / settings.screenFlashSeconds)) * .35f : 0;
-        public void Initialize(PrototypeSettings configuration, ARCameraManager camera)
+        public void Initialize(GameSettings configuration, ARCameraManager camera)
         {
             settings = configuration; ScreenOnly = settings.torchScreenOnly;
             foreach (float value in new[] { settings.torchPulseSeconds, settings.torchTestSeconds, settings.torchConfirmationTimeout, settings.screenFlashSeconds })

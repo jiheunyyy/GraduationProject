@@ -15,7 +15,7 @@ public static class ReviewReadyQuests
         var selected=app.Quests;
         await Task.Delay(300);
         await VerificationScope.Capture("Builds/Reviews/three-quests-ready.png");
-        typeof(PrototypeHud).GetField("questsExpanded",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(app.hud,true);
+        typeof(HuntHud).GetField("questsExpanded",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(app.hud,true);
         await Task.Delay(200);
         await VerificationScope.Capture("Builds/Reviews/three-quests-ready-expanded.png");
         app.FlowHud.PreviewStep=-1;
@@ -26,7 +26,7 @@ public static class ReviewReadyQuests
         await VerificationScope.Capture("Builds/Reviews/three-quests-countdown.png");
         app.Round.Tick(app.settings.confirmationSeconds + .01f);
         await Task.Delay(200);
-        typeof(PrototypeHud).GetField("questsExpanded",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(app.hud,true);
+        typeof(HuntHud).GetField("questsExpanded",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(app.hud,true);
         await Task.Delay(200);
         await VerificationScope.Capture("Builds/Reviews/three-quests-playing-expanded.png");
         return new { quests=selected.Quests.Length, preservedAtStart=true };

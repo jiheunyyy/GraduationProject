@@ -6,7 +6,7 @@ namespace ArHunt
     /// <summary>Explicit synthetic observations for PC tests; never used to claim AR floor was observed.</summary>
     public static class DesktopFloorProvider
     {
-        public static FloorGrid Create(PrototypeSettings settings)
+        public static FloorGrid Create(GameSettings settings)
         {
             settings.ValidateFoundation();
             var builder = new FloorGridBuilder(settings.cellSize, settings.minimumObservationConfidence,

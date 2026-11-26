@@ -17,7 +17,7 @@ public static class VerifySignalContentSchema
         void Check(bool value,string message){if(!value)throw new Exception(message);checks++;}
         void Rejected(Action action,string message)
         {bool rejected=false;try{action();}catch(ArgumentException){rejected=true;}catch(InvalidOperationException){rejected=true;}Check(rejected,message);}
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+        var settings=AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         var source=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         int originalSlotCount=source.equipmentSlots.Length;
         var originalBossElements=source.bosses.Select(b=>b.element).ToArray();

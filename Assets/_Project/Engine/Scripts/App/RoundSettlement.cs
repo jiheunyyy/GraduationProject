@@ -12,7 +12,7 @@ namespace ArHunt
         public int LastRank { get; private set; }
         public bool LastPersonalBest { get; private set; }
         public event System.Action<string,int> ExperienceRewardReady;
-        public void Settle(HuntRound round, QuestSet quests, PrototypeSettings settings, RecordStore records, int seed, string inputMethodName, float now)
+        public void Settle(HuntRound round, QuestSet quests, GameSettings settings, RecordStore records, int seed, string inputMethodName, float now)
         {
             if (round == null) return;
             // The score is fixed once, when the round ends (decision 13); the result screen only shows it.

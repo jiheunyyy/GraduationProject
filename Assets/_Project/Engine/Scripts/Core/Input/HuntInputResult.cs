@@ -5,14 +5,14 @@ using UnityEngine;
 namespace ArHunt.Core
 {
     public enum InputOutcome { Accepted, Rejected, Cancelled }
-    public readonly struct PrototypeInputResult
+    public readonly struct HuntInputResult
     {
-        public readonly PrototypeInput Input;
+        public readonly HuntInput Input;
         public readonly InputOutcome Outcome;
         public readonly string Message;
         public long RequestId => Input.RequestId;
         public bool Accepted => Outcome == InputOutcome.Accepted;
-        public PrototypeInputResult(PrototypeInput input, InputOutcome outcome, string message)
+        public HuntInputResult(HuntInput input, InputOutcome outcome, string message)
         { Input=input; Outcome=outcome; Message=message; }
     }
     // Shared by forwarded input copies; a request completes at most once, including queue cancellation.
@@ -20,9 +20,9 @@ namespace ArHunt.Core
     {
         static long nextId;
         public readonly long Id = Interlocked.Increment(ref nextId);
-        Action<PrototypeInputResult> callback;
-        public InputResponse(Action<PrototypeInputResult> callback) { this.callback=callback; }
-        public void Complete(PrototypeInputResult result)
+        Action<HuntInputResult> callback;
+        public InputResponse(Action<HuntInputResult> callback) { this.callback=callback; }
+        public void Complete(HuntInputResult result)
         {
             var handler=Interlocked.Exchange(ref callback,null);
             if(handler==null) return;

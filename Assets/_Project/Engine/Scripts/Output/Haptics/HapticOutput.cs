@@ -4,15 +4,15 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    public sealed class PrototypeHapticOutput : MonoBehaviour
+    public sealed class HapticOutput : MonoBehaviour
     {
-        PrototypeSettings settings;
+        GameSettings settings;
         IHapticDevice device;
         AudioSource testAudio;
         AudioClip[] tones;
         bool paused, focused = true;
         double until;
-        public PrototypeAudioOutput MovementAudio { get; set; }
+        public AudioOutput MovementAudio { get; set; }
         public float CurrentStrength { get; private set; }
         double nextPulse;
         /// <summary>
@@ -41,7 +41,7 @@ namespace ArHunt
         public float NextStrength => HapticPattern.DistanceStrength(TestDistance, settings.hapticNearDistance, settings.hapticFarDistance, settings.maximumHapticAmplitude);
         public AudioSource TestAudio => testAudio;
         bool Foreground => !paused && (Application.isEditor || focused);
-        public void Initialize(PrototypeSettings configuration, IHapticDevice injected = null)
+        public void Initialize(GameSettings configuration, IHapticDevice injected = null)
         {
             settings = configuration; device = injected ?? new AndroidHapticDevice();
             TestDistance = settings.hapticNearDistance;

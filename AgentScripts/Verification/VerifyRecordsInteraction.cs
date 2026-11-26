@@ -14,7 +14,7 @@ public static class VerifyRecordsInteraction
 {
     public static async Task<object> Runtime()
     {
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         if(!Application.isPlaying || !app || !app.Desktop) throw new Exception("Desktop Play mode required");
         var checks=new List<string>();void Check(bool ok,string message){if(!ok)throw new Exception(message);checks.Add(message);}
         var oldStore=app.Records;var oldSteps=app.settings.holeAreaSteps;var panel=app.FlowHud.RecordsPanel;
@@ -23,7 +23,7 @@ public static class VerifyRecordsInteraction
         var inputBackground=InputSystem.settings.backgroundBehavior;var inputRouting=InputSystem.settings.editorInputBehaviorInPlayMode;
         InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-        var records=typeof(PrototypeBootstrap).GetProperty("Records");var keyboard=InputSystem.AddDevice<Keyboard>();InputSystem.EnableDevice(keyboard);
+        var records=typeof(HuntSession).GetProperty("Records");var keyboard=InputSystem.AddDevice<Keyboard>();InputSystem.EnableDevice(keyboard);
         async Task Press(params Key[] keys)
         {
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));await Task.Delay(150);

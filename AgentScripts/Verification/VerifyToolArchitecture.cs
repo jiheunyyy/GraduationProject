@@ -14,8 +14,8 @@ public static class VerifyToolArchitecture
     {
         var checks=new List<string>();
         void Check(bool ok,string label) { if(!ok) throw new Exception(label); checks.Add(label); }
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
-        var queue=new PrototypeInputQueue(); var fields=new FieldLifecycle(settings,queue);
+        var settings=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
+        var queue=new HuntInputQueue(); var fields=new FieldLifecycle(settings,queue);
         fields.Observe(DesktopFloorProvider.Create(settings));
         Check(fields.Restart(true,true,false,123,123) && fields.Round.CanStart,"Desktop lifecycle prepares a playable field");
         var field=fields.Preparer.Prepared; var round=fields.Round;
@@ -28,8 +28,8 @@ public static class VerifyToolArchitecture
         round=fields.Round; round.Start(); round.Tick(settings.confirmationSeconds+.01f);
         var point=round.Simulation.Motion.Position;
         var pose=new PlayerPose(new Vector3(point.x,1,point.y),Quaternion.identity,true);
-        var results=new List<PrototypeInputResult>();
-        var input=new PrototypeInput(PrototypeInputKind.Stomp,PrototypeInputSource.Voice,point,pose,1);
+        var results=new List<HuntInputResult>();
+        var input=new HuntInput(HuntInputKind.Stomp,HuntInputSource.Voice,point,pose,1);
         long first=queue.SubmitTracked(input,results.Add),second=queue.SubmitTracked(input,results.Add);
         round.Tick(0);
         Check(first!=second && results.Count==2,"Same-frame requests receive distinct identities and individual results");
@@ -83,7 +83,7 @@ public static class VerifyToolArchitecture
     }
     public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app=Object.FindAnyObjectByType<HuntSession>();
         bool phonePreview=app.hud.PhonePreview;
         var checks=new List<string>();
         void Check(bool ok,string label) { if(!ok) throw new Exception(label); checks.Add(label); }
@@ -101,7 +101,7 @@ public static class VerifyToolArchitecture
             Check(app.Tools.Mode==ToolMode.Inventory && app.GameplayPaused,"Hiding HUD cannot close inventory or resume game time");
             app.Depth.enabled=false;
             Check(app.Tools.Mode==ToolMode.Inventory && app.GameplayPaused,"Stopping depth acquisition cannot alter tool mode");
-            var feedbackField=typeof(PrototypeHud).GetField("feedbackSimulation",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            var feedbackField=typeof(HuntHud).GetField("feedbackSimulation",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             int startFrame=Time.frameCount;
             for(int wait=0;wait<100 && (!ReferenceEquals(feedbackField.GetValue(app.hud),app.Simulation) || Time.frameCount<=startFrame+2);wait++)
                 await Task.Delay(20);

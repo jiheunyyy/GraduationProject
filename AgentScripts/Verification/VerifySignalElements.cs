@@ -54,7 +54,7 @@ public static class VerifySignalElements
         var immune=Battle(armour,null,1,1,100,40);Receive(immune,true);Check(immune.LastReceivedDamage==0,"Full damage reduction remains zero");
         var pattern=Battle(armour,null,1,1,0,40,"ice");Receive(pattern,true);Check(pattern.LastReceivedDamage==40,"Pattern element overrides monster element");
         Check(BattleElements.Damage(int.MaxValue,double.MaxValue)==int.MaxValue,"Extreme damage safely saturates");
-        var settings=scope.Own(Object.Instantiate(AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath)));
+        var settings=scope.Own(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath)));
         var catalog=scope.Own(Object.Instantiate(AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset")));
         var slot=scope.Own(ScriptableObject.CreateInstance<EquipmentSlotDefinition>());slot.id="test_slot";slot.displayName="test";slot.elementWeight=-1;catalog.equipmentSlots=new[]{slot};
         Reject(()=>catalog.Validate(settings),"Catalog rejects invalid weight");slot.elementWeight=1;catalog.armorElementAggregation=(ArmorElementAggregation)99;

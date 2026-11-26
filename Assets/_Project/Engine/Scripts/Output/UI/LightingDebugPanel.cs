@@ -13,7 +13,7 @@ namespace ArHunt
         public readonly DiagnosticsLog Log = new DiagnosticsLog();
         string labelField = "";
 
-        public void Draw(PrototypeBootstrap app, PhoneTestHud host)
+        public void Draw(HuntSession app, PhoneTestHud host)
         {
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f), width = Screen.width / scale;
             DemoGui.Begin(1000, 700);

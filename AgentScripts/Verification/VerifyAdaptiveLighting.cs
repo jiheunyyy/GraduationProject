@@ -62,7 +62,7 @@ public static class VerifyAdaptiveLighting
         bool lightingEnabled=scope.App.Lighting.enabled;
         scope.Defer(()=>{scope.App.Lighting.enabled=lightingEnabled;scope.App.Lighting.SetQuality(originalQuality);});
         checks.Clear();
-        var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         app.BeginScanning(); app.Lighting.BeginScanMeasurement();
         for(int i=0;i<20;i++) app.Lighting.State.Observe(.9f,new Color(1.1f,.95f,1),i,i*.21,true);
         app.Lighting.LockMeasurement();

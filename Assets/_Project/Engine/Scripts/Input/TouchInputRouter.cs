@@ -14,12 +14,12 @@ namespace ArHunt
     public sealed class TouchInputRouter : MonoBehaviour
     {
         public const int ObjectLayer = 8;
-        PrototypeBootstrap app;
+        HuntSession app;
         public string LastTap { get; private set; } = "아직 탭 없음";
         public int WorldTaps { get; private set; }
         double lastObjectTap = double.NegativeInfinity; int lastObjectIndex = -1;
 
-        public void Initialize(PrototypeBootstrap owner) { app = owner; }
+        public void Initialize(HuntSession owner) { app = owner; }
 
         /// <summary>Pure gate: every condition a world tap needs (stage 4 list).</summary>
         public static bool WorldTapAllowed(bool opening, bool settingsOpen, bool diagnosticsOpen, bool paused, bool placingObstacle, RoundPhase phase, bool ready)

@@ -8,7 +8,7 @@ public static class VerifyBiomeRetry
 {
     public static Task<object> Run() => VerificationScope.RunAsync(async scope =>
     {
-        var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         app.BeginScanning(); app.Restart();
         int checks=0; int frame=Time.frameCount;
         await Task.Delay(250);

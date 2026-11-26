@@ -8,9 +8,9 @@ namespace ArHunt
     /// Opening and preparation flow: 게임 시작 → ① 둘러보기 스캔 → ② 놀래킬 말 정하기 → ③ 몰이 시작.
     /// Compact cards at the bottom so the camera view stays open. The shared round remains the owner of gameplay.
     /// </summary>
-    public sealed class PrototypeFlowHud : MonoBehaviour
+    public sealed class FlowHud : MonoBehaviour
     {
-        public PrototypeBootstrap app;
+        public HuntSession app;
 #if UNITY_EDITOR
         /// <summary>Editor preview of the phone preparation screens (0 scan, 1 voice, 2 ready).</summary>
         public int PreviewStep = -1;
@@ -67,7 +67,7 @@ namespace ArHunt
             CozyGui.Scrim(w, h, new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
             float cardHeight = Mathf.Min(640, h - CozyGui.SafeTop - CozyGui.SafeBottom);
             var card = new Rect(CozyGui.Margin, (h - cardHeight) * .5f, w - CozyGui.Margin * 2, cardHeight);
-            if (PrototypeHud.DismissOutside(card, Event.current))
+            if (HuntHud.DismissOutside(card, Event.current))
             { if (settingsConfirm != null) settingsConfirm = null; else CloseSettings(); return; }
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             CozyGui.Card(card, radius: CozyGui.ModalRadius);
@@ -157,7 +157,7 @@ namespace ArHunt
         }
 
         /// <summary>Debug-only: the recognised floor colour and material just under the crosshair.</summary>
-        public static void DrawCrosshairMaterial(PrototypeBootstrap app, float w, float crosshairY)
+        public static void DrawCrosshairMaterial(HuntSession app, float w, float crosshairY)
         {
             if (!app.boardView.DebugVisible || !app.TryCrosshairFloor(out var color, out var material)) return;
             CozyGui.MaterialChip(new Rect(w * .5f - 170, crosshairY + 40, 340, 56), color,
@@ -382,7 +382,7 @@ namespace ArHunt
         /// <summary>
         /// Right-hand tool column shared by preparation and play: settings and the debug toggle.
         /// </summary>
-        public static void DrawToolColumn(PrototypeBootstrap app, float w, float top, System.Action openSettings)
+        public static void DrawToolColumn(HuntSession app, float w, float top, System.Action openSettings)
         {
             const float size = 44, gap = 8, inset = 8;
             bool debug = app.boardView.DebugVisible;
@@ -411,7 +411,7 @@ namespace ArHunt
             if (resetScanRequested)
             {
                 var confirm = new Rect(20, h - CozyGui.SafeBottom - 260, w - 40, 260);
-                if (PrototypeHud.DismissOutside(confirm, Event.current)) { resetScanRequested = false; return; }
+                if (HuntHud.DismissOutside(confirm, Event.current)) { resetScanRequested = false; return; }
                 CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
                 CozyGui.Card(confirm, radius: CozyGui.ModalRadius);
                 CozyGui.Text(new Rect(x, confirm.y + 20, cw, 90),

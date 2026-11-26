@@ -1,6 +1,6 @@
 # 몰이 대상 데이터
 
-`PrototypeSettings.asset`의 **Hunt Target**이 일반 몰이 대상을 지정한다. 기본값은 `Assets/_Project/Games/MoleHunt/Settings/Monsters/Mole.asset`이다. 보스전의 Test Boss와 별도 참조이며 둘 다 `MonsterDefinition` 형식을 사용한다.
+`GameSettings.asset`의 **Hunt Target**이 일반 몰이 대상을 지정한다. 기본값은 `Assets/_Project/Games/MoleHunt/Settings/Monsters/Mole.asset`이다. 보스전의 Test Boss와 별도 참조이며 둘 다 `MonsterDefinition` 형식을 사용한다.
 
 몬스터 에셋의 Id·Display Name·Prefab은 대상 식별자·시작 화면 이름·필드 모델과 UI 초상화에 사용한다. **Hunt Profile → Settings**에는 다음 몰이 전용 값을 둔다. 기본 몰이 프로필은 `Monsters/Profiles/MoleHunt.asset`이며 전투 프로필은 `Monsters/Profiles/MoleCombat.asset`이다.
 

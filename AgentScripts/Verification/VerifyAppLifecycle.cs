@@ -38,7 +38,7 @@ public static class VerifyAppLifecycle
         var app = scope.App;
         var checks = new List<string>();
         void Check(bool ok, string text) { if (!ok) throw new Exception(text); checks.Add(text); }
-        var recordsProperty = typeof(PrototypeBootstrap).GetProperty("Records");
+        var recordsProperty = typeof(HuntSession).GetProperty("Records");
         var originalStore = app.Records;
         bool depth = app.Depth.enabled, scanner = app.FloorScanner.enabled;
         string directory = Path.GetFullPath("Temp/ArchitectureRecords/" + Guid.NewGuid().ToString("N"));

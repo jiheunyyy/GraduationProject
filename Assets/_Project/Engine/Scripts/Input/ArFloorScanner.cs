@@ -11,7 +11,7 @@ namespace ArHunt
     // Plane detection establishes the origin only. Each observation needs fresh image AND depth evidence.
     public sealed class ArFloorScanner : MonoBehaviour
     {
-        PrototypeBootstrap app;
+        HuntSession app;
         ARCameraManager cameraManager;
         AROcclusionManager occlusion;
         ARSession session;
@@ -98,7 +98,7 @@ namespace ArHunt
         double nextProbeLog;
         int summaryCells = -1; double nextSummary;
         public double ImageDepthDelta { get; private set; }
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         {
             app = owner;
             heightCorrection = new FloorHeightCorrection(app.arInput, () => Frozen,

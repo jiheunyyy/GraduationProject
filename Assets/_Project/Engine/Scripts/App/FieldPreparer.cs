@@ -13,7 +13,7 @@ namespace ArHunt
     /// </summary>
     public sealed class FieldPreparer
     {
-        readonly PrototypeSettings settings;
+        readonly GameSettings settings;
         public PreparedField Prepared { get; private set; }
         public int PreparedCount => Prepared?.HoleCount ?? 0;
         /// <summary>Burrow count the current area allows (decision 1); may be above PreparedCount while that layout is still being searched.</summary>
@@ -31,7 +31,7 @@ namespace ArHunt
         FloorGrid failedGrid; int failedCount; int attempt;
         // A revalidation that passed on this floor need not run again until the floor changes.
         FloorGrid validatedOn; PreparedField validatedField;
-        public FieldPreparer(PrototypeSettings settings) { this.settings = settings; }
+        public FieldPreparer(GameSettings settings) { this.settings = settings; }
 
         public void Reset() { Prepared = null; job = null; jobGrid = null; failedGrid = null; LastFailure = null; Status = ""; TargetCount = 0; }
         /// <summary>

@@ -135,7 +135,7 @@ public static class ApplyContent
     {
         var report = new List<string>();
         var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SettingsFolder + "Catalog.asset");
-        var prototype = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(Game + "/Settings/PrototypeSettings.asset");
+        var prototype = AssetDatabase.LoadAssetAtPath<GameSettings>(Game + "/Settings/GameSettings.asset");
         if (!catalog || !prototype) throw new System.InvalidOperationException("Signal Hunter catalog or settings not found");
         T Make<T>(string path) where T : ScriptableObject
         {

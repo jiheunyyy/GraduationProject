@@ -12,7 +12,7 @@ namespace SignalHunter.Editor
         public static void CompleteData()
         {
             var c=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Path+"/Catalog.asset");
-            var s=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunterSetup.SettingsPath);
+            var s=AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunterSetup.SettingsPath);
             foreach(var entry in c.monsters)
             {
                 var monster=entry.monster;
@@ -65,7 +65,7 @@ namespace SignalHunter.Editor
         public static void Create()
         {
             if(AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Path+"/Catalog.asset"))throw new InvalidOperationException("Content already exists");
-            var s=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunterSetup.SettingsPath);
+            var s=AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunterSetup.SettingsPath);
             var c=Save(ScriptableObject.CreateInstance<SignalHunterCatalog>(),"Catalog");
             string[] ids={"wind","lightning","earth","fire","ice"},names={"바람","번개","대지","불","얼음"};
             c.elements=ids.Select((id,i)=>{var e=ScriptableObject.CreateInstance<ElementDefinition>();e.id=id;e.displayName=names[i];e.color=Color.HSVToRGB(i/5f,.6f,1);return Save(e,id);}).ToArray();

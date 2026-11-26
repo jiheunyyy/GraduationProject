@@ -26,13 +26,13 @@ public static object MigrateHuntShadow()
    profile.settings.contactShadowDiameter=float.Parse(legacy.Groups[1].Value,CultureInfo.InvariantCulture)*1.2f;
    EditorUtility.SetDirty(profile);migrated++;
   }
-  AssetDatabase.SaveAssets();paths.Add("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");AssetDatabase.ForceReserializeAssets(paths);
+  AssetDatabase.SaveAssets();paths.Add("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");AssetDatabase.ForceReserializeAssets(paths);
   return new{migrated};
  }
 public static object SerializeBiomes()
  {
   if(Application.isPlaying)throw new InvalidOperationException("Exit Play before editing assets.");
-  var paths=AssetDatabase.FindAssets("t:BiomeDefinition").Select(AssetDatabase.GUIDToAssetPath).ToList();paths.Add("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+  var paths=AssetDatabase.FindAssets("t:BiomeDefinition").Select(AssetDatabase.GUIDToAssetPath).ToList();paths.Add("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
   AssetDatabase.ForceReserializeAssets(paths);return new{assets=paths.Count};
  }
 public static object SerializeMonsters()

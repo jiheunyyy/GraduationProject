@@ -10,7 +10,7 @@ namespace ArHunt.Editor
 {
     public static class HapticVerification
     {
-        static PrototypeSettings Load() => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+        static GameSettings Load() => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
         static List<string> checks;
         static void Check(bool value, string text) { if (!value) throw new Exception("FAILED: " + text); checks.Add(text); }
         static bool Reject(Action code) { try { code(); return false; } catch (ArgumentException) { return true; } }
@@ -43,13 +43,13 @@ namespace ArHunt.Editor
                 Check(!p.Silent && p.Seconds > 0 && p.Seconds < 1, "configured material waveform valid " + m);
             }
             // In-game vibration follows the movement sound's distance gain.
-            Check(PrototypeAudioOutput.GroundGain(.2f, .2f, 3) == 1 && PrototypeAudioOutput.GroundGain(3, .2f, 3) == 0, "distance volume endpoints");
-            Check(Mathf.Abs(PrototypeAudioOutput.GroundGain(1.6f, .2f, 3) - .25f) < .0001f, "midrange audio gain is a quarter");
-            Check(PrototypeHapticOutput.GainStrength(0, .85f) == 0, "zero distance gain gives zero vibration");
-            Check(Mathf.Abs(PrototypeHapticOutput.GainStrength(.5f, .85f) - .425f) < .0001f, "half distance gain gives half strength");
-            Check(PrototypeHapticOutput.GainStrength(1.4f, .85f) == .85f && Mathf.Abs(PrototypeHapticOutput.GainStrength(1, .85f, .5f) - .425f) < .0001f,
+            Check(AudioOutput.GroundGain(.2f, .2f, 3) == 1 && AudioOutput.GroundGain(3, .2f, 3) == 0, "distance volume endpoints");
+            Check(Mathf.Abs(AudioOutput.GroundGain(1.6f, .2f, 3) - .25f) < .0001f, "midrange audio gain is a quarter");
+            Check(HapticOutput.GainStrength(0, .85f) == 0, "zero distance gain gives zero vibration");
+            Check(Mathf.Abs(HapticOutput.GainStrength(.5f, .85f) - .425f) < .0001f, "half distance gain gives half strength");
+            Check(HapticOutput.GainStrength(1.4f, .85f) == .85f && Mathf.Abs(HapticOutput.GainStrength(1, .85f, .5f) - .425f) < .0001f,
                 "strength is capped; optional envelope scales it");
-            Check(PrototypeHapticOutput.GainStrength(float.NaN, .85f) == 0, "invalid gain is silent");
+            Check(HapticOutput.GainStrength(float.NaN, .85f) == 0, "invalid gain is silent");
             return new { passed = checks.Count, checks = checks.ToArray() };
         }
         public static string LiveDistanceStatus { get; private set; } = "idle";
@@ -69,16 +69,16 @@ namespace ArHunt.Editor
             if (!Application.isPlaying) throw new Exception("Enter Play first");
             checks = new List<string>();
             int before = Time.frameCount;
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             app.Sensors.FreezeGame = true; app.audioOutput.Silence(); app.Haptics.Stop("verification");
             var go = new GameObject("Distance haptics verification disposable");
             var settings = UnityEngine.Object.Instantiate(app.settings);
             settings.audioCrossfadeSeconds = .001f;
             try
             {
-                var audio = go.AddComponent<PrototypeAudioOutput>(); audio.Initialize(settings);
+                var audio = go.AddComponent<AudioOutput>(); audio.Initialize(settings);
                 audio.Listener = app.desktopInput.playerCamera.transform;
-                var haptics = go.AddComponent<PrototypeHapticOutput>(); var device = new Device();
+                var haptics = go.AddComponent<HapticOutput>(); var device = new Device();
                 haptics.Initialize(settings, device); haptics.MovementAudio = audio;
                 var frame = new BoardFrame(audio.Listener.position - Vector3.up * 1.2f, 0);
                 for (int i = 0; i < 20; i++) { audio.Present(frame, new Vector2(0, .2f), true, true); await Task.Delay(25); }
@@ -115,7 +115,7 @@ namespace ArHunt.Editor
             checks = new List<string>(); var device = new Device(); var go = new GameObject("Haptic verification disposable");
             try
             {
-                var output = go.AddComponent<PrototypeHapticOutput>(); var settings = Load(); output.Initialize(settings, device);
+                var output = go.AddComponent<HapticOutput>(); var settings = Load(); output.Initialize(settings, device);
                 output.TestDistance = .2f; output.WithSound = true; output.Test(FloorMaterial.Stone);
                 Check(device.calls == 1 && output.Playing && output.TestAudio.isPlaying, "one diagnostic starts audio and vibration together");
                 output.TestDistance = 3;
@@ -123,7 +123,7 @@ namespace ArHunt.Editor
                 output.Test(FloorMaterial.Wood);
                 Check(output.Pattern.Silent && device.calls == 1, "next pattern snapshots zero far-distance strength");
                 output.Stop("stop"); Check(!output.Playing && !output.TestAudio.isPlaying && device.stops >= 3, "explicit Stop cancels sound and vibration");
-                var q = new PrototypeInputQueue();
+                var q = new HuntInputQueue();
                 var round = new HuntRound(DesktopFloorProvider.Create(settings), new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) }, settings.CreateHuntRules(4), settings.CreateRoundRules(), q, 1);
                 round.Start(); round.Tick(3.1f);
                 var mole = round.Simulation.Motion.Position;
@@ -148,7 +148,7 @@ namespace ArHunt.Editor
             {
                 int before = Time.frameCount; await Task.Delay(1200);
                 if (Time.frameCount <= before + 3) throw new Exception("No advancing frames");
-                var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+                var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
                 app.hud.enabled = false; var ui = app.GetComponent<PhoneTestHud>(); if (!ui) ui = app.gameObject.AddComponent<PhoneTestHud>();
                 ui.app = app; ui.hapticTab = true;
                 app.Haptics.TestDistance = 1.6f; app.Haptics.Test(FloorMaterial.Stone);

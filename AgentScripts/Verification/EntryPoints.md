@@ -37,7 +37,7 @@
 | [VerifyObjectPresentationData.cs](VerifyObjectPresentationData.cs) | `VerifyObjectPresentationData.Run`, `VerifyObjectPresentationData.Motions` |
 | [VerifyPortrait.cs](VerifyPortrait.cs) | `VerifyPortrait.Run` |
 | [VerifyPresentationData.cs](VerifyPresentationData.cs) | `VerifyPresentationData.Core` |
-| [VerifyPrototypeModels.cs](VerifyPrototypeModels.cs) | `VerifyPrototypeModels.Live` |
+| [VerifyEngineModels.cs](VerifyEngineModels.cs) | `VerifyEngineModels.Live` |
 | [VerifyRealtimeShadows.cs](VerifyRealtimeShadows.cs) | `VerifyRealtimeShadows.Run` |
 | [VerifyRecordsInteraction.cs](VerifyRecordsInteraction.cs) | `VerifyRecordsInteraction.Runtime` |
 | [VerifyResultAndCombo.cs](VerifyResultAndCombo.cs) | `VerifyResultAndCombo.Runtime` |
@@ -66,7 +66,7 @@ Signal Hunter 전용: `VerifyGameSeparation.Core/Runtime`, `VerifySignalProgress
 - [InstallationVerification](../../Assets/_Project/Engine/Editor/Verification/InstallationVerification.cs)
 - [InteractionVerification](../../Assets/_Project/Engine/Editor/Verification/InteractionVerification.cs)
 - [OpeningVerification](../../Assets/_Project/Engine/Editor/Verification/OpeningVerification.cs)
-- [PrototypeVerification](../../Assets/_Project/Engine/Editor/Verification/PrototypeVerification.cs)
+- [FoundationVerification](../../Assets/_Project/Engine/Editor/Verification/FoundationVerification.cs)
 - [QuestVerification](../../Assets/_Project/Engine/Editor/Verification/QuestVerification.cs)
 - [RecordVerification](../../Assets/_Project/Engine/Editor/Verification/RecordVerification.cs)
 - [RoundVerification](../../Assets/_Project/Engine/Editor/Verification/RoundVerification.cs)

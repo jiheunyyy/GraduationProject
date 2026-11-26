@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace ArHunt
 {
-    public sealed class PrototypeBoardView : MonoBehaviour
+    public sealed class BoardView : MonoBehaviour
     {
         public Material floorMaterial;
         public Material observedMaterial;

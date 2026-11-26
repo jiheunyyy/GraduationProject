@@ -11,7 +11,7 @@ public static class DesktopBugSweep
 {
     public static Task<object> Preview() => VerificationScope.RunAsync(async scope =>
     {
-        var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         app.BeginScanning(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds + .01f);
         app.Sensors.FreezeGame = true; app.hud.PhonePreview = true; app.boardView.SetDebug(false);
         app.UpdateHudVisibility();
@@ -24,8 +24,8 @@ public static class DesktopBugSweep
     {
         var reports = new List<object>();
         var failures = new List<Exception>();
-        var assembly = typeof(ArHunt.Editor.PrototypeVerification).Assembly;
-        string[] suites = { "PrototypeVerification.Rules", "BiomeVerification.Run", "BehaviourVerification.Run", "DepthVerification.Run", "EventVerification.Run", "FieldPreparationVerification.Run", "FieldRenderingVerification.Run", "FloorColorVerification.Run", "FloorScanVerification.Run", "HapticVerification.Run", "InstallationVerification.Run", "InteractionVerification.Run", "QuestVerification.Run", "RecordVerification.Run", "RoundVerification.Run", "SensorVerification.Run", "StimulusVerification.Run", "TorchVerification.Run", "VisualSpacingVerification.Run", "VoiceVerification.Run", "PrototypeVerification.Live", "BehaviourVerification.Live", "RoundVerification.Live" };
+        var assembly = typeof(ArHunt.Editor.FoundationVerification).Assembly;
+        string[] suites = { "FoundationVerification.Rules", "BiomeVerification.Run", "BehaviourVerification.Run", "DepthVerification.Run", "EventVerification.Run", "FieldPreparationVerification.Run", "FieldRenderingVerification.Run", "FloorColorVerification.Run", "FloorScanVerification.Run", "HapticVerification.Run", "InstallationVerification.Run", "InteractionVerification.Run", "QuestVerification.Run", "RecordVerification.Run", "RoundVerification.Run", "SensorVerification.Run", "StimulusVerification.Run", "TorchVerification.Run", "VisualSpacingVerification.Run", "VoiceVerification.Run", "FoundationVerification.Live", "BehaviourVerification.Live", "RoundVerification.Live" };
         foreach (var suite in suites)
         {
             if (suite.EndsWith(".Live") != Application.isPlaying) continue;
@@ -47,7 +47,7 @@ public static class DesktopBugSweep
 
     static async Task<object> RestartStress()
     {
-        var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         app.BeginScanning(); app.Sensors.FreezeGame = false;
         int checks = 0;
         for (int round = 0; round < 20; round++)

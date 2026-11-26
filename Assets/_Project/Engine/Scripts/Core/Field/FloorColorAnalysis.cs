@@ -4,7 +4,7 @@ namespace ArHunt.Core
 {
     public enum FloorBrightness { Dark, Normal, Bright }
 
-    /// <summary>Extra thresholds of the stage-2 analysis on top of the HSV rule (PrototypeColorRule).</summary>
+    /// <summary>Extra thresholds of the stage-2 analysis on top of the HSV rule (FloorColorRule).</summary>
     public readonly struct FloorAnalysisRule
     {
         /// <summary>In Bright frames a pixel at least this bright and at most this saturated is suspected blown out.</summary>
@@ -94,7 +94,7 @@ namespace ArHunt.Core
         /// black, suspected blown-out in a Bright frame), (b) a confidence computed per classification path, so that a
         /// white tile read as Stone is as confident as a lawn read as Grass.
         /// </summary>
-        public static FloorColorVerdict Classify(Color color, PrototypeColorRule rule, FloorBrightness brightness, FloorAnalysisRule analysis, float uniformity = 1)
+        public static FloorColorVerdict Classify(Color color, FloorColorRule rule, FloorBrightness brightness, FloorAnalysisRule analysis, float uniformity = 1)
         {
             Color.RGBToHSV(color, out float h, out float s, out float v);
             float degrees = h * 360;

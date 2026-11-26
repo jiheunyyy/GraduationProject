@@ -15,7 +15,7 @@ public static class VerifyAttackSpellAssets
     {
         var checks=new List<string>(); var temporary=new List<Object>();
         void Check(bool condition,string label) { if(!condition) throw new Exception(label); checks.Add(label); }
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+        var settings=AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
         var source=settings.attackSpells;
         Check(source && source.ValidationErrors().Count==0,"Settings reference a valid spell database");
         Check(source.spells.Length==21 && source.spells.All(EditorUtility.IsPersistent),"All 21 spells are persistent independent assets");

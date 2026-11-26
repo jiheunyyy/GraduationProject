@@ -154,7 +154,7 @@ namespace ArHunt.Editor
             if (!Application.isPlaying) throw new Exception("Play mode required");
             passed = 0;
             var root = new GameObject("Rendering verification");
-            var settings = ScriptableObject.CreateInstance<PrototypeSettings>();
+            var settings = ScriptableObject.CreateInstance<GameSettings>();
             var definition = ScriptableObject.CreateInstance<BiomeDefinition>();
             var originalMode = RenderSettings.ambientMode; var originalProbe = RenderSettings.ambientProbe;
             try

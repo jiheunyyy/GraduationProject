@@ -7,13 +7,13 @@ namespace ArHunt
     public sealed class DesktopInputAdapter : MonoBehaviour
     {
         public Camera playerCamera;
-        PrototypeSettings settings;
+        GameSettings settings;
         float yaw, pitch;
         bool looking;
         public PlayerPose Pose { get; private set; }
         public string PlacementHint { get; private set; }
 
-        public void Initialize(PrototypeSettings configuration, BoardFrame frame)
+        public void Initialize(GameSettings configuration, BoardFrame frame)
         {
             settings = configuration;
             pitch = settings.desktopInitialPitch;
@@ -52,32 +52,32 @@ namespace ArHunt
             UpdatePose(frame);
             // Left clicks go through TouchInputRouter (stage 4): UI first, then touchable objects, then the floor.
         }
-        public void Submit(DesktopCommand command, BoardFrame frame, IPrototypeInputSink sink)
+        public void Submit(DesktopCommand command, BoardFrame frame, IHuntInputSink sink)
         {
             switch(command)
             {
-                case DesktopCommand.Stomp: Emit(PrototypeInputKind.Stomp,Pose.Ground,sink); break;
-                case DesktopCommand.Flash: Emit(PrototypeInputKind.FlashRequested,Pose.Ground,sink); break;
+                case DesktopCommand.Stomp: Emit(HuntInputKind.Stomp,Pose.Ground,sink); break;
+                case DesktopCommand.Flash: Emit(HuntInputKind.FlashRequested,Pose.Ground,sink); break;
                 case DesktopCommand.PlaceObstacle: RequestObstacleAtCentre(frame,sink); break;
                 case DesktopCommand.PlaceSensor: RequestSensorAtCentre(frame,sink); break;
             }
         }
         /// <summary>Right button held: the view turns with the mouse and clicks aim at the screen centre.</summary>
         public bool Looking => looking;
-        public bool RequestObstacleFromScreen(Vector2 screen, BoardFrame frame, IPrototypeInputSink sink) =>
+        public bool RequestObstacleFromScreen(Vector2 screen, BoardFrame frame, IHuntInputSink sink) =>
             RequestObstacle(playerCamera.ScreenPointToRay(screen), frame, sink);
 
-        public bool RequestObstacleAtCentre(BoardFrame frame, IPrototypeInputSink sink)
+        public bool RequestObstacleAtCentre(BoardFrame frame, IHuntInputSink sink)
         {
             UpdatePose(frame);
             return RequestObstacle(playerCamera.ViewportPointToRay(new Vector3(.5f, .5f)), frame, sink);
         }
-        public bool RequestSensorAtCentre(BoardFrame frame, IPrototypeInputSink sink)
+        public bool RequestSensorAtCentre(BoardFrame frame, IHuntInputSink sink)
         {
             UpdatePose(frame);
-            return RequestObstacle(playerCamera.ViewportPointToRay(new Vector3(.5f, .5f)), frame, sink, PrototypeInputKind.SensorRequested);
+            return RequestObstacle(playerCamera.ViewportPointToRay(new Vector3(.5f, .5f)), frame, sink, HuntInputKind.SensorRequested);
         }
-        bool RequestObstacle(Ray ray, BoardFrame frame, IPrototypeInputSink sink, PrototypeInputKind kind = PrototypeInputKind.ObstacleRequested)
+        bool RequestObstacle(Ray ray, BoardFrame frame, IHuntInputSink sink, HuntInputKind kind = HuntInputKind.ObstacleRequested)
         {
             if (!new Plane(Vector3.up, frame.Origin).Raycast(ray, out float distance) || distance > settings.desktopReach)
             { PlacementHint = "물건을 놓을 가까운 바닥을 바라봐 주세요"; return false; }
@@ -88,8 +88,8 @@ namespace ArHunt
 
         void UpdatePose(BoardFrame frame) => Pose = new PlayerPose(frame.ToLocal(playerCamera.transform.position),
             frame.LocalRotation(playerCamera.transform.rotation), true, playerCamera.projectionMatrix);
-        void Emit(PrototypeInputKind kind, Vector2 point, IPrototypeInputSink sink) =>
-            sink.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, point, Pose, Time.realtimeSinceStartupAsDouble));
+        void Emit(HuntInputKind kind, Vector2 point, IHuntInputSink sink) =>
+            sink.Submit(new HuntInput(kind, HuntInputSource.Desktop, point, Pose, Time.realtimeSinceStartupAsDouble));
         void OnApplicationFocus(bool focused) { if (!focused) ReleasePointer(); }
         void OnDisable() => ReleasePointer();
         public void ReleasePointer() { looking = false; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }

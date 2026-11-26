@@ -12,7 +12,7 @@ public static class ReviewMultilineUi
         var app=scope.App;
         app.hud.PhonePreview=true;
         app.FlowHud.PreviewStep=-1;
-        typeof(PrototypeHud).GetField("questsExpanded",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(app.hud,false);
+        typeof(HuntHud).GetField("questsExpanded",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(app.hud,false);
         app.Sensors.FreezeGame=false; app.Depth.SetInstallationMenu(true);
         await Task.Delay(300);
         await VerificationScope.Capture("Builds/Reviews/installation-multiline.png");

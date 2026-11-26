@@ -23,13 +23,13 @@ Unity Project 창에서 `Assets/_Project/Games/MoleHunt/Settings/Spells`를 연�
 4. Spells 목록에 새 기술 에셋을 추가한다. 에셋을 만들기만 하고 목록에 넣지 않으면 전투에서 사용되지 않는다.
 5. 보스전을 새로 시작하거나 다시 도전한다. 현재 진행 중인 전투는 시작 당시 데이터 복사본을 사용한다.
 
-4·5동작 기술도 같은 방법으로 Sequence의 길이를 늘려 등록한다. 조합 전체와 길이가 정확히 일치해야 해당 기술이 선택된다. 6동작 이상을 등록하려면 `PrototypeSettings.asset`의 Player Battle → Maximum Combo도 함께 늘린다.
+4·5동작 기술도 같은 방법으로 Sequence의 길이를 늘려 등록한다. 조합 전체와 길이가 정확히 일치해야 해당 기술이 선택된다. 6동작 이상을 등록하려면 `GameSettings.asset`의 Player Battle → Maximum Combo도 함께 늘린다.
 
 ## 오류 확인
 
 기술과 데이터베이스 Inspector에 오류를 표시한다. 빈 ID·기술명·조합, None 동작, 같은 동작의 연속, 0 이하 피해량, 목록의 빈 에셋, 중복 ID·조합은 허용하지 않는다. 잘못된 데이터로는 새 전투를 생성하지 않으며 Console에도 원인이 표시된다.
 
-게임이 읽는 목록은 `PrototypeSettings.asset`의 Attack Spells 필드로 지정한다. 현재 기본 데이터베이스를 연결해 두었다. 다른 테스트용 목록을 만들면 이 참조만 교체할 수 있다.
+게임이 읽는 목록은 `GameSettings.asset`의 Attack Spells 필드로 지정한다. 현재 기본 데이터베이스를 연결해 두었다. 다른 테스트용 목록을 만들면 이 참조만 교체할 수 있다.
 
 ## 코드와 데이터의 역할
 

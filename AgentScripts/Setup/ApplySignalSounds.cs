@@ -30,7 +30,7 @@ public static class ApplySignalSounds
         }
         AudioClip Clip(string path) => AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".wav") ?? throw new System.InvalidOperationException("Missing " + path);
 
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(Game + "/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(Game + "/Settings/GameSettings.asset");
         settings.scareClip = Clip(Hunt + "hunt_startle"); settings.successClip = Clip(Hunt + "hunt_success");
         settings.failureClip = Clip(Hunt + "hunt_failure"); settings.flashClip = Clip(Hunt + "hunt_flash");
         EditorUtility.SetDirty(settings);

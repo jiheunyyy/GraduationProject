@@ -12,17 +12,17 @@ namespace ArHunt.Editor
     {
         static List<string> checks;
         static void Check(bool value, string label) { if (!value) throw new Exception("FAILED: " + label); checks.Add(label); }
-        static PrototypeSettings Settings => AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
+        static GameSettings Settings => AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
         static readonly Vector2[] Square = { new Vector2(-1.5f, -1.5f), new Vector2(1.5f, -1.5f), new Vector2(1.5f, 1.5f), new Vector2(-1.5f, 1.5f) };
-        static HuntRound Round(out PrototypeInputQueue queue, int seed = 1)
+        static HuntRound Round(out HuntInputQueue queue, int seed = 1)
         {
-            var settings = Settings; queue = new PrototypeInputQueue();
+            var settings = Settings; queue = new HuntInputQueue();
             var round = new HuntRound(DesktopFloorProvider.Create(settings), Square, settings.CreateHuntRules(4), settings.CreateRoundRules(), queue, seed);
             round.Start(); round.Tick(settings.confirmationSeconds + .01f); return round;
         }
         static PlayerPose At(Vector2 p) => new PlayerPose(new Vector3(p.x, 1.6f, p.y), Quaternion.identity, true);
-        static void Place(HuntRound round, PrototypeInputQueue queue, Vector2 at)
-        { queue.Submit(new PrototypeInput(PrototypeInputKind.SensorRequested, PrototypeInputSource.Desktop, at, At(at), 0)); round.Tick(0); }
+        static void Place(HuntRound round, HuntInputQueue queue, Vector2 at)
+        { queue.Submit(new HuntInput(HuntInputKind.SensorRequested, HuntInputSource.Desktop, at, At(at), 0)); round.Tick(0); }
 
         [MenuItem("Mole Hunt/Prototype/Verify Sensors")]
         public static void FromMenu() => Debug.Log(Run());
@@ -105,11 +105,11 @@ namespace ArHunt.Editor
                 "a round with a sensor moves the mole exactly like one without (position, destination, breath, state)");
             Check(sim.Navigation.Obstacles.Count == 0 && sim.Events.StimulusCount() == 0 && sim.ScareCount == 0, "the sensor is not an obstacle and not a stimulus");
             int id = round.Detection.Sensors[0].Id;
-            queue.Submit(PrototypeInput.ReleaseSensor(PrototypeInputSource.Desktop, id, At(Vector2.zero), 0)); round.Tick(0);
+            queue.Submit(HuntInput.ReleaseSensor(HuntInputSource.Desktop, id, At(Vector2.zero), 0)); round.Tick(0);
             Check(round.Detection.Count == 0 && round.Events.CountOf(RoundEventKind.SensorRemoved) == 1, "release removes the sensor and logs it");
             Check(round.Detection.Placed == 1 && round.Events.CountOf(RoundEventKind.SensorEntered) >= 1, "the detections already made stay in the log after the release");
             // Placement outside play is refused; resync after a 'pause' makes no event.
-            var fresh = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), Settings.CreateRoundRules(), new PrototypeInputQueue(), 1);
+            var fresh = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), Settings.CreateRoundRules(), new HuntInputQueue(), 1);
             Check(fresh.SensorPlacementIssue(Vector2.zero) != null, "before Start no sensor can be placed");
             var r2 = Round(out var q2); var mole = r2.Simulation.Motion.Position;
             Place(r2, q2, mole + r2.Simulation.Motion.Heading * 2.5f);   // far ahead on the route
@@ -132,7 +132,7 @@ namespace ArHunt.Editor
                 && Mathf.Abs(orderLog.Events[0].Time - 1.15f) < .001f && Mathf.Abs(orderLog.Events[1].Time - 2.15f) < .001f, "two 35 cm sensors on one segment ring in passing order at their own times (1.15 s, 2.15 s)");
             // Sensors off: limit 0 refuses.
             var off = Settings.CreateRoundRules(); off.Sensors.Limit = 0;
-            var offRound = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), off, new PrototypeInputQueue(), 1);
+            var offRound = new HuntRound(DesktopFloorProvider.Create(Settings), Square, Settings.CreateHuntRules(4), off, new HuntInputQueue(), 1);
             offRound.Start(); offRound.Tick(Settings.confirmationSeconds + .01f);
             Check(offRound.SensorPlacementIssue(Vector2.zero) != null, "with sensors disabled no sensor can be placed");
             return new { passed = checks.Count, checks = checks.ToArray() };

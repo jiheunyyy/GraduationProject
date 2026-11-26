@@ -6,9 +6,9 @@ namespace ArHunt
 {
     /// <summary>
     /// Portrait phone play HUD: only a slim mole status bar at the top (plus tool icons); the round flashlight
-    /// button appears at the bottom while the mole is out of its hole. The desktop HUD stays in PrototypeHud.cs.
+    /// button appears at the bottom while the mole is out of its hole. The desktop HUD stays in HuntHud.cs.
     /// </summary>
-    public sealed partial class PrototypeHud
+    public sealed partial class HuntHud
     {
         /// <summary>Editor: draw the phone HUD on the desktop build for previewing.</summary>
         public bool PhonePreview;
@@ -26,12 +26,12 @@ namespace ArHunt
             set { if (bootstrap) bootstrap.Tools.SetMode(ToolMode.Menu,value); }
         }
 
-        void DrawPhone(PrototypeBootstrap app)
+        void DrawPhone(HuntSession app)
         {
             var sim = app.Simulation; var round = app.Round;
             if (MolePortrait.Instance) { MolePortrait.Instance.Startled = sim != null && sim.State == MoleState.Startled; MolePortrait.Instance.Calm = true; MolePortrait.Instance.Still = false; MolePortrait.Instance.Moving = sim != null && sim.Moving && !app.GameplayPaused; }
-            if (sim == null) return; // preparation screens belong to PrototypeFlowHud
-            if (app.FlowHud && (app.FlowHud.SettingsOpen || app.FlowHud.RecordsOpen)) return; // the settings / records screens are drawn by PrototypeFlowHud
+            if (sim == null) return; // preparation screens belong to FlowHud
+            if (app.FlowHud && (app.FlowHud.SettingsOpen || app.FlowHud.RecordsOpen)) return; // the settings / records screens are drawn by FlowHud
             CozyGui.Begin();
             float w = CozyGui.Width, h = CozyGui.Height;
             if (round.Phase == RoundPhase.Confirming) DrawPhoneConfirm(app, w, h, sim, round);
@@ -53,14 +53,14 @@ namespace ArHunt
         /// PC test shown with the phone screens: a phone prepares a hunt by scanning the floor, which a PC has no
         /// camera for. This card stands in for those steps: it starts the round on the test floor.
         /// </summary>
-        void DrawDesktopStart(PrototypeBootstrap app)
+        void DrawDesktopStart(HuntSession app)
         {
             if (app.Simulation != null || app.Opening || app.BossActive) return;
             if (app.FlowHud && (app.FlowHud.SettingsOpen || app.FlowHud.RecordsOpen)) return;
             var round = app.Round;
             CozyGui.Begin();
             float w = CozyGui.Width, h = CozyGui.Height;
-            if (app.FlowHud) PrototypeFlowHud.DrawToolColumn(app, w, CozyGui.SafeTop, app.FlowHud.OpenSettings);
+            if (app.FlowHud) FlowHud.DrawToolColumn(app, w, CozyGui.SafeTop, app.FlowHud.OpenSettings);
             var card = new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 16 - 232, w - CozyGui.Margin * 2, 232);
             CozyGui.Card(card);
             float x = card.x + CozyGui.Padding, cw = card.width - CozyGui.Padding * 2;
@@ -71,7 +71,7 @@ namespace ArHunt
             if (CozyGui.Primary(new Rect(x, card.yMax - CozyGui.Padding - CozyGui.Action, cw, CozyGui.Action), "몰이 시작", ready, CozyIcon.Play)) app.StartRound();
             CozyGui.End();
         }
-        void DrawPhoneConfirm(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
+        void DrawPhoneConfirm(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             var card = new Rect(w * .5f - 160, CozyGui.SafeTop, 320, 124);
             CozyGui.Card(card);
@@ -95,7 +95,7 @@ namespace ArHunt
         /// total and time, rank / personal best) and the total counts up with them; a tap on the card skips the
         /// reveal only: the score and the record were fixed and saved when the round ended, nothing is recomputed.
         /// </summary>
-        void DrawPhoneResult(PrototypeBootstrap app, float w, float h, HuntRound round)
+        void DrawPhoneResult(HuntSession app, float w, float h, HuntRound round)
         {
             var result = round.Result.Value; var score = app.LastScore;
             // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
@@ -194,7 +194,7 @@ namespace ArHunt
             (q.Quest.Kind == QuestKind.AllAsPlanned ? "\n" + q.Detail : "");
         static float QuestResultHeight(QuestProgress q, float width) => Mathf.Max(26, CozyGui.TextHeight(QuestResultText(q), width, CozyGui.SmallSize) + 6);
 
-        void DrawPhonePlay(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
+        void DrawPhonePlay(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             // Slim top bar: mole model, breath, time / lights / objects. Tool icons on the right.
             // The bar spans exactly the two tool buttons on the right (top of the first to bottom of the second).
@@ -244,7 +244,7 @@ namespace ArHunt
             CozyGui.Chip(new Rect(x + chip + 8, rows + 44, chip, 32), CozyIcon.Flashlight, $"{round.LightsRemaining}/{app.settings.flashUses}");
             CozyGui.Chip(new Rect(x + (chip + 8) * 2, rows + 44, chip, 32), CozyIcon.Obstacle,
                 $"{sim.Navigation.Obstacles.Count}/{app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count)}");
-            PrototypeFlowHud.DrawToolColumn(app, w, top, app.FlowHud.OpenSettings);
+            FlowHud.DrawToolColumn(app, w, top, app.FlowHud.OpenSettings);
             var depth = app.Tools;
 
             if (feedbackSimulation != sim)
@@ -262,7 +262,7 @@ namespace ArHunt
             bool aiming = round.Phase == RoundPhase.AwaitingLight;
             bool lightInRange = round.IsLightInRange(round.Player);
             if ((aiming && lightInRange) || (depth.Mode==ToolMode.Placement) || Releasing || app.boardView.DebugVisible) CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
-            PrototypeFlowHud.DrawCrosshairMaterial(app, w, h * .5f);
+            FlowHud.DrawCrosshairMaterial(app, w, h * .5f);
             // Accepted voice/object reactions share the same central alert. Rejected taps never flash.
             reactionFeedback.Observe(round.Events);
             if (reactionFeedback.Visible(sim.Elapsed) || sim.State == MoleState.Startled)
@@ -305,7 +305,7 @@ namespace ArHunt
                 // Large round button raised into the thumb's resting zone; the remaining count is in the top bar.
                 const float light = 168;
                 if (CozyGui.CircleButton(new Rect(w * .5f - light * .5f, bottom - light - 150, light, light), CozyIcon.Flashlight,
-                    CozyGui.Leaf, CozyGui.LeafDark)) app.SubmitButton(PrototypeInputKind.FlashRequested);
+                    CozyGui.Leaf, CozyGui.LeafDark)) app.SubmitButton(HuntInputKind.FlashRequested);
             }
             else if ((depth.Mode==ToolMode.Placement))
             {
@@ -482,7 +482,7 @@ namespace ArHunt
         /// description and the button that uses the item are always there, the button unlit until an item is
         /// chosen. A touch outside the sheet or its X closes it. The hunt is paused meanwhile.
         /// </summary>
-        void DrawInventoryPopup(PrototypeBootstrap app, float w, float h, HuntSimulation sim, HuntRound round)
+        void DrawInventoryPopup(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             CozyGui.Scrim(w, h, SheetScrim);
@@ -541,7 +541,7 @@ namespace ArHunt
         static Rect ReleasePanel(float width, float bottom, HuntSimulation sim, HuntRound round)
             => new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
 
-        public static int FindReleaseTarget(PrototypeBootstrap app, out bool sensor, out string name)
+        public static int FindReleaseTarget(HuntSession app, out bool sensor, out string name)
             => app.Tools.FindReleaseTarget(out sensor, out name);
         /// <summary>Consume the down event: dismissal must not also select a background control or touch the field.</summary>
         public static bool DismissOutside(Rect popup, Event input)
@@ -604,7 +604,7 @@ namespace ArHunt
         /// hand-registration result → (nothing while the placement card is open) → the obstacle verdict → the quests.
         /// The accent names the kind: green/yellow for the aim, yellow for the lesson, green while placing, sky otherwise.
         /// </summary>
-        string SelectNote(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, ToolController depth, bool aiming, out Color accent)
+        string SelectNote(HuntSession app, HuntSimulation sim, HuntRound round, ToolController depth, bool aiming, out Color accent)
         {
             accent = CozyGui.Sky;
             if (!app.Desktop && !app.arInput.Tracking) return "방금 비추던 바닥을 천천히 다시 비춰 주세요";
@@ -620,7 +620,7 @@ namespace ArHunt
         }
 
         // Shared by map review and gameplay: same toggle, cards, scrolling and open state.
-        public float DrawQuestToggle(PrototypeBootstrap app, float notesTop, float width, float h, bool dismissOutside = false, bool interactive = true)
+        public float DrawQuestToggle(HuntSession app, float notesTop, float width, float h, bool dismissOutside = false, bool interactive = true)
         {
             if (!interactive) questsExpanded = false;
             if (dismissOutside && questsExpanded)
@@ -661,15 +661,15 @@ namespace ArHunt
                 + CozyGui.Gap + CozyGui.TextHeight(quest.Quest.Description, width - 32, CozyGui.SmallSize)
                 + (quest.Quest.BiomeIds.Length > 0 ? CozyGui.Gap + CozyGui.TextHeight(quest.Detail, width - 32, CozyGui.SmallSize) : 0);
         }
-        static float QuestContentWidth(PrototypeBootstrap app, float width, float screenHeight)
+        static float QuestContentWidth(HuntSession app, float width, float screenHeight)
             => QuestListHeight(app, width) > screenHeight * .32f ? width - 18 : width;
-        static float QuestListHeight(PrototypeBootstrap app, float width)
+        static float QuestListHeight(HuntSession app, float width)
         {
             var progress = app.QuestProgress; float height = Mathf.Max(0, progress.Length - 1) * 8;
             foreach (var quest in progress) height += QuestCardHeight(quest, width);
             return height;
         }
-        static void DrawQuestList(PrototypeBootstrap app, Rect bounds)
+        static void DrawQuestList(HuntSession app, Rect bounds)
         {
             float y = bounds.y;
             foreach (var quest in app.QuestProgress)
@@ -703,7 +703,7 @@ namespace ArHunt
         }
 
         /// <summary>Flashlight hint: the hit test still uses the central viewport box (flashCentralViewportSize).</summary>
-        static string AimHint(PrototypeBootstrap app, HuntSimulation sim, HuntRound round, out bool hit)
+        static string AimHint(HuntSession app, HuntSimulation sim, HuntRound round, out bool hit)
         {
             hit = round.CanHitLight(round.Player);
             return hit ? "지금! 손전등을 비춰 주세요" : !round.IsLightInRange(round.Player)

@@ -52,7 +52,7 @@ public static class VerifySignalEconomy
             Check(migrated.Player.Data.gold==0&&migrated.Player.Data.totalExperience==100&&migrated.Player.Data.explorationCharges.current==3&&migrated.Player.Data.bossCharges.current==2&&migrated.Retry(),"Legacy v"+version+" keeps XP/AP/BP and starts at zero gold");
             Check(!migrated.Apply(new ProgressEvent("battle:old",ProgressEventKind.Experience,100,10000,gold:17)).Changed&&migrated.Player.Data.gold==0,"Historical encounter is not retroactively repaid");
         }
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+        var settings=AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
         var catalog=AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SignalHunter.Editor.SignalHunterContentSetup.Path+"/Catalog.asset");
         catalog.Validate(settings);Check(catalog.monsters.All(m=>m.monster.goldReward>0)&&catalog.bosses.All(b=>b.goldReward>0),"Playable rewards populated in assets");
         var recipe=scope.Own(Object.Instantiate(catalog.recipes[0]));recipe.goldCost=37;
@@ -132,7 +132,7 @@ public static class VerifySignalEconomy
         }
         finally{front.VerificationMode=true;if(app.Boss.Active)app.Boss.Exit();app.ReturnToOpening();}
     });
-    static void Finish(PrototypeBootstrap app,bool won)=>typeof(HuntRound).GetMethod("Finish",Private).Invoke(app.Round,new object[]{won});
+    static void Finish(HuntSession app,bool won)=>typeof(HuntRound).GetMethod("Finish",Private).Invoke(app.Round,new object[]{won});
     static void Repeat(SignalHunterApp front,BattleCompletion completion)=>typeof(SignalHunterApp).GetMethod("OnBattleCompleted",Private).Invoke(front,new object[]{completion});
     static async Task Until(Func<bool> condition){var timer=System.Diagnostics.Stopwatch.StartNew();while(!condition()){if(timer.ElapsedMilliseconds>4000)throw new Exception("Game event timed out");await Task.Delay(20);}}
     static async Task Win(BossBattleController controller)

@@ -7,7 +7,7 @@ namespace ArHunt
     public sealed class FloorScanPanel
     {
         bool compact;
-        public void Draw(PrototypeBootstrap app, PhoneTestHud hud)
+        public void Draw(HuntSession app, PhoneTestHud hud)
         {
             var scan = app.FloorScanner; var trial = app.MaterialTrial;
             if (compact && GUI.Button(new Rect(Screen.width - 225, 0, 220, 32), "스캔 패널 표시")) compact = false;
@@ -77,7 +77,7 @@ namespace ArHunt
             DemoGui.Label(new Rect(rx + 12, 430, rw - 24, 50), "작은 점: 방금 확인한 바닥 / 흰 상자: 비교할 표본\n지도 테두리: 초록 관측 / 하늘 이동 / 회색 제외 · 중심: 재질", 17);
             DrawMap(app.Grid, new Rect(rx + 12, 486, rw - 24, 120));
             GUI.enabled = app.Round != null && app.Round.LightEnabled && !app.Sensors.FreezeGame;
-            if (GUI.Button(new Rect(rx + 12, 616, rw - 24, 40), "손전등 / 빛 만회")) app.SubmitButton(PrototypeInputKind.FlashRequested);
+            if (GUI.Button(new Rect(rx + 12, 616, rw - 24, 40), "손전등 / 빛 만회")) app.SubmitButton(HuntInputKind.FlashRequested);
             GUI.enabled = true;
             DemoGui.End();
             if (GUI.Button(new Rect(Screen.width - 225, 0, 220, 32), "패널 숨기고 실제 바닥 비교")) compact = true;
@@ -87,7 +87,7 @@ namespace ArHunt
                 if (scan.HasProbe) Mark(app, scan.ProbePoint, Color.white, 16);
             }
         }
-        static void Mark(PrototypeBootstrap app, Vector3 point, Color color, float size)
+        static void Mark(HuntSession app, Vector3 point, Color color, float size)
         {
             var p = app.arInput.playerCamera.WorldToScreenPoint(app.Frame.ToWorld(point));
             if (p.z <= 0) return;

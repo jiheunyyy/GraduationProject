@@ -70,8 +70,8 @@ public static class VerifyFieldIsolation
             Check(correction.DepthFrames == 12 && correction.FollowReady, "Stable delayed evidence becomes eligible");
             correction.Invalidate();
             Check(correction.DepthFrames == 0 && !correction.FollowReady, "Disabling/resetting correction requires fresh evidence and delay");
-            var view = owner.AddComponent<PrototypeBoardView>();
-            foreach(var field in typeof(PrototypeBoardView).GetFields())
+            var view = owner.AddComponent<BoardView>();
+            foreach(var field in typeof(BoardView).GetFields())
                 if(field.FieldType == typeof(Material)) field.SetValue(view, field.GetValue(app.boardView));
             view.ConfigureTarget(app.ActiveHuntMonster);
             view.Initialize(app.Grid, true);

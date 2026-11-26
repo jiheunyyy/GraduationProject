@@ -46,7 +46,7 @@ namespace ArHunt.Core
         [Tooltip("끌기 이동 제한 시간(초). 0이면 도착할 때까지 유인하며, 양수이면 시간이 지나면 포기한다")]
         [Min(0)] public float lureDurationSeconds = 0f;
         [Tooltip("끌기 도착 뒤 오브젝트 앞에 머무는 시간(초). 머문 뒤 다시 평소처럼 굴을 고른다")]
-        [Min(0)] public float lureDwellSeconds = PrototypeInput.DefaultLureDwellSeconds;
+        [Min(0)] public float lureDwellSeconds = HuntInput.DefaultLureDwellSeconds;
         public AudioClip touchClip, effectClip;
         [Tooltip("배치 가능한 바닥 태그. 비어 있으면 바이옴 밖 어디든.")]
         public string[] floorTags;

@@ -9,7 +9,7 @@ namespace ArHunt
     {
         bool details = true, showPoints = true;
         float scale;
-        public void Draw(PrototypeBootstrap app, PhoneTestHud host)
+        public void Draw(HuntSession app, PhoneTestHud host)
         {
             var depth = app.Depth;
             if (!depth) return;
@@ -89,7 +89,7 @@ namespace ArHunt
             DemoGui.End();
         }
         Vector2 ScreenPoint(Vector3 p) => new Vector2(p.x / scale, (Screen.height - p.y) / scale);
-        void DrawPoints(PrototypeBootstrap app, Camera camera, System.Collections.Generic.IReadOnlyList<Vector3> points, Color colour, int limit)
+        void DrawPoints(HuntSession app, Camera camera, System.Collections.Generic.IReadOnlyList<Vector3> points, Color colour, int limit)
         {
             Color old = GUI.color; GUI.color = colour;
             int step = Mathf.Max(1, Mathf.CeilToInt(points.Count / (float)limit));

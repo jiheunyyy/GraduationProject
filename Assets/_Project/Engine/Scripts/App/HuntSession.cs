@@ -5,9 +5,9 @@ using UnityEngine;
 namespace ArHunt
 {
     [DefaultExecutionOrder(-200)]
-    public sealed class PrototypeBootstrap : MonoBehaviour
+    public sealed class HuntSession : MonoBehaviour
     {
-        public PrototypeSettings settings;
+        public GameSettings settings;
         public ArHunt.GameIdentity gameIdentity;
         public ArHunt.IGameFrontEnd FrontEnd { get; set; }
         public System.Func<FloorGrid,int,MonsterDefinition> SelectMonster;
@@ -54,10 +54,10 @@ namespace ArHunt
         public GameObject arSession;
         public DesktopInputAdapter desktopInput;
         public ArInputAdapter arInput;
-        public PrototypeAudioOutput audioOutput;
-        public PrototypeBoardView boardView;
-        public PrototypeHud hud;
-        public PrototypeInputQueue Inputs { get; private set; }
+        public AudioOutput audioOutput;
+        public BoardView boardView;
+        public HuntHud hud;
+        public HuntInputQueue Inputs { get; private set; }
         FieldLifecycle fields;
         public HuntRound Round => fields?.Round;
         public HuntSimulation Simulation => Round?.Simulation;
@@ -73,7 +73,7 @@ namespace ArHunt
         public BoardFrame Frame => new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y);
         public string LastInputLabel { get; private set; } = "아직 수신한 입력이 없어요.";
         public PhoneVoiceInput Sensors { get; private set; }
-        public PrototypeTorchOutput Torch { get; private set; }
+        public TorchOutput Torch { get; private set; }
         public FieldLighting Lighting { get; private set; }
         /// <summary>Virtual biome patches of the current field (null when the feature is off or no field exists).</summary>
         public BiomeLayout Biomes { get; private set; }
@@ -154,7 +154,7 @@ namespace ArHunt
             if (sensor == null || Round.Phase != RoundPhase.Playing) return false;
             if (Depth) Depth.ForgetOutline(sensor.Position);
             var pose = Desktop ? desktopInput.Pose : arInput.Pose;
-            Inputs.Submit(PrototypeInput.ReleaseSensor(Desktop ? PrototypeInputSource.Desktop : PrototypeInputSource.PhoneButton, id, pose, Time.realtimeSinceStartupAsDouble));
+            Inputs.Submit(HuntInput.ReleaseSensor(Desktop ? HuntInputSource.Desktop : HuntInputSource.PhoneButton, id, pose, Time.realtimeSinceStartupAsDouble));
             return true;
         }
         public bool ReleaseNearestSensor()
@@ -267,7 +267,7 @@ namespace ArHunt
             if (obstacle == null || Round.Phase != RoundPhase.Playing) return false;
             if (Depth) Depth.ForgetOutline(obstacle.Value.Position);
             var pose = Desktop ? desktopInput.Pose : arInput.Pose;
-            Inputs.Submit(PrototypeInput.Release(Desktop ? PrototypeInputSource.Desktop : PrototypeInputSource.PhoneButton, installationId, pose, Time.realtimeSinceStartupAsDouble));
+            Inputs.Submit(HuntInput.Release(Desktop ? HuntInputSource.Desktop : HuntInputSource.PhoneButton, installationId, pose, Time.realtimeSinceStartupAsDouble));
             return true;
         }
         /// <summary>PC: the obstacle nearest the player (X key).</summary>
@@ -290,7 +290,7 @@ namespace ArHunt
             return true;
         }
         public PhoneDepthInput Depth { get; private set; }
-        public PrototypeHapticOutput Haptics { get; private set; }
+        public HapticOutput Haptics { get; private set; }
         public VirtualMaterialTrial MaterialTrial { get; private set; }
         public ArFloorScanner FloorScanner { get; private set; }
         public bool Opening { get; private set; }
@@ -332,7 +332,7 @@ namespace ArHunt
         public bool BossActive => Boss && Boss.Active;
         public GamePauseState Pauses { get; private set; }
         public PreparationFlow Preparation { get; private set; }
-        public PrototypeFlowHud FlowHud { get; private set; }
+        public FlowHud FlowHud { get; private set; }
         int lastInputCount;
         int roundNumber;
         // Each application session starts with a fresh seed; retries keep the existing session and layout seeds.
@@ -382,7 +382,7 @@ namespace ArHunt
             // component starts. Deactivating the object while ARSession is checking ARCore availability kills its
             // Initialize coroutine; the static ARSession.state then stays CheckingAvailability and the next enable
             // makes ARSession disable itself (pausing the ARCore session right after the camera opened).
-            Inputs = new PrototypeInputQueue();
+            Inputs = new HuntInputQueue();
             fields = new FieldLifecycle(settings, Inputs);
             bool selectionErrorLogged=false;
             fields.BeforeReplace=(grid,seed,confirming)=>
@@ -432,7 +432,7 @@ namespace ArHunt
             audioOutput.Listener = (Desktop ? desktopInput.playerCamera : arInput.playerCamera).transform;
             Sensors = gameObject.AddComponent<PhoneVoiceInput>();
             Sensors.Initialize(this);
-            Torch = gameObject.AddComponent<PrototypeTorchOutput>();
+            Torch = gameObject.AddComponent<TorchOutput>();
             Torch.Initialize(settings, Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>());
             Depth = gameObject.AddComponent<PhoneDepthInput>();
             Depth.Initialize(this);
@@ -443,7 +443,7 @@ namespace ArHunt
                 Inputs, Depth.MeasureOutline, Depth.RememberOutline, () => Depth.DepthTimestamp, DiscardInputs);
             Tools.ItemUsed = (round,id) => HuntItemUsed?.Invoke(round,id);
             boardView.ObstacleOutline = Depth.OutlineAt;
-            Haptics = gameObject.AddComponent<PrototypeHapticOutput>();
+            Haptics = gameObject.AddComponent<HapticOutput>();
             Haptics.Initialize(settings);
             Haptics.MovementAudio = audioOutput;
             FloorScanner = gameObject.AddComponent<ArFloorScanner>();
@@ -466,7 +466,7 @@ namespace ArHunt
             // The opening is opaque and needs no tracking: the AR session (camera + tracking) waits for the scan.
             // Only the ARSession component is toggled (never the object): disabling a component keeps its coroutines.
             if (!Desktop) { ArSession.enabled = !Opening; arSession.SetActive(true); }
-            FlowHud = gameObject.AddComponent<PrototypeFlowHud>(); FlowHud.app = this;
+            FlowHud = gameObject.AddComponent<FlowHud>(); FlowHud.app = this;
             Restart();
             UpdateHudVisibility();
         }
@@ -698,13 +698,13 @@ namespace ArHunt
             {
                 lastInputCount = Round.InputCount;
                 var input = Round.LastInput;
-                string name = input.Kind == PrototypeInputKind.Stomp ? "놀래키기" :
-                    input.Kind == PrototypeInputKind.ObstacleRequested ? "장애물 등록 요청" :
-                    input.Kind == PrototypeInputKind.ScareAt ? "오브젝트 쫓기" : input.Kind == PrototypeInputKind.LureAt ? "오브젝트 끌기" :
-                    input.Kind == PrototypeInputKind.SensorRequested ? "감지 센서 설치" : input.Kind == PrototypeInputKind.SensorReleaseRequested ? "감지 센서 해제" :
-                    input.Kind == PrototypeInputKind.ObstacleReleaseRequested ? "장애물 해제" : "빛 사용 요청";
+                string name = input.Kind == HuntInputKind.Stomp ? "놀래키기" :
+                    input.Kind == HuntInputKind.ObstacleRequested ? "장애물 등록 요청" :
+                    input.Kind == HuntInputKind.ScareAt ? "오브젝트 쫓기" : input.Kind == HuntInputKind.LureAt ? "오브젝트 끌기" :
+                    input.Kind == HuntInputKind.SensorRequested ? "감지 센서 설치" : input.Kind == HuntInputKind.SensorReleaseRequested ? "감지 센서 해제" :
+                    input.Kind == HuntInputKind.ObstacleReleaseRequested ? "장애물 해제" : "빛 사용 요청";
                 LastInputLabel = $"{name} 수신 · ({input.GroundPosition.x:F2}, {input.GroundPosition.y:F2})m · {input.Source}";
-                if (input.Kind != PrototypeInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
+                if (input.Kind != HuntInputKind.ObstacleRequested) boardView.ShowRequest(input.GroundPosition);
             }
             // Sound: the biome of the mole's cell when there is one, else its real material; held briefly against border flapping.
             int requested = MoleSoundResolver.Slot(Grid, biomesEnabled ? Biomes : null, Simulation.Motion.Position);
@@ -855,18 +855,18 @@ namespace ArHunt
             audioOutput.StopMovement();
             Haptics.Test(material);
         }
-        public void SubmitButton(PrototypeInputKind kind)
+        public void SubmitButton(HuntInputKind kind)
         {
             if (!Ready) return;
             if (!Desktop) { arInput.Submit(kind, Inputs); return; }
-            if (kind == PrototypeInputKind.ObstacleRequested)
+            if (kind == HuntInputKind.ObstacleRequested)
             {
                 if (Round.Phase == RoundPhase.Playing && !Pauses.Suspended)
                     desktopInput.RequestObstacleAtCentre(Frame, Inputs);
                 return;
             }
             var pose = desktopInput.Pose;
-            Inputs.Submit(new PrototypeInput(kind, PrototypeInputSource.Desktop, pose.Ground, pose, Time.realtimeSinceStartupAsDouble));
+            Inputs.Submit(new HuntInput(kind, HuntInputSource.Desktop, pose.Ground, pose, Time.realtimeSinceStartupAsDouble));
         }
     }
 }

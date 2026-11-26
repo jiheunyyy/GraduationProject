@@ -9,7 +9,7 @@ namespace ArHunt
     public sealed class HapticTestPanel
     {
         static readonly string[] Names = { "물 · 출렁임", "나무 · 강한 한 번", "풀 · 불규칙 떨림", "흙 · 묵직하게", "모래 · 빠른 떨림", "돌 · 톡톡톡" };
-        public void Draw(PrototypeBootstrap app, PhoneTestHud host)
+        public void Draw(HuntSession app, PhoneTestHud host)
         {
             var output = app.Haptics; if (!output) return;
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f), width = Screen.width / scale;

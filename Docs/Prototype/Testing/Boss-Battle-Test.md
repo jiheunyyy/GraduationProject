@@ -22,7 +22,7 @@ AR 추적 중단, 앱 일시정지 또는 포커스 상실 중에는 공격·손
 
 ## 테스트용 초기 수치
 
-몬스터 기본 정보는 `Settings/Monsters/MoleBoss.asset`, 전투 값은 `Settings/Monsters/Profiles/MoleBossCombat.asset`, 플레이어 값은 `PrototypeSettings.playerBattle`에서 조정한다. [몬스터 데이터 편집 방법](../Design/Monster-Assets.md)을 참고한다. 밸런스 확정값이 아니다.
+몬스터 기본 정보는 `Settings/Monsters/MoleBoss.asset`, 전투 값은 `Settings/Monsters/Profiles/MoleBossCombat.asset`, 플레이어 값은 `GameSettings.playerBattle`에서 조정한다. [몬스터 데이터 편집 방법](../Design/Monster-Assets.md)을 참고한다. 밸런스 확정값이 아니다.
 
 | 항목 | 초기값 |
 |---|---:|
@@ -69,7 +69,7 @@ AR 추적 중단, 앱 일시정지 또는 포커스 상실 중에는 공격·손
 | BossBattleController.cs | AR 손 인식 이벤트, 카메라 방향, 시작·종료, 공격 버튼, 전투 UI |
 | Output/BossMoleView.cs | 두더지 모델, 표면 명중 검사, 부위 분류, 피격 표현 |
 | Settings/Monsters/MoleBoss.asset | 모델·체력·부위·반격 패턴·움직임·배치·피격 표현 |
-| PrototypeSettings.playerBattle | 플레이어 HP·최대 콤보·공격 결과 시간 |
+| GameSettings.playerBattle | 플레이어 HP·최대 콤보·공격 결과 시간 |
 | AgentScripts/Verification/VerifyBossBattle.cs | 순수 규칙 및 플레이 상태 검증 |
 
 조합 검색은 이미 길이를 포함한 전체 시퀀스를 비교한다. 4·5동작 기술이 정해지면 고유 이름·피해량·전체 입력 배열을 가진 기술 데이터를 추가한다. 예를 들어 `가위 → 바위 → 보`와 `가위 → 바위 → 보 → 가위`는 서로 다른 기술이며 앞의 기술을 재사용하지 않는다. 공격 버튼으로 확정하는 규칙은 유지하므로 짧은 조합의 자동 발동과 충돌하지 않는다. 이후에는 기술 데이터에 타격 방식·효과를 추가하고, 공통 명중 결과를 각 기술 효과 처리기에 전달하도록 확장한다.

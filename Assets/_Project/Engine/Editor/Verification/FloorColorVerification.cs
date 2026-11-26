@@ -18,7 +18,7 @@ namespace ArHunt.Editor
         public static object Run()
         {
             checks = new List<string>();
-            var rule = new PrototypeColorRule(.2f, .42f); var analysis = FloorAnalysisRule.Default;
+            var rule = new FloorColorRule(.2f, .42f); var analysis = FloorAnalysisRule.Default;
             FloorColorVerdict Classify(Color c, FloorBrightness b = FloorBrightness.Normal) => FloorColorAnalysis.Classify(c, rule, b, analysis);
 
             // 1. The legacy rule is preserved in Normal frames for every colour it classifies.
@@ -31,7 +31,7 @@ namespace ArHunt.Editor
                 if (Classify(c).Material != FloorMaterials.Classify(c, rule)) same = false;
             }
             Check(same, "stage-2 classification agrees with the legacy HSV rule in Normal frames");
-            var phone = new PrototypeColorRule(.2f, .42f);
+            var phone = new FloorColorRule(.2f, .42f);
             foreach (float value in new[] { .2f, .25f, .5f, .8f })
             {
                 Check(Classify(Color.HSVToRGB(0, .3f, value)).Material == FloorMaterial.Wood
@@ -56,7 +56,7 @@ namespace ArHunt.Editor
                 debugBuilder.Observe(new Vector3(.05f, 0, .05f), Color.gray, 1, 1, null, 0);
                 debugBuilder.Observe(new Vector3(.15f, 0, .05f), Color.gray, 1, 1, FloorMaterial.Earth, 1);
             }
-            var debugMesh = PrototypeBoardView.BuildCellMesh("Unknown colour verification", debugBuilder.Freeze(1),
+            var debugMesh = BoardView.BuildCellMesh("Unknown colour verification", debugBuilder.Freeze(1),
                 -1, .016f, 0, (int)FloorMaterial.Earth);
             try { Check(debugMesh.vertexCount == 4, "debug Earth tint includes confirmed Earth only, never unknown fallback cells"); }
             finally { UnityEngine.Object.DestroyImmediate(debugMesh); }
@@ -172,7 +172,7 @@ namespace ArHunt.Editor
             Check(haloGrid[haloGrid.Index(farPoint)].Source == MaterialSource.Unknown
                 && haloGrid.WithSmoothedMaterials(.3f)[haloGrid.Index(farPoint)].Source == MaterialSource.Unknown,
                 "one distant donor is insufficient and repeated interpolation never spreads inferred colour");
-            var inferredMesh = PrototypeBoardView.BuildCellMesh("Inferred debug", haloGrid, -1, 0, 0,
+            var inferredMesh = BoardView.BuildCellMesh("Inferred debug", haloGrid, -1, 0, 0,
                 (int)FloorMaterial.Stone, MaterialSource.Interpolated);
             try { Check(inferredMesh.vertexCount > 0, "movement-only inferred cells are included in the separate debug layer"); }
             finally { UnityEngine.Object.DestroyImmediate(inferredMesh); }

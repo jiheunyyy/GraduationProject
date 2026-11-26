@@ -16,7 +16,7 @@ public static class VerifyGameplayData
         var checks=new List<string>();var objects=new List<Object>();
         void Check(bool ok,string name){if(!ok)throw new Exception(name);checks.Add(name);}
         T Clone<T>(T source) where T:Object {var clone=Object.Instantiate(source);objects.Add(clone);return clone;}
-        var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+        var settings=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
         try
         {
             var item=Clone(settings.itemLoadout.supplies[0].item);item.duration=7;item.id="new-freeze";
@@ -61,7 +61,7 @@ public static class VerifyGameplayData
     }
     public static Task<object> Runtime() => VerificationScope.RunAsync(async scope =>
     {
-        var app=Object.FindAnyObjectByType<PrototypeBootstrap>();app.ReturnToOpening();await Task.Delay(100);
+        var app=Object.FindAnyObjectByType<HuntSession>();app.ReturnToOpening();await Task.Delay(100);
         var original=app.settings.attackSpells;
         var db=scope.Own(Object.Instantiate(original));var spell=scope.Own(Object.Instantiate(original.spells.First(s=>s.sequence.Length==1)));
         db.spells=new[]{spell};spell.presentation.color=Color.magenta;spell.presentation.startWidth=.08f;spell.presentation.endWidth=.12f;spell.presentation.seconds=1;

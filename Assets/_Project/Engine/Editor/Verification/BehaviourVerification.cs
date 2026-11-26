@@ -26,18 +26,18 @@ namespace ArHunt.Editor
                 builder.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1);
             return builder.Freeze(1);
         }
-        static HuntSimulation Sim(FloorGrid grid, out PrototypeInputQueue queue, HuntRules rules = null)
-        { queue = new PrototypeInputQueue(); return new HuntSimulation(new HuntNavigation(grid, Square, .4f, .3f), rules ?? Rules(), queue); }
-        static void Stomp(HuntSimulation sim, PrototypeInputQueue queue, Vector2? at = null)
+        static HuntSimulation Sim(FloorGrid grid, out HuntInputQueue queue, HuntRules rules = null)
+        { queue = new HuntInputQueue(); return new HuntSimulation(new HuntNavigation(grid, Square, .4f, .3f), rules ?? Rules(), queue); }
+        static void Stomp(HuntSimulation sim, HuntInputQueue queue, Vector2? at = null)
         {
             Vector2 p = at ?? sim.Motion.Position;
-            queue.Submit(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Desktop, p,
+            queue.Submit(new HuntInput(HuntInputKind.Stomp, HuntInputSource.Desktop, p,
                 new PlayerPose(new Vector3(p.x, 1.6f, p.y), Quaternion.identity, true), sim.Elapsed));
             sim.Tick(0);
         }
-        static void Lure(HuntSimulation sim, PrototypeInputQueue queue, Vector2 at, float duration, float dwell, float radius = 5)
+        static void Lure(HuntSimulation sim, HuntInputQueue queue, Vector2 at, float duration, float dwell, float radius = 5)
         {
-            queue.Submit(new PrototypeInput(PrototypeInputKind.LureAt, PrototypeInputSource.Object, at,
+            queue.Submit(new HuntInput(HuntInputKind.LureAt, HuntInputSource.Object, at,
                 new PlayerPose(new Vector3(at.x, 1.6f, at.y), Quaternion.identity, true), sim.Elapsed, radius, duration, -1, dwell));
             sim.Tick(0);
         }
@@ -54,7 +54,7 @@ namespace ArHunt.Editor
             var escapeRules = Rules(); escapeRules.MinimumEscapeDistance = 1.5f;
             var escapeNav = new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(.8f, 0),
                 new Vector2(2, 1), new Vector2(-2, 0) }, .4f, .3f);
-            var longEscape = new HuntSimulation(escapeNav, escapeRules, new PrototypeInputQueue());
+            var longEscape = new HuntSimulation(escapeNav, escapeRules, new HuntInputQueue());
             Check(longEscape.PreviewScare(new Vector2(-1, 0)).Hole == 2 && longEscape.TrapHole == 2,
                 "Scare prefers the hole farthest from the sound over a nearby hole, and that may be the trap", checks);
             Check(longEscape.PreviewExhausted(true).Hole == 0,
@@ -62,22 +62,22 @@ namespace ArHunt.Editor
             // User decision 2026-10-21 (replaces 2026-10-19): inside the escape cone the best-aligned hole wins.
             var coneNav = new HuntNavigation(grid, new[] { new Vector2(-1.4f, 0), new Vector2(.2f, 0),
                 new Vector2(1.4f, 1.2f), new Vector2(-1.4f, -1.4f) }, .4f, .3f);
-            var cone = new HuntSimulation(coneNav, escapeRules, new PrototypeInputQueue());
+            var cone = new HuntSimulation(coneNav, escapeRules, new HuntInputQueue());
             Check(cone.PreviewScare(new Vector2(-2.4f, 0)).Hole == 1,
                 "Scare flees to the hole best aligned with away-from-the-sound inside the escape cone", checks);
             // The trap no longer wins just by lying ahead: a near trap loses to a hole farther from the sound.
             var trapCone = new HuntSimulation(new HuntNavigation(grid, new[] { new Vector2(-2.4f, .4f), new Vector2(.8f, 0),
-                new Vector2(-1.6f, 1.6f) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
+                new Vector2(-1.6f, 1.6f) }, .4f, .3f), escapeRules, new HuntInputQueue());
             trapCone.Motion.Follow(new[] { new Vector2(2, 0) }); trapCone.Motion.Tick(100, 1);
             Check(trapCone.TrapHole == 1 && trapCone.PreviewScare(new Vector2(3, 0)).Hole == 0,
                 "A trap 1.2m straight ahead has no priority over the hole farthest from the sound", checks);
             // Distance is measured from the sound, not along the route: a longer detour does not beat a farther hole.
             var measured = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(1.6f, -.2f),
-                new Vector2(.1f, 2) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
+                new Vector2(.1f, 2) }, .4f, .3f), escapeRules, new HuntInputQueue());
             Check(measured.PreviewScare(new Vector2(-1, 0)).Hole == 1,
                 "Escape compares straight distance from the sound, not route length", checks);
             var shortEscape = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero,
-                new Vector2(.8f, 0), new Vector2(-.8f, 0) }, .4f, .3f), escapeRules, new PrototypeInputQueue());
+                new Vector2(.8f, 0), new Vector2(-.8f, 0) }, .4f, .3f), escapeRules, new HuntInputQueue());
             Check(shortEscape.PreviewScare(new Vector2(-1, 0)).Hole == 1,
                 "Short away route remains available when no long away route exists", checks);
             var direct = nav.Find(Square[0], 1);
@@ -114,16 +114,16 @@ namespace ArHunt.Editor
             var directionNav = new HuntNavigation(grid, new[] { new Vector2(-1, 0), new Vector2(1, 0),
                 new Vector2(-.3f, -.9f), new Vector2(-2, -2) }, .1f, .3f, new[] { new Vector2(-.55f, 0) });
             var directionRules = Rules(); directionRules.EscapeConeDegrees = 60;
-            var directionSim = new HuntSimulation(directionNav, directionRules, new PrototypeInputQueue());
+            var directionSim = new HuntSimulation(directionNav, directionRules, new HuntInputQueue());
             Check(directionSim.PreviewScare(new Vector2(-2, .3f)).Hole == 2,
                 "Scare chooses actual initial detour direction rather than the direct bearing to a hole", checks);
 
             var overlapHoles = new[] { Vector2.zero, new Vector2(.8f, 0), new Vector2(1.8f, .2f), new Vector2(0, 2.3f) };
             var overlapRules = Rules(); overlapRules.HoleRadius = .1f;
-            var overlap = new HuntSimulation(new HuntNavigation(grid, overlapHoles, .1f, .3f), overlapRules, new PrototypeInputQueue());
+            var overlap = new HuntSimulation(new HuntNavigation(grid, overlapHoles, .1f, .3f), overlapRules, new HuntInputQueue());
             Check(overlap.PreviewNormalCandidates().Select(p => p.Hole).SequenceEqual(new[] { 1 }),
                 "Overlapping normal directions keep the nearer hole and remove the trap", checks);
-            var three = new HuntSimulation(new HuntNavigation(grid, new[] { new Vector2(-1, 0), Vector2.zero, new Vector2(1, 1) }, .2f, .3f), Rules(1), new PrototypeInputQueue());
+            var three = new HuntSimulation(new HuntNavigation(grid, new[] { new Vector2(-1, 0), Vector2.zero, new Vector2(1, 1) }, .2f, .3f), Rules(1), new HuntInputQueue());
             three.Tick(1.01f);
             Check(three.PreviousHole == 0 && three.CurrentHole == 1 && three.Destination == 0,
                 "Normal fallback relaxes previous-hole exclusion when no other candidate remains", checks);
@@ -173,7 +173,7 @@ namespace ArHunt.Editor
                 && crossed.Destination == crossedEscape,
                 "26-to-6 percent crossing is attributed to scare and keeps the escape hole chosen at the scare", checks);
             // Natural crossing during an escape run keeps the escape hole too (no switch to the nearest hole).
-            var runQueue = new PrototypeInputQueue(); var runRules = Rules(); runRules.BreathSeconds = 12;
+            var runQueue = new HuntInputQueue(); var runRules = Rules(); runRules.BreathSeconds = 12;
             var run = new HuntSimulation(new HuntNavigation(grid, new[] { Vector2.zero, new Vector2(-1.3f, 0),
                 new Vector2(1.3f, 0), new Vector2(-.25f, -1.4f) }, .4f, .3f), runRules, runQueue);
             int runEscape = run.PreviewScare(new Vector2(-1, 0))?.Hole ?? -1;
@@ -188,7 +188,7 @@ namespace ArHunt.Editor
             int entering = tired.Destination; Vector2 tiredAt = tired.Motion.Position;
             float tiredBreath = tired.Breath;
             Check(tired.State == MoleState.Exhausted && !tired.Surfaced, "Setup: tired mole approaching its exit", checks);
-            tiredQueue.Submit(new PrototypeInput(PrototypeInputKind.ScareAt, PrototypeInputSource.Object, tiredAt,
+            tiredQueue.Submit(new HuntInput(HuntInputKind.ScareAt, HuntInputSource.Object, tiredAt,
                 new PlayerPose(Vector3.zero, Quaternion.identity, true), tired.Elapsed, 5, 0));
             tired.Tick(0);
             Stomp(tired, tiredQueue, tiredAt);
@@ -211,7 +211,7 @@ namespace ArHunt.Editor
             Check(natural.Surfaced && natural.CurrentHole != natural.TrapHole && !natural.Moving,
                 "No-input run surfaces at a non-trap hole", checks);
 
-            var guidedQueue = new PrototypeInputQueue(); var guidedRules = Rules();
+            var guidedQueue = new HuntInputQueue(); var guidedRules = Rules();
             var guidedHoles = new[] { new Vector2(-1, 0), new Vector2(-1, 1), new Vector2(1.2f, 0) };
             var guided = new HuntSimulation(new HuntNavigation(grid, guidedHoles, .4f, .3f), guidedRules, guidedQueue);
             Stomp(guided, guidedQueue, new Vector2(-2, 0)); guided.Tick(12.5f);
@@ -246,7 +246,7 @@ namespace ArHunt.Editor
             var corridorBuilder = new FloorGridBuilder(.1f);
             for (int x = -15; x < 15; x++) corridorBuilder.Observe(new Vector3((x + .5f) * .1f, 0, .05f), Color.white, 1, 1);
             var corridor = new HuntSimulation(new HuntNavigation(corridorBuilder.Freeze(0),
-                new[] { new Vector2(-1.45f, .05f), new Vector2(1.45f, .05f) }, .4f, .3f), Rules(), new PrototypeInputQueue());
+                new[] { new Vector2(-1.45f, .05f), new Vector2(1.45f, .05f) }, .4f, .3f), Rules(), new HuntInputQueue());
             Check(!corridor.RegisterObstacle(new Vector2(0, .05f)) && corridor.Navigation.Obstacles.Count == 0
                 && corridor.ObstacleDecision.Contains("고립"), "Obstacle registration rejects trapping the mole and rolls back", checks);
 
@@ -286,15 +286,15 @@ namespace ArHunt.Editor
                 && recovery.RecoveryLog.Count == 1 && Vector2.Distance(before, recovery.Motion.Position) < .01f,
                 "Safety escalates masks, records a reason and never teleports", checks);
             // Objects wall off their direction: a hole beyond an object, inside its cone, is not chosen while others exist.
-            var wall = new HuntSimulation(new HuntNavigation(grid, Square, .4f, .3f, new[] { new Vector2(0, -1) }), Rules(), new PrototypeInputQueue());
+            var wall = new HuntSimulation(new HuntNavigation(grid, Square, .4f, .3f, new[] { new Vector2(0, -1) }), Rules(), new HuntInputQueue());
             Check(wall.Shadowed(1) && !wall.Shadowed(2) && wall.PreviewNormalCandidates().All(p => p.Hole != 1) && wall.Destination == 2,
                 "Hole behind an object in its direction is not chosen as a destination", checks);
             var walled = new HuntSimulation(new HuntNavigation(grid, Square, .4f, .3f, new[] { new Vector2(0, -1), new Vector2(-1, 0) }),
-                Rules(), new PrototypeInputQueue());
+                Rules(), new HuntInputQueue());
             Check(walled.Shadowed(1) && walled.Shadowed(2) && !walled.Shadowed(3) && walled.Destination == walled.TrapHole,
                 "When objects wall off every roaming hole but the trap, the mole is herded into the trap", checks);
             var sealedIn = new HuntSimulation(new HuntNavigation(grid, Square, .4f, .3f,
-                new[] { new Vector2(0, -1), new Vector2(-1, 0), new Vector2(0, 0) }), Rules(), new PrototypeInputQueue());
+                new[] { new Vector2(0, -1), new Vector2(-1, 0), new Vector2(0, 0) }), Rules(), new HuntInputQueue());
             Check(sealedIn.Shadowed(sealedIn.TrapHole) && (sealedIn.Destination == 1 || sealedIn.Destination == 2),
                 "When the trap is walled off too, the mole still moves instead of freezing", checks);
 
@@ -309,7 +309,7 @@ namespace ArHunt.Editor
             // Trap capture: only a scare can aim the mole at the trap; entering its radius tired enough wins.
             var trapHoles = new[] { new Vector2(-1, 0), new Vector2(-1, 1), new Vector2(1.2f, 0) };
             var captureRules = Rules(); captureRules.ScareLoss = .6f; captureRules.BreathSeconds = 400;
-            var captureQueue = new PrototypeInputQueue();
+            var captureQueue = new HuntInputQueue();
             var capture = new HuntSimulation(new HuntNavigation(grid, trapHoles, .4f, .3f), captureRules, captureQueue);
             Stomp(capture, captureQueue, new Vector2(-2, 0));
             Check(capture.Destination == capture.TrapHole, "Scare away from the player aims the escape at the trap", checks);
@@ -318,13 +318,13 @@ namespace ArHunt.Editor
                 && Mathf.Abs(Vector2.Distance(capture.Motion.Position, trapHoles[2]) - .4f) < .01f,
                 "Fleeing into the trap radius at 40 percent breath captures the mole at the radius edge", checks);
             var passRules = Rules(); passRules.BreathSeconds = 400;
-            var passQueue = new PrototypeInputQueue();
+            var passQueue = new HuntInputQueue();
             var pass = new HuntSimulation(new HuntNavigation(grid, trapHoles, .4f, .3f), passRules, passQueue);
             Stomp(pass, passQueue, new Vector2(-2, 0)); pass.Tick(2.5f + 2.2f / .15f + .5f);
             Check(!pass.Surfaced && pass.CurrentHole == pass.TrapHole && pass.Destination != pass.TrapHole && pass.Moving,
                 "Above the capture breath the mole passes through the trap and keeps roaming", checks);
             var keepRules = Rules(); keepRules.ScareLoss = .7f; keepRules.TrapCaptureBreath = .2f;
-            var keepQueue = new PrototypeInputQueue();
+            var keepQueue = new HuntInputQueue();
             var keep = new HuntSimulation(new HuntNavigation(grid, trapHoles, .4f, .3f), keepRules, keepQueue);
             Stomp(keep, keepQueue, new Vector2(-2, 0)); keep.Tick(2.5f + 20);
             Check(keep.Surfaced && keep.CurrentHole == keep.TrapHole && keep.Cause == ExhaustionCause.Natural,
@@ -423,7 +423,7 @@ namespace ArHunt.Editor
         static async Task<object> Live()
         {
             if (!EditorApplication.isPlaying) throw new Exception("Enter Play first.");
-            var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
             if (app.Opening) app.BeginScanning();
             app.Sensors.FreezeGame = false;
             var checks = new List<string>(); app.Restart(); app.StartRound(); app.Round.Tick(app.settings.confirmationSeconds);
@@ -432,7 +432,7 @@ namespace ArHunt.Editor
             Check(Time.frameCount > frame && app.Simulation.Moving && app.audioOutput.Source.isPlaying,
                 "Live frames advance with moving spatial audio", checks);
             var p = app.Simulation.Motion.Position;
-            app.Inputs.Submit(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.PhoneButton, p,
+            app.Inputs.Submit(new HuntInput(HuntInputKind.Stomp, HuntInputSource.PhoneButton, p,
                 app.Simulation.Player, Time.realtimeSinceStartupAsDouble));
             await Task.Delay(200);
             Check(app.Simulation.State == MoleState.Startled && !app.audioOutput.Source.isPlaying,

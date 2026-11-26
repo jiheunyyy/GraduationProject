@@ -9,7 +9,7 @@ namespace ArHunt
 {
     public sealed class PhoneDepthInput : MonoBehaviour
     {
-        PrototypeBootstrap app;
+        HuntSession app;
         ARCameraManager cameraManager;
         AROcclusionManager occlusion;
         readonly List<Vector3> elevated = new List<Vector3>();
@@ -112,7 +112,7 @@ namespace ArHunt
         public string Delivery => Tools.Delivery;
         public string Format { get; private set; } = "아직 깊이 영상 없음";
 
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         {
             app = owner;
             var s = app.settings;

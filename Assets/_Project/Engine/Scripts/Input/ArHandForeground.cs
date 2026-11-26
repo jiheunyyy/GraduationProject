@@ -73,7 +73,7 @@ namespace ArHunt
         }
         readonly ArCameraImageMapping mapping = new ArCameraImageMapping();
         HandGestureInput gestures;
-        PrototypeBootstrap app;
+        HuntSession app;
         ARCameraManager manager;
         ARSession session;
         HandForegroundView view;
@@ -172,7 +172,7 @@ namespace ArHunt
             public void Dispose() { detector?.Dispose(); detector = null; if (input.IsCreated) input.Dispose(); }
         }
 
-        public void Initialize(PrototypeBootstrap owner)
+        public void Initialize(HuntSession owner)
         {
             app = owner;
             gestures=app.settings.handRecognition ? app.settings.handRecognition.CreateInput() : throw new InvalidOperationException("Hand Recognition 설정이 필요합니다.");

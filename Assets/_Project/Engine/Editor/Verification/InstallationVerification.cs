@@ -24,13 +24,13 @@ namespace ArHunt.Editor
                 for (int v = 0; v < 3; v++) b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1, FloorMaterial.Stone, 1);
             return b.Freeze(1);
         }
-        static HuntSimulation Sim(FloorGrid grid, Vector2[] holes, out PrototypeInputQueue queue, int seed = 1)
-        { queue = new PrototypeInputQueue(); return new HuntSimulation(new HuntNavigation(grid, holes, .4f, .3f), Rules(), queue, 0, seed); }
+        static HuntSimulation Sim(FloorGrid grid, Vector2[] holes, out HuntInputQueue queue, int seed = 1)
+        { queue = new HuntInputQueue(); return new HuntSimulation(new HuntNavigation(grid, holes, .4f, .3f), Rules(), queue, 0, seed); }
         static PlayerPose At(Vector2 p) => new PlayerPose(new Vector3(p.x, 1.6f, p.y), Quaternion.identity, true);
-        static void Register(HuntSimulation sim, PrototypeInputQueue queue, Vector2 at)
-        { queue.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.Desktop, at, At(at), 0)); sim.Tick(0); }
-        static void Release(HuntSimulation sim, PrototypeInputQueue queue, int id)
-        { queue.Submit(PrototypeInput.Release(PrototypeInputSource.Desktop, id, At(sim.Motion.Position), 0)); sim.Tick(0); }
+        static void Register(HuntSimulation sim, HuntInputQueue queue, Vector2 at)
+        { queue.Submit(new HuntInput(HuntInputKind.ObstacleRequested, HuntInputSource.Desktop, at, At(at), 0)); sim.Tick(0); }
+        static void Release(HuntSimulation sim, HuntInputQueue queue, int id)
+        { queue.Submit(HuntInput.Release(HuntInputSource.Desktop, id, At(sim.Motion.Position), 0)); sim.Tick(0); }
 
         [MenuItem("Mole Hunt/Prototype/Verify Installations")]
         public static void FromMenu() => Debug.Log(Run());
@@ -106,18 +106,18 @@ namespace ArHunt.Editor
             finally { UnityEngine.Object.DestroyImmediate(def); }
 
             // 4. Round result: current vs cumulative, and the release input only works while playing.
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
-            var rq = new PrototypeInputQueue(); var rr = settings.CreateRoundRules(); rr.LightUses = 1;
+            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+            var rq = new HuntInputQueue(); var rr = settings.CreateRoundRules(); rr.LightUses = 1;
             var round = new HuntRound(DesktopFloorProvider.Create(settings), square, settings.CreateHuntRules(4), rr, rq, 1);
             round.Start();
-            rq.Submit(PrototypeInput.Release(PrototypeInputSource.Desktop, 0, At(Vector2.zero), 0)); round.Tick(0);
+            rq.Submit(HuntInput.Release(HuntInputSource.Desktop, 0, At(Vector2.zero), 0)); round.Tick(0);
             Check(round.Simulation.ReleaseInputs == 0, "a release request before Playing (Confirming) is dropped");
             round.Tick(settings.confirmationSeconds + .01f); round.Tick(1);
             var p0 = round.Simulation.Motion.Position + round.Simulation.Motion.Heading * .6f;
-            rq.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.Desktop, p0, At(p0), 0)); round.Tick(0);
+            rq.Submit(new HuntInput(HuntInputKind.ObstacleRequested, HuntInputSource.Desktop, p0, At(p0), 0)); round.Tick(0);
             int rid = round.Simulation.Navigation.ObstacleIds.Count > 0 ? round.Simulation.Navigation.ObstacleIds[0] : -1;
             Check(rid >= 0, "setup: the round registered an obstacle");
-            rq.Submit(PrototypeInput.Release(PrototypeInputSource.Desktop, rid, At(Vector2.zero), 0)); round.Tick(0);
+            rq.Submit(HuntInput.Release(HuntInputSource.Desktop, rid, At(Vector2.zero), 0)); round.Tick(0);
             Check(round.Simulation.ReleaseInputs == 1 && round.Simulation.Navigation.Obstacles.Count == 0, "the round forwards a release request while Playing");
             for (int i = 0; i < 4000 && !round.Finished; i++) round.Tick(.05f);
             Check(round.Finished && round.Result.Value.Objects == 0 && round.Result.Value.ObjectsRegistered == 1, "the result separates current (0) from registered (1) obstacles");

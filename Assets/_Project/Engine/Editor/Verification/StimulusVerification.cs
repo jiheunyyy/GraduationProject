@@ -33,11 +33,11 @@ namespace ArHunt.Editor
                 for (int v = 0; v < 3; v++) b.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1, FloorMaterial.Stone, 1);
             return b.Freeze(1);
         }
-        static HuntSimulation Sim(FloorGrid grid, Vector2[] holes, out PrototypeInputQueue queue, int seed = 1)
-        { queue = new PrototypeInputQueue(); return new HuntSimulation(new HuntNavigation(grid, holes, .4f, .3f), Rules(), queue, 0, seed); }
-        static void Send(HuntSimulation sim, PrototypeInputQueue queue, PrototypeInputKind kind, Vector2 at, float radius = 1, float duration = 6, Quaternion? facing = null)
+        static HuntSimulation Sim(FloorGrid grid, Vector2[] holes, out HuntInputQueue queue, int seed = 1)
+        { queue = new HuntInputQueue(); return new HuntSimulation(new HuntNavigation(grid, holes, .4f, .3f), Rules(), queue, 0, seed); }
+        static void Send(HuntSimulation sim, HuntInputQueue queue, HuntInputKind kind, Vector2 at, float radius = 1, float duration = 6, Quaternion? facing = null)
         {
-            queue.Submit(new PrototypeInput(kind, PrototypeInputSource.Object, at, new PlayerPose(new Vector3(at.x, 1.6f, at.y), facing ?? Quaternion.identity, true), sim.Elapsed, radius, duration));
+            queue.Submit(new HuntInput(kind, HuntInputSource.Object, at, new PlayerPose(new Vector3(at.x, 1.6f, at.y), facing ?? Quaternion.identity, true), sim.Elapsed, radius, duration));
             sim.Tick(0);
         }
         static InteractiveObjectDefinition Definition(string id, InteractiveEffect effect, float radius = 1, int uses = 3, float cooldown = 8, string[] tags = null)
@@ -61,38 +61,38 @@ namespace ArHunt.Editor
                 var a = Sim(grid, line, out var qa); a.Tick(2);                  // ~0.3 m along its first route
                 int heading = a.Destination; Check(heading == 1 || heading == 2, "setup: the mole walks towards hole 2 or 3");
                 var facingAlong = Quaternion.LookRotation(heading == 1 ? Vector3.right : Vector3.left);
-                Send(a, qa, PrototypeInputKind.ScareAt, a.Motion.Position, 1, 0, facingAlong);
+                Send(a, qa, HuntInputKind.ScareAt, a.Motion.Position, 1, 0, facingAlong);
                 Check(a.State == MoleState.Startled && a.ScareCount == 1, "object scare startles like a voice scare");
                 Check(a.Destination == 3 - heading, $"object scare underfoot flees from the object (reverses heading), not the way the player faces (hole {a.Destination + 1})");
                 var b = Sim(grid, line, out var qb); b.Tick(2); b.Player = new PlayerPose(new Vector3(b.Motion.Position.x, 1.6f, b.Motion.Position.y), facingAlong, true);
-                qb.Submit(new PrototypeInput(PrototypeInputKind.Stomp, PrototypeInputSource.Desktop, b.Motion.Position, new PlayerPose(new Vector3(b.Motion.Position.x, 1.6f, b.Motion.Position.y), facingAlong, true), 0)); b.Tick(0);
+                qb.Submit(new HuntInput(HuntInputKind.Stomp, HuntInputSource.Desktop, b.Motion.Position, new PlayerPose(new Vector3(b.Motion.Position.x, 1.6f, b.Motion.Position.y), facingAlong, true), 0)); b.Tick(0);
                 Check(b.State == MoleState.Startled && b.Destination == heading, "voice scare underfoot still flees the way the player faces (regression)");
                 var far = Sim(grid, line, out var qf); far.Tick(2);
-                Send(far, qf, PrototypeInputKind.ScareAt, far.Motion.Position + new Vector2(0, 1.5f), 1);
+                Send(far, qf, HuntInputKind.ScareAt, far.Motion.Position + new Vector2(0, 1.5f), 1);
                 Check(far.State == MoleState.Normal && far.LastSoundResult.Contains("거리"), "an object scare outside its own radius is ignored");
                 // Same spot, mole not moving: direction is seeded and reproducible.
                 var s1 = Sim(grid, line, out var q1, 5); var s2 = Sim(grid, line, out var q2, 5);
-                Send(s1, q1, PrototypeInputKind.ScareAt, s1.Motion.Position); Send(s2, q2, PrototypeInputKind.ScareAt, s2.Motion.Position);
+                Send(s1, q1, HuntInputKind.ScareAt, s1.Motion.Position); Send(s2, q2, HuntInputKind.ScareAt, s2.Motion.Position);
                 Check(s1.Destination == s2.Destination, "a scare at the exact mole position picks a deterministic escape");
 
                 // 2. Lure: walks to the lure spot itself within the given time; expiry on the way ends the pull mid-route.
                 var square = new[] { new Vector2(-1.5f, -1.5f), new Vector2(1.5f, -1.5f), new Vector2(1.5f, 1.5f), new Vector2(-1.5f, 1.5f) };
                 var square2 = new[] { new Vector2(.5f, .5f), new Vector2(3.5f, .5f), new Vector2(3.5f, 3.5f), new Vector2(.5f, 3.5f) };
                 var l = Sim(grid, square, out var ql); l.Tick(1);
-                Send(l, ql, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6);
+                Send(l, ql, HuntInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6);
                 Check(l.LureActive && l.LureTravelling && l.Destination < 0 && l.Motion.Moving && (l.Motion.Route[l.Motion.Route.Count - 1] - new Vector2(1.6f, 1.4f)).magnitude < .0001f
                     && l.LureCount == 1 && Mathf.Abs(l.LureRemaining - 6) < .0001f, "a lure in range sends the mole to the lure spot itself (no hole as destination)");
                 Check(l.LureRemaining == 6, "the lure timer only runs inside Tick (paused game = paused lure)");
                 l.Tick(.5f); Check(Mathf.Abs(l.LureRemaining - 5.5f) < .0001f, "the lure timer runs with mole time");
                 var e = Sim(grid, square, out var qe); e.Tick(1);
-                Send(e, qe, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, .1f);
+                Send(e, qe, HuntInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, .1f);
                 float before = e.Elapsed; e.Tick(.5f);
                 Check(!e.LureActive && Mathf.Abs(e.Elapsed - before - .5f) < .0001f, "the lure expires inside the tick at its exact time and the tick loses no time");
                 Check(e.LastDecision.Contains("끌기 끝") || e.Destination != 2 || e.LastDecision.Contains("평소"), "after expiry the mole re-chooses a normal destination");
                 // Same total time in one tick or many: identical outcome (step splitting is exact).
                 var one = Sim(grid, square, out var qo, 9); var many = Sim(grid, square, out var qm, 9);
                 one.Tick(1); many.Tick(1);
-                Send(one, qo, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, .1f); Send(many, qm, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, .1f);
+                Send(one, qo, HuntInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, .1f); Send(many, qm, HuntInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, .1f);
                 one.Tick(.5f); for (int i = 0; i < 10; i++) many.Tick(.05f);
                 Check((one.Motion.Position - many.Motion.Position).magnitude < .0001f && Mathf.Abs(one.Breath - many.Breath) < .0001f && one.Destination == many.Destination,
                     "one 0.5 s tick equals ten 0.05 s ticks (position, breath, destination)");
@@ -100,16 +100,16 @@ namespace ArHunt.Editor
                 var x = Sim(grid, square, out var qx); x.Tick(40);
                 Check(x.State == MoleState.Exhausted, "setup: the mole is out of breath");
                 int destination = x.Destination;
-                Send(x, qx, PrototypeInputKind.LureAt, x.Motion.Position, 5, 6);
+                Send(x, qx, HuntInputKind.LureAt, x.Motion.Position, 5, 6);
                 Check(!x.LureActive && x.Destination == destination && x.LureCount == 0 && x.LastLureResult.StartsWith("끌기 무시"), "a tired (or already surfaced) mole ignores the lure");
                 var p = Sim(grid, square, out var qp); p.Tick(1);
-                qp.Submit(new PrototypeInput(PrototypeInputKind.LureAt, PrototypeInputSource.Object, new Vector2(1.6f, 1.4f), new PlayerPose(Vector3.zero, Quaternion.identity, true), 0, 5, 6));
-                qp.Submit(new PrototypeInput(PrototypeInputKind.ScareAt, PrototypeInputSource.Object, p.Motion.Position, new PlayerPose(Vector3.zero, Quaternion.identity, true), 0, 1, 0));
+                qp.Submit(new HuntInput(HuntInputKind.LureAt, HuntInputSource.Object, new Vector2(1.6f, 1.4f), new PlayerPose(Vector3.zero, Quaternion.identity, true), 0, 5, 6));
+                qp.Submit(new HuntInput(HuntInputKind.ScareAt, HuntInputSource.Object, p.Motion.Position, new PlayerPose(Vector3.zero, Quaternion.identity, true), 0, 1, 0));
                 p.Tick(0);
                 Check(p.State == MoleState.Startled && !p.LureActive, "scare and lure in one tick: the scare wins, the lure is dropped");
                 var c = Sim(grid, square, out var qc); c.Tick(1);
-                Send(c, qc, PrototypeInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6); Check(c.LureActive, "setup: lure active");
-                Send(c, qc, PrototypeInputKind.ScareAt, c.Motion.Position, 1, 0);
+                Send(c, qc, HuntInputKind.LureAt, new Vector2(1.6f, 1.4f), 5, 6); Check(c.LureActive, "setup: lure active");
+                Send(c, qc, HuntInputKind.ScareAt, c.Motion.Position, 1, 0);
                 Check(c.State == MoleState.Startled && !c.LureActive, "a successful scare cancels a running lure");
 
                 // 3. States.
@@ -230,18 +230,18 @@ namespace ArHunt.Editor
                 food.Reset();
                 Check(!food.Update(0, 100, false, 3) && food.Update(1, 0, true, 3), "round reset clears food state for the next use");
                 var playing = new List<bool>(); var starts = new List<double>();
-                for (int i = 0; i < PrototypeAudioOutput.ObjectSourceCount; i++) { playing.Add(false); starts.Add(double.NegativeInfinity); }
+                for (int i = 0; i < AudioOutput.ObjectSourceCount; i++) { playing.Add(false); starts.Add(double.NegativeInfinity); }
                 var picks = new List<int>();
-                for (int n = 0; n < PrototypeAudioOutput.ObjectSourceCount + 3; n++)
+                for (int n = 0; n < AudioOutput.ObjectSourceCount + 3; n++)
                 {
-                    int pick = PrototypeAudioOutput.ChooseObjectSource(playing, starts);
+                    int pick = AudioOutput.ChooseObjectSource(playing, starts);
                     picks.Add(pick); playing[pick] = true; starts[pick] = n;
                 }
-                bool freeFirst = true; for (int i = 0; i < PrototypeAudioOutput.ObjectSourceCount; i++) if (picks[i] != i) freeFirst = false;
+                bool freeFirst = true; for (int i = 0; i < AudioOutput.ObjectSourceCount; i++) if (picks[i] != i) freeFirst = false;
                 Check(freeFirst, "free sources are taken first");
-                Check(picks[PrototypeAudioOutput.ObjectSourceCount] == 0 && picks[PrototypeAudioOutput.ObjectSourceCount + 1] == 1 && picks[PrototypeAudioOutput.ObjectSourceCount + 2] == 2,
+                Check(picks[AudioOutput.ObjectSourceCount] == 0 && picks[AudioOutput.ObjectSourceCount + 1] == 1 && picks[AudioOutput.ObjectSourceCount + 2] == 2,
                     "with every source busy the one that started earliest is reused (stopped first), nine overlapping sounds");
-                playing[3] = false; Check(PrototypeAudioOutput.ChooseObjectSource(playing, starts) == 3, "a source that finished is preferred over cutting a playing one");
+                playing[3] = false; Check(AudioOutput.ChooseObjectSource(playing, starts) == 3, "a source that finished is preferred over cutting a playing one");
                 // Review 3: a patch whose cells the object's radius cannot reach the route from gets no object at all.
                 var plainFloor = Floor((x, z) => FloorMaterial.Stone);
                 var farPatch = new List<int>(); for (int cx = 10; cx < 20; cx++) for (int cz = 10; cz < 20; cz++) farPatch.Add(plainFloor.Index(new Vector2(cx * .1f + .05f, cz * .1f + .05f)));
@@ -276,13 +276,13 @@ namespace ArHunt.Editor
                 Func<Vector2, float> bandY = p => { float sc = p.x < -1 ? .5f : p.x > 1 ? 1.3f : 1; usedScales.Add(sc); return sc; };
                 var bentHoles = new[] { new Vector2(-2, -2), new Vector2(2.2f, 2.2f), new Vector2(-.5f, .5f), new Vector2(2, -2) };
                 var bentNav = new HuntNavigation(grid, bentHoles, .4f, .3f, new[] { new Vector2(-1.25f, -.75f), new Vector2(-1.55f, -1.25f), new Vector2(-.95f, -.25f), new Vector2(0, -2), new Vector2(0, -1.7f), new Vector2(0, -2.3f) });
-                var bentOne = new HuntSimulation(bentNav, Rules(), new PrototypeInputQueue(), 0, 4) { SpeedScale = bandY };
+                var bentOne = new HuntSimulation(bentNav, Rules(), new HuntInputQueue(), 0, 4) { SpeedScale = bandY };
                 Check(bentOne.Destination == 3 && bentOne.TrapHole == 1, $"setup: the mole heads for the right-hand hole, the trap is the far corner (dest {bentOne.Destination + 1}, trap {bentOne.TrapHole + 1})");
                 var bentRoute = new List<Vector2>(bentOne.Motion.Route); float turn = 0;
                 for (int i = 2; i < bentRoute.Count; i++) turn += Vector2.Angle(bentRoute[i - 1] - bentRoute[i - 2], bentRoute[i] - bentRoute[i - 1]);
                 bool crossesObstacle = false; foreach (var o in bentNav.Obstacles) for (int i = 1; i < bentRoute.Count; i++) if (HuntNavigation.DistanceToSegment(o, bentRoute[i - 1], bentRoute[i]) < .3f) crossesObstacle = true;
                 Check(bentRoute.Count >= 3 && turn > 30 && !crossesObstacle, $"setup: the route bends around the obstacles ({bentRoute.Count} points, {turn:F0}° of turning)");
-                var bentMany = new HuntSimulation(bentNav, Rules(), new PrototypeInputQueue(), 0, 4) { SpeedScale = bandY };
+                var bentMany = new HuntSimulation(bentNav, Rules(), new HuntInputQueue(), 0, 4) { SpeedScale = bandY };
                 usedScales.Clear(); bentOne.Tick(40);
                 Check(usedScales.Contains(.5f) && usedScales.Contains(1.3f) && usedScales.Contains(1f), $"both speed bands and the plain floor were sampled while walking it ({string.Join(",", usedScales)})");
                 Check(bentOne.CurrentHole == 3 || bentOne.Motion.Position.x > 1, "the mole reached the fast band on the right within 40 s");
@@ -294,17 +294,17 @@ namespace ArHunt.Editor
                 var co = Sim(grid, line, out var qco, 7); co.Tick(25);
                 float untilTired = (co.Breath - Rules().Threshold) * Rules().BreathSeconds;
                 Vector2 coSpot = co.Motion.Position + new Vector2(0, 1.5f);
-                Send(co, qco, PrototypeInputKind.LureAt, coSpot, 5, untilTired);
+                Send(co, qco, HuntInputKind.LureAt, coSpot, 5, untilTired);
                 Check(co.LureTravelling && Mathf.Abs(co.LureRemaining - untilTired) < .0001f && untilTired > 1, "setup: lure lasts exactly until the breath threshold");
                 float t0 = co.Elapsed; co.Tick(untilTired + 1);
                 Check(co.State == MoleState.Exhausted && !co.LureActive && Mathf.Abs(co.Elapsed - t0 - (untilTired + 1)) < .001f, "lure expiry and exhaustion in the same instant: tired, lure gone, time intact");
                 var coMany = Sim(grid, line, out var qcm, 7); coMany.Tick(25);
-                Send(coMany, qcm, PrototypeInputKind.LureAt, coSpot, 5, untilTired);
+                Send(coMany, qcm, HuntInputKind.LureAt, coSpot, 5, untilTired);
                 for (int i = 0; i < 100; i++) coMany.Tick((untilTired + 1) / 100);
                 Check(coMany.State == co.State && (coMany.Motion.Position - co.Motion.Position).magnitude < .001f && coMany.Destination == co.Destination, "the same coincidence split into 100 ticks ends in the same place and state");
                 // Lure expiry landing on a grid line (straight route from the origin: lines every 0.1 m, 2 s at 0.15 m/s puts it on x = 0.3).
                 var gl = Sim(grid, line, out var qgl, 2); var glMany = Sim(grid, line, out var qglm, 2);
-                Send(gl, qgl, PrototypeInputKind.LureAt, gl.Motion.Position + new Vector2(.5f, 0), 5, 2); Send(glMany, qglm, PrototypeInputKind.LureAt, glMany.Motion.Position + new Vector2(.5f, 0), 5, 2);
+                Send(gl, qgl, HuntInputKind.LureAt, gl.Motion.Position + new Vector2(.5f, 0), 5, 2); Send(glMany, qglm, HuntInputKind.LureAt, glMany.Motion.Position + new Vector2(.5f, 0), 5, 2);
                 gl.Tick(3); for (int i = 0; i < 30; i++) glMany.Tick(.1f);
                 Check(!gl.LureActive && (gl.Motion.Position - glMany.Motion.Position).magnitude < .0001f && Mathf.Abs(gl.Elapsed - glMany.Elapsed) < .0001f, "lure expiry on a grid line: one tick equals thirty");
                 // 5. Gates.

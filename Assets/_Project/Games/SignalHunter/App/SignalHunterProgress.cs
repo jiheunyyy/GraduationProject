@@ -81,7 +81,7 @@ namespace SignalHunter
             session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경, 확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0, 일부 색 변경)\n효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
             // This game's whole credits: its own lines first (it uses its own font, so the shared font line is left out),
             // then the shared lines for what it also ships (objects, the mole, hunt sounds, voice recognition).
-            string shared=PrototypeFlowHud.ModelCredits;
+            string shared=FlowHud.ModelCredits;
             session.ProductCredits=session.ExtraCredits.Replace("시그널 헌터 글꼴:","글꼴:")+shared.Substring(shared.IndexOf('\n'));
             session.Wording=text=>wording.TryGetValue(text,out var replaced)?replaced:null;
             EnsureStartingRecipes();

@@ -10,8 +10,8 @@ namespace ArHunt.Core
     /// </summary>
     /// <summary>ObstacleReleaseRequested = the player unregistered an obstacle by id (stage 1); no scare, no forced re-choice.</summary>
     /// <summary>SensorRequested / SensorReleaseRequested = a detection sensor placed or removed (stage 4); never a stimulus.</summary>
-    public enum PrototypeInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt, ObstacleReleaseRequested, SensorRequested, SensorReleaseRequested }
-    public enum PrototypeInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection, Object }
+    public enum HuntInputKind { Stomp, ObstacleRequested, FlashRequested, ScareAt, LureAt, ObstacleReleaseRequested, SensorRequested, SensorReleaseRequested }
+    public enum HuntInputSource { Desktop, PhoneButton, Voice, Depth, TouchCorrection, Object }
 
     public readonly struct PlayerPose
     {
@@ -25,15 +25,15 @@ namespace ArHunt.Core
             Projection = projection ?? Matrix4x4.Perspective(60, 16f / 9, .01f, 100); }
     }
 
-    public readonly struct PrototypeInput
+    public readonly struct HuntInput
     {
         internal readonly InputResponse Response;
         public long RequestId => Response?.Id ?? 0;
-        internal PrototypeInput WithResponse(InputResponse response) => new PrototypeInput(Kind, Source, GroundPosition, Player, Timestamp, Radius, Duration, InstallationId, LureDwell, response);
-        internal void Complete(bool accepted, string message) => Response?.Complete(new PrototypeInputResult(this, accepted ? InputOutcome.Accepted : InputOutcome.Rejected, message));
-        internal void Cancel(string reason) => Response?.Complete(new PrototypeInputResult(this, InputOutcome.Cancelled, reason));
-        public readonly PrototypeInputKind Kind;
-        public readonly PrototypeInputSource Source;
+        internal HuntInput WithResponse(InputResponse response) => new HuntInput(Kind, Source, GroundPosition, Player, Timestamp, Radius, Duration, InstallationId, LureDwell, response);
+        internal void Complete(bool accepted, string message) => Response?.Complete(new HuntInputResult(this, accepted ? InputOutcome.Accepted : InputOutcome.Rejected, message));
+        internal void Cancel(string reason) => Response?.Complete(new HuntInputResult(this, InputOutcome.Cancelled, reason));
+        public readonly HuntInputKind Kind;
+        public readonly HuntInputSource Source;
         public readonly Vector2 GroundPosition;
         public readonly PlayerPose Player;
         public readonly double Timestamp;
@@ -47,36 +47,36 @@ namespace ArHunt.Core
         public const float DefaultLureDwellSeconds = 3f;
         /// <summary>How long a lured mole stays at the object before roaming again (s); DefaultLureDwellSeconds unless given.</summary>
         public readonly float LureDwell;
-        public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
+        public HuntInput(HuntInputKind kind, HuntInputSource source, Vector2 groundPosition,
             PlayerPose player, double timestamp) : this(kind, source, groundPosition, player, timestamp, 0, 0, -1) { }
-        public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
+        public HuntInput(HuntInputKind kind, HuntInputSource source, Vector2 groundPosition,
             PlayerPose player, double timestamp, float radius, float duration) : this(kind, source, groundPosition, player, timestamp, radius, duration, -1) { }
-        public PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition,
+        public HuntInput(HuntInputKind kind, HuntInputSource source, Vector2 groundPosition,
             PlayerPose player, double timestamp, float radius, float duration, int installationId, float lureDwell = DefaultLureDwellSeconds)
             : this(kind, source, groundPosition, player, timestamp, radius, duration, installationId, lureDwell, null) { }
-        PrototypeInput(PrototypeInputKind kind, PrototypeInputSource source, Vector2 groundPosition, PlayerPose player,
+        HuntInput(HuntInputKind kind, HuntInputSource source, Vector2 groundPosition, PlayerPose player,
             double timestamp, float radius, float duration, int installationId, float lureDwell, InputResponse response)
         { Response = response; Kind = kind; Source = source; GroundPosition = groundPosition; Player = player; Timestamp = timestamp; Radius = radius; Duration = duration; InstallationId = installationId; LureDwell = lureDwell; }
-        public static PrototypeInput Release(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
-            => new PrototypeInput(PrototypeInputKind.ObstacleReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
-        public static PrototypeInput ReleaseSensor(PrototypeInputSource source, int installationId, PlayerPose player, double timestamp)
-            => new PrototypeInput(PrototypeInputKind.SensorReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
+        public static HuntInput Release(HuntInputSource source, int installationId, PlayerPose player, double timestamp)
+            => new HuntInput(HuntInputKind.ObstacleReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
+        public static HuntInput ReleaseSensor(HuntInputSource source, int installationId, PlayerPose player, double timestamp)
+            => new HuntInput(HuntInputKind.SensorReleaseRequested, source, player.Ground, player, timestamp, 0, 0, installationId);
     }
 
-    public interface IPrototypeInputSink { void Submit(PrototypeInput input); }
+    public interface IHuntInputSink { void Submit(HuntInput input); }
 
     /// <summary>One ordered input boundary for keyboard, touch and future sensor adapters.</summary>
-    public sealed class PrototypeInputQueue : IPrototypeInputSink
+    public sealed class HuntInputQueue : IHuntInputSink
     {
-        readonly Queue<PrototypeInput> pending = new Queue<PrototypeInput>();
+        readonly Queue<HuntInput> pending = new Queue<HuntInput>();
         public int Count => pending.Count;
-        public void Submit(PrototypeInput input) => pending.Enqueue(input);
-        public long SubmitTracked(PrototypeInput input, Action<PrototypeInputResult> completed)
+        public void Submit(HuntInput input) => pending.Enqueue(input);
+        public long SubmitTracked(HuntInput input, Action<HuntInputResult> completed)
         {
             var response = new InputResponse(completed);
             pending.Enqueue(input.WithResponse(response)); return response.Id;
         }
-        public bool TryRead(out PrototypeInput input)
+        public bool TryRead(out HuntInput input)
         {
             if (pending.Count == 0) { input = default; return false; }
             input = pending.Dequeue(); return true;
@@ -84,7 +84,7 @@ namespace ArHunt.Core
         public bool Cancel(long requestId, string reason)
         {
             if(requestId==0) return false;
-            PrototypeInput? cancelled=null;
+            HuntInput? cancelled=null;
             int count=pending.Count;
             for(int i=0;i<count;i++)
             {

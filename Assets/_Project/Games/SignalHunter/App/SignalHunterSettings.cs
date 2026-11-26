@@ -8,7 +8,7 @@ namespace SignalHunter
     /// other centre popups: the sheet, the head (here the gear before the name), and the one action at the bottom.
     /// Two tabs: what can be set (sound, vibration, hand signs by button) with the one thing that can be done from here (quit the game on
     /// the menu, give up in a hunt or a battle; asked once more before it is done), and the credits.
-    /// Opening, closing and pausing stay with the shared PrototypeFlowHud; this only draws.
+    /// Opening, closing and pausing stay with the shared FlowHud; this only draws.
     /// </summary>
     public sealed partial class SignalHunterApp : ISettingsFrontEnd
     {
@@ -25,7 +25,7 @@ namespace SignalHunter
             settingsFrame = Time.frameCount;
             CozyGui.Scrim(w, h, new Color(.13f, .08f, .05f, .7f));
             var panel = SignalSkin.PopupRect(w, h);
-            if (PrototypeHud.DismissOutside(panel, Event.current))
+            if (HuntHud.DismissOutside(panel, Event.current))
             { if (settingsAsked) settingsAsked = false; else hud.CloseSettings(); return; }
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             SignalSkin.Popup(panel);

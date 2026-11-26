@@ -8,7 +8,7 @@ using UnityEngine;
 /// <summary>
 /// Turns the downloaded originals in ModelSources/Audio/OriginalEffects/ (kept unchanged) into game-ready WAVs in Prototype/Audio:
 /// mono, silence trimmed, movement loops crossfaded at the seam and loudness-matched, one-shots faded and levelled.
-/// Then links them in PrototypeSettings. Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
+/// Then links them in GameSettings. Run: unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
 /// </summary>
 public static class PrepareSounds
 {
@@ -150,7 +150,7 @@ public static class PrepareSounds
             if (!d) throw new InvalidOperationException("biome missing: " + asset);
             d.movementLoop = Clip(loop); EditorUtility.SetDirty(d);
         }
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
         settings.lureCueClip = Clip("cue_lure");
         settings.sensorClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Engine/Audio/Objects/cue_sensor_notification.mp3");
         if (!settings.sensorClip) throw new InvalidOperationException("sensor notification clip missing");
@@ -297,7 +297,7 @@ public static class PrepareSounds
             importer.defaultSampleSettings = sample; importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
-        var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+        var settings = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
         Undo.RecordObject(settings, "Link prepared sounds");
         foreach (var job in Jobs)
             if (job.loop.HasValue) settings.Feedback(job.loop.Value).movementLoop = Clip(job.output);
@@ -305,6 +305,6 @@ public static class PrepareSounds
         settings.failureClip = Clip("ui_failure"); settings.flashClip = Clip("ui_flash");
         settings.emergeClip = Clip("burrow_emerge");
         EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
-        report.Append("linked to PrototypeSettings");
+        report.Append("linked to GameSettings");
     }
 }

@@ -27,7 +27,7 @@ public static class RenderFieldSpacing
         try
         {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientLight=new Color(.55f,.55f,.55f);
-            var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+            var settings=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
             var builder=new FloorGridBuilder(.1f);
             for(int frame=0;frame<5;frame++)for(int x=-30;x<30;x++)for(int z=-25;z<25;z++) builder.Observe(new Vector3((x+.5f)*.1f,0,(z+.5f)*.1f),Color.gray,1,1,FloorMaterial.Stone,1);
             var grid=builder.Freeze(0,0);var map=new int[grid.Count];var patches=new List<BiomePatch>();

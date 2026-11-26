@@ -9,7 +9,7 @@ namespace ArHunt
     {
         readonly Func<FieldObjectContext> context;
         readonly InteractiveObjectView view;
-        readonly PrototypeInputQueue inputs;
+        readonly HuntInputQueue inputs;
         readonly Action<Vector2, AudioClip, int, float> play;
         readonly Action<Vector2> showRequest;
         readonly List<InteractiveObjectState> objectStates = new List<InteractiveObjectState>();
@@ -17,7 +17,7 @@ namespace ArHunt
         int blockedRevision = -1;
         public string LastObjectEvent { get; private set; } = "";
         public IReadOnlyList<InteractiveObjectState> States => objectStates;
-        public FieldObjectRuntime(Func<FieldObjectContext> context, InteractiveObjectView view, PrototypeInputQueue inputs,
+        public FieldObjectRuntime(Func<FieldObjectContext> context, InteractiveObjectView view, HuntInputQueue inputs,
             Action<Vector2, AudioClip, int, float> play, Action<Vector2> showRequest)
         { this.context = context; this.view = view; this.inputs = inputs; this.play = play; this.showRequest = showRequest; }
         public void Clear() { objectStates.Clear(); unconfirmedTouches.Clear(); blockedRevision = -1; }
@@ -55,8 +55,8 @@ namespace ArHunt
                     : state.Status == InteractiveObjectStatus.Depleted ? "모두 사용했어요" : "지금은 사용할 수 없어요";
                 return ShowObjectFeedback(index, message, $"{definition.Id}: {state.Status}");
             }
-            var kind = definition.effect == InteractiveEffect.Lure ? PrototypeInputKind.LureAt : PrototypeInputKind.ScareAt;
-            inputs.SubmitTracked(new PrototypeInput(kind, PrototypeInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds), result =>
+            var kind = definition.effect == InteractiveEffect.Lure ? HuntInputKind.LureAt : HuntInputKind.ScareAt;
+            inputs.SubmitTracked(new HuntInput(kind, HuntInputSource.Object, placement.Position, pose, Time.realtimeSinceStartupAsDouble, definition.radius, definition.lureDurationSeconds, -1, definition.lureDwellSeconds), result =>
             {
                 if(!unconfirmedTouches.Remove(state)) return;
                 // A delivered sound spends a use even if the monster ignores it; only cancelled input is refunded.

@@ -8,7 +8,7 @@ using ArHunt.Editor;
 
 namespace MoleHunt.Editor
 {
-    public static class PrototypeAndroidBuild
+    public static class MoleHuntAndroidBuild
     {
         public const string Output = "Builds/Android/Prototype_Integrated.apk";
         /// <summary>The mole game's identity. Set explicitly before every build so a crashed Signal Hunter build
@@ -39,7 +39,7 @@ namespace MoleHunt.Editor
                 PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, ApplicationIdentifier);
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                    scenes = new[] { PrototypeSceneSetup.ScenePath }, locationPathName = Output,
+                    scenes = new[] { MoleHuntSceneSetup.ScenePath }, locationPathName = Output,
                     target = BuildTarget.Android, options = BuildOptions.None });
                 Status = $"{report.summary.result}: errors={report.summary.totalErrors}, bytes={report.summary.totalSize}, path={Output}";
                 File.WriteAllText("Builds/Android/Prototype_Integrated-build.txt", Status);

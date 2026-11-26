@@ -8,7 +8,7 @@ using UnityEngine;
 using ArHunt;
 using ArHunt.Core;
 
-public static class VerifyPrototypeModels
+public static class VerifyEngineModels
 {
     static readonly List<string> checks = new List<string>();
     static void Check(bool value, string text)
@@ -18,7 +18,7 @@ public static class VerifyPrototypeModels
     {
         checks.Clear();
         bool wasEnabled=scope.App.enabled;scope.Defer(()=>scope.App.enabled=wasEnabled);
-        var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+        var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
         Check(Application.isPlaying && app, "Integrated prototype running");
         int firstFrame = Time.frameCount;
         app.BeginScanning();

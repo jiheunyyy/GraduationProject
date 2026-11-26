@@ -87,7 +87,7 @@ unity command run_script --file AgentScripts/Verification/VerifyHuntModel.cs --e
 - `Setup/RefreshPresentationAssets.MigrateHuntShadow`: 기존 그림자 지름 이관(재실행 시 중복 배율 없음).
 - `Setup/RefreshPresentationAssets.SerializeBiomes/SerializeMonsters`: 바이옴/몬스터 에셋을 에디터 API로 재직렬화.
 - `Setup/FitBucketFish.Apply/LayFishOnSide`: 먹이 배치/생선 프리팹 보정.
-- `Assets/_Project/Engine/Editor/Setup/VerificationSettingsTools.SetSkipOpening/SaveSettings`: `PrototypeSettings.asset` 명시 저장. 검증 진입점은 에셋을 저장하지 않는다.
+- `Assets/_Project/Engine/Editor/Setup/VerificationSettingsTools.SetSkipOpening/SaveSettings`: `GameSettings.asset` 명시 저장. 검증 진입점은 에셋을 저장하지 않는다.
 - `Setup/ApplyArOcclusion.Apply`: AR 가림 설정 저장. 이후 `Verification/VerifyArOcclusion.Verify`로 실제 ARCameraBackground 캐싱을 검증.
 
 `PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
@@ -103,7 +103,7 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, �
 - 미리보기·게임 정지·PC 시선·보스의 가상 pause/focus 상태·임시 기록 저장소는 원래 값으로 복구한다. 설치/철거 도구 상태는 종료 시 닫는다.
 - 조명 검증은 실제 이전 품질과 enabled 값을 복구한다. 모델 검증은 Bootstrap의 원래 enabled 값을 복구한다. 음성 및 마법 테스트용 객체는 초기화 전에 소유권을 등록한다.
 - `VerifyInstallationFlow.Preview`의 정적 검사 목록을 매번 초기화한다. HUD 숨김은 도구 정지를 유지하고 명시적인 메뉴 닫기가 해제하는 현재 규칙을 검사한다.
-- `VerifyPrototypeModels.Live`의 위치 비교는 보드 좌표로 수행하며 표면 높이는 몬스터 프로필에서 계산한다.
+- `VerifyEngineModels.Live`의 위치 비교는 보드 좌표로 수행하며 표면 높이는 몬스터 프로필에서 계산한다.
 - `DesktopBugSweep.Run`은 실패를 AggregateException으로 전달한다. 랜덤 모델 구성의 자식 개수가 일정하다고 가정하지 않고 이전 객체의 제거와 새 배치의 일치를 검사한다.
 - `VerifyRealtimeShadows.Run`은 렌더 도중 예외가 나도 기존 RenderTexture.active를 복구한다.
 

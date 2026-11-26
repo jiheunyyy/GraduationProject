@@ -125,20 +125,20 @@ namespace ArHunt.Editor
             Check(map.FindChanges(time).Count == 0, "removing furniture (height drop) is not an object");
             map.Clear(); Check(map.KnownCells == 0 && map.Learning, "new scan clears the height map");
 
-            var settings = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath);
-            var queue = new PrototypeInputQueue();
+            var settings = AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath);
+            var queue = new HuntInputQueue();
             var holes = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
             var round = new HuntRound(DesktopFloorProvider.Create(settings), holes, settings.CreateHuntRules(4), settings.CreateRoundRules(), queue, 1);
             round.Start(); round.Tick(settings.confirmationSeconds);
             var pose = new PlayerPose(new Vector3(0, 1, 0), Quaternion.identity, true);
-            queue.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.Depth, Vector2.zero, pose, 0)); round.Tick(0);
-            Check(round.Simulation.Navigation.Obstacles.Count == 1 && round.LastInput.Source == PrototypeInputSource.Depth, "depth request passes shared round admission");
-            queue.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.TouchCorrection, holes[1], pose, 1)); round.Tick(0);
+            queue.Submit(new HuntInput(HuntInputKind.ObstacleRequested, HuntInputSource.Depth, Vector2.zero, pose, 0)); round.Tick(0);
+            Check(round.Simulation.Navigation.Obstacles.Count == 1 && round.LastInput.Source == HuntInputSource.Depth, "depth request passes shared round admission");
+            queue.Submit(new HuntInput(HuntInputKind.ObstacleRequested, HuntInputSource.TouchCorrection, holes[1], pose, 1)); round.Tick(0);
             Check(round.Simulation.Navigation.Obstacles.Count == 1 && round.Simulation.LastDecision.Contains("굴 보호"), "touch correction cannot bypass hole protection");
             Check(round.Simulation.ObstacleDecision.Contains("굴 보호") && round.Simulation.ObstacleFeedback == "물건 등록 불가 · 굴과 너무 가까움"
                 && round.Simulation.ObstacleDecisions == 2 && round.Simulation.LastObstaclePoint == holes[1],
                 "admission keeps a debug reason and a neutral player message for each request");
-            queue.Submit(new PrototypeInput(PrototypeInputKind.ObstacleRequested, PrototypeInputSource.Depth, Vector2.zero, pose, 2)); round.Tick(0);
+            queue.Submit(new HuntInput(HuntInputKind.ObstacleRequested, HuntInputSource.Depth, Vector2.zero, pose, 2)); round.Tick(0);
             Check(round.Simulation.Navigation.Obstacles.Count == 1, "reappearing depth object cannot duplicate existing obstacle");
             detector.Clear(); round.Tick(.01f);
             Check(round.Simulation.Navigation.Obstacles.Count == 1, "clearing observations never removes admitted obstacles");
@@ -225,7 +225,7 @@ namespace ArHunt.Editor
                 int before = Time.frameCount;
                 await Task.Delay(1200);
                 if (Time.frameCount <= before + 3) throw new Exception("Editor frames are not advancing");
-                var app = UnityEngine.Object.FindAnyObjectByType<PrototypeBootstrap>();
+                var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
                 if (!app || !app.Depth || app.Depth.CanDeliver) throw new Exception("PC depth adapter must not deliver physical input");
                 app.hud.enabled = false;
                 var hud = app.GetComponent<PhoneTestHud>(); if (!hud) hud = app.gameObject.AddComponent<PhoneTestHud>();

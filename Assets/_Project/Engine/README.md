@@ -23,7 +23,7 @@
 
 ## 데이터와 에셋
 
-`../Games/MoleHunt/Settings/PrototypeSettings.asset`은 전체 연결의 시작점입니다. 몬스터·마법·아이템·퀘스트·손 인식·오브젝트·바이옴은 각각 연결된 에셋에서 편집합니다. 모델·음향·Resources·ARRig·씬의 기존 위치는 유지합니다.
+`../Games/MoleHunt/Settings/GameSettings.asset`은 전체 연결의 시작점입니다. 몬스터·마법·아이템·퀘스트·손 인식·오브젝트·바이옴은 각각 연결된 에셋에서 편집합니다. 모델·음향·Resources·ARRig·씬의 기존 위치는 유지합니다.
 
 - [문서 목록](../../../Docs/Prototype/README.md)
 - [공통 전투](../../../Docs/Prototype/Design/Shared-Monster-Combat.md)
@@ -39,14 +39,14 @@
 - `ToolController`: 메뉴·위치 지정·철거·인벤토리를 하나의 `ToolMode`로 관리한다. 조준·배치 검증·요청 대기·아이템 사용도 여기서 진행한다. UI와 깊이 입력을 비활성화해도 도구 상태를 바꾸지 않으며, 재시작·전투·진단 전환·앱 일시정지에서 명시적으로 초기화한다. 초기화는 대기 중인 설치 요청도 취소한다.
 - 휴대폰 HUD가 새 라운드를 처음 그릴 때는 안내·피드백만 초기화한다. 그리기 전에 열린 인벤토리·설치·철거 상태를 닫거나 게임 정지를 해제하지 않는다.
 - `PhoneDepthInput`: 깊이/색상 샘플, 환경 높이, 실제 물체 윤곽을 관측한다. 기존 진단 도구용 설치 API는 `ToolController`로 전달하는 호환 인터페이스다.
-- `PrototypeInputQueue.SubmitTracked`: 요청 ID와 완료 콜백. 라운드·시뮬레이션이 승인/거절 이유를 직접 돌려주고, 폐기된 요청은 취소 결과를 받는다. 전달된 입력을 뒤늦게 카운터·좌표로 맞추지 않는다. 오브젝트 사용 횟수는 취소된 요청에만 환불한다.
+- `HuntInputQueue.SubmitTracked`: 요청 ID와 완료 콜백. 라운드·시뮬레이션이 승인/거절 이유를 직접 돌려주고, 폐기된 요청은 취소 결과를 받는다. 전달된 입력을 뒤늦게 카운터·좌표로 맞추지 않는다. 오브젝트 사용 횟수는 취소된 요청에만 환불한다.
 - `FieldLifecycle`: 관측 바닥·배치 준비·현재 라운드의 소유자. 스캔 갱신·확정·재시작이 한 라운드 생성 경로를 사용한다. 확정 필드 재시도는 기존 굴 위치를 유지한다. Bootstrap은 표시·음향·AR 연결을 담당한다.
 - `PreparationFlow`: 스캔 확정, 보여 준 필드, 준비 단계 뒤로 이동, 음성 재확인. 준비 완료 필드 표시는 Update에서 수행한다. 초기화 이벤트를 UI가 구독하며, Bootstrap이 UI를 거쳐 준비 상태를 초기화하지 않는다. Repaint에서 보여 준 필드를 기록하는 것은 사용자가 실제로 본 배치만 확정하기 위한 승인 기준이다.
 - `RoundSettlement`: 퀘스트 정산·기록·경험치 이벤트·저장 재시도. Bootstrap은 전투 분기보다 먼저 재시도를 호출한다.
 - `FieldObjectRuntime`: 오브젝트 사용 횟수·쿨다운·장애물 가림·미전달 터치 환불. `FieldObjectContext`로 현재 필드·라운드·플레이어 위치·필요 수치만 받고, 입력 큐·표시·음향 콜백은 초기화 시 연결한다. Bootstrap 참조를 보관하지 않는다.
-- `PrototypeSettings.ValidateDataAssets`: 몰이 대상·보스·기술 데이터베이스·아이템 지급·손 인식·퀘스트 데이터베이스 참조와 기술 목록 유효성을 Awake에서 한 번 검사한다. 빠진 참조는 첫 포획이나 보스 버튼이 아니라 시작 시점에 실패한다.
-- `PrototypeSettings.CreateHuntSessionCopy`: 실행 세션의 설정과 몰이 몬스터 프로필 복사본. 준비 경로·몰이 규칙·모델·제목·포획 전투가 같은 대상에서 파생된다. 원본 에셋이나 선택 필드를 바꿔도 이미 시작한 세션의 대상을 교체하지 않는다. 원본 변경은 다음 실행부터 적용한다.
-- `PrototypeBoardView`: 몰이 모델·굴·덫·디버그 위치와 하위 표시 클래스 연결. `ScanProgressView`는 스캔 점·외곽선, `BoardFloorView`는 PC 바닥·실측/보간 격자, `BoardPlacementView`는 장애물·설치 미리보기를 담당하며 생성한 메시·재질도 각각 해제한다.
+- `GameSettings.ValidateDataAssets`: 몰이 대상·보스·기술 데이터베이스·아이템 지급·손 인식·퀘스트 데이터베이스 참조와 기술 목록 유효성을 Awake에서 한 번 검사한다. 빠진 참조는 첫 포획이나 보스 버튼이 아니라 시작 시점에 실패한다.
+- `GameSettings.CreateHuntSessionCopy`: 실행 세션의 설정과 몰이 몬스터 프로필 복사본. 준비 경로·몰이 규칙·모델·제목·포획 전투가 같은 대상에서 파생된다. 원본 에셋이나 선택 필드를 바꿔도 이미 시작한 세션의 대상을 교체하지 않는다. 원본 변경은 다음 실행부터 적용한다.
+- `BoardView`: 몰이 모델·굴·덫·디버그 위치와 하위 표시 클래스 연결. `ScanProgressView`는 스캔 점·외곽선, `BoardFloorView`는 PC 바닥·실측/보간 격자, `BoardPlacementView`는 장애물·설치 미리보기를 담당하며 생성한 메시·재질도 각각 해제한다.
 - `ArFloorScanner`: AR 영상·깊이 프레임 획득과 관측 처리 연결. `FloorObservationProcessor`는 색상 통계·픽셀 주변 편차·셀별 연속 프레임 근거, `FloorHeightCorrection`은 깊이 높이 안정성·지연 보정·비동기 앵커 이동을 담당한다. 보정 취소/재스캔은 오래된 앵커 요청을 무효화한다. 진단 UI는 `ProbeObserved`를 구독해 기록하며 스캐너가 UI를 찾지 않는다.
 - `HuntSimulation`: 놀람 종료와 굴 도착/포획 전환을 공통 메서드에서 처리한다. 경로와 도망 여부를 함께 갱신하며, 유인 상태는 없음·이동·머무름 중 하나만 갖는다. 시간 경계 분할·난수 선택 순서·이벤트 순서는 유지한다.
 - `BossBattleController`: 일반몹과 보스의 공통 전투 진행 연결. 전투 규칙·기술 목록은 런타임 복사본을 만들기 전에 원본으로 검증하며, 검증 실패는 복사본을 남기지 않는다. 포획 전투 진입은 라운드당 한 번만 시도하고, 실패하면 예외를 한 번 기록한 뒤 일반 몰이 결과 화면으로 진행한다. 일시정지·포커스·추적 복귀 직후의 큰 프레임 간격은 전투 틱에서 0.1초로 제한해 예고 시간이 한 번에 소진되지 않는다.
@@ -98,9 +98,9 @@
 
 바이옴 장식: 바이옴 에셋의 `decorationsPerSquareMetre`(기본 4), `maximumDecorations`(기본 12)로 밀도와 개수를 지정한다. 공통 `biomeDecorations.maximumTotal`(40), `minimumSpacing`(0.3m), `footprintGap`(0.12m)은 실제 장식 배치에 적용한다. 밀도/개수 0은 장식을 생성하지 않는다. `biomeFeatherWidth`는 경계 페이드 폭이며 기존 `biomeEdgeWidth` 저장값을 승계한다. 사용하지 않는 `edgeColor`와 `placementAttempts`는 제거했고, 배치 시도 설정은 `holeSampleAttempts`를 사용한다.
 
-몰이 모델 방향: `PrototypeBoardView`는 별도의 `Hunt target facing` 부모를 만들고, 모델 자식에 `modelEuler` 보정을 적용한다. `BurrowCharacterMotion`은 부모의 바라보기 회전을 누적하며 모델 보정값을 덮어쓰지 않는다. 새 굴 배치에서 부모 방향을 한 번 초기화한다. 부모를 지정하지 않는 초상화 등 기존 사용처는 원래 동작을 유지한다.
+몰이 모델 방향: `BoardView`는 별도의 `Hunt target facing` 부모를 만들고, 모델 자식에 `modelEuler` 보정을 적용한다. `BurrowCharacterMotion`은 부모의 바라보기 회전을 누적하며 모델 보정값을 덮어쓰지 않는다. 새 굴 배치에서 부모 방향을 한 번 초기화한다. 부모를 지정하지 않는 초상화 등 기존 사용처는 원래 동작을 유지한다.
 
-몰이 접지 그림자: `MonsterHuntProfile.settings.contactShadowDiameter`는 실제 그림자 지름(m)이다. 기존 `moleVisualDiameter=0.14`는 종전 배율을 반영한 0.168m로 이관했다. 모델 크기는 기존 `modelReferenceDiameter`와 `modelScaleMultiplier`로 조절한다. 유인 소리 볼륨은 `PrototypeSettings.lureCueVolume`(기본 0.5)을 사용한다.
+몰이 접지 그림자: `MonsterHuntProfile.settings.contactShadowDiameter`는 실제 그림자 지름(m)이다. 기존 `moleVisualDiameter=0.14`는 종전 배율을 반영한 0.168m로 이관했다. 모델 크기는 기존 `modelReferenceDiameter`와 `modelScaleMultiplier`로 조절한다. 유인 소리 볼륨은 `GameSettings.lureCueVolume`(기본 0.5)을 사용한다.
 
 덫 모델 보정: BoardView의 `trapPresentation.referenceBurrowDiameter`(기본 0.75m), `localOffset`(0.12, 0, 0.12), `eulerOffset`(0, 135, 0)을 사용한다. 실제 굴 크기에 비례하여 스케일을 적용하며, 카메라를 향한 방향에 회전 보정값을 더한다.
 
@@ -110,7 +110,7 @@
 
 전투 명중 결과는 `BossBattle.LastHitPart`로 피해량과 별도로 보관한다. HUD는 Miss 부위에만 MISS를 표시하며, 배율 0 또는 반올림으로 피해가 0인 명중은 0 피해로 표시한다. 피해와 무관하게 부위의 공격 차단 규칙을 유지한다. 전투 프로필은 일반/스킨 Renderer의 실제 sharedMesh와 삼각형 존재 여부를 검사하고, 누락·빈 메시를 몬스터 이름 및 표면 경로가 포함된 오류로 진입 전에 차단한다.
 
-`FieldPerformance`는 진단 전용이다. 자동 품질 하향과 함께 파이프라인 자산 복제·프레임률 재설정도 제거했으므로 모바일 프레임률은 `PrototypeSettings.mobileFrameRate`만이 결정한다(이전에는 이 컴포넌트가 30으로 덮어썼다). `FieldQualityState`는 런타임에서 쓰지 않으며 규칙 검증용으로만 남아 있다. 손동작 표기는 `AttackSpellCatalog.SignName` 한 곳에서 가위·주먹·보로 통일한다.
+`FieldPerformance`는 진단 전용이다. 자동 품질 하향과 함께 파이프라인 자산 복제·프레임률 재설정도 제거했으므로 모바일 프레임률은 `GameSettings.mobileFrameRate`만이 결정한다(이전에는 이 컴포넌트가 30으로 덮어썼다). `FieldQualityState`는 런타임에서 쓰지 않으며 규칙 검증용으로만 남아 있다. 손동작 표기는 `AttackSpellCatalog.SignName` 한 곳에서 가위·주먹·보로 통일한다.
 
 `FloorGrid.PlayableCellCount`/`PlayableArea`(이전 `ObservedCount`/`ObservedArea`)는 실측 셀에 1~2칸 틈 메우기 셀을 더한 게임판 크기이며 굴 개수·최소 면적·오브젝트 수 계산에 쓴다. 실측 개수는 `FloorGridBuilder.ObservedCount`와 `ArFloorScanner.ObservedCount/CollectedArea`다. 계산 결과는 바꾸지 않았고 이름만 의미에 맞췄다.
 

@@ -29,7 +29,7 @@ namespace ArHunt
             return new List<int>(counts);
         }
 
-        public void Draw(PrototypeBootstrap app, float w, float h)
+        public void Draw(HuntSession app, float w, float h)
         {
             var store = app.Records; string highlight = app.LastRecord?.roundId;
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);

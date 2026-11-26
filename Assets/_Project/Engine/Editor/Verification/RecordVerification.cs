@@ -30,7 +30,7 @@ namespace ArHunt.Editor
             log.Record(3, RoundEventKind.LureAccepted, RoundEventSource.Object); log.Record(4, RoundEventKind.ObstacleRegistered, RoundEventSource.Obstacle, 0);
             log.Record(4, RoundEventKind.RouteChanged, RoundEventSource.Obstacle, 0, default, "route"); log.Record(5, RoundEventKind.SensorPlaced, RoundEventSource.System, 100);
             log.Record(6, RoundEventKind.SensorEntered, RoundEventSource.System, 100); log.Record(7, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, default, "hit"); log.Record(8, RoundEventKind.Captured);
-            var db=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(PrototypeSceneSetup.SettingsPath).questDatabase;
+            var db=AssetDatabase.LoadAssetAtPath<GameSettings>(MoleHuntSceneSetup.SettingsPath).questDatabase;
             var set = new QuestSet(new[] { new Quest(QuestKind.MyWay,data:db.quests.First(q=>q.condition==QuestKind.MyWay)), new Quest(QuestKind.PerfectHunt,data:db.quests.First(q=>q.condition==QuestKind.PerfectHunt)) }, 3);
             var score = RoundScore.Compute(set, log, true, database:db);
             var ended = new DateTimeOffset(2026, 10, 25, 20, 42, 7, TimeSpan.FromHours(9));

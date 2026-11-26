@@ -23,7 +23,7 @@ namespace ArHunt
     public sealed class ToolController
     {
         readonly Func<ToolContext> context;
-        readonly PrototypeInputQueue inputs;
+        readonly HuntInputQueue inputs;
         readonly Func<Vector2, Vector2[]> measureOutline;
         readonly Action<Vector2, Vector2[]> rememberOutline;
         readonly Func<double> depthTimestamp;
@@ -51,7 +51,7 @@ namespace ArHunt
         public string Delivery { get; private set; } = "물건은 상자 버튼으로 직접 등록해요.";
         public int Requests { get; private set; }
         public IReadOnlyList<string> Log => log;
-        public ToolController(Func<ToolContext> context, PrototypeInputQueue inputs, Func<Vector2, Vector2[]> measureOutline,
+        public ToolController(Func<ToolContext> context, HuntInputQueue inputs, Func<Vector2, Vector2[]> measureOutline,
             Action<Vector2, Vector2[]> rememberOutline, Func<double> depthTimestamp, Action<string> discard)
         { this.context=context; this.inputs=inputs; this.measureOutline=measureOutline; this.rememberOutline=rememberOutline; this.depthTimestamp=depthTimestamp; this.discard=discard; }
         public void SetMode(ToolMode mode, bool enabled)
@@ -116,9 +116,9 @@ namespace ArHunt
             var current=context();
             if(HasPlacementPreview) { string issue=Issue(current.Round,PlacementPoint); PlacementValid=issue==null; if(issue!=null) PlacementHint=issue; }
             if(!HasPlacementPreview || !PlacementValid) { Manual(PlacementHint,"거부: "+PlacementHint); return false; }
-            var kind=Installation==InstallationKind.Sensor ? PrototypeInputKind.SensorRequested : PrototypeInputKind.ObstacleRequested;
+            var kind=Installation==InstallationKind.Sensor ? HuntInputKind.SensorRequested : HuntInputKind.ObstacleRequested;
             var point=PlacementPoint; var outline=PlacementOutline; int version=generation;
-            pendingRequest=inputs.SubmitTracked(new PrototypeInput(kind,PrototypeInputSource.TouchCorrection,point,current.Pose,Time.realtimeSinceStartupAsDouble), result =>
+            pendingRequest=inputs.SubmitTracked(new HuntInput(kind,HuntInputSource.TouchCorrection,point,current.Pose,Time.realtimeSinceStartupAsDouble), result =>
             {
                 if(version!=generation || result.RequestId!=pendingRequest) return;
                 pendingRequest=0;

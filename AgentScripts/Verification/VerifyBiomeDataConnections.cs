@@ -32,7 +32,7 @@ public static class VerifyBiomeDataConnections
    view.Show(grid,layout,0,true,.01f,null,rules);
    var tile=root.GetComponentsInChildren<MeshRenderer>().Last(r=>r.sharedMaterial && r.sharedMaterial.name.StartsWith("Biome tile"));
    Check(Mathf.Abs(tile.sharedMaterial.GetFloat("_Feather")-.1f)<.001f,"Feather width reaches shader in cell units");
-   var settings=AssetDatabase.LoadAssetAtPath<PrototypeSettings>("Assets/_Project/Games/MoleHunt/Settings/PrototypeSettings.asset");
+   var settings=AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
    Check(Mathf.Abs(settings.biomeFeatherWidth-.02f)<.001f,"Renamed feather setting preserves serialized value");
    Check(settings.SearchSettings(6,4).SampleAttempts==settings.holeSampleAttempts,"Runtime layout uses the remaining sample-attempt setting");
    return new{passed=checks.Count,checks};
@@ -40,6 +40,6 @@ public static class VerifyBiomeDataConnections
   finally{Object.DestroyImmediate(root);Object.DestroyImmediate(prefab);Object.DestroyImmediate(definition);}
  }
 
- public static object Regression()=>new{foundation=ArHunt.Editor.PrototypeVerification.Rules(),spacing=ArHunt.Editor.VisualSpacingVerification.Run()};
+ public static object Regression()=>new{foundation=ArHunt.Editor.FoundationVerification.Rules(),spacing=ArHunt.Editor.VisualSpacingVerification.Run()};
 }
 
