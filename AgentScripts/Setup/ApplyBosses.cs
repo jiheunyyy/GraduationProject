@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 public static class ApplyBosses
 {
     const string Models = "Assets/_Project/Games/SignalHunter/Models/Monsters";
-    const string Content = "Assets/_Project/Games/SignalHunter/Settings/Content";
+    const string SettingsFolder = "Assets/_Project/Games/SignalHunter/Settings", MonsterFolder = SettingsFolder + "/Monsters", ProfileFolder = MonsterFolder + "/Profiles";
     static readonly string[] LoopPrefixes = { "Idle", "Walk", "Run" };
 
     sealed class Boss
@@ -48,7 +48,7 @@ public static class ApplyBosses
     /// </summary>
     public static object ApplyPins()
     {
-        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunter.SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset");
+        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunter.SignalHunterCatalog>(SettingsFolder + "/Catalog.asset");
         var report = new List<string>();
         foreach (var stage in catalog.bosses)
         {
@@ -112,8 +112,8 @@ public static class ApplyBosses
     {
         if (Application.isPlaying) throw new InvalidOperationException("Exit Play before editing assets.");
         AssetDatabase.Refresh();
-        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Content + "/Catalog.asset");
-        var template = AssetDatabase.LoadAssetAtPath<MonsterCombatProfile>(Content + "/skeleton_boss_combat.asset");
+        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SettingsFolder + "/Catalog.asset");
+        var template = AssetDatabase.LoadAssetAtPath<MonsterCombatProfile>(ProfileFolder + "/skeleton_boss_combat.asset");
         if (!catalog || !template) throw new InvalidOperationException("Catalog or skeleton_boss_combat not found");
         var first = catalog.bosses[0];
         first.boss.combatProfile.health = FirstStageHealth;
@@ -216,7 +216,7 @@ public static class ApplyBosses
             animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 
-            string definitionPath = Content + "/" + boss.id + ".asset", combatPath = Content + "/" + boss.id + "_combat.asset";
+            string definitionPath = MonsterFolder + "/" + boss.id + ".asset", combatPath = ProfileFolder + "/" + boss.id + "_combat.asset";
             var combat = AssetDatabase.LoadAssetAtPath<MonsterCombatProfile>(combatPath);
             if (combat) EditorUtility.CopySerialized(template, combat);
             else { combat = Object.Instantiate(template); AssetDatabase.CreateAsset(combat, combatPath); }

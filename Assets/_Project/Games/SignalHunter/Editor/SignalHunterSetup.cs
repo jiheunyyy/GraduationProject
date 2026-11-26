@@ -38,6 +38,8 @@ namespace SignalHunter.Editor
             {
                 var source=AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
                 if(!source || !path.StartsWith("Assets/_Project/Prototype/"))continue;
+                // The clones land under Settings/Data, mirroring the source tree. The existing game's copies were
+                // sorted into folders by topic afterwards (Settings/Monsters, Spells, Items, ...) on 2026-11-26.
                 string target=path==sourceSettings?SettingsPath:Root+"/Settings/Data/"+path.Substring("Assets/_Project/Prototype/".Length);
                 Folder(System.IO.Path.GetDirectoryName(target).Replace('\\','/'));
                 if(AssetDatabase.LoadMainAssetAtPath(target))throw new InvalidOperationException("Target exists: "+target);

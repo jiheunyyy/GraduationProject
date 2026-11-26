@@ -196,7 +196,7 @@ public static class VerifyHandForeground
             mask.CopyCamera=false;mask.Show(two,128,128,range);Read();
             Check(!Model(62,97)&&Model(65,97),"Without the camera copy the coarse mask is taken as it is");
             // Exercise the captured monsters' actual material passes with a known hand silhouette.
-            var catalog=AssetDatabase.LoadAssetAtPath<SignalHunter.SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset");
+            var catalog=AssetDatabase.LoadAssetAtPath<SignalHunter.SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Catalog.asset");
             var renderer=quad.GetComponent<Renderer>();
             camera.backgroundColor=Color.magenta;
             renderer.enabled=false;mask.Hide();Read();

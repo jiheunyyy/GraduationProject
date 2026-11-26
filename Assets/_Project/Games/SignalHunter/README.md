@@ -115,7 +115,7 @@ unity command run_script --file AgentScripts/Verification/VerifyGameSeparation.c
 
 두더지 몰이는 `feature/prototype-voice-cozy-ui` (`92e6051`)에 보존하고 새 개발은 `codex/signal-hunter`에서 진행한다. 기본 모델 등 시각 리소스는 공유하되 새 게임에서 편집할 데이터는 `Settings` 아래 복사본을 쓴다.
 
-새 게임 정책은 `Settings/Content/Catalog.asset`에 있다. 여러 DB 참조를 이 제품 전용 카탈로그로 모아 공통 PrototypeSettings의 의존성을 늘리지 않았다. [몬스터·진행도 설계](../../../../Docs/Prototype/Design/Monster-Database.md)와 [메인 화면](../../../../Docs/Prototype/Design/Main-Screen.md)에 구조와 미구현 범위를 기록했다.
+새 게임 정책은 `Settings/Catalog.asset`에 있다. 여러 DB 참조를 이 제품 전용 카탈로그로 모아 공통 PrototypeSettings의 의존성을 늘리지 않았다. [몬스터·진행도 설계](../../../../Docs/Prototype/Design/Monster-Database.md)와 [메인 화면](../../../../Docs/Prototype/Design/Main-Screen.md)에 구조와 미구현 범위를 기록했다.
 
 추가 검사: Edit에서 `VerifySignalProgress.Core`, SignalHunter_Main Play에서 `VerifySignalProgress.Runtime`. 두 검사는 Temp의 임시 저장소를 사용한다. 기존 회귀 도구는 VerificationScope가 새 게임 진행도 변경을 억제하며, Scope는 종료 시 세션의 몰이 대상도 카탈로그 폴백 에셋으로 되돌린다(테스트 몬스터 사본이 다음 검증으로 새지 않도록). `VerifyResultAndCombo.Runtime`도 Scope 안에서 실행한다.
 

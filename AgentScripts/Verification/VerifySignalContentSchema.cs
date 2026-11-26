@@ -43,7 +43,7 @@ public static class VerifySignalContentSchema
         var unknown=scope.Own(ScriptableObject.CreateInstance<ElementDefinition>());unknown.id="unregistered";
         gear.element=unknown;Rejected(()=>catalog.Validate(settings),"Unregistered armor element rejected");gear.element=source.elements[0];
         catalog.bosses[0].element=unknown;Rejected(()=>catalog.Validate(settings),"Unregistered boss element rejected");catalog.bosses[0].element=source.elements[1];
-        var spell=scope.Own(Object.Instantiate(AssetDatabase.LoadAssetAtPath<AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Settings/Combat/Spells/Test/CraftSpell.asset")));
+        var spell=scope.Own(Object.Instantiate(AssetDatabase.LoadAssetAtPath<AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Editor/TestData/CraftSpell.asset")));
         var testSettings=scope.Own(Object.Instantiate(settings));testSettings.attackSpells=scope.Own(Object.Instantiate(settings.attackSpells));
         testSettings.attackSpells.spells=settings.attackSpells.spells.Concat(new[]{spell}).ToArray();
         var craft=scope.Own(ScriptableObject.CreateInstance<RecipeDefinition>());craft.id="schema_spell_recipe";craft.resultSpell=spell;

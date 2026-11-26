@@ -91,7 +91,7 @@ python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용 |
 |---|---|---|---|---|---|---|
-| `quaternius_animated-monster-pack.zip` | Animated Monsters (박쥐·드래곤·해골·슬라임, 애니메이션 포함) | Quaternius | https://opengameart.org/content/lowpoly-animated-monsters | CC0 | 1.41 MB | 해골만 사용: `Models/Monsters/Skeleton.fbx` → `skeleton_boss.prefab`(보스 1단계, 높이 1로 맞추고 Idle·Attack 애니메이터 연결). 슬라임·드래곤은 적용해 봤으나 생김새가 징그럽다는 판단으로 제외, 박쥐는 비행형이라 제외 |
+| `quaternius_animated-monster-pack.zip` | Animated Monsters (박쥐·드래곤·해골·슬라임, 애니메이션 포함) | Quaternius | https://opengameart.org/content/lowpoly-animated-monsters | CC0 | 1.41 MB | 해골만 사용: `Models/Monsters/Skeleton/Skeleton.fbx` → `skeleton_boss.prefab`(보스 1단계, 높이 1로 맞추고 Idle·Attack 애니메이터 연결). 슬라임·드래곤은 적용해 봤으나 생김새가 징그럽다는 판단으로 제외, 박쥐는 비행형이라 제외 |
 
 출처 표기는 게임 설정 화면의 출처 영역에 표시한다(`SignalHunterProgress`가 넣는 `ExtraCredits`).
 

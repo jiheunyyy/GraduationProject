@@ -12,7 +12,7 @@ public static class VerifySignalProgress
 {
     public static object TestInstall()
     {
-        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset");
+        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>("Assets/_Project/Games/SignalHunter/Settings/Catalog.asset");
         string dir = Path.Combine("Temp", "TestInstall", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         int checks = 0;
@@ -314,7 +314,7 @@ public static class VerifySignalProgress
         finally{UnityEngine.Object.DestroyImmediate(questData);}
         ValidateBadCatalogs(catalog,settings,Check);
         Check(catalog.monsters.All(m=>m.monster.prefab==m.monster.combatProfile.prefab),"Hunt and captured combat share each variant model");
-        var craft=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Settings/Combat/Spells/Test/CraftSpell.asset");
+        var craft=AssetDatabase.LoadAssetAtPath<MoleHunt.Prototype.AttackSpellDefinition>(SignalHunter.Editor.SignalHunterSetup.Root+"/Editor/TestData/CraftSpell.asset");
         Check(craft&&!settings.attackSpells.spells.Contains(craft)&&!craft.Available(100,new string[0]),"Craft fixture is separate and locked");
         var snapshot=craft.CreateSnapshot();Check(snapshot.Acquisition==SpellAcquisition.RecipeCraft&&snapshot.Damage==craft.damage,"Snapshot preserves acquisition and base damage");
         var invalid=UnityEngine.Object.Instantiate(settings.attackSpells.spells[0]);

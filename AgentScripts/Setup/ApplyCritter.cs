@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 public static class ApplyCritter
 {
     const string Models = "Assets/_Project/Games/SignalHunter/Models/Monsters";
-    const string Content = "Assets/_Project/Games/SignalHunter/Settings/Content";
+    const string MonsterFolder = "Assets/_Project/Games/SignalHunter/Settings/Monsters";
     /// <summary>Height of the soil that fills the burrow, as a fraction of the opening's diameter (the rim is .128).</summary>
     const float SoilTop = .11f;
     static readonly string[] LoopPrefixes = { "Idle", "Move", "Walk", "Fly" };
@@ -43,7 +43,7 @@ public static class ApplyCritter
     }
 
     /// <param name="name">Folder and file name of the model, e.g. "Swinecone".</param>
-    /// <param name="monsterId">Monster definition asset in Settings/Content that takes the model, e.g. "grass_mole".</param>
+    /// <param name="monsterId">Monster definition asset in Settings/Monsters that takes the model, e.g. "grass_mole".</param>
     /// <param name="idleClip">Looping clip shown while the monster waits.</param>
     /// <param name="attackClip">Clip played by the "Attack" trigger.</param>
     /// <param name="battleHeight">Height in metres the model is scaled to in a battle.</param>
@@ -53,7 +53,7 @@ public static class ApplyCritter
     {
         if (Application.isPlaying) throw new InvalidOperationException("Exit Play before editing assets.");
         string folder = Models + "/" + name, fbx = folder + "/" + name + ".fbx", texturePath = folder + "/" + name + ".jpg";
-        var monster = AssetDatabase.LoadAssetAtPath<MonsterDefinition>(Content + "/" + monsterId + ".asset");
+        var monster = AssetDatabase.LoadAssetAtPath<MonsterDefinition>(MonsterFolder + "/" + monsterId + ".asset");
         if (!monster) throw new InvalidOperationException("Monster not found: " + monsterId);
         if (!monster.huntProfile || !monster.combatProfile) throw new InvalidOperationException("Monster needs its own hunt and combat profile: " + monsterId);
 

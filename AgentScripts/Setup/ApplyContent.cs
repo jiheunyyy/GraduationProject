@@ -18,7 +18,7 @@ using UnityEngine;
 /// </summary>
 public static class ApplyContent
 {
-    const string Game = "Assets/_Project/Games/SignalHunter", Content = Game + "/Settings/Content/", Effects = Game + "/Settings/Data/Settings/Items/";
+    const string Game = "Assets/_Project/Games/SignalHunter", SettingsFolder = Game + "/Settings/", MaterialFolder = SettingsFolder + "CraftMaterials/", ItemFolder = SettingsFolder + "Items/", SlotFolder = SettingsFolder + "EquipmentSlots/", RecipeFolder = SettingsFolder + "Recipes/";
 
     // id, name, description
     static readonly string[][] Materials =
@@ -134,7 +134,7 @@ public static class ApplyContent
     public static object Apply()
     {
         var report = new List<string>();
-        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Content + "Catalog.asset");
+        var catalog = AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(SettingsFolder + "Catalog.asset");
         var prototype = AssetDatabase.LoadAssetAtPath<PrototypeSettings>(Game + "/Settings/PrototypeSettings.asset");
         if (!catalog || !prototype) throw new System.InvalidOperationException("Signal Hunter catalog or settings not found");
         T Make<T>(string path) where T : ScriptableObject
@@ -151,7 +151,7 @@ public static class ApplyContent
         var materials = new Dictionary<string, MaterialAsset>();
         foreach (var row in Materials)
         {
-            var asset = catalog.materials.FirstOrDefault(m => m && m.id == row[0]) ?? Make<MaterialAsset>(Content + row[0] + ".asset");
+            var asset = catalog.materials.FirstOrDefault(m => m && m.id == row[0]) ?? Make<MaterialAsset>(MaterialFolder + row[0] + ".asset");
             asset.id = row[0]; asset.displayName = row[1]; asset.description = row[2]; EditorUtility.SetDirty(asset); materials[row[0]] = asset;
         }
         catalog.materials = Listed(catalog.materials, Materials.Select(r => materials[r[0]]));
@@ -165,9 +165,9 @@ public static class ApplyContent
         var items = catalog.items.Where(i => i).ToDictionary(i => i.id);
         foreach (var row in Consumables)
         {
-            var effect = Make<HuntItemAsset>(Effects + row.id + ".asset");
+            var effect = Make<HuntItemAsset>(ItemFolder + row.id + ".asset");
             effect.id = row.id; effect.displayName = row.name; effect.description = row.text ?? EffectText(row.effect); effect.effect = row.effect; effect.duration = row.seconds; effect.range = row.range; EditorUtility.SetDirty(effect);
-            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(Content + "Item_" + row.id + ".asset");
+            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
             item.id = row.id; item.displayName = row.name; item.kind = ItemKind.Consumable; item.consumable = effect; EditorUtility.SetDirty(item);
         }
         // The two starting consumables keep their own effect assets: their texts follow the same wording.
@@ -176,18 +176,18 @@ public static class ApplyContent
         var body = catalog.equipmentSlots.First(s => s && s.id == "body");
         foreach (var row in Armour)
         {
-            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(Content + "Item_" + row.id + ".asset");
+            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
             item.id = row.id; item.displayName = row.name; item.description = row.text; item.kind = ItemKind.Equipment; item.equipmentSlot = body;
             item.element = row.element == null ? null : catalog.elements.First(e => e && e.id == row.element);
             item.damageReductionPercent = row.reduction; item.bonusHealth = row.health; EditorUtility.SetDirty(item);
         }
         // The weapon slot does not count toward the armour's element (weight 0): a wand's element is what it casts, not what it wards off.
-        var hand = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == "weapon") ?? Make<EquipmentSlotDefinition>(Content + "WeaponSlot.asset");
+        var hand = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == "weapon") ?? Make<EquipmentSlotDefinition>(SlotFolder + "WeaponSlot.asset");
         hand.id = "weapon"; hand.displayName = "무기"; hand.elementWeight = 0; EditorUtility.SetDirty(hand);
         catalog.equipmentSlots = Listed(catalog.equipmentSlots, new[] { hand });
         foreach (var row in Weapons)
         {
-            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(Content + "Item_" + row.id + ".asset");
+            if (!items.TryGetValue(row.id, out var item)) items[row.id] = item = Make<ItemDefinition>(ItemFolder + "Item_" + row.id + ".asset");
             item.id = row.id; item.displayName = row.name; item.description = row.text; item.kind = ItemKind.Equipment; item.equipmentSlot = hand;
             item.element = row.element == null ? null : catalog.elements.First(e => e && e.id == row.element);
             item.attackBonusPercent = row.attack; item.damageReductionPercent = 0; item.bonusHealth = 0; EditorUtility.SetDirty(item);
@@ -198,7 +198,7 @@ public static class ApplyContent
         foreach (var row in Recipes)
         {
             var item = items[row.item];
-            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultItem == item) ?? Make<RecipeDefinition>(Content + "Recipe_" + row.item + ".asset");
+            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultItem == item) ?? Make<RecipeDefinition>(RecipeFolder + "Recipe_" + row.item + ".asset");
             if (string.IsNullOrEmpty(recipe.id)) recipe.id = row.item + "_recipe";
             recipe.displayName = item.displayName + " 제작법"; recipe.resultItem = item; recipe.resultSpell = null; recipe.resultAmount = 1; recipe.goldCost = row.gold;
             recipe.ingredients = row.needs.Select(n => new Ingredient { material = materials[n.material], amount = n.amount }).ToArray();
@@ -214,7 +214,7 @@ public static class ApplyContent
         foreach (var row in SpellRecipes)
         {
             var spell = prototype.attackSpells.spells.First(x => x && x.id == row.spell);
-            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultSpell == spell) ?? Make<RecipeDefinition>(Content + "Recipe_" + row.spell + ".asset");
+            var recipe = catalog.recipes.FirstOrDefault(r => r && r.resultSpell == spell) ?? Make<RecipeDefinition>(RecipeFolder + "Recipe_" + row.spell + ".asset");
             if (string.IsNullOrEmpty(recipe.id)) recipe.id = row.spell + "_recipe";
             recipe.displayName = spell.displayName + " 제작법"; recipe.resultSpell = spell; recipe.resultItem = null; recipe.resultAmount = 1; recipe.goldCost = row.gold;
             recipe.ingredients = row.needs.Select(n => new Ingredient { material = materials[n.material], amount = n.amount }).ToArray();
@@ -252,7 +252,7 @@ public static class ApplyContent
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
         foreach (string id in Retired)
-            foreach (string path in new[] { Content + "Item_" + id + ".asset", Content + "Recipe_" + id + ".asset", Effects + id + ".asset", Game + "/Resources/SignalIcons/" + id + ".png" })
+            foreach (string path in new[] { ItemFolder + "Item_" + id + ".asset", RecipeFolder + "Recipe_" + id + ".asset", ItemFolder + id + ".asset", Game + "/Resources/SignalIcons/" + id + ".png" })
                 if (AssetDatabase.LoadMainAssetAtPath(path) && AssetDatabase.DeleteAsset(path)) report.Add("deleted " + path.Substring(Game.Length + 1));
         catalog.Validate(prototype);
         // Every material must have a use and a source, every recipe a way to be learnt.

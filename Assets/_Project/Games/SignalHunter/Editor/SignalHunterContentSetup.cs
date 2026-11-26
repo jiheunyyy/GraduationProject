@@ -24,7 +24,7 @@ namespace SignalHunter.Editor
                 }
                 if(string.IsNullOrEmpty(entry.description))entry.description=monster.displayName+"의 임시 색상 변형입니다.";
             }
-            var craftPath=SignalHunterSetup.Root+"/Settings/Combat/Spells/Test";
+            var craftPath=SignalHunterSetup.Root+"/Editor/TestData";
             if(!AssetDatabase.IsValidFolder(craftPath))
             {
                 System.IO.Directory.CreateDirectory(craftPath);AssetDatabase.Refresh();
@@ -39,13 +39,32 @@ namespace SignalHunter.Editor
             {spell.elementId=c.elements[elementIndices[index++]].id;spell.damage=32+(spell.unlockLevel-3)*8;EditorUtility.SetDirty(spell);}
             c.Validate(s);EditorUtility.SetDirty(c);AssetDatabase.SaveAssets();
         }
-        public const string Path=SignalHunterSetup.Root+"/Settings/Content";
+        /// <summary>The game's settings folder. The catalog sits in it; every other kind of asset has a folder of its own under it.</summary>
+        public const string Path=SignalHunterSetup.Root+"/Settings";
+        static string FolderFor(UnityEngine.Object asset)
+        {
+            switch(asset)
+            {
+                case SignalHunterCatalog _: return Path;
+                case ElementDefinition _: return Path+"/Elements";
+                case EquipmentSlotDefinition _: return Path+"/EquipmentSlots";
+                case ItemDefinition _: return Path+"/Items";
+                case MaterialAsset _: return Path+"/CraftMaterials";
+                case RecipeDefinition _: return Path+"/Recipes";
+                case MonsterCombatProfile _: case MonsterHuntProfile _: return Path+"/Monsters/Profiles";
+                // Monster definitions, and the tinted materials of a monster's colour variant.
+                default: return Path+"/Monsters";
+            }
+        }
         static T Save<T>(T asset,string name)where T:UnityEngine.Object
-        {AssetDatabase.CreateAsset(asset,Path+"/"+name+".asset");return asset;}
+        {
+            string folder=FolderFor(asset);
+            if(!AssetDatabase.IsValidFolder(folder)){System.IO.Directory.CreateDirectory(folder);AssetDatabase.Refresh();}
+            AssetDatabase.CreateAsset(asset,folder+"/"+name+".asset");return asset;
+        }
         public static void Create()
         {
-            if(AssetDatabase.IsValidFolder(Path))throw new InvalidOperationException("Content already exists");
-            AssetDatabase.CreateFolder(SignalHunterSetup.Root+"/Settings","Content");
+            if(AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Path+"/Catalog.asset"))throw new InvalidOperationException("Content already exists");
             var s=AssetDatabase.LoadAssetAtPath<PrototypeSettings>(SignalHunterSetup.SettingsPath);
             var c=Save(ScriptableObject.CreateInstance<SignalHunterCatalog>(),"Catalog");
             string[] ids={"wind","lightning","earth","fire","ice"},names={"바람","번개","대지","불","얼음"};
@@ -64,7 +83,7 @@ namespace SignalHunter.Editor
                 {
                     int count=0;foreach(var renderer in instance.GetComponentsInChildren<Renderer>(true))
                     {renderer.sharedMaterials=renderer.sharedMaterials.Select(original=>{if(!original)return original;var mat=new Material(original);if(mat.HasProperty("_BaseColor"))mat.SetColor("_BaseColor",color);else if(mat.HasProperty("_Color"))mat.color=color;return Save(mat,id+"_material_"+count++);}).ToArray();}
-                    m.prefab=PrefabUtility.SaveAsPrefabAsset(instance,Path+"/"+id+".prefab");m.portraitPrefab=m.prefab;
+                    m.prefab=PrefabUtility.SaveAsPrefabAsset(instance,Path+"/Monsters/"+id+".prefab");m.portraitPrefab=m.prefab;
                 }
                 finally{UnityEngine.Object.DestroyImmediate(instance);}
                 return Save(m,id);

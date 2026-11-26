@@ -5,7 +5,7 @@
 - 기존 두더지 몰이 브랜치: `feature/prototype-voice-cozy-ui` (`92e6051` 보존).
 - 새 게임 브랜치: `codex/signal-hunter`.
 - 공통 AR·몰이·전투·손 인식 코드는 재사용한다. 게임 이름, 화면, 저장 경로, Android 패키지, 밸런스 에셋은 분리한다.
-- 새 게임 전용 데이터의 진입점은 `Assets/_Project/Games/SignalHunter/Settings/Content/Catalog.asset`이다.
+- 새 게임 전용 데이터의 진입점은 `Assets/_Project/Games/SignalHunter/Settings/Catalog.asset`이다.
 - 계획의 여러 데이터베이스 참조는 `SignalHunterCatalog` 하나에 모았다. 기존 `PrototypeSettings`가 새 게임의 도감·성장 정책에 의존하지 않도록 하는 제품 경계다. 몬스터·프로필·마법·재료·아이템·레시피는 개별 에셋으로 편집한다.
 - `SignalHunterApp.Awake`와 검증에서 같은 `catalog.Validate(settings)`를 호출한다.
 
@@ -41,7 +41,7 @@
 - `RecipeCraft`: `craftedSpellIds`에 있을 때만 사용 가능. 레벨/레시피 소지만으로 해금되지 않는다.
 - 기존 21종은 Level. 1동작 Lv.1·16 피해, 2동작 Lv.2·24 피해, 3동작 Lv.3/4/5·32/40/48 피해, 그중 지진·연쇄 번개는 Lv.6·56 피해(임시 밸런스). 같은 마법의 레벨 비례 위력 증가는 없다.
 - 전투는 전체 데이터 검증 후 사용 가능 항목을 복사한다. 잠긴 데이터의 오류도 감추지 않는다.
-- 제작형 검증 에셋은 `Settings/Combat/Spells/Test/CraftSpell.asset`에만 있으며 실제 마법 목록에는 없다.
+- 제작형 검증 에셋은 `Editor/TestData/CraftSpell.asset`에만 있으며 실제 마법 목록에는 없다.
 - `ElementDefinition`과 카탈로그의 방향별 상성 표를 마법→몬스터, 보스 공격→슬롯별 방어구의 실제 피해에 적용한다. 빈 속성/미등록 관계는 1배다.
 - `MaterialAsset`, `ItemDefinition`(Consumable/Equipment), `RecipeDefinition`을 개별 SO로 관리한다. 소모품은 기존 HuntItemAsset을 참조한다.
 - 잘못된 ItemKind, 필수 목록/참조 누락, 유효하지 않은 속성 색을 검증에서 거부한다. 소모품의 장비 수치는 적용하지 않으며 시작 시 경고한다.
@@ -150,7 +150,7 @@ JSON 버전 헤더를 현재 스키마의 필드보다 먼저 확인한다. 미�
 
 ## 제작 콘텐츠 (2026-11-26)
 
-재료·아이템·제작법·드랍표는 `AgentScripts/Setup/ApplyContent.cs`의 표에서 만든다(기존 자산은 ID로 찾아 제자리에서 고치고, 새 자산은 `Settings/Content`에 만든다). 아이콘은 이어서 `ApplyIcons.cs`가 ID와 같은 이름의 파일로 연결한다. 수치는 모두 임시값이다.
+재료·아이템·제작법·드랍표는 `AgentScripts/Setup/ApplyContent.cs`의 표에서 만든다(기존 자산은 ID로 찾아 제자리에서 고치고, 새 자산은 `Settings` 아래 종류별 폴더에 만든다). 아이콘은 이어서 `ApplyIcons.cs`가 ID와 같은 이름의 파일로 연결한다. 수치는 모두 임시값이다.
 
 재료는 열한 가지다. 털과 발톱은 여러 몬스터가 떨어뜨리는 기본 재료이고, 나머지는 한 곳에서만 나온다: 화석 조각(두더지), 버섯 갓(버럭버섯), 서리 결정(솔방울돼지), 번개 깃털(허수까마귀), 불씨 꽃봉오리(주먹찔레), 낡은 해골·고목 가지·도깨비 뿔·골렘 광석(보스 1~4단계). 모든 재료는 쓰이는 제작법과 나오는 곳이 하나 이상 있고, 모든 제작법은 처음부터 알거나 누군가 떨어뜨린다(`ApplyContent`가 확인한다).
 
