@@ -11,7 +11,7 @@ namespace SignalHunter
     {
         /// <summary>The battle rules for the hunter as saved now (see PlayerLoadout.BattleRules).</summary>
         public PlayerBattleSettings EquippedPlayerRules(PlayerBattleSettings original) =>
-            VerificationMode ? original : PlayerLoadout.BattleRules(original, Progress.Player, catalog);
+            Hunter.BattleRules(original);
 
         // What the menu says after an equip or a carry: the same words for both, but for what was not owned.
         static string EquipNotice(EquipStatus result, bool put, string notOwned) =>
@@ -29,7 +29,7 @@ namespace SignalHunter
         public EquipStatus Equip(string slotId, string itemId)
         {
             if (
-                VerificationMode
+                !Hunter.Saves
                 || !session.Opening
                 || session.Boss.Active
                 || CurrentPage != Page.Inventory
@@ -57,7 +57,7 @@ namespace SignalHunter
         public EquipStatus Carry(string itemId, bool carry)
         {
             if (
-                VerificationMode
+                !Hunter.Saves
                 || !session.Opening
                 || session.Boss.Active
                 || CurrentPage != Page.Inventory
@@ -81,7 +81,7 @@ namespace SignalHunter
         /// </summary>
         void LeaveRetiredItems(double now)
         {
-            if (VerificationMode || !Progress.CanSpend || now < retiredRetryAt)
+            if (!Hunter.Saves || !Progress.CanSpend || now < retiredRetryAt)
                 return;
             foreach (var id in Progress.Player.Data.inventory.carried)
             {

@@ -28,9 +28,8 @@ namespace ArHunt
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                using (var manager = activity.Call<AndroidJavaObject>("getSystemService", "vibrator_manager"))
+                // The vibrator manager exists from Android 12 (API 31); the project's minimum is above that.
+                using (var manager = AndroidPlatform.SystemService("vibrator_manager"))
                     vibrator = manager?.Call<AndroidJavaObject>("getDefaultVibrator");
                 Available = vibrator != null && vibrator.Call<bool>("hasVibrator");
                 AmplitudeControl = Available && vibrator.Call<bool>("hasAmplitudeControl");

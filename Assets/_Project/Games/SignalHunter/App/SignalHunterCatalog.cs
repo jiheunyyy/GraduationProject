@@ -80,6 +80,14 @@ namespace SignalHunter
         public int baseHealth = 100,
             healthPerLevel = 10;
         public bool chargesEnabled = true;
+
+        [Min(1), Tooltip("AP와 BP를 각각 몇 개까지 가질 수 있는지.")]
+        public int chargeMaximum = 5;
+
+        [Min(1), Tooltip("AP·BP 하나가 다시 차는 데 걸리는 시간(초).")]
+        public int chargeRefillSeconds = 600;
+
+        public ChargeRules Charges => new ChargeRules(chargeMaximum, chargeRefillSeconds);
         public float preferredFloorBonus = 3,
             strongMultiplier = 1.5f,
             weakMultiplier = .5f;
@@ -365,6 +373,7 @@ namespace SignalHunter
                     && startingRecipes.Distinct().Count() == startingRecipes.Length,
                 "Starting recipes must be registered once"
             );
+            Need(chargeMaximum >= 1 && chargeRefillSeconds >= 1, "Charges need a maximum and a refill time");
             Need(
                 startingGold >= 0
                     && startingItems != null

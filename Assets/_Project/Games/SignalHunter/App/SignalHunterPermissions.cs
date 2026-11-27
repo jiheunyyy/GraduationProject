@@ -21,7 +21,7 @@ namespace SignalHunter
         /// </summary>
         bool CameraAllowed(System.Action enter)
         {
-            if (VerificationMode || DevicePermissions.CameraGranted)
+            if (!Hunter.NeedsDevice || DevicePermissions.CameraGranted)
                 return true;
             cameraEntry = enter;
             DevicePermissions.RequestCamera();

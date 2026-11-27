@@ -5,6 +5,14 @@ using UnityEngine;
 
 namespace SignalHunter
 {
+    /// <summary>The workbench's tabs, in the order they are drawn.</summary>
+    public enum CraftTab
+    {
+        Items,
+        Equipment,
+        Spells,
+    }
+
     public sealed class CraftingWorkbench
     {
         public RecipeDefinition Selected { get; private set; }
@@ -18,14 +26,16 @@ namespace SignalHunter
             needsScroll = Vector2.zero;
         }
 
-        public RecipeDefinition[] AvailableRecipes(RecipeDefinition[] recipes, PlayerProgressData data, int tab)
+        public RecipeDefinition[] AvailableRecipes(RecipeDefinition[] recipes, PlayerProgressData data, CraftTab tab)
         {
             var available = recipes.Where(r =>
                     data.knownRecipeIds.Contains(r.id)
                     && (
-                        tab == 2
+                        tab == CraftTab.Spells
                             ? r.resultSpell != null
-                            : r.resultItem && r.resultItem.kind == (tab == 0 ? ItemKind.Consumable : ItemKind.Equipment)
+                            : r.resultItem
+                                && r.resultItem.kind
+                                    == (tab == CraftTab.Items ? ItemKind.Consumable : ItemKind.Equipment)
                     )
                 )
                 .ToArray();

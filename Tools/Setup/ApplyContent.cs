@@ -142,6 +142,11 @@ public static class ApplyContent
     // Given once to a new save: enough gold for the staff and a few consumables, and three of each consumable
     // already in the hunt bag, so the first hunts can try them before anything is crafted.
     const int StartingGold = 100;
+
+    // AP for an exploration and BP for a boss stage: how many of each a hunter holds, and the seconds that bring
+    // one back.
+    const int ChargeMaximum = 5,
+        ChargeRefillSeconds = 600;
     static readonly (string id, int quantity)[] StartingItems = { ("freeze", 3), ("reveal", 3), ("lure_bell", 3) };
 
     // monster id -> materials (id, min, max, chance), recipes (result item, chance). The first material stays the
@@ -387,6 +392,8 @@ public static class ApplyContent
             throw new System.InvalidOperationException("one exploration must reach level 2");
         catalog.startingRecipes = Starting.Select(id => recipes[id]).ToArray();
         catalog.startingGold = StartingGold;
+        catalog.chargeMaximum = ChargeMaximum;
+        catalog.chargeRefillSeconds = ChargeRefillSeconds;
         catalog.startingItems = StartingItems
             .Select(row => new StartingItem { item = items[row.id], quantity = row.quantity })
             .ToArray();

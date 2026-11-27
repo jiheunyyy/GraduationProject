@@ -24,7 +24,9 @@ namespace ArHunt
                 resultScroll = Vector2.zero;
                 resultDragging = false;
             }
-            if (Time.unscaledTime < resultShownAt)
+            // A caught monster is fought before the hunt's result is read. While that battle is still ahead the
+            // result stays away, however long the catch is shown: the delay above is only the pause before it.
+            if (Time.unscaledTime < resultShownAt || app.Capture.Pending(round, app.Boss))
                 return false;
             if (app.FrontEnd is IHuntResultFrontEnd product)
             {

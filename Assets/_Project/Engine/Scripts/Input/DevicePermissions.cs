@@ -83,8 +83,7 @@ namespace ArHunt
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var activity = AndroidPlatform.Activity())
                 using (var intent = new AndroidJavaObject("android.content.Intent", action))
                 {
                     if (ofThisApp)

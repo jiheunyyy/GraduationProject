@@ -51,8 +51,7 @@ namespace ArHunt
             try
             {
                 if (bridge == null)
-                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                    using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                    using (var activity = AndroidPlatform.Activity())
                         bridge = new AndroidJavaObject("com.molehunt.voice.SilentSpeechRecognizer", activity);
                 bridge.Call("start", Language);
             }

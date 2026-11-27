@@ -15,6 +15,7 @@ namespace SignalHunter
         readonly int[] levels;
         readonly int health,
             perLevel;
+        readonly ChargeRules chargeRules;
         readonly List<ProgressEvent> pending = new List<ProgressEvent>();
         public readonly Dictionary<string, ExperienceGrant> Results = new Dictionary<string, ExperienceGrant>();
         public PlayerProgress Player { get; private set; }
@@ -31,14 +32,25 @@ namespace SignalHunter
         bool mainArchived,
             backupArchived;
 
-        public ProgressStore(string directory, int[] thresholds, int baseHealth = 100, int healthPerLevel = 10)
+        public ProgressStore(
+            string directory,
+            int[] thresholds,
+            int baseHealth = 100,
+            int healthPerLevel = 10,
+            ChargeRules? charges = null
+        )
         {
             Path = System.IO.Path.Combine(directory, "progress.json");
             levels = (int[])thresholds.Clone();
             health = baseHealth;
             perLevel = healthPerLevel;
-            Player = new PlayerProgress(Read(), levels, health, perLevel);
+            chargeRules = charges ?? ChargeRules.Default;
+            Player = Model(Read());
         }
+
+        // Every model of this save is made with the same rules.
+        PlayerProgress Model(PlayerProgressData data) =>
+            new PlayerProgress(data, levels, health, perLevel, chargeRules);
 
         PlayerProgressData Parse(string json, out bool migrated)
         {
@@ -81,7 +93,7 @@ namespace SignalHunter
             // original and its backup. Known fields present in a supported version must carry their declared shape.
             ValidateSavedFields(document);
             var data = JsonUtility.FromJson<PlayerProgressData>(json);
-            new PlayerProgress(data, levels, health, perLevel);
+            Model(data);
             migrated = version.Value<long>() < PlayerProgressData.CurrentVersion;
             return data;
         }
@@ -303,7 +315,7 @@ namespace SignalHunter
                 var disk = Read();
                 if (!CanWrite)
                     return false;
-                var merged = new PlayerProgress(disk, levels, health, perLevel);
+                var merged = Model(disk);
                 // A result screen that is still open keeps the text it showed; only IDs never shown get the merged outcome.
                 foreach (var e in pending)
                 {
@@ -321,12 +333,7 @@ namespace SignalHunter
             !CanWrite || HasUnsaved ? CraftStatus.StorageUnavailable : recipe.Check(Player.Data);
 
         PlayerProgress Candidate() =>
-            new PlayerProgress(
-                JsonUtility.FromJson<PlayerProgressData>(JsonUtility.ToJson(Player.Data)),
-                levels,
-                health,
-                perLevel
-            );
+            Model(JsonUtility.FromJson<PlayerProgressData>(JsonUtility.ToJson(Player.Data)));
 
         // A candidate's data may have been changed directly (a craft, the starting supplies), so what is published is
         // a model read from that data again: its lookup of granted IDs then matches the saved list.
@@ -334,7 +341,7 @@ namespace SignalHunter
         {
             if (!Write(candidate.Data))
                 return false;
-            Player = new PlayerProgress(candidate.Data, levels, health, perLevel);
+            Player = Model(candidate.Data);
             return true;
         }
 
@@ -347,11 +354,18 @@ namespace SignalHunter
 
         public ActionCharges BossCharges(long now) => Refilled(Player.Data.bossCharges, now);
 
-        static ActionCharges Refilled(ActionCharges charges, long now)
+        ActionCharges Refilled(ActionCharges charges, long now)
         {
-            charges.Refresh(now);
+            charges.Refresh(now, chargeRules);
             return charges;
         }
+
+        /// <summary>How many charges a full row holds (the orbs the menu draws).</summary>
+        public int ChargeMaximum => chargeRules.Maximum;
+
+        /// <summary>Seconds until the next charge comes back; 0 when the row is full.</summary>
+        public long SecondsToNextCharge(ActionCharges charges, long now) =>
+            charges.SecondsToNextCharge(now, chargeRules);
 
         /// <summary>
         /// Recipes a hunter knows without having found them. They take no save write: they are added to the live
@@ -408,8 +422,8 @@ namespace SignalHunter
             data.inventory = new PlayerInventoryData();
             data.craftedSpellIds.Clear();
             data.gold = 0;
-            data.explorationCharges = new ActionCharges { lastRefillUtc = now };
-            data.bossCharges = new ActionCharges { lastRefillUtc = now };
+            data.explorationCharges = new ActionCharges { current = chargeRules.Maximum, lastRefillUtc = now };
+            data.bossCharges = new ActionCharges { current = chargeRules.Maximum, lastRefillUtc = now };
             var supplies = new LootReward(
                 System.Array.ConvertAll(catalog.materials, material => new LootStack(material.id, 99)),
                 System.Array.ConvertAll(catalog.recipes, recipe => recipe.id)

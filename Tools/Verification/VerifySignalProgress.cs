@@ -71,8 +71,8 @@ public static class VerifySignalProgress
                 "Crafting starts empty"
             );
             Check(
-                data.explorationCharges.current == ActionCharges.Maximum
-                    && data.bossCharges.current == ActionCharges.Maximum,
+                data.explorationCharges.current == ChargeRules.Default.Maximum
+                    && data.bossCharges.current == ChargeRules.Default.Maximum,
                 "AP and BP refilled"
             );
             Check(
@@ -643,13 +643,18 @@ public static class VerifySignalProgress
         p.Apply(new ProgressEvent("cap", ProgressEventKind.Experience, int.MaxValue, 10000));
         Check(p.Data.totalExperience == int.MaxValue && p.AtMaxLevel && p.ExperienceToNextLevel == 0, "Saturation");
         var c = new ActionCharges();
-        Check(c.TrySpend(10000) && c.current == 4, "Spend");
-        c.Refresh(10000 + ActionCharges.RefillSeconds - 1);
+        var rules = ChargeRules.Default;
+        Check(c.TrySpend(10000, rules) && c.current == 4, "Spend");
+        c.Refresh(10000 + rules.RefillSeconds - 1, rules);
         Check(c.current == 4, "No early refill");
-        c.Refresh(10000 + ActionCharges.RefillSeconds);
+        c.Refresh(10000 + rules.RefillSeconds, rules);
         Check(c.current == 5, "Refill after one interval");
-        c.TrySpend(15000);
-        c.Refresh(14000);
+        c.TrySpend(15000, rules);
+        c.Refresh(14000, rules);
+        var wide = new ChargeRules(8, 60);
+        var roomy = new ActionCharges { current = 6, lastRefillUtc = 1000 };
+        roomy.Refresh(1000 + 60 * 3, wide);
+        Check(roomy.current == 8, "The rules given set the maximum and the refill time");
         Check(c.current == 4 && c.lastRefillUtc == 14000, "Backward clock");
         var replayData = new PlayerProgressData();
         replayData.explorationCharges.current = 4;
@@ -1081,9 +1086,9 @@ public static class VerifySignalProgress
                         && store.Player.Data.totalExperience == 777,
                     "Charge count above Maximum loads as a valid save"
                 );
-                store.Player.Data.bossCharges.Refresh(20000);
+                store.Player.Data.bossCharges.Refresh(20000, store.Player.Charges);
                 check(
-                    store.Player.Data.bossCharges.current == ActionCharges.Maximum,
+                    store.Player.Data.bossCharges.current == store.Player.Charges.Maximum,
                     "Stale charge count is clamped to Maximum on refresh"
                 );
             }

@@ -11,7 +11,6 @@ namespace SignalHunter
     {
         public SignalHunterCatalog catalog;
         public ProgressStore Progress { get; private set; }
-        public bool VerificationMode { get; set; }
         float retryAt;
         Vector2 listScroll;
         string notice = "";
@@ -85,39 +84,23 @@ namespace SignalHunter
                 session.StorageDirectory,
                 catalog.levelThresholds,
                 catalog.baseHealth,
-                catalog.healthPerLevel
+                catalog.healthPerLevel,
+                catalog.Charges
             );
             Rewards = new EncounterRewards(RecordProgress);
             var fallback = session.settings.huntTarget;
             FallbackMonster = fallback;
-            session.SelectMonster = (grid, seed) =>
-            {
-                if (VerificationMode)
-                    return null;
-                var chosen = catalog.Select(grid, seed, fallback, out var how);
-                floorTendency = catalog.FloorTendency(how);
-                return chosen;
-            };
-            // Shown while the player checks the field: what the floor is, and whom it favours (the choice itself stays a draw).
-            session.FieldNote = () => VerificationMode ? null : floorTendency;
+            // What the session asks of the game, it asks of the hunter the game runs on (see SignalHunterHunter).
+            session.SelectMonster = (grid, seed) => Hunter.SelectMonster(grid, seed);
+            // Shown once the field is confirmed: what the floor is, and whom it favours (the choice itself stays a draw).
+            session.FieldNote = () => Hunter.FieldNote;
             session.PlayerRules = EquippedPlayerRules;
-            session.BattleDrops = (monster, stage) =>
-                VerificationMode ? LootTable.Empty : catalog.DropsFor(monster.id, stage);
-            session.BattleElementRules = (monster, stage) =>
-                VerificationMode
-                    ? BattleElements.Neutral
-                    : catalog.BattleElementsFor(monster.id, stage, Progress.Player.Data.inventory);
-            session.SpellAvailable = spell =>
-                VerificationMode || spell.Available(Progress.Player.Level, Progress.Player.Data.craftedSpellIds);
+            session.BattleDrops = (monster, stage) => Hunter.Drops(monster, stage);
+            session.BattleElementRules = (monster, stage) => Hunter.Elements(monster, stage);
+            session.SpellAvailable = spell => Hunter.Knows(spell);
             session.BattleResultText = id => RewardText(RewardIds.Battle(id));
             session.HuntResultText = id => RewardText(RewardIds.Round(id));
-            // Spending is locked while the save cannot be written (unreadable, future version, pending writes):
-            // a fresh in-memory profile would otherwise hand out the full budget again (see ProgressStore.CanSpend).
-            session.CanRetryBoss = () =>
-            {
-                return VerificationMode
-                    || (Progress.CanSpend && (!catalog.chargesEnabled || Progress.BossCharges(Now).current > 0));
-            };
+            session.CanRetryBoss = () => Hunter.CanRetryBoss;
             session.BossRetryHint = () =>
                 !Progress.CanSpend ? StorageHint : ChargeHint(Progress.BossCharges(Now), "BP");
             session.HuntRetryHint = () =>
@@ -129,19 +112,12 @@ namespace SignalHunter
                 if (catalog.chargesEnabled)
                     RecordProgress(new ProgressEvent(RewardIds.BossSpend(id), ProgressEventKind.BossSpend, 0, Now));
             };
-            session.CanStartHunt = round =>
-            {
-                return VerificationMode
-                    || (
-                        Progress.CanSpend
-                        && (!catalog.chargesEnabled || Progress.ExplorationCharges(Now).current > 0)
-                    );
-            };
+            session.CanStartHunt = round => Hunter.CanStartHunt;
             session.HuntStarted += OnHuntStarted;
             session.ExperienceRewardReady += OnRoundReward;
             session.Capture.Unavailable += OnCapturedBattleUnavailable;
             session.Capture.Hold = HoldCapturedBattle;
-            session.HuntInventorySource = () => VerificationMode ? null : HuntSupplies();
+            session.HuntInventorySource = () => Hunter.Supplies();
             session.HuntItemUsed += OnHuntItemUsed;
             session.HuntAbandoned += OnHuntAbandoned;
             // This game's whole credits: the ARCore notice, its own lines (its font goes first on the font line), then
@@ -210,7 +186,7 @@ namespace SignalHunter
 
         string UnlockEverythingForTesting(bool craft, string run)
         {
-            if (VerificationMode || !Progress.CanSpend)
+            if (!Hunter.Saves || !Progress.CanSpend)
                 return "지금은 저장할 수 없어요";
             string backup = Progress.Path + ".before-unlock";
             if (System.IO.File.Exists(Progress.Path) && !System.IO.File.Exists(backup))
@@ -298,16 +274,21 @@ namespace SignalHunter
             return "\n" + string.Join("\n", lines);
         }
 
-        static string ChargeHint(ActionCharges charges, string label)
+        string ChargeHint(ActionCharges charges, string label)
         {
-            long seconds = charges.SecondsToNextCharge(Now);
+            long seconds = Progress.SecondsToNextCharge(charges, Now);
             return $"{label}가 부족해요. {seconds / 60:00}:{seconds % 60:00} 뒤에 하나 충전돼요";
         }
 
         void TickProgress()
         {
-            if (Progress == null || VerificationMode)
-                return;
+            if (Progress != null)
+                Hunter.Tick();
+        }
+
+        // The saved hunter's part of a frame: the starting kit, and writes that are still owed to the disk.
+        void TickSavedProgress()
+        {
             EnsureStartingKit();
             if (Time.unscaledTime >= retryAt)
             {
@@ -338,8 +319,7 @@ namespace SignalHunter
             {
                 if (testInstallId == null)
                 {
-                    using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                    using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                    using var activity = AndroidPlatform.Activity();
                     using var manager = activity.Call<AndroidJavaObject>("getPackageManager");
                     using var package = manager.Call<AndroidJavaObject>("getPackageInfo", Application.identifier, 0);
                     long updated = package.Get<long>("lastUpdateTime");
@@ -378,15 +358,14 @@ namespace SignalHunter
 
         void OnApplicationPause(bool pause)
         {
-            if (pause && !VerificationMode)
-                Progress?.Retry();
+            if (pause)
+                Hunter.Flush();
         }
 
         void StopProgress()
         {
             ClearPreviews();
-            if (!VerificationMode)
-                Progress?.Retry();
+            Hunter.Flush();
             if (session)
             {
                 session.HuntStarted -= OnHuntStarted;
@@ -416,11 +395,7 @@ namespace SignalHunter
             }
         }
 
-        void RecordProgress(ProgressEvent progressEvent)
-        {
-            if (!VerificationMode)
-                NoteLevelUp(Progress.Apply(progressEvent));
-        }
+        void RecordProgress(ProgressEvent progressEvent) => Hunter.Record(progressEvent);
 
         // A hunt given up ends as a battle given up does: with the jingle of a loss, back on the menu.
         void OnHuntAbandoned() => SignalAudio.Play("lose");
@@ -430,8 +405,7 @@ namespace SignalHunter
         void OnHuntStarted(HuntRound round)
         {
             // The result screens that showed the previous round's rewards are gone.
-            if (!VerificationMode)
-                Progress.ForgetResults(RewardIds.RoundPrefix, RewardIds.BattlePrefix);
+            Hunter.Forget(RewardIds.RoundPrefix, RewardIds.BattlePrefix);
             Rewards.StartHunt(round.RoundId, session.ActiveHuntMonster.id, catalog.chargesEnabled, Now);
         }
 
@@ -462,17 +436,10 @@ namespace SignalHunter
                 || stage > catalog.bosses.Length
             )
                 return false;
-            if (!VerificationMode && stage > Progress.Player.Data.bossStagesCleared + 1)
-                return false;
-            if (!VerificationMode && !Progress.CanSpend)
+            if (Hunter.StageRefused(stage, out string why))
             {
-                notice = StorageHint;
-                return false;
-            }
-            var charges = Progress.BossCharges(Now);
-            if (!VerificationMode && catalog.chargesEnabled && charges.current == 0)
-            {
-                notice = ChargeHint(charges, "BP");
+                if (why != null)
+                    notice = why;
                 return false;
             }
             return true;
@@ -483,8 +450,7 @@ namespace SignalHunter
             if (!StageAllowed(stage) || !CameraAllowed(() => BeginStage(stage)))
                 return false;
             var selected = catalog.bosses[stage - 1];
-            if (!VerificationMode)
-                Progress.ForgetResults(RewardIds.BattlePrefix);
+            Hunter.Forget(RewardIds.BattlePrefix);
             session.Boss.BeginStage(selected.boss, selected.stage, selected.experienceReward, selected.goldReward);
             if (session.Boss.Active)
                 afterOpening = Page.BossStages;
@@ -622,32 +588,34 @@ namespace SignalHunter
                 DrawCrafting(x, y, width, height);
                 return;
             }
-            if (CurrentPage == Page.Inventory && tab == 2)
-            {
-                DrawEquipment(x, y, width, height);
-                return;
-            }
-            if (CurrentPage == Page.Inventory && tab == 1)
-            {
-                DrawItems(x, y, width, height);
-                return;
-            }
             if (CurrentPage == Page.Inventory)
             {
-                DrawMaterialBag(x, y, width, height, data);
+                switch ((InventoryTab)tab)
+                {
+                    case InventoryTab.Equipment:
+                        DrawEquipment(x, y, width, height);
+                        break;
+                    case InventoryTab.Items:
+                        DrawItems(x, y, width, height);
+                        break;
+                    default:
+                        DrawMaterialBag(x, y, width, height, data);
+                        break;
+                }
                 return;
             }
-            if (tab == 0)
+            switch ((CodexTab)tab)
             {
-                DrawMonsterCodex(x, y, width, height, data);
-                return;
+                case CodexTab.Monsters:
+                    DrawMonsterCodex(x, y, width, height, data);
+                    break;
+                case CodexTab.Bosses:
+                    DrawBossCodex(x, y, width, height, data);
+                    break;
+                default:
+                    DrawSpellCodex(x, y, width, height, data);
+                    break;
             }
-            if (tab == 1)
-            {
-                DrawBossCodex(x, y, width, height, data);
-                return;
-            }
-            DrawSpellCodex(x, y, width, height, data);
         }
 
         // The inventory's materials tab.

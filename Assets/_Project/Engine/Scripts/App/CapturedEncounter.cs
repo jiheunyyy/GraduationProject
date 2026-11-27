@@ -28,6 +28,17 @@ namespace ArHunt
             capturedMonster = null;
         }
 
+        /// <summary>
+        /// Whether a won round still has its battle ahead: there is a monster to fight and the one attempt has not
+        /// been made (the catch is being shown, or the screen is going dark). The hunt result waits for this.
+        /// </summary>
+        public bool Pending(HuntRound round, BossBattleController boss) =>
+            boss
+            && round != null
+            && round.Phase == RoundPhase.Won
+            && capturedMonster
+            && !boss.CapturedTried(round.RoundId);
+
         public bool TryBegin(HuntRound round, BossBattleController boss)
         {
             if (

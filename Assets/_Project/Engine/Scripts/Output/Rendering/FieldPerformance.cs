@@ -34,11 +34,8 @@ namespace ArHunt
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
-                    api = version.GetStatic<int>("SDK_INT");
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                    power = activity.Call<AndroidJavaObject>("getSystemService", "power");
+                api = AndroidPlatform.ApiLevel;
+                power = AndroidPlatform.SystemService("power");
             }
             catch (System.Exception e)
             {

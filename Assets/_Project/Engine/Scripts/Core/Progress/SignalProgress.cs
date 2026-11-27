@@ -4,42 +4,60 @@ using System.Linq;
 
 namespace ArHunt.Core
 {
+    /// <summary>
+    /// How many charges (AP, BP) a hunter holds and how many seconds bring one back. A game states them in its
+    /// catalog; Default is what a model made without one uses.
+    /// </summary>
+    public readonly struct ChargeRules
+    {
+        public readonly int Maximum,
+            RefillSeconds;
+
+        public ChargeRules(int maximum, int refillSeconds)
+        {
+            if (maximum < 1 || refillSeconds < 1)
+                throw new ArgumentException("Invalid charge rules");
+            Maximum = maximum;
+            RefillSeconds = refillSeconds;
+        }
+
+        public static readonly ChargeRules Default = new ChargeRules(5, 600);
+    }
+
     [Serializable]
     public sealed class ActionCharges
     {
-        public const int Maximum = 5,
-            RefillSeconds = 600;
-        public int current = Maximum;
+        public int current = ChargeRules.Default.Maximum;
         public long lastRefillUtc;
 
-        public void Refresh(long now)
+        public void Refresh(long now, ChargeRules rules)
         {
-            current = Math.Max(0, Math.Min(Maximum, current));
-            if (lastRefillUtc <= 0 || now < lastRefillUtc || current == Maximum)
+            current = Math.Max(0, Math.Min(rules.Maximum, current));
+            if (lastRefillUtc <= 0 || now < lastRefillUtc || current == rules.Maximum)
             {
                 lastRefillUtc = now;
                 return;
             }
-            long steps = (now - lastRefillUtc) / RefillSeconds;
+            long steps = (now - lastRefillUtc) / rules.RefillSeconds;
             if (steps <= 0)
                 return;
-            current = (int)Math.Min(Maximum, current + steps);
-            lastRefillUtc = current == Maximum ? now : lastRefillUtc + steps * RefillSeconds;
+            current = (int)Math.Min(rules.Maximum, current + steps);
+            lastRefillUtc = current == rules.Maximum ? now : lastRefillUtc + steps * rules.RefillSeconds;
         }
 
-        public bool TrySpend(long now)
+        public bool TrySpend(long now, ChargeRules rules)
         {
-            Refresh(now);
+            Refresh(now, rules);
             if (current == 0)
                 return false;
             current--;
             return true;
         }
 
-        public long SecondsToNextCharge(long now)
+        public long SecondsToNextCharge(long now, ChargeRules rules)
         {
-            Refresh(now);
-            return current == Maximum ? 0 : Math.Max(0, RefillSeconds - (now - lastRefillUtc));
+            Refresh(now, rules);
+            return current == rules.Maximum ? 0 : Math.Max(0, rules.RefillSeconds - (now - lastRefillUtc));
         }
     }
 
@@ -142,14 +160,25 @@ namespace ArHunt.Core
         // Mirrors Data.grantedSources for O(1) duplicate checks; the list stays the serialized form.
         readonly HashSet<string> granted;
         public PlayerProgressData Data { get; }
+
+        /// <summary>The charge rules this model spends and refills by.</summary>
+        public ChargeRules Charges { get; }
         public int Level => 1 + thresholds.Skip(1).Count(x => Data.totalExperience >= x);
         public bool AtMaxLevel => Level == thresholds.Length;
         public int ExperienceIntoLevel => Data.totalExperience - thresholds[Level - 1];
         public int ExperienceToNextLevel => AtMaxLevel ? 0 : thresholds[Level] - thresholds[Level - 1];
         public int Health => (int)Math.Min(int.MaxValue, (long)baseHealth + (long)(Level - 1) * healthPerLevel);
 
-        public PlayerProgress(PlayerProgressData data, int[] levels, int health = 100, int perLevel = 10)
+        public PlayerProgress(
+            PlayerProgressData data,
+            int[] levels,
+            int health = 100,
+            int perLevel = 10,
+            ChargeRules? charges = null
+        )
         {
+            Charges = charges ?? ChargeRules.Default;
+            bool fresh = data == null;
             if (levels == null || levels.Length == 0 || levels[0] != 0 || health < 1 || perLevel < 0)
                 throw new ArgumentException("Invalid progression rules");
             for (int i = 1; i < levels.Length; i++)
@@ -175,6 +204,9 @@ namespace ArHunt.Core
             Data.bossCharges = Data.bossCharges ?? new ActionCharges();
             Data.inventory = Data.inventory ?? new PlayerInventoryData();
             Data.inventory.NormalizeAndValidate();
+            // A new hunter starts with every charge the rules allow.
+            if (fresh)
+                Data.explorationCharges.current = Data.bossCharges.current = Charges.Maximum;
             if (
                 Data.codex.Any(x =>
                     x == null
@@ -217,7 +249,7 @@ namespace ArHunt.Core
                 // Replaying an older event against a newer refill clock must not read as a backwards clock and
                 // pull the refill reference into the past (that would mint extra charges on the next refresh).
                 long time = replay ? Math.Max(e.Time, charges.lastRefillUtc) : e.Time;
-                if (!charges.TrySpend(time) && !replay)
+                if (!charges.TrySpend(time, Charges) && !replay)
                     return new ExperienceGrant(false, 0, before, before);
             }
             else if (e.Kind == ProgressEventKind.Experience)

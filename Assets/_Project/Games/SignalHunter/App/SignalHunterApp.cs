@@ -46,7 +46,7 @@ namespace SignalHunter
         public bool FadeInVerification;
         public bool Fading => fade != null && fade.Fading;
         public float FadeAlpha => fade?.Alpha ?? 0;
-        bool SkipFade => VerificationMode && !FadeInVerification;
+        bool SkipFade => !Hunter.Fades && !FadeInVerification;
         bool CameraSees => session.Desktop || session.arInput.Tracking;
 
         void FadeThrough(System.Action change, System.Func<bool> ready = null)
@@ -110,7 +110,7 @@ namespace SignalHunter
             // F10 shows the level-up popup for the level the save is at (nothing changes), to look at it at any level.
             if (developerKeys && keyboard.f10Key.wasPressedThisFrame)
                 PreviewLevelUp(Mathf.Max(1, Progress.Player.Level - 1), Mathf.Max(2, Progress.Player.Level));
-            SignalAudio.Music(VerificationMode ? null : MusicFor(session));
+            SignalAudio.Music(Hunter.Music ? MusicFor(session) : null);
             if (session.Opening && !wasOpening && CurrentPage != Page.Title)
             {
                 Navigate(afterOpening);
@@ -189,9 +189,10 @@ namespace SignalHunter
         {
             if (!session.Opening || PopupOpen)
                 return false;
-            if (!VerificationMode && catalog.chargesEnabled && Progress.ExplorationCharges(Now).current == 0)
+            string refusal = Hunter.ExplorationRefusal();
+            if (refusal != null)
             {
-                notice = ChargeHint(Progress.ExplorationCharges(Now), "AP");
+                notice = refusal;
                 return false;
             }
             return true;
@@ -243,7 +244,7 @@ namespace SignalHunter
                 return;
             titleLeft = Time.unscaledTime;
             SignalAudio.Play("confirm");
-            if (!VerificationMode)
+            if (Hunter.NeedsDevice)
                 DevicePermissions.RequestMissing();
         }
 
@@ -572,13 +573,35 @@ namespace SignalHunter
         const float BarHeight = 88,
             ChargeLine = 40;
 
+        // What each page's tabs stand for, in the order they are drawn. The selected one is `tab`, an index into
+        // the page's row: the labels below are written in the order of these names.
+        enum InventoryTab
+        {
+            Materials,
+            Items,
+            Equipment,
+        }
+
+        enum CodexTab
+        {
+            Monsters,
+            Bosses,
+            Spells,
+        }
+
+        static readonly string[] InventoryTabs = { "재료", "아이템", "장비" },
+            CodexTabs = { "몬스터", "보스", "마법" },
+            CraftTabs = { "아이템", "장비", "마법" };
+
+        string[] PageTabs =>
+            CurrentPage == Page.Inventory ? InventoryTabs
+            : CurrentPage == Page.Codex ? CodexTabs
+            : CraftTabs;
+
         /// <summary>The page's categories as folder tabs. Drawn in two passes around the sheet: unselected first, the selected one last.</summary>
         void DrawTabs(Rect row, bool selected)
         {
-            string[] tabs =
-                CurrentPage == Page.Inventory ? new[] { "재료", "아이템", "장비" }
-                : CurrentPage == Page.Codex ? new[] { "몬스터", "보스", "마법" }
-                : new[] { "아이템", "장비", "마법" };
+            string[] tabs = PageTabs;
             const float gap = 4;
             float tw = (row.width - gap * (tabs.Length - 1)) / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
@@ -598,7 +621,7 @@ namespace SignalHunter
 
         public void SelectTab(int index)
         {
-            if (index < 0 || index > 2)
+            if (index < 0 || index >= PageTabs.Length)
                 throw new System.ArgumentOutOfRangeException(nameof(index));
             ClearPreviews();
             tab = index;
@@ -716,7 +739,7 @@ namespace SignalHunter
         }
 
         /// <summary>AP or BP as orbs; where there is room, also the minutes until the next one comes back.</summary>
-        static void DrawCharges(
+        void DrawCharges(
             Rect rect,
             string caption,
             string orb,
@@ -726,13 +749,13 @@ namespace SignalHunter
         )
         {
             // The countdown to the next orb, minutes and seconds, while one is missing.
-            long seconds = charges.SecondsToNextCharge(Now);
+            long seconds = Progress.SecondsToNextCharge(charges, Now);
             SignalSkin.Charges(
                 rect,
                 caption,
                 orb,
                 charges.current,
-                ActionCharges.Maximum,
+                Progress.ChargeMaximum,
                 seconds > 0 ? $"{seconds / 60:00}:{seconds % 60:00}" : null,
                 boxed,
                 ink

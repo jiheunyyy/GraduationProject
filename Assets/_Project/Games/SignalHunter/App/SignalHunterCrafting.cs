@@ -11,7 +11,7 @@ namespace SignalHunter
         RecipeDefinition FindRecipe(string id) => catalog.Recipe(id);
 
         bool AtWorkbench =>
-            !VerificationMode
+            Hunter.Saves
             && session.Opening
             && !session.Boss.Active
             && !PopupOpen
@@ -81,7 +81,7 @@ namespace SignalHunter
         void DrawCrafting(float x, float y, float width, float height)
         {
             var data = Progress.Player.Data;
-            var available = Workbench.AvailableRecipes(catalog.recipes, data, tab);
+            var available = Workbench.AvailableRecipes(catalog.recipes, data, (CraftTab)tab);
             // Top: the workbench. The selected recipe, what it needs against what is owned, and the craft button.
             // The bench keeps one size whatever is chosen, so the list under it never moves: what a recipe needs
             // stands in a recessed box of four lines (three materials and the gold), which scrolls when a recipe needs more.

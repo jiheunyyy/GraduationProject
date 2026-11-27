@@ -130,6 +130,8 @@ MonoBehaviour:
   baseHealth: 100
   healthPerLevel: 10
   chargesEnabled: 1
+  chargeMaximum: 5
+  chargeRefillSeconds: 600
   preferredFloorBonus: 3
   strongMultiplier: 1.5
   weakMultiplier: 0.5
