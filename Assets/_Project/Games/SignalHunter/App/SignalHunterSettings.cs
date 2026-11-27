@@ -8,7 +8,8 @@ namespace SignalHunter
     /// The settings popup, the same wherever it is opened (the menu, a hunt, a battle) and in the look of the game's
     /// other centre popups: the sheet, the head (here the gear before the name), and the one action at the bottom.
     /// Two tabs: what can be set (sound, vibration, hand signs by button) with the one thing that can be done from here (quit the game on
-    /// the menu, give up in a hunt or a battle; asked once more before it is done), and the credits.
+    /// the menu, give up in a hunt or a battle; asked once more before it is done), and the credits with the way
+    /// to the privacy policy under them.
     /// Opening, closing and pausing stay with the shared FlowHud; this only draws.
     /// </summary>
     public sealed partial class SignalHunterApp : ISettingsFrontEnd
@@ -92,11 +93,22 @@ namespace SignalHunter
 
         void DrawCredits(FlowHud hud, Rect a, float y)
         {
+            // Against the bottom of the sheet, where the other tab has its one action: the way to the privacy
+            // policy (the store's page links to the same address, and asks for the way to it inside the app too).
+            string policy = session.gameIdentity ? session.gameIdentity.privacyPolicyUrl : null;
+            float bottom = a.yMax;
+            if (!string.IsNullOrWhiteSpace(policy))
+            {
+                var button = DetailButton(a);
+                if (SignalSkin.Button(button, "개인정보처리방침", SignalSkin.Tone.Wood, true, 20))
+                    Application.OpenURL(policy);
+                bottom = button.y - 12;
+            }
             string credits = hud.CreditsText;
             float width = a.width - 20,
                 height = CozyGui.TextHeight(credits, width, 16);
             settingsCredits = GUI.BeginScrollView(
-                new Rect(a.x, y, a.width, a.yMax - y),
+                new Rect(a.x, y, a.width, bottom - y),
                 settingsCredits,
                 new Rect(0, 0, width, height)
             );

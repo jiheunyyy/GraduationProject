@@ -13,6 +13,9 @@ namespace ArHunt
         public string storageFolder;
         public string preferencePrefix;
         public string androidIdentifier;
+
+        [Tooltip("스토어에 등록한 개인정보처리방침 주소. 앱 안에서도 이 주소로 가는 길을 보여 줍니다. 비워 두면 보여 주지 않습니다.")]
+        public string privacyPolicyUrl;
         public string StorageDirectory => Path.Combine(Application.persistentDataPath, storageFolder);
 
         public void Validate()

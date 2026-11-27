@@ -17,3 +17,4 @@ MonoBehaviour:
   storageFolder: SignalHunter
   preferencePrefix: SignalHunter
   androidIdentifier: com.jiheun.signalhunter
+  privacyPolicyUrl: https://github.com/bu3ting/signalhunter
