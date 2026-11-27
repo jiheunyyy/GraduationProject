@@ -1173,6 +1173,8 @@ public static class VerifySignalProgress
                     .recipes.Where(r => !r.resultItem || warning.items.Contains(r.resultItem))
                     .ToArray();
                 warning.startingRecipes = warning.startingRecipes.Where(r => warning.recipes.Contains(r)).ToArray();
+                // The same for the starting supplies: the replaced item is no longer a registered one.
+                warning.startingItems = warning.startingItems.Where(s => warning.items.Contains(s.item)).ToArray();
                 warning.Validate(settings);
                 check(
                     warning.ValidationWarnings().Count == 1,

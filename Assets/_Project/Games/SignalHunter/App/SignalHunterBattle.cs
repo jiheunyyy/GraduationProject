@@ -502,7 +502,6 @@ namespace SignalHunter
         {
             if (catalog.chargesEnabled)
             {
-                charges.Refresh(Now);
                 DrawCharges(new Rect(x, y, width, ChargeLine), caption, orb, charges);
                 y += ChargeLine + 8;
             }
@@ -547,7 +546,7 @@ namespace SignalHunter
             if (Event.current.type == EventType.Layout)
                 CollectRewards(
                     rewardRows,
-                    battle.LastResult == null ? null : "battle:" + battle.LastResult.encounterId
+                    battle.LastResult == null ? null : RewardIds.Battle(battle.LastResult.encounterId)
                 );
             const float pad = ResultPad;
             float x = 24,
@@ -595,7 +594,7 @@ namespace SignalHunter
                         bw,
                         "BP",
                         "charge_bp",
-                        Progress.Player.Data.bossCharges,
+                        Progress.BossCharges(Now),
                         "다시 도전",
                         battle.CanRetry
                     )
@@ -681,7 +680,7 @@ namespace SignalHunter
                 SignalSkin.Text(new Rect(bx, y, bw, 28), blocked, 16, true, TextAnchor.MiddleCenter);
                 y += 34;
             }
-            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.Player.Data.explorationCharges, "다시 도전", allowed))
+            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.ExplorationCharges(Now), "다시 도전", allowed))
             {
                 FadeThrough(session.Restart);
                 return;
@@ -729,10 +728,10 @@ namespace SignalHunter
                             soft: !quest.Achieved
                         )
                     );
-                Progress.Results.TryGetValue("round:" + round.RoundId, out var huntGrant);
+                Progress.Results.TryGetValue(RewardIds.Round(round.RoundId), out var huntGrant);
                 ExperienceGrant combatGrant = default;
                 if (foughtHere)
-                    Progress.Results.TryGetValue("battle:" + fought.encounterId, out combatGrant);
+                    Progress.Results.TryGetValue(RewardIds.Battle(fought.encounterId), out combatGrant);
                 if (combatGrant.Experience > 0)
                     scoreRows.Add(
                         new ResultRow(null, "몬스터 처치", "+" + combatGrant.Experience, mark: CozyIcon.Check)

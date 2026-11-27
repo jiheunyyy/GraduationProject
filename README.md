@@ -112,7 +112,11 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 모델 | 푸른 도깨비·눈알 골렘 (Oni Yokai·Golem Yokai) | tranb95 | CC BY 4.0 |
 | 모델 | 버럭버섯·솔방울돼지·허수까마귀·주먹찔레 (Crazy Critter Crate의 Madcap·Swinecone·Deadweight·Rosehips, 전시용 바닥 제거) | Moped | CC BY 4.0 |
 | 모델 | 보스·오브젝트 | Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0) | 표기한 대로 |
+| 모델 | 굴 (Dirt_ Hole, 조각으로 분리) | ajay123499210 | CC BY 4.0 |
+| 모델 | 나무 덫 (Low poly asset of ancient survival에서 덫 하나만 사용) | Nerreya | CC BY 4.0 |
 | 게임 효과음 | 몰이·오브젝트 소리 | rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0) | 표기한 대로 |
+| 게임 효과음 | 센서 알림음 (New Notification 010) | Universfield (Pixabay) | Pixabay 콘텐츠 라이선스 |
+| 게임 효과음 | 몬스터 이동음 6종·굴 소리 (편집) | Pixabay | Pixabay 콘텐츠 라이선스 |
 | 라이브러리 | MediaPipeUnityPlugin, MediaPipe | homuler, Google | MIT, Apache 2.0 (`Assets/StreamingAssets/ThirdPartyNotices`) |
 | 라이브러리 | Steam Audio | Valve | Apache 2.0 (`Assets/StreamingAssets/ThirdParty/SteamAudio`) |
 

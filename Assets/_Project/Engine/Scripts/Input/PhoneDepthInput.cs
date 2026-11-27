@@ -469,7 +469,7 @@ namespace ArHunt
             if (now >= nextSummary)
             {
                 nextSummary = now + 5;
-                Debug.Log(
+                DeviceLog.Detail(
                     $"[DepthObstacle] summary phase={app.Round?.Phase.ToString() ?? "none"} learning={preparing} frames={Frames} reliable={Reliable}/{Sampled} knownCells={Heights.KnownCells} environmentObjects={existingMarks.Count} requests={Requests} nearPlayerSkips={NearPlayerSkips} outsideFloorSkips={OutsideFloorSkips}"
                 );
             }

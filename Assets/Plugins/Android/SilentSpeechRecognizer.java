@@ -59,7 +59,8 @@ public final class SilentSpeechRecognizer {
             JSONObject object = new JSONObject();
             object.put("type", type); object.put("text", text); object.put("segment", segment); object.put("issue", issue);
             events.add(new Event(token, object.toString()));
-            if (!type.equals("partial")) Log.i("MoleVoice", type + " #" + segment + " " + text);
+            // Recognised speech is never written to the log: a "final" event is logged without its text.
+            if (!type.equals("partial")) Log.i("MoleVoice", type + " #" + segment + (type.equals("final") ? "" : " " + text));
         } catch (Exception e) { Log.e("MoleVoice", "event", e); }
     }
     private void closeActive() {

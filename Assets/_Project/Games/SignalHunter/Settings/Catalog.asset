@@ -228,6 +228,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4c1d7e2a9b3f4e5d8a6c0b1e2f3a4d5c, type: 2}
   - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
   - {fileID: 11400000, guid: cdbdce6e0af601e4fb9fc4c84451f48c, type: 2}
+  startingGold: 100
+  startingItems:
+  - item: {fileID: 11400000, guid: 790b2d0001077b24ead54e32ad23b1dc, type: 2}
+    quantity: 3
+  - item: {fileID: 11400000, guid: 5b9fd47b0f3570a4193a9fda0c6e3f13, type: 2}
+    quantity: 3
+  - item: {fileID: 11400000, guid: 2b135c771eb4c834595e35bef5e4e931, type: 2}
+    quantity: 3
   effectVolume: 0.12
   musicVolume: 0.08
   monsters:

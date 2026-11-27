@@ -17,8 +17,8 @@ namespace SignalHunter
         {
             ClearCapture();
             if (spendCharge)
-                record(new ProgressEvent("spend:" + roundId, ProgressEventKind.ExplorationSpend, 0, now));
-            record(new ProgressEvent("seen:" + roundId, ProgressEventKind.Seen, 0, now, monsterId));
+                record(new ProgressEvent(RewardIds.ExplorationSpend(roundId), ProgressEventKind.ExplorationSpend, 0, now));
+            record(new ProgressEvent(RewardIds.Seen(roundId), ProgressEventKind.Seen, 0, now, monsterId));
         }
 
         public void HoldCapture(string roundId, string monsterId, int experience)
@@ -40,8 +40,8 @@ namespace SignalHunter
         {
             if (pendingRoundId == null || pendingRoundId != roundId)
                 return;
-            record(new ProgressEvent("round:" + roundId, ProgressEventKind.Experience, pendingExperience, now));
-            record(new ProgressEvent("captured:" + roundId, ProgressEventKind.Captured, 0, now, pendingMonster));
+            record(new ProgressEvent(RewardIds.Round(roundId), ProgressEventKind.Experience, pendingExperience, now));
+            record(new ProgressEvent(RewardIds.Captured(roundId), ProgressEventKind.Captured, 0, now, pendingMonster));
             ClearCapture();
         }
 
@@ -59,12 +59,12 @@ namespace SignalHunter
                 GrantCapture(battle.sourceRoundId, now);
             else if (battle.bossStage > 0)
                 record(
-                    new ProgressEvent("bossStage:" + battle.encounterId, ProgressEventKind.BossStage, battle.bossStage, now)
+                    new ProgressEvent(RewardIds.BossStage(battle.encounterId), ProgressEventKind.BossStage, battle.bossStage, now)
                 );
 
             record(
                 new ProgressEvent(
-                    "battle:" + battle.encounterId,
+                    RewardIds.Battle(battle.encounterId),
                     ProgressEventKind.Experience,
                     battle.experience,
                     now,
@@ -74,7 +74,7 @@ namespace SignalHunter
             );
             if (captured)
                 record(
-                    new ProgressEvent("defeated:" + battle.encounterId, ProgressEventKind.Defeated, 0, now, battle.monsterId)
+                    new ProgressEvent(RewardIds.Defeated(battle.encounterId), ProgressEventKind.Defeated, 0, now, battle.monsterId)
                 );
         }
     }

@@ -50,6 +50,9 @@ namespace ArHunt
 
         /// <summary>A line or two a product shows while the player checks the field before the hunt (what the floor is, what that means).</summary>
         public System.Func<string> FieldNote;
+
+        /// <summary>Whether the tool column offers the debug toggle, which shows the hidden monster and its route. A product turns it off in the build its players get.</summary>
+        public bool DebugToggleOffered { get; set; } = true;
         public event System.Action<HuntRound, string> HuntItemUsed;
 
         /// <summary>The player gave the hunt up from settings (any time between leaving the opening screen and the result). Raised before the session returns to the opening screen.</summary>

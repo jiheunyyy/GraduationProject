@@ -228,7 +228,7 @@ namespace SignalHunter
                 : recipe.displayName;
             float age = Time.unscaledTime - craftedAt;
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .7f), 0);
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
             // A small card, as tall as what it holds, that settles into place: the news, the thing in a golden
             // frame with stars twinkling at its corners, its name, then what it is worth.
             const float pad = 24,
@@ -291,7 +291,7 @@ namespace SignalHunter
             }
             else if (item)
             {
-                int owned = Progress.Player.Data.inventory.items.Find(s => s.id == item.id)?.quantity ?? 0;
+                int owned = Progress.Player.Data.inventory.Count(item.id);
                 craftedRows.Add(new ResultRow(icon, "가진 수", owned + "개"));
                 if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
                     craftedRows.Add(

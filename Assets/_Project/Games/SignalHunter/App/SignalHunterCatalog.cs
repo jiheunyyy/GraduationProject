@@ -62,6 +62,15 @@ namespace SignalHunter
         public bool strong = true;
     }
 
+    [Serializable]
+    public struct StartingItem
+    {
+        public ItemDefinition item;
+
+        [Min(1)]
+        public int quantity;
+    }
+
     [CreateAssetMenu(menuName = "Signal Hunter/Catalog")]
     public sealed class SignalHunterCatalog : ScriptableObject
     {
@@ -83,6 +92,12 @@ namespace SignalHunter
 
         [Tooltip("새 계정이 처음부터 알고 있는 제작법. 아이템을 지급하지는 않습니다.")]
         public RecipeDefinition[] startingRecipes = Array.Empty<RecipeDefinition>();
+
+        [Min(0), Tooltip("새 계정이 처음에 한 번 받는 골드.")]
+        public int startingGold;
+
+        [Tooltip("새 계정이 처음에 한 번 받는 소모품. 받은 채로 사냥 가방에 들어 있습니다.")]
+        public StartingItem[] startingItems = Array.Empty<StartingItem>();
 
         [Header("소리 (기존 몰이의 UI 효과음 0.3 기준)")]
         [Range(0, 1), Tooltip("메뉴 효과음 음량. 몰이의 uiVolume과 같은 수준으로 둡니다.")]
@@ -349,6 +364,16 @@ namespace SignalHunter
                     && startingRecipes.Distinct().Count() == startingRecipes.Length,
                 "Starting recipes must be registered once"
             );
+            Need(
+                startingGold >= 0
+                    && startingItems != null
+                    && startingItems.Length <= PlayerInventoryData.CarriedLimit
+                    && startingItems.All(s =>
+                        s.item && items.Contains(s.item) && s.item.kind == ItemKind.Consumable && s.quantity >= 1
+                    )
+                    && startingItems.Select(s => s.item).Distinct().Count() == startingItems.Length,
+                "Starting supplies must be registered consumables, each once, no more than the hunt bag holds"
+            );
             foreach (var s in settings.attackSpells.spells)
                 Need(
                     string.IsNullOrEmpty(s.elementId) || elements.Any(e => e.id == s.elementId),
@@ -426,17 +451,29 @@ namespace SignalHunter
             );
         }
 
+        // Lookups by ID, one place each (null when the ID is unknown). The lists are short and a verification may
+        // swap them while the game runs, so they are searched as they are rather than indexed.
+        public ItemDefinition Item(string id) => items.FirstOrDefault(i => i && i.id == id);
+
+        public MaterialAsset Material(string id) => materials.FirstOrDefault(m => m && m.id == id);
+
+        public RecipeDefinition Recipe(string id) => recipes.FirstOrDefault(r => r && r.id == id);
+
+        /// <summary>The recipe that makes a spell, or null when the spell is not crafted.</summary>
+        public RecipeDefinition RecipeFor(AttackSpellDefinition spell) =>
+            recipes.FirstOrDefault(r => r && r.resultSpell == spell);
+
         public ItemDefinition EquippedItem(PlayerInventoryData inventory, string slotId)
         {
             var equipped = inventory.equipped.Find(e => e.slotId == slotId);
-            var item = equipped == null ? null : items.FirstOrDefault(i => i && i.id == equipped.itemId);
+            var item = equipped == null ? null : Item(equipped.itemId);
             return
                 item
                 && item.kind == ItemKind.Equipment
                 && item.equipmentSlot
                 && item.equipmentSlot.id == slotId
                 && equipmentSlots.Contains(item.equipmentSlot)
-                && (inventory.items.Find(i => i.id == item.id)?.quantity ?? 0) > 0
+                && inventory.Count(item.id) > 0
                 ? item
                 : null;
         }

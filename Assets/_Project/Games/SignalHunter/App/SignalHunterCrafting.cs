@@ -8,14 +8,13 @@ namespace SignalHunter
 {
     public sealed partial class SignalHunterApp
     {
-        RecipeDefinition FindRecipe(string id) => catalog.recipes.FirstOrDefault(r => r && r.id == id);
+        RecipeDefinition FindRecipe(string id) => catalog.Recipe(id);
 
         bool AtWorkbench =>
             !VerificationMode
             && session.Opening
             && !session.Boss.Active
-            && !session.FlowHud.SettingsOpen
-            && !session.FlowHud.RecordsOpen
+            && !PopupOpen
             && CurrentPage == Page.Crafting;
 
         public CraftStatus CraftAvailability(string recipeId)

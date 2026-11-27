@@ -169,7 +169,7 @@ namespace ArHunt
 
         // Device log: every sound start is logged with its reason (test 2026-10-31: an unidentified repeated chime).
         static void LogPlay(string what, AudioClip clip, string why) =>
-            Debug.Log($"[Audio] {what}: {(clip ? clip.name : "none")} · {why}");
+            DeviceLog.Detail($"[Audio] {what}: {(clip ? clip.name : "none")} · {why}");
 
         void Cue(AudioClip configured, int fallback)
         {

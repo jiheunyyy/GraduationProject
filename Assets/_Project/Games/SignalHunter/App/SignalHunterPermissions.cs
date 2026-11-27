@@ -1,0 +1,120 @@
+using ArHunt;
+using UnityEngine;
+
+namespace SignalHunter
+{
+    // The camera permission. It is asked for with the microphone when the game is first entered from the title;
+    // where AR starts (an exploration, a boss stage) it is asked for again if it is still missing, and a refusal
+    // there shows the way to the app's settings instead of an AR view that never comes up.
+    public sealed partial class SignalHunterApp
+    {
+        const string CameraSettingsFailed = "설정을 열지 못했어요.\n휴대폰 설정에서 이 앱의 카메라 권한을 허용해 주세요.";
+
+        // What to enter once the camera is allowed; null when nothing waits for an answer.
+        System.Action cameraEntry;
+        bool cameraRefused;
+        string cameraNote;
+
+        /// <summary>
+        /// Whether AR may start now. Without the camera permission this asks for it and returns false: the entry runs
+        /// when the permission is given, and a refusal opens the notice that leads to the app's settings.
+        /// </summary>
+        bool CameraAllowed(System.Action enter)
+        {
+            if (VerificationMode || DevicePermissions.CameraGranted)
+                return true;
+            cameraEntry = enter;
+            DevicePermissions.RequestCamera();
+            return false;
+        }
+
+        void TickPermissions()
+        {
+            if (cameraEntry == null)
+                return;
+            var answer = DevicePermissions.TakeCameraAnswer();
+            if (answer == DevicePermissions.Answer.None)
+                return;
+            var enter = cameraEntry;
+            cameraEntry = null;
+            if (answer == DevicePermissions.Answer.Granted)
+            {
+                enter();
+                return;
+            }
+            cameraRefused = true;
+            cameraNote = null;
+            SignalAudio.Play("error");
+        }
+
+        void CloseCameraNotice()
+        {
+            cameraRefused = false;
+            cameraNote = null;
+        }
+
+        /// <summary>The notice after the camera was refused: why it is needed, and the way to the app's settings.</summary>
+        void DrawCameraNotice(float w, float h)
+        {
+            if (!cameraRefused)
+                return;
+            if (!session.Opening || session.Boss.Active)
+            {
+                CloseCameraNotice();
+                return;
+            }
+            if (Event.current.type == EventType.Repaint)
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
+            var panel = new Rect(48, (h - 280) * .5f, w - 96, 280);
+            SignalSkin.Popup(panel);
+            CozyGui.Title(
+                new Rect(panel.x + 20, panel.y + 24, panel.width - 40, 36),
+                "카메라 권한이 필요해요",
+                22,
+                SignalSkin.Ink,
+                TextAnchor.MiddleCenter,
+                true
+            );
+            SignalSkin.Text(
+                new Rect(panel.x + 24, panel.y + 70, panel.width - 48, 110),
+                cameraNote ?? "AR 화면은 카메라로 보여 줘요.\n설정의 권한에서 카메라를 허용한 뒤 다시 시작해 주세요.",
+                18,
+                true,
+                TextAnchor.UpperCenter
+            );
+            float half = (panel.width - 52) * .5f,
+                by = panel.yMax - 28 - SignalSkin.ControlHeight - 6;
+            if (
+                SignalSkin.Button(
+                    new Rect(panel.x + 20, by, half, SignalSkin.ControlHeight + 6),
+                    "닫기",
+                    SignalSkin.Tone.Wood,
+                    true,
+                    20
+                )
+            )
+            {
+                CloseCameraNotice();
+                return;
+            }
+            if (
+                SignalSkin.Button(
+                    new Rect(panel.x + 32 + half, by, half, SignalSkin.ControlHeight + 6),
+                    "설정 열기",
+                    SignalSkin.Tone.Gold,
+                    true,
+                    20
+                )
+            )
+            {
+                if (DevicePermissions.OpenAppSettings())
+                    CloseCameraNotice();
+                else
+                    cameraNote = CameraSettingsFailed;
+                return;
+            }
+            if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _) && !panel.Contains(Event.current.mousePosition))
+                CloseCameraNotice();
+        }
+    }
+}

@@ -158,39 +158,9 @@ namespace ArHunt
             CancelPractice();
             CancelEnrollment();
             StopSensors();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            try
-            {
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                using (
-                    var intent = new AndroidJavaObject(
-                        "android.content.Intent",
-                        permission
-                            ? "android.settings.APPLICATION_DETAILS_SETTINGS"
-                            : "android.settings.VOICE_INPUT_SETTINGS"
-                    )
-                )
-                {
-                    if (permission)
-                        using (var uriClass = new AndroidJavaClass("android.net.Uri"))
-                        using (
-                            var uri = uriClass.CallStatic<AndroidJavaObject>(
-                                "parse",
-                                "package:" + Application.identifier
-                            )
-                        )
-                            intent.Call<AndroidJavaObject>("setData", uri).Dispose();
-                    activity.Call("startActivity", intent);
-                }
-            }
-            catch (System.Exception e)
-            {
+            if (!(permission ? DevicePermissions.OpenAppSettings() : DevicePermissions.OpenVoiceInputSettings()))
                 settingsProblem =
                     "설정을 열지 못했어요. 휴대폰 설정에서 마이크 권한이나 음성 입력 설정을 확인해 주세요.";
-                Debug.LogWarning("[Voice] settings: " + e.Message);
-            }
-#endif
         }
 
         /// <summary>Phrase waiting for 결정: the last one spoken during enrollment, else the one saved from an earlier session.</summary>
@@ -228,7 +198,8 @@ namespace ArHunt
             Candidate = text;
             PlayerPrefs.SetString(KeywordPref, text);
             PlayerPrefs.Save();
-            Debug.Log($"[Voice] phrase registered \"{text}\" similarity≥{Keyword.Similarity:F2}");
+            // What the player said never goes to the log: only that something was registered, heard or matched.
+            Debug.Log($"[Voice] phrase registered ({text.Length} characters) similarity≥{Keyword.Similarity:F2}");
         }
 
         /// <summary>Starts listening; the next words the player says become the candidate phrase.</summary>
@@ -280,7 +251,7 @@ namespace ArHunt
                     Enrolling = false;
                 if (first || final)
                     Debug.Log(
-                        $"[Voice] {(final ? "final" : "partial")} candidate #{session} \"{Candidate}\" (waiting for 결정)"
+                        $"[Voice] {(final ? "final" : "partial")} candidate #{session}, {alternatives.Count} reading(s) (waiting for 결정)"
                     );
                 return;
             }
@@ -291,10 +262,10 @@ namespace ArHunt
                 speech.SpeechStartedAt > 0 ? Time.realtimeSinceStartupAsDouble - speech.SpeechStartedAt : 0;
             if (added > 0 || final && text != lastLoggedText)
                 Debug.Log(
-                    $"[Voice] {(final ? "final" : "partial")} #{session} \"{text}\" phrase=\"{Keyword.Keyword}\" "
+                    $"[Voice] {(final ? "final" : "partial")} #{session} "
                         + (
                             added > 0
-                                ? $"MATCH \"{Keyword.LastMatch}\" score={Keyword.LastScore:F2} +{added} ({latency:F2}s after speech start)"
+                                ? $"MATCH score={Keyword.LastScore:F2} +{added} ({latency:F2}s after speech start)"
                                 : "no match"
                         )
                         + $" phase={app.Round?.Phase.ToString() ?? "scan"} onDevice={speech.OnDevice}"

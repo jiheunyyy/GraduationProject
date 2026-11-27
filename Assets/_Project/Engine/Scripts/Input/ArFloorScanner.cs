@@ -308,7 +308,7 @@ namespace ArHunt
                 return;
             nextDiagnostic = Time.unscaledTime + 5;
             var planes = app.arRig.GetComponent<ARPlaneManager>();
-            Debug.Log(
+            DeviceLog.Detail(
                 $"[FloorScan] session={ARSession.state}, reason={ARSession.notTrackingReason}, planes={planes?.trackables.count}, surface={app.arInput.HasSurface}, placed={app.arInput.BoardPlaced}, tracking={app.arInput.Tracking}, depth={occlusion?.currentEnvironmentDepthMode}, cells={ObservedCount}, status={Status}, {frameDetails}, {filterDetails}"
                     + $", planes:{app.arInput.PlaneSummary()}"
             );
@@ -596,7 +596,7 @@ namespace ArHunt
                     {
                         // Compare these numbers with the floor under the on-screen white marker.
                         nextProbeLog = now + 1;
-                        Debug.Log(
+                        DeviceLog.Detail(
                             $"[FloorColor] probe board=({ProbePoint.x:F2}, {ProbePoint.z:F2})m dist={ProbeDistance:F2}m depthUv=({ProbeDepthUv.x:F3}, {ProbeDepthUv.y:F3}) cameraUv=({ProbeUv.x:F3}, {ProbeUv.y:F3}) {FloorMaterials.Rgb(ProbeColor)} → {(ProbeVerdict.Known ? ProbeVerdict.Material.ToString() : "Unknown")} {ProbeVerdict.Confidence:F2} [{ProbeVerdict.Reason}] legacy={ProbeLegacy} [{reason}] brightness={Brightness.Level} frameCells={observations.UniqueCells} timeDelta={ImageDepthDelta * 1000:F0}ms"
                         );
                     }

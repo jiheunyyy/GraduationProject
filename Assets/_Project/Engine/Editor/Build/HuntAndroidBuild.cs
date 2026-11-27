@@ -48,6 +48,13 @@ namespace ArHunt.Editor
             }
         }
 
+        public static bool IsBundle(string output) =>
+            string.Equals(Path.GetExtension(output), ".aab", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Builds one scene for Android. The extension of the output picks the format: ".aab" gives an app bundle
+        /// for the Play Store, anything else an APK.
+        /// </summary>
         public static string Build(string scene, string output, string title, string package, string icons,
             string[] extraDefines = null)
         {
@@ -66,7 +73,7 @@ namespace ArHunt.Editor
                 PlayerSettings.productName = title;
                 PlayerSettings.SetApplicationIdentifier(android, package);
                 ApplyIcons(icons);
-                EditorUserBuildSettings.buildAppBundle = false;
+                EditorUserBuildSettings.buildAppBundle = IsBundle(output);
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { scene },

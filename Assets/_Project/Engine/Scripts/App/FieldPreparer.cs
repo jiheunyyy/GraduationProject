@@ -21,6 +21,8 @@ namespace ArHunt
         public int TargetCount { get; private set; }
         public bool Searching => job != null && !job.Done;
         public int SearchingCount => Searching ? job.Count : 0;
+        /// <summary>LastFailure after a "다시 배치" that found only the layout already shown.</summary>
+        public const string SameLayout = "같은 배치";
         public string LastFailure { get; private set; }
         public string Status { get; private set; } = "";
         public int Searches { get; private set; }
@@ -54,6 +56,16 @@ namespace ArHunt
             LastFailure = null;
             Status = "";
             TargetCount = 0;
+        }
+
+        /// <summary>
+        /// Makes a field the prepared one without a search. A retry keeps the burrows and rerolls what lies between
+        /// them; from then on that is the field the session shows, hides and starts on.
+        /// </summary>
+        public void Adopt(PreparedField field)
+        {
+            Prepared = field;
+            LastFailure = null;
         }
 
         /// <summary>
@@ -226,7 +238,7 @@ namespace ArHunt
                 return false;
             if (jobIsReshuffle && Prepared != null && result.SameHolesAs(Prepared))
             {
-                LastFailure = "같은 배치";
+                LastFailure = SameLayout;
                 return false;
             }
             Prepared = result;

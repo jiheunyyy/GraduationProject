@@ -22,6 +22,8 @@ namespace SignalHunter
         /// <summary>Heights shared by every screen: the one main action of a screen, and ordinary controls (title ribbon, back, craft).</summary>
         public const float MainHeight = 76,
             ControlHeight = 52;
+        /// <summary>The dark veil a popup lays over the page under it.</summary>
+        public static readonly Color Scrim = new Color(.13f, .08f, .05f, .7f);
         public static readonly Color Ink = new Color32(74, 52, 32, 255),
             InkSoft = new Color32(132, 104, 76, 255);
         public static readonly Color Light = new Color32(255, 246, 224, 255),

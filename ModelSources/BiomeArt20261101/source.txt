@@ -5,3 +5,4 @@ Flower (revised): olive meadow grass base with scattered cream daisies and pale 
 Swamp: dark olive brown wet mud, subtle shallow pool shapes, no plants, stones or bubbles.
 Leaves: dark warm ochre brown ground, simplified ochre and burnt orange oak leaves.
 Source PNGs remain untouched. ApplyBiomeArt performs game import resizing and mean-luminance calibration against the original textures. Mirror wrapping avoids hard value discontinuities at image borders. These are albedo maps, not rendered game screenshots.
+2026-11-27: the project owner confirmed these four images were made with ChatGPT's image generation (OpenAI); no third-party artwork was downloaded for them.

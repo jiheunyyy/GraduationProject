@@ -110,7 +110,7 @@ namespace ArHunt
             }
 #endif
             float ms = frameTotal * 1000 / Mathf.Max(1, frames);
-            Debug.Log(
+            DeviceLog.Detail(
                 $"[FieldPerformance] quality=fixed thermal={status} headroom={headroom:F2} frame={ms:F1}ms scan={app.FloorScanner?.ProcessingMs:F1}ms cells={app.FloorScanner?.ObservedCount} light={app.Lighting.Policy}/{app.Lighting.Mode}/{app.Lighting.AppliedIntensity:F3} color={app.Lighting.AppliedColor} estimate={app.Lighting.EstimateSource} supported={app.Lighting.AmbientSupported} stats={app.Lighting.MeasurementSummary} ambient=scene"
             );
             elapsed = frameTotal = 0;

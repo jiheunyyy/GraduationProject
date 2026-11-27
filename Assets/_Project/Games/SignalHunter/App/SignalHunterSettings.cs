@@ -28,7 +28,7 @@ namespace SignalHunter
         public void DrawSettings(float w, float h)
         {
             var hud = session.FlowHud;
-            CozyGui.Scrim(w, h, new Color(.13f, .08f, .05f, .7f));
+            CozyGui.Scrim(w, h, SignalSkin.Scrim);
             var panel = SignalSkin.PopupRect(w, h);
             if (HuntHud.DismissOutside(panel, Event.current))
             {

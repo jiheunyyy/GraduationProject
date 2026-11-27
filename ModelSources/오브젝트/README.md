@@ -10,7 +10,7 @@ GLB는 `Tools/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메시, 색�
 | --- | --- | --- |
 | Kenney (Nature Kit 2.1, Food Kit 2.0) | CC0 | 선택 |
 | Quaternius, BlenderVoyage (poly.pizza) | CC0 | 선택 |
-| Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (poly.pizza) | CC BY 3.0 | **필수** — 앱 첫 화면 하단에 표기 |
+| Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (poly.pizza) | CC BY 3.0 | **필수** — 게임 설정의 "출처" 탭에 표기 |
 | SunnyBuns (Sketchfab) | CC BY 4.0 | **필수** — 같은 줄에 표기 |
 
 ## 오브젝트

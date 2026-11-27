@@ -142,7 +142,7 @@ namespace ArHunt
                 DepthFloor = null;
                 depthFloorFrames = 0;
                 depthFloorReason = "board-moved";
-                Debug.Log(
+                DeviceLog.Detail(
                     $"[FloorScan] floor followed {step * 100:+0.0;-0.0}cm, offset {offset * 100:+0.0;-0.0}cm; planes:{input.PlaneSummary()}"
                 );
                 return;

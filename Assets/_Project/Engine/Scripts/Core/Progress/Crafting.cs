@@ -72,11 +72,11 @@ namespace ArHunt.Core
                 return CraftStatus.AlreadyLearned;
             if (data.gold < GoldCost)
                 return CraftStatus.InsufficientGold;
-            if (materials.Any(i => (data.inventory.materials.Find(m => m.id == i.Id)?.quantity ?? 0) < i.Amount))
+            if (materials.Any(i => data.inventory.MaterialCount(i.Id) < i.Amount))
                 return CraftStatus.InsufficientMaterials;
             if (
                 !string.IsNullOrWhiteSpace(ItemId)
-                && (long)(data.inventory.items.Find(i => i.id == ItemId)?.quantity ?? 0) + Amount > int.MaxValue
+                && (long)data.inventory.Count(ItemId) + Amount > int.MaxValue
             )
                 return CraftStatus.InventoryFull;
             return CraftStatus.Ready;
@@ -87,7 +87,7 @@ namespace ArHunt.Core
         {
             if (string.IsNullOrWhiteSpace(operationId))
                 throw new ArgumentException("Craft operation ID required");
-            string source = "craft:" + operationId;
+            string source = RewardIds.Craft(operationId);
             if (data.grantedSources.Contains(source))
                 return CraftStatus.Duplicate;
             var status = Check(data);

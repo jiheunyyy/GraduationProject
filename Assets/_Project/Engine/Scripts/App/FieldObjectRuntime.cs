@@ -131,9 +131,13 @@ namespace ArHunt
             if (definition.effectClip)
                 play(placement.Position, definition.effectClip, 1, definition.presentation.effectVolume);
             showRequest(placement.Position);
+            // The label says what the object does, not only that it was used (players asked what the objects are
+            // for), one fact a line: what it does, how far it reaches, how many uses are left.
             return ShowObjectFeedback(
                 index,
-                definition.usesPerRound > 0 ? $"사용했어요\n남은 횟수 {state.UsesLeft}회" : "사용했어요",
+                (kind == HuntInputKind.LureAt ? "몬스터를 끌어와요" : "몬스터를 쫓아요")
+                    + $"\n{definition.radius:0.#}m 안"
+                    + (definition.usesPerRound > 0 ? $"\n남은 {state.UsesLeft}회" : ""),
                 $"{definition.Id}: {kind} 반경 {definition.radius:F1}m"
             );
         }

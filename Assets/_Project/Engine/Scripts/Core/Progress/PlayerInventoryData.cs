@@ -35,9 +35,14 @@ namespace ArHunt.Core
         public List<string> carried = new List<string>();
         public const int CarriedLimit = 4;
 
+        /// <summary>How many of an item are owned (0 when none).</summary>
+        public int Count(string itemId) => items.Find(i => i.id == itemId)?.quantity ?? 0;
+
+        /// <summary>How many of a material are owned (0 when none).</summary>
+        public int MaterialCount(string materialId) => materials.Find(m => m.id == materialId)?.quantity ?? 0;
+
         /// <summary>The carried items that are in stock, in order, cut at the limit: what a hunt starts with.</summary>
-        public IEnumerable<string> CarriedInStock() =>
-            carried.Where(id => (items.Find(i => i.id == id)?.quantity ?? 0) > 0).Take(CarriedLimit);
+        public IEnumerable<string> CarriedInStock() => carried.Where(id => Count(id) > 0).Take(CarriedLimit);
 
         public void NormalizeAndValidate()
         {

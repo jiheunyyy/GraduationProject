@@ -185,23 +185,30 @@ namespace ArHunt
             {
                 int retrySeed = Layers.NextSeed(false, LayoutSeed);
                 Layers.Rebuild(Grid, Placement, retrySeed, true);
-                var field = new PreparedField(
-                    Grid,
-                    holes,
-                    Biomes,
-                    Objects,
-                    retrySeed,
-                    Prepared.Spacing,
-                    Prepared.EdgeMargin,
-                    Prepared.Coverage,
-                    Prepared.Score,
-                    Prepared.Total,
-                    "Retry biome shuffle"
+                // The rerolled layers become the prepared field: hiding the field and showing it again (a step back
+                // on the start card) brings back these layers and the quests chosen for them, not the ones from
+                // before the retry.
+                Preparer.Adopt(
+                    new PreparedField(
+                        Grid,
+                        holes,
+                        Biomes,
+                        Objects,
+                        retrySeed,
+                        Prepared.Spacing,
+                        Prepared.EdgeMargin,
+                        Prepared.Coverage,
+                        Prepared.Score,
+                        Prepared.Total,
+                        "Retry biome shuffle"
+                    )
                 );
-                Quests = settings.questsEnabled
-                    ? QuestSet.Select(Capabilities(field), retrySeed ^ 0x9E57, database: settings.questDatabase)
-                    : new QuestSet(System.Array.Empty<Quest>(), retrySeed);
+                ApplyPrepared(Prepared);
             }
+            // A retry on the phone comes back to the start card, which goes on showing the field: its burrows, taken
+            // off the floor with the round above, return to it.
+            if (!Desktop && Preparation != null && Preparation.FieldShown)
+                ShowPrepared();
             // After the layers: the round judges biome visits against the biomes shown (a rebuilt layout included), not the prepared ones.
             Round.SetBiomes(Layers.ActiveBiomes);
             objectRuntime.Reset();

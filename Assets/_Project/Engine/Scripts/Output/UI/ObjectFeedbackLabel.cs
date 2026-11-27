@@ -73,9 +73,14 @@ namespace ArHunt
                 split < 0
                     ? message
                     : message.Substring(0, split) + "\n<size=22>" + message.Substring(split + 1) + "</size>";
+            // One line of the message's own size, and a smaller line for each one after it.
+            int smaller = 0;
+            foreach (char c in message)
+                if (c == '\n')
+                    smaller++;
             GetComponent<RectTransform>().sizeDelta = new Vector2(
                 Mathf.Clamp(label.preferredWidth + 36, 220, 400),
-                split < 0 ? 76 : 104
+                76 + 28 * smaller
             );
             until = Time.realtimeSinceStartupAsDouble + 2.5;
             gameObject.SetActive(true);

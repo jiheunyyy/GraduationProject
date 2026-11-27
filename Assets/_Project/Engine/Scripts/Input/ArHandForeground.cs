@@ -546,7 +546,7 @@ namespace ArHunt
         {
             if (view.Visible)
             {
-                Debug.Log($"[HandMask] hide={reason} ageMs={(now - maskTime) * 1000:F0} misses={missingMasks}");
+                DeviceLog.Detail($"[HandMask] hide={reason} ageMs={(now - maskTime) * 1000:F0} misses={missingMasks}");
                 view.Hide();
             }
             maskTime = double.NegativeInfinity;

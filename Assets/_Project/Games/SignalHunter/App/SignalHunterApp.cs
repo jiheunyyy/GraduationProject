@@ -23,6 +23,16 @@ namespace SignalHunter
 
         public Page CurrentPage { get; private set; } = Page.Title;
 
+        /// <summary>
+        /// Development aids - the debug toggle that shows the hidden monster, and the F9/F10 keys - exist in the
+        /// editor and in the test build only; the build players get has neither.
+        /// </summary>
+#if UNITY_EDITOR || SIGNAL_TEST_UNLOCK
+        public static readonly bool DeveloperTools = true;
+#else
+        public static readonly bool DeveloperTools = false;
+#endif
+
         /// <summary>The hunt target asset the catalog falls back to; verification restores the session to it.</summary>
         public MonsterDefinition FallbackMonster { get; private set; }
         int tab;
@@ -61,6 +71,7 @@ namespace SignalHunter
             useGUILayout = false;
             fade = new SignalHunterFade(() => session.Boss.Active);
             session.FrontEnd = this;
+            session.DebugToggleOffered = DeveloperTools;
             session.CameraSignsAllowed = () => !ManualSigns;
             gameObject.AddComponent<SignalAudio>().Initialize(catalog.presentation);
             SignalSkin.Apply(catalog.presentation);
@@ -72,6 +83,7 @@ namespace SignalHunter
         void Update()
         {
             TickProgress();
+            TickPermissions();
             fade.Tick();
             var battle = session.Boss;
             if (
@@ -83,10 +95,11 @@ namespace SignalHunter
                 && battle.LastResult != null
             )
                 FadeThrough(() => battle.Exit(false));
-            // Development aid on a PC: F9 opens everything on this save and leaves the crafting to do by hand;
-            // Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
+            // Development aid (see DeveloperTools): F9 opens everything on this save and leaves the crafting to do by
+            // hand; Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame && session.Opening && CurrentPage != Page.Title)
+            bool developerKeys = DeveloperTools && keyboard != null && session.Opening && CurrentPage != Page.Title;
+            if (developerKeys && keyboard.f9Key.wasPressedThisFrame)
             {
                 notice = UnlockEverythingForTesting(keyboard.shiftKey.isPressed);
                 SignalAudio.Play("levelup");
@@ -95,7 +108,7 @@ namespace SignalHunter
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 OnBackKey();
             // F10 shows the level-up popup for the level the save is at (nothing changes), to look at it at any level.
-            if (keyboard != null && keyboard.f10Key.wasPressedThisFrame && session.Opening && CurrentPage != Page.Title)
+            if (developerKeys && keyboard.f10Key.wasPressedThisFrame)
                 PreviewLevelUp(Mathf.Max(1, Progress.Player.Level - 1), Mathf.Max(2, Progress.Player.Level));
             SignalAudio.Music(VerificationMode ? null : MusicFor(session));
             if (session.Opening && !wasOpening && CurrentPage != Page.Title)
@@ -168,15 +181,17 @@ namespace SignalHunter
             Navigate(Page.Home);
         }
 
+        /// <summary>Settings or the records are open over the menu: the menu under them takes no action.</summary>
+        bool PopupOpen => session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen;
+
         /// <summary>Whether a hunt can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
         bool ExplorationAllowed()
         {
-            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen)
+            if (!session.Opening || PopupOpen)
                 return false;
-            Progress.Player.Data.explorationCharges.Refresh(Now);
-            if (!VerificationMode && catalog.chargesEnabled && Progress.Player.Data.explorationCharges.current == 0)
+            if (!VerificationMode && catalog.chargesEnabled && Progress.ExplorationCharges(Now).current == 0)
             {
-                notice = ChargeHint(Progress.Player.Data.explorationCharges, "AP");
+                notice = ChargeHint(Progress.ExplorationCharges(Now), "AP");
                 return false;
             }
             return true;
@@ -184,16 +199,30 @@ namespace SignalHunter
 
         public void BeginExploration()
         {
-            if (!ExplorationAllowed())
+            if (!ExplorationAllowed() || !CameraAllowed(BeginExploration))
                 return;
             session.FlowHud.StartGame();
         }
 
         public void BeginBoss()
         {
-            if (!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen)
+            if (!session.Opening || PopupOpen)
                 return;
             BeginStage(1);
+        }
+
+        // What the 탐험 and 도전 buttons do. The camera permission is settled before the screen fades, so that the
+        // fade only starts on a way that is open; once the permission is given the same entry runs again.
+        void EnterExploration()
+        {
+            if (ExplorationAllowed() && CameraAllowed(EnterExploration))
+                FadeThrough(BeginExploration, () => CameraSees);
+        }
+
+        void EnterStage(int stage)
+        {
+            if (StageAllowed(stage) && CameraAllowed(() => EnterStage(stage)))
+                FadeThrough(() => BeginStage(stage), () => session.Boss.BattleRoot != null);
         }
 
         // The title screen has no button: the logo drops in over the scenery and a touch anywhere washes the
@@ -204,13 +233,18 @@ namespace SignalHunter
         float titleShown = -1,
             titleLeft = -1;
 
-        /// <summary>Leaves the title screen for the home screen (what a touch on the title does).</summary>
+        /// <summary>
+        /// Leaves the title screen for the home screen (what a touch on the title does). This is also where the game
+        /// asks for the camera and the microphone, once and together, if either is still missing.
+        /// </summary>
         public void EnterFromTitle()
         {
             if (CurrentPage != Page.Title || titleLeft >= 0)
                 return;
             titleLeft = Time.unscaledTime;
             SignalAudio.Play("confirm");
+            if (!VerificationMode)
+                DevicePermissions.RequestMissing();
         }
 
         void DrawTitle(float w, float h, float top, float bottom)
@@ -308,6 +342,11 @@ namespace SignalHunter
                 quitAsked = false;
                 return;
             }
+            if (cameraRefused)
+            {
+                CloseCameraNotice();
+                return;
+            }
             if (session.FlowHud.SettingsOpen)
             {
                 session.FlowHud.CloseSettings();
@@ -362,7 +401,7 @@ namespace SignalHunter
                 return;
             }
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .7f), 0);
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
             var panel = new Rect(48, (h - 212) * .5f, w - 96, 212);
             SignalSkin.Popup(panel);
             CozyGui.Title(
@@ -410,7 +449,7 @@ namespace SignalHunter
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
             bool inert = CozyGui.Inert;
-            if (LevelUpShowing || CraftedShowing || DetailShowing || quitAsked)
+            if (LevelUpShowing || CraftedShowing || DetailShowing || quitAsked || cameraRefused)
                 CozyGui.Inert = true;
             try
             {
@@ -423,6 +462,7 @@ namespace SignalHunter
             DrawDetail(w, h);
             DrawLevelUp(w, h);
             DrawCrafted(w, h);
+            DrawCameraNotice(w, h);
             DrawQuitAsk(w, h);
             DrawTitleWash(w, h);
         }
@@ -578,11 +618,11 @@ namespace SignalHunter
             DrawCatalogPage(ix, iy, iw, ih);
         }
 
-        // The list of boss stages: who waits at each, what it pays, and the way in.
+        // The list of boss stages: who waits at each, and the way in.
         void DrawBossStages(float ix, float iy, float iw, float ih)
         {
             // Only BP is spent here. Each stage shows who waits there, like the codex: a silhouette until it opens.
-            DrawCharges(new Rect(ix, iy, iw, ChargeLine), "BP", "charge_bp", Progress.Player.Data.bossCharges);
+            DrawCharges(new Rect(ix, iy, iw, ChargeLine), "BP", "charge_bp", Progress.BossCharges(Now));
             const float row = 120,
                 tall = 108,
                 portrait = 84;
@@ -637,20 +677,12 @@ namespace SignalHunter
                     TextAnchor.MiddleLeft,
                     true
                 );
-                // What the stage pays, one fact against each edge; a cleared or closed stage says only that.
+                // Under the name: only where the stage stands (cleared, or what opens it). What it pays is not listed.
                 string state =
                     stage.stage <= cleared ? "클리어"
-                    : open ? $"경험치 {stage.experienceReward}"
+                    : open ? ""
                     : $"{stage.stage - 1}단계를 클리어하면 열려요";
                 SignalSkin.Text(new Rect(tx, card.y + 62, tw, 34), state, 15, true, TextAnchor.UpperLeft);
-                if (open && stage.stage > cleared)
-                    SignalSkin.Coins(
-                        new Rect(tx, card.y + 60, tw, 22),
-                        stage.goldReward.ToString("N0"),
-                        15,
-                        true,
-                        true
-                    );
                 // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
                 float bx = card.xMax - 14 - button;
                 if (open)
@@ -671,9 +703,7 @@ namespace SignalHunter
                     SignalSkin.DrawIcon(new Rect(bx + button - 44, card.y + 34, 32, 32), SignalSkin.Icon("lock"), true);
                 if (chosen)
                 {
-                    int entered = stage.stage;
-                    if (StageAllowed(entered))
-                        FadeThrough(() => BeginStage(entered), () => session.Boss.BattleRoot != null);
+                    EnterStage(stage.stage);
                     break;
                 }
             }
@@ -766,7 +796,7 @@ namespace SignalHunter
                 new Rect(left, spendY, slot, lines),
                 "AP",
                 "charge_ap",
-                d.explorationCharges,
+                Progress.ExplorationCharges(Now),
                 false,
                 SignalSkin.Light
             );
@@ -774,7 +804,7 @@ namespace SignalHunter
                 new Rect(left + slot + 6, spendY, slot, lines),
                 "BP",
                 "charge_bp",
-                d.bossCharges,
+                Progress.BossCharges(Now),
                 false,
                 SignalSkin.Light
             );
@@ -848,8 +878,7 @@ namespace SignalHunter
             }
             if (Choice(panel.x + pad, "탐험", "action_explore", "charge_ap", SignalSkin.Tone.Gold))
             {
-                if (ExplorationAllowed())
-                    FadeThrough(BeginExploration, () => CameraSees);
+                EnterExploration();
                 return;
             }
             if (Choice(panel.x + pad + half + 12, "토벌", "action_boss", "charge_bp", SignalSkin.Tone.Red))

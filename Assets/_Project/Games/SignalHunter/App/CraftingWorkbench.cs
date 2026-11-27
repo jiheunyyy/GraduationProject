@@ -75,7 +75,7 @@ namespace SignalHunter
             for (int i = 0; i < Selected.ingredients.Length; i++)
             {
                 var ingredient = Selected.ingredients[i];
-                int have = data.inventory.materials.Find(m => m.id == ingredient.material.id)?.quantity ?? 0;
+                int have = data.inventory.MaterialCount(ingredient.material.id);
                 Need(
                     i,
                     ingredient.material.icon

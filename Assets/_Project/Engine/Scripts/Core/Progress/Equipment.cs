@@ -30,7 +30,7 @@ namespace ArHunt.Core
                 return EquipStatus.NoChange;
             if (itemId != null)
             {
-                int owned = inventory.items.Find(i => i.id == itemId)?.quantity ?? 0;
+                int owned = inventory.Count(itemId);
                 if (owned <= inventory.equipped.Count(e => e.slotId != slotId && e.itemId == itemId))
                     return EquipStatus.NotOwned;
             }
@@ -58,11 +58,11 @@ namespace ArHunt.Core
                 inventory.carried.Remove(itemId);
                 return EquipStatus.Completed;
             }
-            if ((inventory.items.Find(i => i.id == itemId)?.quantity ?? 0) <= 0)
+            if (inventory.Count(itemId) <= 0)
                 return EquipStatus.NotOwned;
             if (carried)
                 return EquipStatus.NoChange;
-            inventory.carried.RemoveAll(id => (inventory.items.Find(i => i.id == id)?.quantity ?? 0) <= 0);
+            inventory.carried.RemoveAll(id => inventory.Count(id) <= 0);
             if (inventory.carried.Count >= PlayerInventoryData.CarriedLimit)
                 return EquipStatus.Full;
             inventory.carried.Add(itemId);

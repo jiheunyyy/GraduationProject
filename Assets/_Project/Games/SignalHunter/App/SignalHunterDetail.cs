@@ -34,7 +34,7 @@ namespace SignalHunter
             if (!DetailShowing)
                 return;
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .7f), 0);
+                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
             // One window, one size, for every entry: what it holds starts at the top and the rest stays empty.
             var panel = SignalSkin.PopupRect(w, h);
             SignalSkin.Popup(panel);
@@ -86,7 +86,7 @@ namespace SignalHunter
             a =>
             {
                 var inventory = Progress.Player.Data.inventory;
-                int count = inventory.items.Find(s => s.id == item.id)?.quantity ?? 0;
+                int count = inventory.Count(item.id);
                 bool usable = item.consumable,
                     taken = count > 0 && inventory.carried.Contains(item.id);
                 int room = PlayerInventoryData.CarriedLimit - inventory.CarriedInStock().Count();
@@ -202,7 +202,7 @@ namespace SignalHunter
                 var data = Progress.Player.Data;
                 bool available = s.Available(Progress.Player.Level, data.craftedSpellIds);
                 var element = catalog.elements.FirstOrDefault(e => e && e.id == s.elementId);
-                var recipe = catalog.recipes.FirstOrDefault(c => c && c.resultSpell == s);
+                var recipe = catalog.RecipeFor(s);
                 DetailHeader(a, available ? s.displayName : "???");
                 if (available)
                 {
@@ -272,20 +272,20 @@ namespace SignalHunter
             }
             else if (kind == "material")
             {
-                var m = catalog.materials.FirstOrDefault(x => x && x.id == id);
+                var m = catalog.Material(id);
                 if (!m)
                     return false;
                 detail = StackDetail(
                     m.id,
                     m.icon,
                     m.displayName,
-                    data.inventory.materials.Find(o => o.id == id)?.quantity ?? 0,
+                    data.inventory.MaterialCount(id),
                     m.description
                 );
             }
             else if (kind == "item")
             {
-                var i = catalog.items.FirstOrDefault(x => x && x.id == id);
+                var i = catalog.Item(id);
                 if (!i)
                     return false;
                 if (i.kind == ItemKind.Equipment)

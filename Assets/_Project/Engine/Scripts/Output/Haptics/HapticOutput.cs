@@ -273,7 +273,7 @@ namespace ArHunt
                 index < 0 || !cell.Observed ? "미관측 칸 → 기본 흙"
                 : settings.virtualMaterialZones ? "가상 구역(카메라 색 아님)"
                 : "카메라 색 규칙";
-            Debug.Log(
+            DeviceLog.Detail(
                 $"[MoleMaterial] mole=({position.x:F2}, {position.y:F2})m cell={index} {(cell.Observed ? FloorMaterials.Rgb(cell.Color) : "RGB 없음")} → {material}({FloorMaterials.Korean(material)}) · {source} · 진동/소리 패턴 {material}"
             );
         }

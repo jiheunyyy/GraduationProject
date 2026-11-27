@@ -144,10 +144,15 @@ public static class VerifyGameplayData
             var db = scope.Own(Object.Instantiate(original));
             var spell = scope.Own(Object.Instantiate(original.spells.First(s => s.sequence.Length == 1)));
             db.spells = new[] { spell };
+            // A spell with a flipbook sheet plays it over the target (every Signal Hunter spell); one without draws
+            // the plain ray. Either way it is the spell's own data that decides what is shown and for how long.
+            bool flipbook = spell.presentation.HasEffect;
             spell.presentation.color = Color.magenta;
             spell.presentation.startWidth = .08f;
             spell.presentation.endWidth = .12f;
             spell.presentation.seconds = 1;
+            // Longer than the 0.8 s a sheet plays by default.
+            spell.presentation.effectSeconds = 1.4f;
             try
             {
                 app.settings.attackSpells = db;
@@ -157,6 +162,37 @@ public static class VerifyGameplayData
                 app.Boss.Recognize(spell.sequence[0]);
                 if (!app.Boss.Attack())
                     throw new Exception("Attack not available");
+                if (flipbook)
+                {
+                    var effect = Object
+                        .FindObjectsByType<MeshRenderer>()
+                        .FirstOrDefault(r => r.name == "Spell flipbook" && r.gameObject.activeInHierarchy);
+                    if (!effect)
+                        throw new Exception("A spell with a sheet shows no flipbook");
+                    if (Object.FindObjectsByType<LineRenderer>().Any(r => r.name == "Test spell ray" && r.enabled))
+                        throw new Exception("A spell with a sheet also draws the ray");
+                    if (effect.sharedMaterial.mainTexture != spell.presentation.effectSheet)
+                        throw new Exception("Spell renderer ignores the sheet");
+                    var cell = effect.sharedMaterial.mainTextureScale;
+                    if (
+                        Mathf.Abs(cell.x - 1f / spell.presentation.effectColumns) > .001f
+                        || Mathf.Abs(cell.y - 1f / spell.presentation.effectRows) > .001f
+                    )
+                        throw new Exception("Spell renderer ignores the sheet's columns and rows");
+                    await Task.Delay(1000);
+                    if (!effect.gameObject.activeInHierarchy)
+                        throw new Exception("Spell lifetime stayed at the default");
+                    await Task.Delay(900);
+                    if (effect.gameObject.activeInHierarchy)
+                        throw new Exception("Spell did not expire");
+                    var shown = new[]
+                    {
+                        "Spell sheet, columns and rows drive the flipbook; no ray is drawn",
+                        "Custom lifetime exceeds the default",
+                        "Custom lifetime expires",
+                    };
+                    return new { passed = shown.Length, checks = shown };
+                }
                 var beam = Object.FindObjectsByType<LineRenderer>().First(r => r.name == "Test spell ray");
                 if (
                     beam.sharedMaterial.GetColor("_BaseColor") != Color.magenta

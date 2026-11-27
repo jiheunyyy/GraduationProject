@@ -32,6 +32,18 @@ namespace SignalHunter
             { "쓸 수 있는 아이템이 없어요", "가방이 비어 있어요.\n인벤토리에서 아이템을 장착하면 가져올 수 있어요." },
         };
         const string StorageHint = "저장 복구 중이에요. 잠시 후 다시 시도해 주세요";
+
+        // Credits for what only this game ships. Sources and what was changed are recorded per file in
+        // ModelSources/SignalHunter/README.md.
+        const string OwnCredits =
+            "배경, 앱 아이콘: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치, 아이콘은 일부를 잘라 사용)\n"
+            + "UI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 잘라 내기, 색 변경, 확대)\n"
+            + "아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0, 일부 색 변경)\n"
+            + "효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n"
+            + "음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n"
+            + "마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n"
+            + "몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n"
+            + "보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
         readonly Dictionary<string, MonsterPortrait> previews = new Dictionary<string, MonsterPortrait>();
 
         void ClearPreviews()
@@ -97,34 +109,32 @@ namespace SignalHunter
                     : catalog.BattleElementsFor(monster.id, stage, Progress.Player.Data.inventory);
             session.SpellAvailable = spell =>
                 VerificationMode || spell.Available(Progress.Player.Level, Progress.Player.Data.craftedSpellIds);
-            session.BattleResultText = id => RewardText("battle:" + id);
-            session.HuntResultText = id => RewardText("round:" + id);
+            session.BattleResultText = id => RewardText(RewardIds.Battle(id));
+            session.HuntResultText = id => RewardText(RewardIds.Round(id));
             // Spending is locked while the save cannot be written (unreadable, future version, pending writes):
             // a fresh in-memory profile would otherwise hand out the full budget again (see ProgressStore.CanSpend).
             session.CanRetryBoss = () =>
             {
-                Progress.Player.Data.bossCharges.Refresh(Now);
                 return VerificationMode
-                    || (Progress.CanSpend && (!catalog.chargesEnabled || Progress.Player.Data.bossCharges.current > 0));
+                    || (Progress.CanSpend && (!catalog.chargesEnabled || Progress.BossCharges(Now).current > 0));
             };
             session.BossRetryHint = () =>
-                !Progress.CanSpend ? StorageHint : ChargeHint(Progress.Player.Data.bossCharges, "BP");
+                !Progress.CanSpend ? StorageHint : ChargeHint(Progress.BossCharges(Now), "BP");
             session.HuntRetryHint = () =>
-                !Progress.CanSpend ? StorageHint : ChargeHint(Progress.Player.Data.explorationCharges, "AP");
+                !Progress.CanSpend ? StorageHint : ChargeHint(Progress.ExplorationCharges(Now), "AP");
             session.HuntRetryText = () => "다시 도전";
             session.BossRetryText = () => "다시 도전";
             session.BossRestarted = id =>
             {
                 if (catalog.chargesEnabled)
-                    RecordProgress(new ProgressEvent("bossSpend:" + id, ProgressEventKind.BossSpend, 0, Now));
+                    RecordProgress(new ProgressEvent(RewardIds.BossSpend(id), ProgressEventKind.BossSpend, 0, Now));
             };
             session.CanStartHunt = round =>
             {
-                Progress.Player.Data.explorationCharges.Refresh(Now);
                 return VerificationMode
                     || (
                         Progress.CanSpend
-                        && (!catalog.chargesEnabled || Progress.Player.Data.explorationCharges.current > 0)
+                        && (!catalog.chargesEnabled || Progress.ExplorationCharges(Now).current > 0)
                     );
             };
             session.HuntStarted += OnHuntStarted;
@@ -134,45 +144,28 @@ namespace SignalHunter
             session.HuntInventorySource = () => VerificationMode ? null : HuntSupplies();
             session.HuntItemUsed += OnHuntItemUsed;
             session.HuntAbandoned += OnHuntAbandoned;
-            session.ExtraCredits =
-                "시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경, 확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0, 일부 색 변경)\n효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
-            // This game's whole credits: its own lines first (it uses its own font, so the shared font line is left out),
-            // then the shared lines for what it also ships (objects, the mole, hunt sounds, voice recognition).
-            string shared = FlowHud.ModelCredits;
+            // This game's whole credits: the ARCore notice, its own lines (its font goes first on the font line), then
+            // the shared lines for what it also ships (objects, the mole, hunt sounds, libraries, voice recognition).
             session.ProductCredits =
-                session.ExtraCredits.Replace("시그널 헌터 글꼴:", "글꼴:") + shared.Substring(shared.IndexOf('\n'));
+                FlowHud.ArCoreNotice
+                + "\n글꼴: Mushsooni - 물마루 (SIL OFL 1.1), "
+                + FlowHud.FontCredits
+                + "\n"
+                + OwnCredits
+                + "\n"
+                + FlowHud.SharedCredits;
             session.Wording = text => wording.TryGetValue(text, out var replaced) ? replaced : null;
-            EnsureStartingRecipes();
+            EnsureStartingKit();
         }
 
-        /// <summary>The hunt's bag is what the player chose to carry in the menu's inventory: up to four owned
-        /// consumables with a hunt effect, each at its owned quantity, in the order they were chosen. Whatever was
-        /// not chosen stays at home, as do materials and equipment.</summary>
-        public HuntInventory HuntSupplies()
-        {
-            var owned = Progress.Player.Data.inventory.items;
-            var usable = Progress
-                .Player.Data.inventory.CarriedInStock()
-                .Select(id => catalog.items.FirstOrDefault(i => i && i.id == id))
-                .Where(i => i && i.kind == ItemKind.Consumable && i.consumable)
-                .ToArray();
-            var inventory = new HuntInventory(
-                usable.Select(i =>
-                {
-                    var d = i.consumable.Snapshot();
-                    return new HuntItemDefinition(i.id, i.displayName, d.Description, d.Effect, d.Duration, d.Range);
-                })
-            );
-            foreach (var item in usable)
-                inventory.Add(item.id, owned.Find(s => s.id == item.id).quantity);
-            return inventory;
-        }
+        /// <summary>The hunt's bag for the saved inventory as it is now (see PlayerLoadout.HuntSupplies).</summary>
+        public HuntInventory HuntSupplies() => PlayerLoadout.HuntSupplies(Progress.Player.Data.inventory, catalog);
 
         // Used means spent, whatever the hunt's outcome. Saved through the reward path (queued and retried on failure).
         void OnHuntItemUsed(HuntRound round, string itemId) =>
             RecordProgress(
                 new ProgressEvent(
-                    "use:" + round.RoundId + ":" + Guid.NewGuid().ToString("N"),
+                    RewardIds.ItemUse(round.RoundId, Guid.NewGuid().ToString("N")),
                     ProgressEventKind.ItemUse,
                     0,
                     Now,
@@ -180,15 +173,22 @@ namespace SignalHunter
                 )
             );
 
-        /// <summary>Starting recipes are known without a save write; they are persisted with the next ordinary save.
-        /// Called again after recovery replaces the player model.</summary>
-        void EnsureStartingRecipes()
+        /// <summary>
+        /// What a hunter has from the start: the starting recipes (known without a save write, so they are given
+        /// again after a recovery replaced the player model) and, once per save, the starting gold and consumables.
+        /// </summary>
+        void EnsureStartingKit()
         {
-            var known = Progress.Player.Data.knownRecipeIds;
-            foreach (var recipe in catalog.startingRecipes)
-                if (recipe && !known.Contains(recipe.id))
-                    known.Add(recipe.id);
+            Progress.KnowRecipes(catalog.startingRecipes.Where(recipe => recipe).Select(recipe => recipe.id));
+            if (!startingSuppliesGiven)
+                startingSuppliesGiven = Progress.GrantStartingSupplies(
+                    catalog.startingGold,
+                    catalog.startingItems.Select(s => new LootStack(s.item.id, s.quantity))
+                );
         }
+
+        // Asked of the save once it answers yes; until then (a save that cannot be written yet) every tick asks again.
+        bool startingSuppliesGiven;
 
         void Start()
         {
@@ -278,7 +278,7 @@ namespace SignalHunter
                 return "이미 지급된 보상";
             return $"경험치 +{grant.Experience}"
                 + (grant.LeveledUp ? $"\n레벨 업! Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}" : "")
-                + (id.StartsWith("battle:") ? $"\n골드 +{grant.Gold:N0} G" : "")
+                + (RewardIds.IsBattle(id) ? $"\n골드 +{grant.Gold:N0} G" : "")
                 + LootText(grant.Loot);
         }
 
@@ -288,11 +288,11 @@ namespace SignalHunter
                 return "";
             var lines = loot
                 .Materials.Select(m =>
-                    $"{catalog.materials.FirstOrDefault(a => a.id == m.Id)?.displayName ?? m.Id} ×{m.Quantity}"
+                    $"{catalog.Material(m.Id)?.displayName ?? m.Id} ×{m.Quantity}"
                 )
                 .Concat(
                     loot.Recipes.Select(id =>
-                        (catalog.recipes.FirstOrDefault(r => r.id == id)?.displayName ?? id) + " 획득"
+                        (catalog.Recipe(id)?.displayName ?? id) + " 획득"
                     )
                 );
             return "\n" + string.Join("\n", lines);
@@ -308,7 +308,7 @@ namespace SignalHunter
         {
             if (Progress == null || VerificationMode)
                 return;
-            EnsureStartingRecipes();
+            EnsureStartingKit();
             if (Time.unscaledTime >= retryAt)
             {
                 retryAt = Time.unscaledTime + 2;
@@ -350,7 +350,7 @@ namespace SignalHunter
                         + "-"
                         + updated.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
-                bool prepared = Progress.Player.Granted("test-install:" + testInstallId);
+                bool prepared = Progress.Player.Granted(RewardIds.TestInstall(testInstallId));
                 if (!Progress.PrepareTestInstall(testInstallId, catalog, Now))
                     return;
                 PlayerPrefs.SetString(session.PreferenceKey("TestUnlocked"), testInstallId);
@@ -395,6 +395,22 @@ namespace SignalHunter
                 session.Capture.Hold = null;
                 session.HuntItemUsed -= OnHuntItemUsed;
                 session.HuntAbandoned -= OnHuntAbandoned;
+                // Every hook InitializeProgress gave the session goes back with the game: a session that outlives
+                // this component must not keep calling into it.
+                session.SelectMonster = null;
+                session.FieldNote = null;
+                session.PlayerRules = null;
+                session.BattleDrops = null;
+                session.BattleElementRules = null;
+                session.SpellAvailable = null;
+                session.BattleResultText = session.HuntResultText = null;
+                session.CanRetryBoss = null;
+                session.BossRetryHint = session.HuntRetryHint = session.HuntRetryText = session.BossRetryText = null;
+                session.BossRestarted = null;
+                session.CanStartHunt = null;
+                session.HuntInventorySource = null;
+                session.Wording = null;
+                session.ProductCredits = null;
                 if (session.Boss)
                     session.Boss.Completed -= OnBattleCompleted;
             }
@@ -415,7 +431,7 @@ namespace SignalHunter
         {
             // The result screens that showed the previous round's rewards are gone.
             if (!VerificationMode)
-                Progress.ForgetResults("round:", "battle:");
+                Progress.ForgetResults(RewardIds.RoundPrefix, RewardIds.BattlePrefix);
             Rewards.StartHunt(round.RoundId, session.ActiveHuntMonster.id, catalog.chargesEnabled, Now);
         }
 
@@ -440,8 +456,7 @@ namespace SignalHunter
         {
             if (
                 !session.Opening
-                || session.FlowHud.SettingsOpen
-                || session.FlowHud.RecordsOpen
+                || PopupOpen
                 || session.Boss.Active
                 || stage < 1
                 || stage > catalog.bosses.Length
@@ -454,8 +469,7 @@ namespace SignalHunter
                 notice = StorageHint;
                 return false;
             }
-            var charges = Progress.Player.Data.bossCharges;
-            charges.Refresh(Now);
+            var charges = Progress.BossCharges(Now);
             if (!VerificationMode && catalog.chargesEnabled && charges.current == 0)
             {
                 notice = ChargeHint(charges, "BP");
@@ -466,17 +480,17 @@ namespace SignalHunter
 
         public bool BeginStage(int stage)
         {
-            if (!StageAllowed(stage))
+            if (!StageAllowed(stage) || !CameraAllowed(() => BeginStage(stage)))
                 return false;
             var selected = catalog.bosses[stage - 1];
             if (!VerificationMode)
-                Progress.ForgetResults("battle:");
+                Progress.ForgetResults(RewardIds.BattlePrefix);
             session.Boss.BeginStage(selected.boss, selected.stage, selected.experienceReward, selected.goldReward);
             if (session.Boss.Active)
                 afterOpening = Page.BossStages;
             if (session.Boss.Active && catalog.chargesEnabled)
                 RecordProgress(
-                    new ProgressEvent("bossSpend:" + session.Boss.Encounter.Id, ProgressEventKind.BossSpend, 0, Now)
+                    new ProgressEvent(RewardIds.BossSpend(session.Boss.Encounter.Id), ProgressEventKind.BossSpend, 0, Now)
                 );
             return session.Boss.Active;
         }
@@ -644,10 +658,10 @@ namespace SignalHunter
                 .inventory.materials.Select(m =>
                     (
                         id: m.id,
-                        icon: catalog.materials.FirstOrDefault(a => a.id == m.id)?.icon,
-                        name: catalog.materials.FirstOrDefault(a => a.id == m.id)?.displayName ?? m.id,
+                        icon: catalog.Material(m.id)?.icon,
+                        name: catalog.Material(m.id)?.displayName ?? m.id,
                         count: m.quantity,
-                        text: catalog.materials.FirstOrDefault(a => a.id == m.id)?.description,
+                        text: catalog.Material(m.id)?.description,
                         color: new Color(.8f, .9f, .7f)
                     )
                 )
@@ -772,7 +786,7 @@ namespace SignalHunter
                 var s = spells[i];
                 bool available = s.Available(Progress.Player.Level, data.craftedSpellIds);
                 var element = catalog.elements.FirstOrDefault(e => e.id == s.elementId);
-                var recipe = catalog.recipes.FirstOrDefault(c => c.resultSpell == s);
+                var recipe = catalog.RecipeFor(s);
                 string locked = s.acquisitionMode == SpellAcquisition.Level ? "Lv." + s.unlockLevel : "제작";
                 // A spell shows its own picture; the stripe keeps its element readable at a glance.
                 if (

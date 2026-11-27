@@ -510,8 +510,25 @@ namespace ArHunt
             !string.IsNullOrEmpty(app.ProductCredits) ? app.ProductCredits
             : string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits
             : ModelCredits + "\n" + app.ExtraCredits;
-        public const string ModelCredits =
-            "글꼴: 넥슨 메이플스토리체, Noto Sans(숫자)\n모델: Kenney, Quaternius, BlenderVoyage (CC0), Poly by Google, Daisuke Takeoka, Sean Morris, madtrollstudio (CC BY 3.0), SunnyBuns (CC BY 4.0)\n두더지 모델: gabrielmendesm, hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt (CC BY 3.0)\n음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않아요";
+        /// <summary>What Google asks an ARCore app to tell its users, somewhere easy to reach.</summary>
+        public const string ArCoreNotice =
+            "이 앱은 Google Play Services for AR(ARCore)에서 실행됩니다. ARCore는 Google이 제공하며 Google 개인정보처리방침(policies.google.com/privacy)이 적용됩니다.";
+
+        /// <summary>The fonts every product ships (they are in the shared Resources folder).</summary>
+        public const string FontCredits =
+            "넥슨 메이플스토리체 (넥슨 글꼴 라이선스), Noto Sans CJK KR (Google, SIL OFL 1.1)";
+
+        /// <summary>What every product ships besides fonts: the field's models and sounds, and the libraries.</summary>
+        public const string SharedCredits =
+            "오브젝트 모델: Kenney - Nature Kit, Food Kit (CC0), Quaternius - Bucket, BlenderVoyage - Fruit Crate (CC0), Poly by Google - Scarecrow, Pine Cone, Acorn, Daisuke Takeoka - Beehive, Sean Morris - Snowman, madtrollstudio - Frog (CC BY 3.0, 형식 변환, 애니메이션 제거), SunnyBuns - Bell (CC BY 4.0, 기본 색 텍스처만 사용)\n"
+            + "두더지 모델: gabrielmendesm, hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n"
+            + "굴 모델: ajay123499210 - Dirt_ Hole (CC BY 4.0, 조각으로 분리, 형식 변환)\n"
+            + "덫 모델: Nerreya - Low poly asset of ancient survival (CC BY 4.0, 덫 하나만 사용)\n"
+            + "CC BY 모델은 Sketchfab과 poly.pizza에 공개된 작품입니다\n"
+            + "소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt - Single Bee Sound (CC BY 3.0, 편집), Universfield - New Notification 010 (Pixabay)\n"
+            + "라이브러리: Steam Audio (Valve, Apache 2.0), MediaPipe (Google, Apache 2.0), MediaPipeUnityPlugin (homuler, MIT), 손 영역 분리 방식 (itap-robotica-medica, MIT)\n"
+            + "음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않습니다";
+        public const string ModelCredits = ArCoreNotice + "\n글꼴: " + FontCredits + "\n" + SharedCredits;
 
         void DrawOpening(float w, float h)
         {
@@ -620,12 +637,23 @@ namespace ArHunt
             {
                 CozyGui.OnDark = false;
             }
+            // Under the header; the start card moves it below its quest toggle.
+            fieldNoteTop = header.yMax + CozyGui.Gap;
             if (step == 0)
                 DrawScanStep(w, h);
             else if (step == 1)
                 DrawVoiceStep(w, h);
             else
                 DrawReadyStep(w, h);
+            // The monster is chosen the moment the scan is confirmed, so what the product has to say about this
+            // field (its floor, what lives on it) goes up then, under the steps, and stays until the hunt starts.
+            string note = step == 0 ? null : app.FieldNote?.Invoke();
+            if (!string.IsNullOrEmpty(note))
+            {
+                float width = w - CozyGui.Margin * 2,
+                    height = Mathf.Max(56, CozyGui.TextHeight(note, width - 40, CozyGui.BodySize) + 20);
+                HuntHud.Note(new Rect(CozyGui.Margin, fieldNoteTop, width, height), note, CozyGui.Leaf);
+            }
             // The crosshair only matters while scanning the floor.
             if (app.boardView.DebugVisible)
             {
@@ -637,6 +665,8 @@ namespace ArHunt
         // Preparation cards share one frame: same size, title top-left, one icon slot top-right (scan: reset,
         // later steps: back), and a bottom action row with a secondary button on the left and the main action
         // (결정 / 몰이 시작) on the right.
+        // Where the field note goes this frame: under whatever a step drew below the header.
+        float fieldNoteTop;
         const float PrepCardHeight = 240,
             ActionHeight = CozyGui.Action,
             ActionLeftWidth = 192,
@@ -649,13 +679,12 @@ namespace ArHunt
             return card;
         }
 
-        static void PrepTitle(Rect card, string title) =>
+        // The icon is given, not read off the title: a product rewords the titles (Wording).
+        static void PrepTitle(Rect card, string title, CozyIcon icon) =>
             CozyGui.IconTitle(
                 new Rect(card.x + CardPad, card.y + CardPad, card.width - CardPad * 2 - 48, 32),
                 title,
-                title.Contains("음성") ? CozyIcon.Mic
-                    : title.Contains("스캔") ? CozyIcon.Floor
-                    : CozyIcon.Play
+                icon
             );
 
         static bool TopRight(Rect card, CozyIcon icon, bool enabled = true) =>
@@ -686,7 +715,8 @@ namespace ArHunt
             CozyGui.Button(r, label, CozyGui.Leaf, CozyGui.LeafDark, enabled, 24, icon);
 
         /// <summary>
-        /// Right-hand tool column shared by preparation and play: settings and the debug toggle.
+        /// Right-hand tool column shared by preparation and play: settings and, where the product offers it, the
+        /// debug toggle.
         /// </summary>
         public static void DrawToolColumn(HuntSession app, float w, float top, System.Action openSettings)
         {
@@ -705,14 +735,18 @@ namespace ArHunt
                 Color lit = CozyGui.OnDark ? CozyGui.Leaf : CozyGui.LeafDark;
                 if (CozyGui.BareIconButton(gear, CozyIcon.Gear, true, 4, icon, outline))
                     openSettings();
-                if (CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline))
+                if (
+                    app.DebugToggleOffered
+                    && CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline)
+                )
                     app.ToggleDebug();
                 return;
             }
             if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, CozyGui.ToolShade, hitPadding: 4))
                 openSettings();
             if (
-                CozyGui.IconButton(
+                app.DebugToggleOffered
+                && CozyGui.IconButton(
                     bug,
                     CozyIcon.Bug,
                     debug ? CozyGui.Leaf : CozyGui.ToolFace,
@@ -786,7 +820,7 @@ namespace ArHunt
                 56 + hintHeight + CozyGui.Gap + AreaBarHeight + CozyGui.Gap + ActionHeight + CardPad
             );
             var card = PrepCard(w, h, cardHeight);
-            PrepTitle(card, "필드 스캔");
+            PrepTitle(card, "필드 스캔", CozyIcon.Floor);
             if (TopRight(card, CozyIcon.Refresh))
                 resetScanRequested = true;
             float y = card.y + 56;
@@ -924,7 +958,7 @@ namespace ArHunt
                 return;
             if (sensors.Enrolling && string.IsNullOrEmpty(sensors.Candidate))
             {
-                PrepTitle(card, W("음성을 입력받고 있어요"));
+                PrepTitle(card, W("음성을 입력받고 있어요"), CozyIcon.Mic);
                 if (TopRight(card, CozyIcon.Close))
                     sensors.CancelEnrollment();
                 bool missed = !sensors.SpeechActive && sensors.RecentlyMissed;
@@ -951,7 +985,7 @@ namespace ArHunt
                 CozyIcons.Draw(new Rect(centre.x - 26, centre.y - 26, 52, 52), CozyIcon.Mic, CozyGui.Ink);
                 return;
             }
-            PrepTitle(card, "음성 등록");
+            PrepTitle(card, "음성 등록", CozyIcon.Mic);
             if (TopRight(card, CozyIcon.Back))
                 StepBack(1);
             CozyGui.Text(
@@ -1005,13 +1039,13 @@ namespace ArHunt
             );
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 256 + Mathf.Max(0, helpHeight - 24));
             var header = CozyGui.HeaderRect(w, CozyGui.SafeTop);
-            app.hud.DrawQuestToggle(app, header.yMax + CozyGui.Gap, w - CozyGui.Margin * 2, h, true);
+            fieldNoteTop = app.hud.DrawQuestToggle(app, header.yMax + CozyGui.Gap, w - CozyGui.Margin * 2, h, true);
             float x = card.x + CardPad,
                 cw = card.width - CardPad * 2,
                 content = card.y + 56;
             if (DrawVoiceProblem(card, sensors))
                 return;
-            PrepTitle(card, "몰이 시작");
+            PrepTitle(card, "몰이 시작", CozyIcon.Play);
             if (TopRight(card, CozyIcon.Back))
                 StepBack(2);
             int biomes = app.BiomesEnabled && field?.Biomes != null ? field.Biomes.Patches.Count : 0;
@@ -1022,7 +1056,7 @@ namespace ArHunt
                         + (biomes > 0 ? $"\n바이옴 {biomes}곳" : "")
                         + (
                             preparer.Searching ? "\n다시 배치 중"
-                            : preparer.LastFailure == "같은 배치" ? "\n같은 배치 유지"
+                            : preparer.LastFailure == FieldPreparer.SameLayout ? "\n같은 배치 유지"
                             : ""
                         );
             CozyGui.Text(
@@ -1076,7 +1110,7 @@ namespace ArHunt
         {
             if (sensors.VoiceGuidance == null)
                 return false;
-            PrepTitle(card, "음성 입력 확인");
+            PrepTitle(card, "음성 입력 확인", CozyIcon.Mic);
             if (TopRight(card, CozyIcon.Back))
             {
                 sensors.CancelEnrollment();

@@ -155,6 +155,8 @@ namespace ArHunt
             objectView.ResetClocks();
             objectRuntime.Present(0);
             changed();
+            // As in Rebuild: the round judges biome visits against the biomes on the floor.
+            c.Round?.SetBiomes(ActiveBiomes);
         }
 
         /// <summary>

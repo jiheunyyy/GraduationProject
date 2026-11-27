@@ -328,12 +328,68 @@ namespace SignalHunter
                 perLevel
             );
 
+        // A candidate's data may have been changed directly (a craft, the starting supplies), so what is published is
+        // a model read from that data again: its lookup of granted IDs then matches the saved list.
         bool Commit(PlayerProgress candidate)
         {
             if (!Write(candidate.Data))
                 return false;
-            Player = candidate;
+            Player = new PlayerProgress(candidate.Data, levels, health, perLevel);
             return true;
+        }
+
+        /// <summary>
+        /// The charges as they stand at the given time. Refilling follows from the clock alone, so it is worked out
+        /// here, where the save is owned, and takes no write of its own: the refilled count goes to disk with the
+        /// next change.
+        /// </summary>
+        public ActionCharges ExplorationCharges(long now) => Refilled(Player.Data.explorationCharges, now);
+
+        public ActionCharges BossCharges(long now) => Refilled(Player.Data.bossCharges, now);
+
+        static ActionCharges Refilled(ActionCharges charges, long now)
+        {
+            charges.Refresh(now);
+            return charges;
+        }
+
+        /// <summary>
+        /// Recipes a hunter knows without having found them. They take no save write: they are added to the live
+        /// model - again after a recovery replaced it - and reach the disk with the next ordinary save.
+        /// </summary>
+        public void KnowRecipes(IEnumerable<string> recipeIds)
+        {
+            var known = Player.Data.knownRecipeIds;
+            foreach (string id in recipeIds)
+                if (!known.Contains(id))
+                    known.Add(id);
+        }
+
+        /// <summary>
+        /// What a new hunter starts with: gold and a few consumables, already in the hunt bag. Given once per save -
+        /// the grant's ID is its ledger entry - and only while the save can be written, so that a save which cannot
+        /// be read yet is not handed a second set. Returns whether the save has its supplies.
+        /// </summary>
+        public bool GrantStartingSupplies(long gold, IEnumerable<LootStack> items)
+        {
+            if (Player.Granted(RewardIds.StartingSupplies))
+                return true;
+            if (!CanSpend)
+                return false;
+            var candidate = Candidate();
+            var data = candidate.Data;
+            data.gold += Math.Min(Math.Max(0, gold), long.MaxValue - data.gold);
+            foreach (var item in items)
+            {
+                var stack = data.inventory.items.Find(i => i.id == item.Id);
+                if (stack == null)
+                    data.inventory.items.Add(new OwnedQuantity { id = item.Id, quantity = item.Quantity });
+                else
+                    stack.quantity = (int)Math.Min(int.MaxValue, (long)stack.quantity + item.Quantity);
+                Equipment.Carry(data.inventory, item.Id, true);
+            }
+            data.grantedSources.Add(RewardIds.StartingSupplies);
+            return Commit(candidate);
         }
 
 #if UNITY_EDITOR || SIGNAL_TEST_UNLOCK
@@ -343,7 +399,7 @@ namespace SignalHunter
                 throw new ArgumentException("Missing installation identifier", nameof(installId));
             if (!CanSpend)
                 return false;
-            string marker = "test-install:" + installId;
+            string marker = RewardIds.TestInstall(installId);
             if (Player.Granted(marker))
                 return true;
 
@@ -368,7 +424,7 @@ namespace SignalHunter
                 if (!data.codex.Exists(seen => seen.monsterId == entry.monster.id))
                     candidate.Apply(
                         new ProgressEvent(
-                            "test-codex:" + entry.monster.id,
+                            RewardIds.TestCodex(entry.monster.id),
                             ProgressEventKind.Seen,
                             0,
                             now,
@@ -409,7 +465,7 @@ namespace SignalHunter
         {
             if (string.IsNullOrWhiteSpace(operationId))
                 throw new ArgumentException("Craft operation ID required");
-            if (Player.Data.grantedSources.Contains("craft:" + operationId))
+            if (Player.Granted(RewardIds.Craft(operationId)))
                 return CraftStatus.Duplicate;
             var available = CraftAvailability(recipe);
             if (available != CraftStatus.Ready)

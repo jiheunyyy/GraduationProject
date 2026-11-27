@@ -136,6 +136,11 @@ public static class ApplyContent
     // Known from the start (no drop needed).
     static readonly string[] Starting = { "freeze", "reveal", "wood_staff" };
 
+    // Given once to a new save: enough gold for the staff and a few consumables, and three of each consumable
+    // already in the hunt bag, so the first hunts can try them before anything is crafted.
+    const int StartingGold = 100;
+    static readonly (string id, int quantity)[] StartingItems = { ("freeze", 3), ("reveal", 3), ("lure_bell", 3) };
+
     // monster id -> materials (id, min, max, chance), recipes (result item, chance). The first material stays the
     // one the monster always dropped.
     static readonly (
@@ -378,6 +383,10 @@ public static class ApplyContent
         if (Capture + MonsterBattle < Levels[1])
             throw new System.InvalidOperationException("one exploration must reach level 2");
         catalog.startingRecipes = Starting.Select(id => recipes[id]).ToArray();
+        catalog.startingGold = StartingGold;
+        catalog.startingItems = StartingItems
+            .Select(row => new StartingItem { item = items[row.id], quantity = row.quantity })
+            .ToArray();
 
         MaterialDrop[] Drops((string id, int min, int max, float chance)[] rows) =>
             rows.Select(r => new MaterialDrop

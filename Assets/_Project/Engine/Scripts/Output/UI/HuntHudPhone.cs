@@ -95,14 +95,6 @@ namespace ArHunt
                 CozyGui.InkSoft,
                 TextAnchor.MiddleCenter
             );
-            // What the product has to say about this field (its floor, what lives on it), under the countdown.
-            string note = app.FieldNote?.Invoke();
-            if (!string.IsNullOrEmpty(note))
-            {
-                float width = w - CozyGui.Margin * 2,
-                    height = Mathf.Max(56, CozyGui.TextHeight(note, width - 40, CozyGui.BodySize) + 20);
-                Note(new Rect(CozyGui.Margin, card.yMax + CozyGui.Gap, width, height), note, CozyGui.Leaf);
-            }
         }
 
         void DrawPhonePlay(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
@@ -484,7 +476,7 @@ namespace ArHunt
             return null;
         }
 
-        static void Note(Rect r, string text, Color accent)
+        public static void Note(Rect r, string text, Color accent)
         {
             CozyGui.Card(r);
             CozyGui.Box(new Rect(r.x + 12, r.y + 12, 4, r.height - 24), accent);

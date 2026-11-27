@@ -16,4 +16,4 @@ MonoBehaviour:
   englishTitle: Listen Up! AR Signal Hunter
   storageFolder: SignalHunter
   preferencePrefix: SignalHunter
-  androidIdentifier: com.graduationproject.signalhunter
+  androidIdentifier: com.jiheun.signalhunter

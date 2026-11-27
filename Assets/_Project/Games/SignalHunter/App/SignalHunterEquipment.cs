@@ -9,44 +9,22 @@ namespace SignalHunter
 {
     public sealed partial class SignalHunterApp
     {
-        public PlayerBattleSettings EquippedPlayerRules(PlayerBattleSettings original)
-        {
-            if (VerificationMode)
-                return original;
-            long health = Progress.Player.Health;
-            double reduction = original.damageReductionPercent,
-                attack = original.attackBonusPercent,
-                elementAttack = 0;
-            string attackElement = null;
-            foreach (var equipped in Progress.Player.Data.inventory.equipped)
+        /// <summary>The battle rules for the hunter as saved now (see PlayerLoadout.BattleRules).</summary>
+        public PlayerBattleSettings EquippedPlayerRules(PlayerBattleSettings original) =>
+            VerificationMode ? original : PlayerLoadout.BattleRules(original, Progress.Player, catalog);
+
+        // What the menu says after an equip or a carry: the same words for both, but for what was not owned.
+        static string EquipNotice(EquipStatus result, bool put, string notOwned) =>
+            result switch
             {
-                var item = catalog.EquippedItem(Progress.Player.Data.inventory, equipped.slotId);
-                if (!item)
-                    continue;
-                health = Math.Min(int.MaxValue, health + item.bonusHealth);
-                reduction += item.damageReductionPercent;
-                // A weapon of an element sharpens that element's spells only; one without an element, every spell.
-                if (item.attackBonusPercent <= 0)
-                    continue;
-                if (!item.element)
-                    attack += item.attackBonusPercent;
-                else if (item.attackBonusPercent > elementAttack)
-                {
-                    elementAttack = item.attackBonusPercent;
-                    attackElement = item.element.id;
-                }
-            }
-            return new PlayerBattleSettings
-            {
-                health = (int)health,
-                damageReductionPercent = (float)Math.Min(100, reduction),
-                maximumCombo = original.maximumCombo,
-                attackSeconds = original.attackSeconds,
-                attackBonusPercent = (float)attack,
-                elementAttackBonusPercent = (float)elementAttack,
-                elementAttackBonusId = attackElement,
+                EquipStatus.Completed => put ? "장착 완료" : "장착 해제",
+                EquipStatus.NoChange => "이미 적용된 상태예요",
+                EquipStatus.NotOwned => notOwned,
+                EquipStatus.Full => $"아이템은 {PlayerInventoryData.CarriedLimit}개까지 장착할 수 있어요",
+                EquipStatus.StorageUnavailable => "저장 복구 대기 중",
+                EquipStatus.SaveFailed => "저장하지 못해 장착 상태는 바뀌지 않았어요",
+                _ => "장착할 수 없어요",
             };
-        }
 
         public EquipStatus Equip(string slotId, string itemId)
         {
@@ -55,8 +33,7 @@ namespace SignalHunter
                 || !session.Opening
                 || session.Boss.Active
                 || CurrentPage != Page.Inventory
-                || session.FlowHud.SettingsOpen
-                || session.FlowHud.RecordsOpen
+                || PopupOpen
             )
                 return EquipStatus.Unavailable;
             if (string.IsNullOrWhiteSpace(slotId))
@@ -66,21 +43,13 @@ namespace SignalHunter
                 var slot = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == slotId);
                 if (!slot)
                     return EquipStatus.InvalidSlot;
-                var item = catalog.items.FirstOrDefault(i => i && i.id == itemId);
+                var item = catalog.Item(itemId);
                 if (!item || item.kind != ItemKind.Equipment || item.equipmentSlot != slot)
                     return EquipStatus.InvalidItem;
             }
             var result = Progress.TryEquip(slotId, itemId);
             SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
-            notice = result switch
-            {
-                EquipStatus.Completed => itemId == null ? "장착 해제" : "장착 완료",
-                EquipStatus.NoChange => "이미 적용된 상태예요",
-                EquipStatus.NotOwned => "소지하지 않은 장비예요",
-                EquipStatus.StorageUnavailable => "저장 복구 대기 중",
-                EquipStatus.SaveFailed => "저장하지 못해 장착 상태는 바뀌지 않았어요",
-                _ => "장착할 수 없어요",
-            };
+            notice = EquipNotice(result, itemId != null, "소지하지 않은 장비예요");
             return result;
         }
 
@@ -92,25 +61,15 @@ namespace SignalHunter
                 || !session.Opening
                 || session.Boss.Active
                 || CurrentPage != Page.Inventory
-                || session.FlowHud.SettingsOpen
-                || session.FlowHud.RecordsOpen
+                || PopupOpen
             )
                 return EquipStatus.Unavailable;
-            var item = catalog.items.FirstOrDefault(i => i && i.id == itemId);
+            var item = catalog.Item(itemId);
             if (carry && (!item || item.kind != ItemKind.Consumable || !item.consumable))
                 return EquipStatus.InvalidItem;
             var result = Progress.TryCarry(itemId, carry);
             SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
-            notice = result switch
-            {
-                EquipStatus.Completed => carry ? "장착 완료" : "장착 해제",
-                EquipStatus.NoChange => "이미 적용된 상태예요",
-                EquipStatus.NotOwned => "소지하지 않은 아이템이에요",
-                EquipStatus.Full => $"아이템은 {PlayerInventoryData.CarriedLimit}개까지 장착할 수 있어요",
-                EquipStatus.StorageUnavailable => "저장 복구 대기 중",
-                EquipStatus.SaveFailed => "저장하지 못해 장착 상태는 바뀌지 않았어요",
-                _ => "장착할 수 없어요",
-            };
+            notice = EquipNotice(result, carry, "소지하지 않은 아이템이에요");
             return result;
         }
 
@@ -147,7 +106,7 @@ namespace SignalHunter
             bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
             var owned = catalog
                 .items.Where(i =>
-                    i.kind == ItemKind.Consumable && (data.inventory.items.Find(s => s.id == i.id)?.quantity ?? 0) > 0
+                    i.kind == ItemKind.Consumable && data.inventory.Count(i.id) > 0
                 )
                 .ToArray();
             var carried = data
@@ -155,7 +114,7 @@ namespace SignalHunter
                 .Select(id => owned.FirstOrDefault(i => i.id == id))
                 .Where(i => i)
                 .ToArray();
-            int Count(ItemDefinition item) => data.inventory.items.Find(s => s.id == item.id).quantity;
+            int Count(ItemDefinition item) => data.inventory.Count(item.id);
             const float gap = CellGap,
                 listTop = 26 + ItemCell + 38;
             string message =
@@ -230,42 +189,53 @@ namespace SignalHunter
             var data = Progress.Player.Data;
             var rules = EquippedPlayerRules(session.settings.playerBattle);
             bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
-            // Worn slots on top, the owned gear below; a tap opens the item with its stats and the equip action.
-            SignalSkin.Text(new Rect(x, y, width, 30), $"체력 {rules.health}", 18, false, TextAnchor.MiddleLeft, true);
-            SignalSkin.Text(new Rect(x, y, width, 30), AttackText(rules), 18, false, TextAnchor.MiddleCenter, true);
-            SignalSkin.Text(
-                new Rect(x, y, width, 30),
-                $"받는 피해 -{rules.damageReductionPercent:0.#}%",
-                18,
-                false,
-                TextAnchor.MiddleRight,
-                true
-            );
+            // Worn slots on top with what they add up to listed beside them, the owned gear below; a tap opens the
+            // item with its stats and the equip action.
             var slots = catalog
                 .equipmentSlots.Select(s => s.id)
                 .Union(data.inventory.equipped.Select(e => e.slotId))
                 .ToArray();
             var owned = catalog
                 .items.Where(i =>
-                    i.kind == ItemKind.Equipment && (data.inventory.items.Find(s => s.id == i.id)?.quantity ?? 0) > 0
+                    i.kind == ItemKind.Equipment && data.inventory.Count(i.id) > 0
                 )
                 .ToArray();
             // The worn row lines up with the owned grid under it, with or without that grid's scrollbar gutter.
             const float gap = CellGap,
-                listTop = 62 + ItemCell + 38;
+                wornTop = 26,
+                listTop = wornTop + ItemCell + 38;
             // The line under the grid is only there while it has something to say.
             string message = canChange ? notice : "저장 복구 대기 중에는 장비를 바꿀 수 없어요";
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
             int cells = FillCells(owned.Length, height - listTop - messageRoom, ItemCell);
             float cell = CellWidth(width, height - listTop - messageRoom, cells, ItemCell);
-            SignalSkin.Text(new Rect(x, y + 36, width, 24), "착용 중", 15, true, TextAnchor.MiddleLeft);
-            for (int i = 0; i < slots.Length && i < Columns; i++)
+            SignalSkin.Text(new Rect(x, y, width, 24), "착용 중", 15, true, TextAnchor.MiddleLeft);
+            // Beside the worn slots (the game has two, so half the row is free): the hunter's totals, one under the
+            // other, the name against the left edge and the number against the right.
+            int shown = Mathf.Min(slots.Length, Columns);
+            float statsX = x + shown * (cell + gap) + 6,
+                statsWidth = x + width - statsX,
+                line = ItemCell / 3;
+            var attack = AttackStat(rules);
+            var stats = new (string name, string value)[]
+            {
+                ("체력", rules.health.ToString()),
+                ("받는 피해", $"-{rules.damageReductionPercent:0.#}%"),
+                attack,
+            };
+            for (int i = 0; i < stats.Length && statsWidth >= 120; i++)
+            {
+                var row = new Rect(statsX, y + wornTop + i * line, statsWidth, line);
+                SignalSkin.Text(row, stats[i].name, 16, true, TextAnchor.MiddleLeft);
+                SignalSkin.Text(row, stats[i].value, 18, false, TextAnchor.MiddleRight, true);
+            }
+            for (int i = 0; i < shown; i++)
             {
                 string slot = slots[i];
                 string label = catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.displayName ?? slot;
                 var equipped = data.inventory.equipped.Find(e => e.slotId == slot);
-                var item = equipped == null ? null : catalog.items.FirstOrDefault(c => c.id == equipped.itemId);
-                var r = new Rect(x + i * (cell + gap), y + 62, cell, ItemCell);
+                var item = equipped == null ? null : catalog.Item(equipped.itemId);
+                var r = new Rect(x + i * (cell + gap), y + wornTop, cell, ItemCell);
                 if (
                     Tile(
                         r,
@@ -300,7 +270,7 @@ namespace SignalHunter
                         iconId: item.id,
                         glyph: Glyph(item.displayName),
                         glyphColor: new Color(.82f, .86f, .95f),
-                        badge: worn ? "착용" : "×" + data.inventory.items.Find(s => s.id == item.id).quantity,
+                        badge: worn ? "착용" : "×" + data.inventory.Count(item.id),
                         selected: worn
                     )
                 )
@@ -310,15 +280,18 @@ namespace SignalHunter
                 SignalSkin.Text(new Rect(x, below + 6, width, 28), message, 15, true, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>What the worn weapon adds to spell damage, in a few words ("마법 피해 +8%", "불 마법 +20%").</summary>
-        string AttackText(PlayerBattleSettings rules)
+        /// <summary>What the worn weapon adds to spell damage: which spells ("마법 피해", "불 마법 피해") and how much ("+8%").</summary>
+        (string name, string value) AttackStat(PlayerBattleSettings rules)
         {
             var element = string.IsNullOrEmpty(rules.elementAttackBonusId)
                 ? null
                 : catalog.elements.FirstOrDefault(e => e && e.id == rules.elementAttackBonusId);
             if (element && rules.elementAttackBonusPercent > 0)
-                return $"{element.displayName} 마법 +{rules.attackBonusPercent + rules.elementAttackBonusPercent:0.#}%";
-            return $"마법 피해 +{rules.attackBonusPercent:0.#}%";
+                return (
+                    element.displayName + " 마법 피해",
+                    $"+{rules.attackBonusPercent + rules.elementAttackBonusPercent:0.#}%"
+                );
+            return ("마법 피해", $"+{rules.attackBonusPercent:0.#}%");
         }
 
         void GearDetail(Rect a, ItemDefinition item, string itemId, string slotId, bool worn)
