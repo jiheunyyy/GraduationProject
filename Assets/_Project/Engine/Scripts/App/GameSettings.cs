@@ -27,6 +27,10 @@ namespace ArHunt
         public MonsterDefinition testBoss;
         public MonsterDefinition huntTarget;
 
+        // huntTarget is the authored choice (the asset's field). Once a session has bound a target - a runtime copy
+        // this object made and must release - that copy is the one hunted, whatever is written to the field
+        // afterwards: models and rules already built on it must not be mixed with another monster's. A new target
+        // goes through ReplaceHuntTarget (VerifyFieldIsolation holds this).
         [NonSerialized]
         MonsterDefinition runtimeHuntTarget;
         public MonsterDefinition HuntTarget => runtimeHuntTarget ? runtimeHuntTarget : huntTarget;

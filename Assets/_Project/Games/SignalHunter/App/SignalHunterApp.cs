@@ -262,10 +262,14 @@ namespace SignalHunter
                     ? -fall * fall * h * .45f
                     : Mathf.Sin(Mathf.Min(1, (age - TitleDrop) / .25f) * Mathf.PI) * 10;
             float logo = Snap(top + h * .09f + settle + (age > TitleDrop + .25f ? Mathf.Sin(now * 1.6f) * 4 : 0));
-            SignalSkin.Banner(new Rect(w * .5f - 120, logo, 240, 60), "들어라!", 30);
+            // The logo is the game's title as its identity gives it: the first word on the ribbon, the rest under it.
+            string title = session.gameIdentity.title;
+            int space = title.IndexOf(' ');
+            if (space > 0)
+                SignalSkin.Banner(new Rect(w * .5f - 120, logo, 240, 60), title.Substring(0, space), 30);
             SignalSkin.Outlined(
                 new Rect(0, logo + 62, w, 84),
-                "AR 시그널 헌터",
+                title.Substring(space + 1),
                 56,
                 SignalSkin.Light,
                 SignalSkin.TitleOutline,

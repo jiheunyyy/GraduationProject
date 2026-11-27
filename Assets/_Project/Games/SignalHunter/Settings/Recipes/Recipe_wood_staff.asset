@@ -19,9 +19,9 @@ MonoBehaviour:
   resultSpell: {fileID: 0}
   resultItem: {fileID: 11400000, guid: 0f4c6dc2131830544bcaf5fdba6fc5d6, type: 2}
   resultAmount: 1
-  goldCost: 20
+  goldCost: 30
   ingredients:
   - material: {fileID: 11400000, guid: b37699cd4e45ce94eb9c4dbb6f52ba9a, type: 2}
-    amount: 2
+    amount: 3
   - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
     amount: 2

@@ -75,7 +75,8 @@ namespace SignalHunter
     public sealed class SignalHunterCatalog : ScriptableObject
     {
         public SignalPresentation presentation = new SignalPresentation();
-        public int[] levelThresholds = { 0, 100, 250, 450, 700, 1000 };
+        // A catalog asset states its own thresholds; a new one starts with a single level until it does.
+        public int[] levelThresholds = { 0 };
         public int baseHealth = 100,
             healthPerLevel = 10;
         public bool chargesEnabled = true;

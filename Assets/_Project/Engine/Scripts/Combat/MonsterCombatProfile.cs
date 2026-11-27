@@ -116,6 +116,9 @@ namespace ArHunt
 
         [Min(BossBattleRules.MinimumResultSeconds)]
         public float interruptedSeconds = 1.1f;
+
+        [Min(0), Tooltip("공격을 차단당한 뒤 다시 차단당하지 않고 버티는 턴 수. 0이면 매 턴 차단할 수 있습니다.")]
+        public int interruptRestTurns;
         public MonsterMotion movement = new MonsterMotion();
 
         [Header("피격 표현")]
@@ -305,6 +308,7 @@ namespace ArHunt
                 elementAttackBonusId = player.elementAttackBonusId,
                 attackSeconds = player.attackSeconds,
                 resultSeconds = interruptedSeconds,
+                interruptRestTurns = Mathf.Max(0, interruptRestTurns),
                 parts = copy.parts,
                 attacks = copy.attacks,
             };

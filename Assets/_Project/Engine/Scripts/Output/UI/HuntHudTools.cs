@@ -75,7 +75,7 @@ namespace ArHunt
             if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge))
                 InventoryOpen = false;
             // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
-            const string empty = "쓸 수 있는 아이템이 없어요";
+            const string empty = HuntText.NoItems;
             CozyGui.Text(
                 new Rect(panel.x + 16, panel.y + 58, panel.width - 32, round.Inventory.Items.Count == 0 ? 60 : 28),
                 round.Inventory.Items.Count == 0
@@ -284,7 +284,7 @@ namespace ArHunt
                 if (
                     PlankTool(
                         new Rect(plank.x + 12, plank.y + 8, half, plank.height - 22),
-                        bootstrap.Wording?.Invoke("인벤토리") ?? "인벤토리",
+                        bootstrap.Wording?.Invoke(HuntText.Inventory) ?? HuntText.Inventory,
                         CozyIcon.Bag,
                         depth.CanDeliver
                     )
@@ -427,7 +427,7 @@ namespace ArHunt
             float x = panel.x + pad,
                 cw = panel.width - pad * 2,
                 y = panel.y + pad;
-            if (SheetHeader(panel, bootstrap.Wording?.Invoke("인벤토리") ?? "인벤토리", CozyIcon.Bag))
+            if (SheetHeader(panel, bootstrap.Wording?.Invoke(HuntText.Inventory) ?? HuntText.Inventory, CozyIcon.Bag))
             {
                 InventoryOpen = false;
                 return;
@@ -484,7 +484,7 @@ namespace ArHunt
                 );
             GUI.EndScrollView();
             y += listHeight + 4;
-            const string empty = "쓸 수 있는 아이템이 없어요";
+            const string empty = HuntText.NoItems;
             float remaining = chosen != null ? round.Inventory.Remaining(chosen, sim) : 0;
             // Why the item could not be used just now takes the description's place until another is chosen.
             if (chosen != null && itemNote != null)

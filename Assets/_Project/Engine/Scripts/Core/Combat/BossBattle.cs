@@ -91,6 +91,9 @@ namespace ArHunt.Core
         public MonsterAttackRule[] attacks;
         public float attackSeconds,
             resultSeconds;
+
+        /// <summary>Turns a boss holds out after its attack was stopped: hits that would stop it again do not (0: none).</summary>
+        public int interruptRestTurns;
     }
 
     public enum SpellAcquisition
@@ -222,6 +225,13 @@ namespace ArHunt.Core
         public float Remaining { get; private set; }
         public DodgeDirection BossDirection { get; private set; }
         public bool Interrupted { get; private set; }
+
+        /// <summary>The last hit landed on a part that stops the attack, but the boss was braced and attacks anyway.</summary>
+        public bool InterruptRefused { get; private set; }
+
+        /// <summary>A boss whose attack was just stopped braces itself: until this turn is over no hit stops it.</summary>
+        public bool Braced => Turn <= bracedThroughTurn;
+        int bracedThroughTurn;
         public MonsterAttackRule CurrentAttack { get; private set; }
         public bool Counterattacks => rules.counterattacks;
         public int MaximumBossHealth => rules.bossHealth;
@@ -332,13 +342,19 @@ namespace ArHunt.Core
                         (double)Multiplier(part) * LastAttackElementMultiplier * AttackBonus(Spell.ElementId)
                     );
             BossHealth = Math.Max(0, BossHealth - LastDamage);
-            Interrupted = rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
+            bool stops = rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
+            Interrupted = stops && !Braced;
+            InterruptRefused = stops && Braced;
+            if (Interrupted)
+                bracedThroughTurn = Turn + Math.Max(0, rules.interruptRestTurns);
             Message =
                 part == BossPart.Miss
                     ? $"{LastSpell}, MISS"
                     : $"{LastSpell}, {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";
             if (Interrupted)
                 Message += ", 다음 공격 차단";
+            else if (InterruptRefused)
+                Message += ", 보스가 버텼어요";
             combo.Clear();
             Phase = BossHealth == 0 ? BattlePhase.Won : BattlePhase.PlayerAttack;
             Remaining = Math.Max(BossBattleRules.MinimumAttackSeconds, rules.attackSeconds);

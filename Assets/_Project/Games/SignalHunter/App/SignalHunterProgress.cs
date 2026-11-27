@@ -21,15 +21,15 @@ namespace SignalHunter
         // In this game the word that startles a monster is a spell the hunter shouts.
         static readonly Dictionary<string, string> wording = new Dictionary<string, string>
         {
-            { "말해 보세요", "주문을 외쳐 보세요" },
-            { "음성을 입력받고 있어요", "주문을 듣고 있어요" },
-            { "알아듣지 못했어요. 등록할 말을 다시 말해 주세요.", "주문이 잘 안 들렸어요. 다시 외쳐 주세요." },
-            { "놀래킬 말을 한 번 말해 주세요.", "몬스터를 놀라게 할 주문을 외쳐 주세요." },
-            { "몰이에 사용할 말을 등록해요.", "몬스터를 놀라게 할 주문을 만들어요." },
-            { "단어 칸을 누르면 다시 시험해요", "주문 칸을 누르면 다시 시험해요" },
-            { "단어 칸을 누르면 5초 동안 시험해요", "주문 칸을 누르면 5초 동안 시험해요" },
-            { "인벤토리", "가방" },
-            { "쓸 수 있는 아이템이 없어요", "가방이 비어 있어요.\n인벤토리에서 아이템을 장착하면 가져올 수 있어요." },
+            { HuntText.SayIt, "주문을 외쳐 보세요" },
+            { HuntText.Listening, "주문을 듣고 있어요" },
+            { HuntText.NotHeard, "주문이 잘 안 들렸어요. 다시 외쳐 주세요." },
+            { HuntText.SayTheWord, "몬스터를 놀라게 할 주문을 외쳐 주세요." },
+            { HuntText.RegisterWord, "몬스터를 놀라게 할 주문을 만들어요." },
+            { HuntText.TryAgain, "주문 칸을 누르면 다시 시험해요" },
+            { HuntText.TryForSeconds, $"주문 칸을 누르면 {PhoneVoiceInput.PracticeSeconds}초 동안 시험해요" },
+            { HuntText.Inventory, "가방" },
+            { HuntText.NoItems, "가방이 비어 있어요.\n인벤토리에서 아이템을 장착하면 가져올 수 있어요." },
         };
         const string StorageHint = "저장 복구 중이에요. 잠시 후 다시 시도해 주세요";
 

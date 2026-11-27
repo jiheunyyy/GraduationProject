@@ -60,6 +60,8 @@ namespace SignalHunter
                 tone = miss ? Faint : SignalSkin.Gold;
                 if (fight.Interrupted)
                     note = "다음 공격을 막았어요!";
+                else if (fight.InterruptRefused)
+                    note = "보스가 버텨서 막지 못했어요";
                 else if (!miss)
                     note =
                         fight.LastAttackElementMultiplier > 1 ? "효과적!"

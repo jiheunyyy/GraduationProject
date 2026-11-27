@@ -23,13 +23,17 @@ namespace ArHunt
         public readonly EncounterMode Mode;
         public readonly MonsterDefinition Monster;
         public readonly int BossStage;
+
+        /// <summary>What a win pays: the caller's amounts (a boss stage's), else the monster's own.</summary>
+        public readonly int ExperienceReward,
+            GoldReward;
         public readonly LootTable Drops;
         readonly LootReward rolledLoot;
         public LootReward EarnedLoot => Completed && Outcome == EncounterOutcome.Won ? rolledLoot : LootReward.Empty;
         public bool Completed { get; private set; }
         public EncounterOutcome Outcome { get; private set; }
-        public int EarnedExperience => Completed && Outcome == EncounterOutcome.Won ? Monster.experienceReward : 0;
-        public int EarnedGold => Completed && Outcome == EncounterOutcome.Won ? Monster.goldReward : 0;
+        public int EarnedExperience => Completed && Outcome == EncounterOutcome.Won ? ExperienceReward : 0;
+        public int EarnedGold => Completed && Outcome == EncounterOutcome.Won ? GoldReward : 0;
 
         public MonsterEncounter(
             MonsterDefinition definition,
@@ -54,10 +58,8 @@ namespace ArHunt
             rolledLoot = Drops.Roll(new Random(BitConverter.ToInt32(Guid.Parse(Id).ToByteArray(), 0)));
             Monster = definition.CreateRuntimeCopy();
             BossStage = bossStage;
-            if (experienceReward.HasValue)
-                Monster.experienceReward = experienceReward.Value;
-            if (goldReward.HasValue)
-                Monster.goldReward = goldReward.Value;
+            ExperienceReward = experienceReward ?? definition.experienceReward;
+            GoldReward = goldReward ?? definition.goldReward;
         }
 
         public bool Complete(EncounterOutcome outcome)

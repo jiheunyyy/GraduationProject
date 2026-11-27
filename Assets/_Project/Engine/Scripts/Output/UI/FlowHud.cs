@@ -932,7 +932,7 @@ namespace ArHunt
             CozyGui.Text(
                 new Rect(pill.x + 12 + s + 10, pill.y, pill.width - s - 30, pill.height),
                 heard ? "들렸어요!"
-                    : listening ? W("말해 보세요")
+                    : listening ? W(HuntText.SayIt)
                     : has ? $"‘{Short(First(word))}’"
                     : "미등록",
                 CozyGui.BodySize,
@@ -958,14 +958,14 @@ namespace ArHunt
                 return;
             if (sensors.Enrolling && string.IsNullOrEmpty(sensors.Candidate))
             {
-                PrepTitle(card, W("음성을 입력받고 있어요"), CozyIcon.Mic);
+                PrepTitle(card, W(HuntText.Listening), CozyIcon.Mic);
                 if (TopRight(card, CozyIcon.Close))
                     sensors.CancelEnrollment();
                 bool missed = !sensors.SpeechActive && sensors.RecentlyMissed;
                 string say =
                     sensors.SpeechActive ? "말소리를 듣고 있어요"
-                    : missed ? W("알아듣지 못했어요. 등록할 말을 다시 말해 주세요.")
-                    : W("놀래킬 말을 한 번 말해 주세요.");
+                    : missed ? W(HuntText.NotHeard)
+                    : W(HuntText.SayTheWord);
                 CozyGui.Text(
                     new Rect(x, content, cw, 56),
                     say,
@@ -990,7 +990,7 @@ namespace ArHunt
                 StepBack(1);
             CozyGui.Text(
                 new Rect(x, content, cw, 26),
-                W("몰이에 사용할 말을 등록해요."),
+                W(HuntText.RegisterWord),
                 CozyGui.BodySize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft
@@ -1025,8 +1025,8 @@ namespace ArHunt
                 : preparer.Searching ? "배치를 확인하는 중이에요"
                 : null;
             string help = blocked
-                ?? (sensors.PracticeSucceeded ? W("단어 칸을 누르면 다시 시험해요") : sensors.PracticeMessage)
-                ?? W("단어 칸을 누르면 5초 동안 시험해요");
+                ?? (sensors.PracticeSucceeded ? W(HuntText.TryAgain) : sensors.PracticeMessage)
+                ?? W(HuntText.TryForSeconds);
             bool pointsAvailable = app.CanStartHunt?.Invoke(app.Round) ?? true;
             if (!pointsAvailable)
             {

@@ -4,11 +4,13 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    /// <summary>Owns the hunt-start snapshot and the one battle attempt for the captured round.</summary>
+    /// <summary>
+    /// Owns the hunt-start snapshot of the monster and starts the captured round's battle. That a round had its
+    /// one attempt is remembered by the battle controller alone (BossBattleController.CapturedTried).
+    /// </summary>
     public sealed class CapturedEncounter : IDisposable
     {
         MonsterDefinition capturedMonster;
-        HuntRound capturedBattleRound;
         public Func<HuntRound, bool> Hold { get; set; }
         public event Action<string> Unavailable;
 
@@ -24,24 +26,23 @@ namespace ArHunt
             if (capturedMonster)
                 capturedMonster.ReleaseRuntimeCopy();
             capturedMonster = null;
-            capturedBattleRound = null;
         }
 
         public bool TryBegin(HuntRound round, BossBattleController boss)
         {
             if (
-                (boss && boss.Active)
+                !boss
+                || boss.Active
                 || round == null
                 || round.Phase != RoundPhase.Won
-                || ReferenceEquals(capturedBattleRound, round)
+                || boss.CapturedTried(round.RoundId)
                 || !capturedMonster
             )
                 return false;
             if (Hold != null && Hold(round))
                 return false;
-            // One attempt per captured round. A failed attempt (invalid combat data) is logged once and the
-            // round continues to the ordinary result screen instead of retrying every frame.
-            capturedBattleRound = round;
+            // A failed attempt (invalid combat data) is logged once; the round continues to the ordinary result
+            // screen.
             bool started = false;
             try
             {

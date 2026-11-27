@@ -126,7 +126,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 6fb0384bddcfd024682992923574f945, type: 3}
     - {fileID: 8300000, guid: 4b689db1ced5a4441aeee2966bd55b0d, type: 3}
     - {fileID: 8300000, guid: 207960c092a4ce642bf9eabc06d170a8, type: 3}
-  levelThresholds: 00000000640000005e010000ee02000014050000d0070000i
+  levelThresholds: 0000000064000000900100008403000040060000c4090000i
   baseHealth: 100
   healthPerLevel: 10
   chargesEnabled: 1
@@ -245,13 +245,13 @@ MonoBehaviour:
     weight: 1
     drops:
     - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
-      minimum: 1
-      maximum: 2
+      minimum: 2
+      maximum: 3
       chance: 1
     - material: {fileID: 11400000, guid: b37699cd4e45ce94eb9c4dbb6f52ba9a, type: 2}
       minimum: 1
       maximum: 2
-      chance: 0.6
+      chance: 1
     recipeDrops:
     - recipe: {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
       chance: 0.3
@@ -264,7 +264,7 @@ MonoBehaviour:
     drops:
     - material: {fileID: 11400000, guid: 9d3fc9dee23a466468d76e5908a85260, type: 2}
       minimum: 1
-      maximum: 1
+      maximum: 2
       chance: 1
     - material: {fileID: 11400000, guid: 4b4da7e71f5319e419a526565ec76036, type: 2}
       minimum: 1
@@ -286,7 +286,7 @@ MonoBehaviour:
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
       minimum: 1
-      maximum: 1
+      maximum: 2
       chance: 1
     - material: {fileID: 11400000, guid: 81125aa5e196c464caae5580b054eacf, type: 2}
       minimum: 1
@@ -308,7 +308,7 @@ MonoBehaviour:
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
       minimum: 1
-      maximum: 1
+      maximum: 2
       chance: 1
     - material: {fileID: 11400000, guid: 3bc982acaec97fb4d8ce72a6181340e4, type: 2}
       minimum: 1
@@ -349,16 +349,16 @@ MonoBehaviour:
     displayName: "\uD574\uACE8 \uBCD1\uC0AC"
     description: "\uB545\uC18D \uAE4A\uC740 \uACF3\uC5D0\uC11C \uAE68\uC5B4\uB09C \uD574\uACE8. \uBF08\uB97C \uD718\uB458\uB7EC \uACF5\uACA9\uD55C\uB2E4."
     element: {fileID: 11400000, guid: 3be9db431cd223f4580c9f152842b0c3, type: 2}
-    experienceReward: 150
-    goldReward: 50
+    experienceReward: 200
+    goldReward: 80
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
       minimum: 1
       maximum: 2
       chance: 1
     - material: {fileID: 11400000, guid: fdd3cce9f14258c468310ae4ccba1ba4, type: 2}
-      minimum: 1
-      maximum: 2
+      minimum: 2
+      maximum: 3
       chance: 1
     recipeDrops:
     - recipe: {fileID: 11400000, guid: 78d919c6648198b47981662b7e749cd2, type: 2}
@@ -372,16 +372,16 @@ MonoBehaviour:
     displayName: "\uC131\uB09C \uACE0\uBAA9"
     description: "\uC232 \uAC00\uC7A5\uC790\uB9AC\uC5D0\uC11C \uAE68\uC5B4\uB09C \uB299\uC740 \uB098\uBB34. \uBFCC\uB9AC\uB97C \uB2E4\uB9AC \uC0BC\uC544 \uAC78\uC5B4 \uB2E4\uB2C8\uBA70 \uAC00\uC9C0\uB97C \uD718\uB450\uB978\uB2E4."
     element: {fileID: 11400000, guid: 0f4eb4c3bc9488e4d9347e0c33f1dfd9, type: 2}
-    experienceReward: 180
-    goldReward: 100
+    experienceReward: 260
+    goldReward: 140
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
       minimum: 2
       maximum: 3
       chance: 1
     - material: {fileID: 11400000, guid: 2152bc73f8118b54e97b296912e9169e, type: 2}
-      minimum: 1
-      maximum: 2
+      minimum: 2
+      maximum: 3
       chance: 1
     recipeDrops:
     - recipe: {fileID: 11400000, guid: e71d3791677e32140a7068107e5d03bd, type: 2}
@@ -393,16 +393,16 @@ MonoBehaviour:
     displayName: "\uD478\uB978 \uB3C4\uAE68\uBE44"
     description: "\uC11C\uB9AC \uB080 \uB3D9\uAD74\uC5D0 \uC0AC\uB294 \uB545\uB538\uB9C9\uD55C \uB3C4\uAE68\uBE44. \uB192\uC774 \uB6F0\uC5B4\uC62C\uB77C \uB0B4\uB824\uCC0D\uB294\uB2E4."
     element: {fileID: 11400000, guid: f113aae393a231e42ae326aa1df6a7b3, type: 2}
-    experienceReward: 210
-    goldReward: 160
+    experienceReward: 320
+    goldReward: 200
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
       minimum: 3
       maximum: 4
       chance: 1
     - material: {fileID: 11400000, guid: c4b11eff346a7d648a01a5b348b5682c, type: 2}
-      minimum: 1
-      maximum: 2
+      minimum: 2
+      maximum: 3
       chance: 1
     recipeDrops:
     - recipe: {fileID: 11400000, guid: 34d3ba2cd1948964196e0d8492d88878, type: 2}
@@ -414,16 +414,16 @@ MonoBehaviour:
     displayName: "\uB208\uC54C \uACE8\uB818"
     description: "\uC628\uBAB8\uC5D0 \uB208\uC774 \uB2EC\uB9B0 \uBCF4\uB78F\uBE5B \uACE8\uB818. \uBC88\uAC1C \uCE58\uB294 \uBC24\uC5D0\uB9CC \uBAA8\uC2B5\uC744 \uB4DC\uB7EC\uB0B8\uB2E4."
     element: {fileID: 11400000, guid: c0984f74806d9ad4e99754e1450793b0, type: 2}
-    experienceReward: 240
-    goldReward: 240
+    experienceReward: 400
+    goldReward: 280
     drops:
     - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
       minimum: 4
       maximum: 5
       chance: 1
     - material: {fileID: 11400000, guid: 9962a37fe8a9ef042a2f8d64459478c2, type: 2}
-      minimum: 1
-      maximum: 2
+      minimum: 2
+      maximum: 3
       chance: 1
     recipeDrops:
     - recipe: {fileID: 11400000, guid: ef9d4db069f94024abbfe11de74f8581, type: 2}

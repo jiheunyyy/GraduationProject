@@ -103,6 +103,9 @@ namespace ArHunt
             }
         }
 
+        /// <summary>How long a practice of the registered word listens.</summary>
+        public const int PracticeSeconds = 5;
+
         public void BeginPractice()
         {
             if (!VoiceReady || Enrolling || app.Opening || app.Round?.Phase == RoundPhase.Playing)
@@ -114,8 +117,8 @@ namespace ArHunt
             practiceMatcher.SetKeyword(Keyword.Keyword);
             Practicing = true;
             PracticeSucceeded = false;
-            PracticeMessage = "말해 보세요";
-            practiceUntil = Time.realtimeSinceStartupAsDouble + 5;
+            PracticeMessage = HuntText.SayIt;
+            practiceUntil = Time.realtimeSinceStartupAsDouble + PracticeSeconds;
             speech.Stop();
             StartSensors();
         }

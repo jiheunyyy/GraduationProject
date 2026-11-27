@@ -94,21 +94,23 @@ public static class ApplyContent
     // result item, gold, ingredients (material, amount)...
     static readonly (string item, int gold, (string material, int amount)[] needs)[] Recipes =
     {
+        // Consumables take the least: two or three materials and a little gold.
         ("freeze", 10, new[] { ("fur", 2) }),
         ("reveal", 10, new[] { ("claw", 2) }),
-        ("leather_vest", 25, new[] { ("fur", 3) }),
-        ("lure_bell", 30, new[] { ("claw", 2), ("spark_feather", 1) }),
-        ("leaf_tunic", 40, new[] { ("mushroom_cap", 3), ("fur", 2) }),
-        ("frost_coat", 40, new[] { ("frost_crystal", 3), ("fur", 2) }),
-        ("spark_cape", 40, new[] { ("spark_feather", 3), ("claw", 2) }),
-        ("ember_tunic", 40, new[] { ("ember_bud", 3), ("fur", 2) }),
-        ("skull_armor", 80, new[] { ("old_skull", 3), ("fossil", 4), ("claw", 2) }),
+        ("lure_bell", 20, new[] { ("claw", 2), ("spark_feather", 1) }),
+        // Equipment is the middle: five to seven materials.
+        ("leather_vest", 30, new[] { ("fur", 3), ("claw", 2) }),
+        ("leaf_tunic", 50, new[] { ("mushroom_cap", 3), ("fur", 3) }),
+        ("frost_coat", 50, new[] { ("frost_crystal", 3), ("fur", 3) }),
+        ("spark_cape", 50, new[] { ("spark_feather", 3), ("claw", 3) }),
+        ("ember_tunic", 50, new[] { ("ember_bud", 3), ("fur", 3) }),
+        ("skull_armor", 100, new[] { ("old_skull", 3), ("fossil", 2), ("claw", 2) }),
         ("golem_armor", 200, new[] { ("golem_ore", 3), ("oni_horn", 2), ("ancient_branch", 2) }),
-        ("wood_staff", 20, new[] { ("fossil", 2), ("fur", 2) }),
-        ("leaf_wand", 50, new[] { ("mushroom_cap", 3), ("claw", 1) }),
-        ("frost_wand", 50, new[] { ("frost_crystal", 3), ("claw", 1) }),
-        ("spark_wand", 50, new[] { ("spark_feather", 3), ("claw", 1) }),
-        ("ember_wand", 50, new[] { ("ember_bud", 3), ("claw", 1) }),
+        ("wood_staff", 30, new[] { ("fossil", 3), ("fur", 2) }),
+        ("leaf_wand", 60, new[] { ("mushroom_cap", 4), ("claw", 2) }),
+        ("frost_wand", 60, new[] { ("frost_crystal", 4), ("claw", 2) }),
+        ("spark_wand", 60, new[] { ("spark_feather", 4), ("claw", 2) }),
+        ("ember_wand", 60, new[] { ("ember_bud", 4), ("claw", 2) }),
         ("oni_club", 180, new[] { ("oni_horn", 3), ("old_skull", 2), ("ancient_branch", 2) }),
     };
 
@@ -116,22 +118,23 @@ public static class ApplyContent
     // spell id, gold, ingredients. Every level still teaches at least one spell.
     static readonly (string spell, int gold, (string material, int amount)[] needs)[] SpellRecipes =
     {
-        ("ATK-008", 60, new[] { ("old_skull", 2), ("fossil", 3) }), // 암석 낙하 (earth, 40)
-        ("ATK-011", 100, new[] { ("ancient_branch", 2), ("mushroom_cap", 3) }), // 충격파 (wind, 48)
-        ("ATK-010", 100, new[] { ("oni_horn", 2), ("frost_crystal", 3) }), // 서리 폭풍 (ice, 48)
-        ("ATK-012", 150, new[] { ("golem_ore", 2), ("spark_feather", 3) }), // 연쇄 번개 (lightning, 56)
+        // Magic takes the most: ten materials, four of them from a boss, and more gold than any equipment.
+        ("ATK-008", 220, new[] { ("old_skull", 4), ("fossil", 6) }), // 암석 낙하 (earth, 40)
+        ("ATK-011", 260, new[] { ("ancient_branch", 4), ("mushroom_cap", 6) }), // 충격파 (wind, 48)
+        ("ATK-010", 260, new[] { ("oni_horn", 4), ("frost_crystal", 6) }), // 서리 폭풍 (ice, 48)
+        ("ATK-012", 320, new[] { ("golem_ore", 4), ("spark_feather", 6) }), // 연쇄 번개 (lightning, 56)
     };
 
     // Growth. An exploration that succeeds pays at least Capture + MonsterBattle = the second level's threshold, so
     // the first one always reaches level 2; each quest adds a little. The hunt's score is this experience: points
     // and experience are the same number. Level 3 takes two or three more explorations, and so on.
-    static readonly int[] Levels = { 0, 100, 350, 750, 1300, 2000 };
+    static readonly int[] Levels = { 0, 100, 400, 900, 1600, 2500 };
     const int Capture = 60,
         Quest = 20,
         MonsterBattle = 40;
 
     // A boss stage pays a little more than an exploration.
-    static readonly int[] BossExperience = { 150, 180, 210, 240 };
+    static readonly int[] BossExperience = { 200, 260, 320, 400 };
 
     // Known from the start (no drop needed).
     static readonly string[] Starting = { "freeze", "reveal", "wood_staff" };
@@ -149,20 +152,20 @@ public static class ApplyContent
         (string item, float chance)[] recipes
     )[] Monsters =
     {
-        ("mole", new[] { ("fur", 1, 2, 1f), ("fossil", 1, 2, .6f) }, new[] { ("leather_vest", .3f) }),
+        ("mole", new[] { ("fur", 2, 3, 1f), ("fossil", 1, 2, 1f) }, new[] { ("leather_vest", .3f) }),
         (
             "grass_mole",
-            new[] { ("fur", 1, 1, 1f), ("mushroom_cap", 1, 2, 1f) },
+            new[] { ("fur", 1, 2, 1f), ("mushroom_cap", 1, 2, 1f) },
             new[] { ("leather_vest", .2f), ("leaf_tunic", .25f), ("leaf_wand", .2f) }
         ),
         (
             "frost_mole",
-            new[] { ("claw", 1, 1, 1f), ("frost_crystal", 1, 2, 1f) },
+            new[] { ("claw", 1, 2, 1f), ("frost_crystal", 1, 2, 1f) },
             new[] { ("frost_coat", .25f), ("lure_bell", .15f), ("frost_wand", .2f) }
         ),
         (
             "spark_mole",
-            new[] { ("claw", 1, 1, 1f), ("spark_feather", 1, 2, 1f) },
+            new[] { ("claw", 1, 2, 1f), ("spark_feather", 1, 2, 1f) },
             new[] { ("spark_cape", .25f), ("lure_bell", .15f), ("spark_wand", .2f) }
         ),
         (
@@ -179,12 +182,12 @@ public static class ApplyContent
     {
         (
             1,
-            new[] { ("claw", 1, 2, 1f), ("old_skull", 1, 2, 1f) },
+            new[] { ("claw", 1, 2, 1f), ("old_skull", 2, 3, 1f) },
             new[] { ("leather_vest", 1f), ("skull_armor", 1f), ("ATK-008", 1f) }
         ),
-        (2, new[] { ("claw", 2, 3, 1f), ("ancient_branch", 1, 2, 1f) }, new[] { ("lure_bell", 1f), ("ATK-011", 1f) }),
-        (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 1, 2, 1f) }, new[] { ("ATK-010", 1f), ("oni_club", 1f) }),
-        (4, new[] { ("claw", 4, 5, 1f), ("golem_ore", 1, 2, 1f) }, new[] { ("golem_armor", 1f), ("ATK-012", 1f) }),
+        (2, new[] { ("claw", 2, 3, 1f), ("ancient_branch", 2, 3, 1f) }, new[] { ("lure_bell", 1f), ("ATK-011", 1f) }),
+        (3, new[] { ("claw", 3, 4, 1f), ("oni_horn", 2, 3, 1f) }, new[] { ("ATK-010", 1f), ("oni_club", 1f) }),
+        (4, new[] { ("claw", 4, 5, 1f), ("golem_ore", 2, 3, 1f) }, new[] { ("golem_armor", 1f), ("ATK-012", 1f) }),
     };
 
     public static object Apply()

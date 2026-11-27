@@ -53,9 +53,17 @@ public static class ApplyBosses
             yaw;
     }
 
-    // Health is set from the weakest spell (16 damage on the body): about ten of those win stage 1, and each stage
-    // after it takes a few more. Each stage also hits harder than the one before.
-    const int FirstStageHealth = 160;
+    // Health is set so that a hunter of the level a stage is met at (2-3, 3-4, 4-5, 5-6), with the spell that
+    // level teaches and an average aim, needs about eight turns; the right element makes it fewer, the wrong one
+    // twelve or so. Each stage also hits harder: about two and a half hits that are not dodged take most of the
+    // health a hunter has there, so armour and dodging decide the fight.
+    const int FirstStageHealth = 320,
+        FirstStageDamage = 40,
+        FirstStageGold = 80;
+
+    // A boss whose attack was stopped (a hit on the hand or foot) holds out for this many turns: such a hit can
+    // spare the hunter every other attack at most, at the price of its weaker damage.
+    const int InterruptRestTurns = 1;
 
     // A boss attack is named for what the boss does; dodging it (참참참: face another side than the one it strikes)
     // is the player's part and not in the name. Every attack is told for the same three seconds.
@@ -124,11 +132,11 @@ public static class ApplyBosses
             height = 1.35f,
             distance = 3.2f,
             yaw = 0,
-            health = 200,
-            quick = 20,
-            slam = 45,
-            experience = 180,
-            gold = 100,
+            health = 480,
+            quick = 35,
+            slam = 70,
+            experience = 260,
+            gold = 140,
             dropMinimum = 2,
             dropMaximum = 3,
             pin = "Armature/FullBodyControl/UpperBodyControl/Pelvic",
@@ -151,11 +159,11 @@ public static class ApplyBosses
             height = 1.3f,
             distance = 3.2f,
             yaw = 0,
-            health = 240,
-            quick = 25,
-            slam = 55,
-            experience = 210,
-            gold = 160,
+            health = 640,
+            quick = 45,
+            slam = 90,
+            experience = 320,
+            gold = 200,
             dropMinimum = 3,
             dropMaximum = 4,
             pin = "Armature/Root/Hips",
@@ -177,11 +185,11 @@ public static class ApplyBosses
             height = 1.7f,
             distance = 3.6f,
             yaw = 0,
-            health = 280,
-            quick = 30,
-            slam = 65,
-            experience = 240,
-            gold = 240,
+            health = 800,
+            quick = 55,
+            slam = 110,
+            experience = 400,
+            gold = 280,
             dropMinimum = 4,
             dropMaximum = 5,
             pin = "Golem Skeleton/Root/Hips",
@@ -234,10 +242,13 @@ public static class ApplyBosses
             throw new InvalidOperationException("Catalog or skeleton_boss_combat not found");
         var first = catalog.bosses[0];
         first.boss.combatProfile.health = FirstStageHealth;
+        first.boss.combatProfile.interruptRestTurns = InterruptRestTurns;
+        first.goldReward = FirstStageGold;
         foreach (var attack in first.boss.combatProfile.attacks)
         {
             attack.name = FirstStageAttack;
             attack.tellSeconds = TellSeconds;
+            attack.damage = FirstStageDamage;
         }
         EditorUtility.SetDirty(first.boss.combatProfile);
         var stages = new List<BossStage> { first };
@@ -439,6 +450,7 @@ public static class ApplyBosses
             combat.name = boss.id + "_combat";
             combat.prefab = prefab;
             combat.health = boss.health;
+            combat.interruptRestTurns = InterruptRestTurns;
             combat.height = boss.height;
             combat.spawnDistance = boss.distance;
             combat.surfaces = prefab

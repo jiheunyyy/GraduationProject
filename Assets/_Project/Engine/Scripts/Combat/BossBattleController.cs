@@ -180,6 +180,9 @@ namespace ArHunt
             return Active;
         }
 
+        /// <summary>Whether the one battle attempt of a captured round was already made, started or not.</summary>
+        public bool CapturedTried(string roundId) => capturedRounds.Contains(roundId);
+
         public bool BeginCaptured(MonsterDefinition captured, string roundId)
         {
             if (
@@ -190,8 +193,10 @@ namespace ArHunt
                 || app.Round.RoundId != roundId
             )
                 return false;
-            Begin(captured, EncounterMode.Captured, roundId);
+            // One attempt per captured round, recorded before the battle is built: invalid combat data throws
+            // below, and the round then goes on to its ordinary result instead of trying again every frame.
             capturedRounds.Add(roundId);
+            Begin(captured, EncounterMode.Captured, roundId);
             return true;
         }
 
@@ -485,8 +490,8 @@ namespace ArHunt
                         EncounterMode.Boss,
                         null,
                         Encounter.BossStage,
-                        Encounter.Monster.experienceReward,
-                        Encounter.Monster.goldReward,
+                        Encounter.ExperienceReward,
+                        Encounter.GoldReward,
                         Encounter.Drops
                     )
                     : CreateBattle(app.settings.testBoss, EncounterMode.Boss);

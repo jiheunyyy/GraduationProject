@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterCombatProfile
   counterattacks: 1
   prefab: {fileID: 189359709112965003, guid: aaf2c57de84e13c4c9a23d1f168e1e6d, type: 3}
-  health: 200
+  health: 480
   height: 1.35
   spawnDistance: 3.2
   cameraHeightOffset: 1.2
@@ -41,7 +41,7 @@ MonoBehaviour:
     elementId: 
     name: "\uAC00\uC9C0 \uD718\uB450\uB974\uAE30"
     kind: 0
-    damage: 20
+    damage: 35
     weight: 2
     tellSeconds: 3
     resultSeconds: 0.9
@@ -53,7 +53,7 @@ MonoBehaviour:
     elementId: 
     name: "\uBFCC\uB9AC \uB0B4\uB824\uCC0D\uAE30"
     kind: 0
-    damage: 45
+    damage: 70
     weight: 1
     tellSeconds: 3
     resultSeconds: 1.3
@@ -71,6 +71,7 @@ MonoBehaviour:
     effectPrefab: {fileID: 0}
     sound: {fileID: 0}
   interruptedSeconds: 1.1
+  interruptRestTurns: 1
   movement:
     animation: 2
     enabled: 1
