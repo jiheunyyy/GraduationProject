@@ -102,6 +102,9 @@ namespace SignalHunter
         [Tooltip("새 계정이 처음부터 알고 있는 제작법. 아이템을 지급하지는 않습니다.")]
         public RecipeDefinition[] startingRecipes = Array.Empty<RecipeDefinition>();
 
+        [Tooltip("처음 한 번 보여 주는 길잡이와 설명서의 문구.")]
+        public GuideBook guides;
+
         [Min(0), Tooltip("새 계정이 처음에 한 번 받는 골드.")]
         public int startingGold;
 
@@ -374,6 +377,9 @@ namespace SignalHunter
                 "Starting recipes must be registered once"
             );
             Need(chargeMaximum >= 1 && chargeRefillSeconds >= 1, "Charges need a maximum and a refill time");
+            Need(guides, "Guide book missing");
+            foreach (string error in guides.Errors(SignalGuides.Ids, SignalGuides.Marks))
+                Need(false, error);
             Need(
                 startingGold >= 0
                     && startingItems != null

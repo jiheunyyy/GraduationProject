@@ -514,6 +514,7 @@ namespace SignalHunter
             string glyph = null,
             Color? glyphColor = null,
             string badge = null,
+            string mark = null,
             Color? stripe = null,
             bool selected = false,
             bool dim = false,
@@ -569,6 +570,13 @@ namespace SignalHunter
                 var b = new Rect(r.xMax - 44, r.y + 6, 38, 22);
                 CozyGui.Box(b, SignalSkin.Track, 8);
                 CozyGui.Text(b, badge, 14, SignalSkin.Light, TextAnchor.MiddleCenter, true);
+            }
+            if (!string.IsNullOrEmpty(mark))
+            {
+                // What the tile is in use for (taken along), at the corner opposite the count so that both are read.
+                var m = new Rect(r.x + 6, r.y + 6, 38, 22);
+                CozyGui.Box(m, SignalSkin.Gold, 8);
+                CozyGui.Text(m, mark, 14, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
             }
             return clicked;
         }
@@ -705,7 +713,8 @@ namespace SignalHunter
         // The codex's bosses tab.
         void DrawBossCodex(float x, float y, float width, float height, PlayerProgressData data)
         {
-            // A boss counts as found once its stage is cleared: until then it is a silhouette.
+            // A boss counts as found once its stage is cleared: until then it is a silhouette with no name, and a
+            // tap opens nothing. That its stage has opened does not show it here (the list of stages does that).
             SignalSkin.Text(
                 new Rect(x, y, width, 26),
                 $"발견 {catalog.bosses.Count(b => b.stage <= data.bossStagesCleared)} / {catalog.bosses.Length}",
@@ -716,18 +725,17 @@ namespace SignalHunter
             Grid(x, y + 32, width, height - 32, catalog.bosses.Length, PortraitCell, (i, r) =>
             {
                 var b = catalog.bosses[i];
-                bool cleared = b.stage <= data.bossStagesCleared,
-                    next = b.stage == data.bossStagesCleared + 1;
+                bool cleared = b.stage <= data.bossStagesCleared;
                 if (
                     Tile(
                         r,
-                        cleared || next ? b.displayName : "???",
+                        cleared ? b.displayName : "???",
                         Preview(b.boss),
                         !cleared,
                         badge: b.stage + "단계",
                         stripe: cleared && b.element ? b.element.color : (Color?)null,
                         dim: !cleared,
-                        clickable: cleared || next
+                        clickable: cleared
                     )
                 )
                     detail = BossDetail(b, cleared);

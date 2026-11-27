@@ -281,6 +281,8 @@ namespace ArHunt
                 var plank = new Rect(CozyGui.Margin, barBottom - toolHeight, w - CozyGui.Margin * 2, toolHeight);
                 CozyGui.Skin.Plank(plank);
                 float half = (plank.width - 24) * .5f;
+                app.Marks.Set(UiMarks.HuntBag, new Rect(plank.x + 12, plank.y + 8, half, plank.height - 22));
+                app.Marks.Set(UiMarks.HuntInstall, new Rect(plank.x + 12 + half, plank.y + 8, half, plank.height - 22));
                 if (
                     PlankTool(
                         new Rect(plank.x + 12, plank.y + 8, half, plank.height - 22),

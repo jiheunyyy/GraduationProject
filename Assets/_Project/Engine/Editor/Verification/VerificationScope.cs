@@ -76,10 +76,17 @@ namespace ArHunt.Editor
                 {
                     bool previous = product.VerificationMode;
                     product.VerificationMode = true;
+                    // The guide would stand in front of what a verification drives, also where it turns the
+                    // saved hunter back on.
+                    bool guided = product.GuidesEnabled;
+                    product.GuidesEnabled = false;
                     scope.Defer(() =>
                     {
                         if (product)
+                        {
                             product.VerificationMode = previous;
+                            product.GuidesEnabled = guided;
+                        }
                     });
                 }
                 // Tests select copies of catalog monsters (same IDs, edited profiles) as the hunt target. With

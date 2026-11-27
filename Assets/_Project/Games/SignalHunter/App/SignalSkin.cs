@@ -434,40 +434,6 @@ namespace SignalHunter
             Text(new Rect(x + s + 4, rect.y, width + 2, rect.height), amount, size, soft, TextAnchor.MiddleLeft, bold);
         }
 
-        public const float LinkHeight = 40;
-
-        /// <summary>
-        /// An action written as plain underlined words, with an optional line icon before them: the quieter of two
-        /// choices on a card (the louder one is the button).
-        /// </summary>
-        public static bool Link(Rect rect, string label, CozyIcon? icon = null, int size = 19)
-        {
-            bool clicked = CozyGui.Clickable(rect, true, out bool hot);
-            Color ink = hot ? Ink : InkSoft;
-            float textWidth = CozyGui.Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
-            float s = icon.HasValue ? 20 : 0,
-                gap = icon.HasValue ? 8 : 0,
-                start = rect.center.x - (s + gap + textWidth) * .5f;
-            if (icon.HasValue)
-                CozyIcons.Draw(new Rect(start, rect.center.y - s * .5f, s, s), icon.Value, ink);
-            CozyGui.Title(
-                new Rect(start + s + gap, rect.y, textWidth + 6, rect.height),
-                label,
-                size,
-                ink,
-                TextAnchor.MiddleLeft,
-                true
-            );
-            CozyGui.Box(
-                new Rect(start + s + gap, rect.center.y + size * .5f + 4, textWidth, 2),
-                new Color(ink.r, ink.g, ink.b, .45f),
-                0
-            );
-            if (clicked)
-                SignalAudio.Play("back");
-            return clicked;
-        }
-
         /// <summary>
         /// A plate with a stepped arrowhead on one side (direction -1: pointing left, 1: right, 0: no head), drawn
         /// in pixel steps like the rest of the art.

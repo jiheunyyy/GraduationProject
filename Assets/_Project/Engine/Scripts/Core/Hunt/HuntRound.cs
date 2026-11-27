@@ -219,7 +219,7 @@ namespace ArHunt.Core
             };
             Visits = biomes != null ? new BiomeVisitTracker(grid, biomes, Simulation.Motion.Position) : null;
             SetPhase(RoundPhase.Confirming, rules.Confirmation);
-            Message = "금색 덫과 몰이 대상의 시작 굴을 확인해 주세요";
+            Message = "덫이 놓인 굴과 몰이 대상의 시작 굴을 확인해 주세요";
             return true;
         }
 

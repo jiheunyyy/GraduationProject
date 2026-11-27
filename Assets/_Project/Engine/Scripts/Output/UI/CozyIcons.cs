@@ -30,6 +30,7 @@ namespace ArHunt
         Hammer,
         Notebook,
         Bag,
+        Info,
     }
 
     /// <summary>
@@ -91,6 +92,13 @@ namespace ArHunt
                     float handle = Mathf.Abs(Box(p - new Vector2(0, .53f), new Vector2(.24f, .22f), .12f)) - .075f;
                     float pocket = Mathf.Abs(Box(p - new Vector2(0, -.29f), new Vector2(.30f, .19f), .06f)) - .06f;
                     return Mathf.Min(body, Mathf.Min(handle, pocket));
+                }
+                case CozyIcon.Info:
+                {
+                    // An "i" in a circle, as heavy and as wide as the gear it stands beside.
+                    float ring = Ring(p, .7f, line);
+                    float stem = Segment(p, new Vector2(0, .06f), new Vector2(0, -.38f)) - line;
+                    return Mathf.Min(ring, Mathf.Min(stem, Circle(p - new Vector2(0, .38f), .13f)));
                 }
                 case CozyIcon.Sound:
                 {

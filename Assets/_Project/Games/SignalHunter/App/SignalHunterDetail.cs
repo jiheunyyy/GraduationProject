@@ -237,8 +237,8 @@ namespace SignalHunter
                         bottom,
                         s.acquisitionMode == SpellAcquisition.Level ? $"레벨 {s.unlockLevel}이 되면 자동으로 배워요."
                             : recipe && data.knownRecipeIds.Contains(recipe.id)
-                                ? "제작법을 갖고 있어요. 제작대에서 만들면 영구히 배워요."
-                            : RecipeSource(recipe) + " 제작대에서 만들면 영구히 배워요.",
+                                ? "제작법을 갖고 있어요.\n제작대에서 만들면 영구히 배워요."
+                            : RecipeSource(recipe) + "\n제작대에서 만들면 영구히 배워요.",
                         TextAnchor.UpperCenter
                     );
                 }

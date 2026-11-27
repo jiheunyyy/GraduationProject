@@ -12,6 +12,9 @@ namespace ArHunt.Core
         MaterialTrial,
         HapticTest,
         Focus,
+
+        /// <summary>A product's guide card is being read.</summary>
+        Guide,
     }
 
     /// <summary>Each owner releases only its own reason. Tool placement may still drain placement inputs.</summary>

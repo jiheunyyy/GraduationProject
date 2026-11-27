@@ -59,7 +59,11 @@ namespace SignalHunter
 
         bool HoldCapturedBattle(HuntRound round) => !SkipFade && fade.HoldCapture(round);
 
-        void OnGUI() => fade?.Draw();
+        void OnGUI()
+        {
+            DrawGuide();
+            fade?.Draw();
+        }
 
         void Awake()
         {
@@ -68,7 +72,8 @@ namespace SignalHunter
             if (!session.gameIdentity)
                 throw new System.InvalidOperationException("Signal Hunter identity is required.");
             session.gameIdentity.Validate();
-            useGUILayout = false;
+            // The layout event is kept: without it Unity does not order this behaviour by its GUI depth, and the
+            // guide and the fade must be drawn over every other screen.
             fade = new SignalHunterFade(() => session.Boss.Active);
             session.FrontEnd = this;
             session.DebugToggleOffered = DeveloperTools;
@@ -84,6 +89,7 @@ namespace SignalHunter
         {
             TickProgress();
             TickPermissions();
+            TickGuides();
             fade.Tick();
             var battle = session.Boss;
             if (
@@ -154,6 +160,7 @@ namespace SignalHunter
             listScroll = Vector2.zero;
             notice = "";
             detail = null;
+            CloseManual();
             CloseCrafted();
         }
 
@@ -332,6 +339,12 @@ namespace SignalHunter
         {
             if (Fading)
                 return;
+            // A guide card is the topmost thing: the back key reads it on.
+            if (GuideShowing)
+            {
+                AdvanceGuide();
+                return;
+            }
             if (!session.Opening || session.Boss.Active)
             {
                 if (session.Desktop)
@@ -350,6 +363,11 @@ namespace SignalHunter
             if (cameraRefused)
             {
                 CloseCameraNotice();
+                return;
+            }
+            if (manualOpen)
+            {
+                CloseManual();
                 return;
             }
             if (session.FlowHud.SettingsOpen)
@@ -454,7 +472,7 @@ namespace SignalHunter
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
             bool inert = CozyGui.Inert;
-            if (LevelUpShowing || CraftedShowing || DetailShowing || quitAsked || cameraRefused)
+            if (LevelUpShowing || CraftedShowing || DetailShowing || quitAsked || cameraRefused || manualOpen)
                 CozyGui.Inert = true;
             try
             {
@@ -467,6 +485,7 @@ namespace SignalHunter
             DrawDetail(w, h);
             DrawLevelUp(w, h);
             DrawCrafted(w, h);
+            DrawManualWindow(w, h);
             DrawCameraNotice(w, h);
             DrawQuitAsk(w, h);
             DrawTitleWash(w, h);
@@ -494,6 +513,7 @@ namespace SignalHunter
             if (place >= 0)
             {
                 float barTop = bottom - BarHeight;
+                session.Marks.Set(SignalGuides.MarkBar, new Rect(x, barTop, width, BarHeight));
                 int picked = SignalSkin.NavBar(
                     new Rect(-4, barTop - 10, w + 8, h - barTop + 14),
                     new Rect(x, barTop, width, BarHeight),
@@ -515,6 +535,10 @@ namespace SignalHunter
                 // in the middle, and the one large button within thumb reach opens the hunt choice in place.
                 DrawStatus(x, top, width);
                 CozyGui.Inert = inert;
+                session.Marks.Set(
+                    SignalGuides.MarkHunt,
+                    new Rect(x, bottom - SignalSkin.MainHeight, width, SignalSkin.MainHeight)
+                );
                 if (HuntMenuOpen)
                     DrawHuntMenu(x, width, bottom, w, h);
                 else if (
@@ -803,8 +827,10 @@ namespace SignalHunter
                 TextAnchor.MiddleLeft,
                 true
             );
+            // Beside the gear: the manual, as a small "i".
+            const float info = 30;
             float barX = x + 116,
-                barW = right - gear - 10 - barX;
+                barW = right - gear - 10 - info - 8 - barX;
             SignalSkin.Bar(
                 new Rect(barX, rowY + 8, barW, row - 16),
                 p.AtMaxLevel ? 1 : p.ExperienceIntoLevel / (float)Mathf.Max(1, p.ExperienceToNextLevel),
@@ -814,11 +840,17 @@ namespace SignalHunter
             // Settings is the gear itself, not a button with a gear on it.
             if (SignalSkin.BareIcon(new Rect(right - gear + 8, rowY + 7, 30, 30), CozyIcon.Gear, SignalSkin.Light))
                 session.FlowHud.OpenSettings();
+            var manual = new Rect(right - gear - info, rowY + 7, info, info);
+            session.Marks.Set(SignalGuides.MarkManual, manual);
+            // Drawn like the gear beside it: the icon itself, same size and colour.
+            if (SignalSkin.BareIcon(manual, CozyIcon.Info, SignalSkin.Light, 4))
+                OpenManual();
             // What can be spent, written on the wood: AP and BP as orbs with the countdown to the next one under
             // them, and gold at the right edge with its coin.
             float spendY = y + 68;
             const float slot = 164,
                 lines = 44;
+            session.Marks.Set(SignalGuides.MarkCharges, new Rect(left, spendY, slot * 2 + 6, lines));
             DrawCharges(
                 new Rect(left, spendY, slot, lines),
                 "AP",

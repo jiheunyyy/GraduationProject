@@ -19,6 +19,9 @@ namespace SignalHunter
             bool Fades { get; }
             bool Music { get; }
 
+            /// <summary>Whether the guide teaches this hunter (the first-time cards and pointers).</summary>
+            bool Guided { get; }
+
             // What the session asks.
             MonsterDefinition SelectMonster(FloorGrid grid, int seed);
             string FieldNote { get; }
@@ -56,6 +59,7 @@ namespace SignalHunter
             public bool NeedsDevice => false;
             public bool Fades => false;
             public bool Music => false;
+            public bool Guided => false;
 
             public MonsterDefinition SelectMonster(FloorGrid grid, int seed) => null;
 
@@ -104,6 +108,7 @@ namespace SignalHunter
             public bool NeedsDevice => true;
             public bool Fades => true;
             public bool Music => true;
+            public bool Guided => true;
 
             public MonsterDefinition SelectMonster(FloorGrid grid, int seed)
             {

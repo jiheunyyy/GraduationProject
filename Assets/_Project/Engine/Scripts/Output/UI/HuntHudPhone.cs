@@ -144,7 +144,7 @@ namespace ArHunt
             // (kept above the debug panel when it is open).
             if (round.LightEnabled && lightInRange && app.Ready && !app.Sensors.FreezeGame)
             {
-                DrawFlashlightButton(app, w, bottom);
+                DrawFlashlightButton(app, round, w, h, bottom);
             }
             else if ((depth.Mode == ToolMode.Placement))
             {
@@ -224,6 +224,7 @@ namespace ArHunt
             // two rows sit a little lower to stand in the middle of what is seen.
             float rows = bar.y + (CozyGui.Skin != null ? 15 : 0);
             var breath = new Rect(x, rows + 12, bw - 64, 22);
+            app.Marks.Set(UiMarks.HuntBreath, new Rect(x, rows + 6, bw, 34));
             CozyGui.Box(breath, CozyGui.Disabled);
             CozyGui.Box(
                 new Rect(breath.x, breath.y, Mathf.Max(26, breath.width * Mathf.Clamp01(sim.Breath)), breath.height),
@@ -250,6 +251,7 @@ namespace ArHunt
             // How long the hunt has run, written as a time (a bare number of seconds did not read as one).
             int elapsed = Mathf.FloorToInt(round.Elapsed);
             CozyGui.Chip(new Rect(x, rows + 44, chip, 32), CozyIcon.Clock, $"{elapsed / 60}:{elapsed % 60:00}");
+            app.Marks.Set(UiMarks.HuntLights, new Rect(x + chip + 8, rows + 44, chip, 32));
             CozyGui.Chip(
                 new Rect(x + chip + 8, rows + 44, chip, 32),
                 CozyIcon.Flashlight,
@@ -348,16 +350,25 @@ namespace ArHunt
             return panel.y - 12;
         }
 
-        void DrawFlashlightButton(HuntSession app, float w, float bottom)
+        void DrawFlashlightButton(HuntSession app, HuntRound round, float w, float h, float bottom)
         {
-            // Large round button raised into the thumb's resting zone; the remaining count is in the top bar.
-            const float light = 168;
+            // While the monster is out and near, the light takes the tool bar's place: one wide button on the bottom
+            // edge that says what it does (the lights left stay in the top bar). It is lit only while the burrow is
+            // in the middle of the screen, so a press cannot miss and waste a light.
+            const float tall = 84;
+            // A skinned product keeps its bar on the bottom edge whatever is drawn above it; so does this.
+            float edge = CozyGui.Skin != null ? h - CozyGui.SafeBottom : bottom;
+            var button = new Rect(CozyGui.Margin, edge - tall, w - CozyGui.Margin * 2, tall);
+            CozyGui.BlockWorldInput(new Rect(0, button.y - 16, w, h - button.y + 16));
+            bool aimed = round.CanHitLight(round.Player);
             if (
-                CozyGui.CircleButton(
-                    new Rect(w * .5f - light * .5f, bottom - light - 150, light, light),
-                    CozyIcon.Flashlight,
+                CozyGui.Button(
+                    button,
+                    bootstrap.Wording?.Invoke(HuntText.Shine) ?? HuntText.Shine,
                     CozyGui.Leaf,
-                    CozyGui.LeafDark
+                    CozyGui.LeafDark,
+                    aimed,
+                    icon: CozyIcon.Flashlight
                 )
             )
                 app.SubmitButton(HuntInputKind.FlashRequested);

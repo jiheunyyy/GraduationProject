@@ -183,6 +183,9 @@ namespace ArHunt
         public MonsterDefinition ActiveHuntMonster => targetSelection?.Current;
         public CapturedEncounter Capture { get; } = new CapturedEncounter();
 
+        /// <summary>Where the controls a product's guide may point at are on the screen now.</summary>
+        public UiMarks Marks { get; } = new UiMarks();
+
         public bool BossActive => Boss && Boss.Active;
         public GamePauseState Pauses { get; private set; }
         public PreparationFlow Preparation { get; private set; }

@@ -16,11 +16,14 @@ namespace SignalHunter
         int settingsTab;
         bool settingsAsked;
         Vector2 settingsCredits;
+        // The tabs of the settings popup, in the order they are drawn.
+        const int GeneralTab = 0,
+            CreditsTab = 1;
         static readonly string[] SettingsTabs = { "일반", "출처" };
 
         public void OnSettingsOpened()
         {
-            settingsTab = 0;
+            settingsTab = GeneralTab;
             settingsAsked = false;
             settingsCredits = Vector2.zero;
         }
@@ -46,12 +49,12 @@ namespace SignalHunter
                 return;
             }
             var a = PopupArea(panel);
-            // Two tabs as plain words: the one that is open is dark over a thick gold line.
-            float tabWidth = a.width * .5f,
+            // The tabs as plain words: the one that is open is dark over a thick gold line.
+            float tabWidth = a.width / SettingsTabs.Length,
                 y = a.y;
             DrawSettingsTabs(a, tabWidth, y);
             y += 42 + 18;
-            if (settingsTab == 1)
+            if (settingsTab == CreditsTab)
             {
                 DrawCredits(hud, a, y);
                 return;

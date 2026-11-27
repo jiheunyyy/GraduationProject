@@ -281,6 +281,7 @@ namespace SignalHunter
         )
         {
             var spell = fight.CanAttack ? SpellAsset(fight.Spell.Id) : null;
+            session.Marks.Set(SignalGuides.MarkSpell, new Rect(x, head.yMax + 10, width, 76));
             DrawSpellSlot(new Rect(x, head.yMax + 10, width, 76), fight, battle.ComboText, spell);
             const float tall = 84,
                 small = 84,
@@ -312,6 +313,10 @@ namespace SignalHunter
             // Starting over is the quieter of the two: an icon and a word on the scene, no box.
             if (BareAction(new Rect(x, bottom - tall, small, tall), "다시", CozyIcon.Refresh, fight.Combo.Count > 0))
                 battle.ResetCombo();
+            session.Marks.Set(
+                SignalGuides.MarkCast,
+                new Rect(x + small + gap, bottom - tall, width - small - gap, tall)
+            );
             // The spell that the signs make is shown in the slot above; the cast button keeps its own sword.
             var icon = SignalSkin.Icon("action_boss");
             if (
@@ -411,7 +416,7 @@ namespace SignalHunter
                     );
                 SignalSkin.Text(
                     new Rect(tx, rect.y + 40, tw, 24),
-                    started ? "아직 마법이 아니에요. 이어서 보여 주세요" : "가위, 바위, 보를 차례로 보여 주세요",
+                    started ? "이 조합의 마법이 없어요" :"가위, 바위, 보를 조합해서 보여 주세요",
                     15,
                     true,
                     TextAnchor.MiddleLeft
@@ -505,7 +510,8 @@ namespace SignalHunter
                 DrawCharges(new Rect(x, y, width, ChargeLine), caption, orb, charges);
                 y += ChargeLine + 8;
             }
-            var rect = new Rect(x, y, width, SignalSkin.MainHeight);
+            // The left of two buttons: the way out stands beside it (DrawLeave).
+            var rect = new Rect(x, y, (width - ResultGap) * .5f, SignalSkin.MainHeight);
             bool clicked = SignalSkin.Button(
                 rect,
                 catalog.chargesEnabled ? "" : label,
@@ -527,6 +533,21 @@ namespace SignalHunter
                 Cost(new Rect(rect.x, rect.y + 42, rect.width, 20), orb, ink);
             }
             return clicked;
+        }
+
+        const float ResultGap = 10;
+
+        /// <summary>The way out of a result, as a button of the same size at the right of the one that tries again.</summary>
+        bool DrawLeave(float x, float y, float width, string label)
+        {
+            float half = (width - ResultGap) * .5f;
+            return SignalSkin.Button(
+                new Rect(x + half + ResultGap, y + RetryHeight - SignalSkin.MainHeight, half, SignalSkin.MainHeight),
+                label,
+                SignalSkin.Tone.Red,
+                true,
+                24
+            );
         }
 
         /// <summary>
@@ -556,7 +577,7 @@ namespace SignalHunter
             float list = ListHeight(rewardRows.Count, 6),
                 message = rewardRows.Count == 0 ? 44 : 0;
             bool hint = retry && !battle.CanRetry && !string.IsNullOrEmpty(battle.RetryHint);
-            float buttons = retry ? RetryHeight + 8 + SignalSkin.LinkHeight : SignalSkin.MainHeight;
+            float buttons = retry ? RetryHeight : SignalSkin.MainHeight;
             float height = pad + list + message + (hint ? 34 : 0) + buttons + pad + 6;
             var panel = new Rect(x, Mathf.Max(CozyGui.SafeTop + 230, (h - height) * .5f + 40), width, height);
             ResultTitle(w, panel.y - 76, won ? "클리어!" : "전투 패배", won);
@@ -603,14 +624,7 @@ namespace SignalHunter
                     FadeThrough(battle.Retry);
                     return;
                 }
-                // Leaving is the quieter choice: plain words, not a second button.
-                if (
-                    SignalSkin.Link(
-                        new Rect(bx, y + RetryHeight + 8, bw, SignalSkin.LinkHeight),
-                        "토벌 종료",
-                        CozyIcon.Back
-                    )
-                )
+                if (DrawLeave(bx, y, bw, "토벌 종료"))
                     FadeThrough(() => battle.Exit());
             }
         }
@@ -621,7 +635,7 @@ namespace SignalHunter
         /// <summary>
         /// The end of an exploration, in the same shape as the end of a battle: the outcome written large, then one
         /// card with the experience the hunt earned, item by item (the catch, each quest, the sum; the name left and
-        /// the amount right), and under it another go for one AP or the way out. The hunt's score is experience:
+        /// the amount right), and under it two buttons: another go for one AP, and the way out. The hunt's score is experience:
         /// there are no separate points. An exploration succeeds only when the monster was caught and its battle
         /// won; a failed one pays nothing, so its card says only why.
         /// </summary>
@@ -653,8 +667,6 @@ namespace SignalHunter
                 + (none ? 44 : 0)
                 + (hint ? 34 : 0)
                 + RetryHeight
-                + 8
-                + SignalSkin.LinkHeight
                 + pad
                 + 6;
             var panel = new Rect(x, Mathf.Max(CozyGui.SafeTop + 96, (h - height) * .5f + 30), width, height);
@@ -685,13 +697,7 @@ namespace SignalHunter
                 FadeThrough(session.Restart);
                 return;
             }
-            if (
-                SignalSkin.Link(
-                    new Rect(bx, y + RetryHeight + 8, bw, SignalSkin.LinkHeight),
-                    "탐험 종료",
-                    CozyIcon.Back
-                )
-            )
+            if (DrawLeave(bx, y, bw, "탐험 종료"))
                 FadeThrough(session.ReturnToOpening);
         }
 

@@ -36,6 +36,7 @@ namespace SignalHunter
             {
                 notice = "";
                 ShowCrafted(recipe);
+                QueueCraftGuide(recipe);
             }
             else
             {

@@ -174,7 +174,8 @@ namespace SignalHunter
                         iconId: item.id,
                         glyph: Glyph(item.displayName),
                         glyphColor: new Color(.7f, .85f, .98f),
-                        badge: taken ? "장착" : "×" + Count(item),
+                        badge: "×" + Count(item),
+                        mark: taken ? "장착" : null,
                         selected: taken
                     )
                 )

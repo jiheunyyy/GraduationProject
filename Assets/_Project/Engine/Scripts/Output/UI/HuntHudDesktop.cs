@@ -127,7 +127,7 @@ namespace ArHunt
         {
             ScaledGui.Label(
                 new Rect(28, 54, Width - 56, 40),
-                $"굴 {sim.Navigation.Holes.Count}개 · 금색 덫 굴 {sim.TrapHole + 1}번을 확인해 주세요",
+                $"굴 {sim.Navigation.Holes.Count}개 · 덫이 놓인 굴 {sim.TrapHole + 1}번을 확인해 주세요",
                 21
             );
             ScaledGui.Panel(new Rect(Width * .5f - 150, 175, 300, 130));
