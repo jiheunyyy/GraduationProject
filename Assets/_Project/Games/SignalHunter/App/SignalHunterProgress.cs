@@ -37,7 +37,7 @@ namespace SignalHunter
         const string OwnCredits =
             "배경, 앱 아이콘: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치, 아이콘은 일부를 잘라 사용)\n"
             + "UI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 잘라 내기, 색 변경, 확대)\n"
-            + "아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0, 일부 색 변경)\n"
+            + "아이콘: Henrique Lazarini (7Soul1) - 496 Pixel Art Icons for Medieval/Fantasy RPG (CC0)\n"
             + "효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n"
             + "음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n"
             + "마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n"

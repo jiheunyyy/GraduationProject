@@ -10,12 +10,21 @@
 
 ## 지금 게임에 쓰는 에셋
 
-### 2026-11-23 교체분 (출처 표기형 도트 아이콘·UI)
+### 2026-11-23 교체분 (출처 표기형 도트 UI)
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
 |---|---|---|---|---|---|---|
-| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | **CC BY 4.0** | 2.00 MB | `Presentation/SignalIcons/` 72장(2026-11-26에 서리 멈추기·밝은 등불을 게임에서 빼며 그 두 장을 지웠다. 유인 방울은 팩에 방울 그림이 없어 직접 그렸다. 같은 날 무기 6장·무기 칸·퀘스트 1장을 더하고, 한 칸을 두 곳에 쓰던 것을 모두 풀었다: 속성 아이콘은 리본 두루마리 칸으로 옮기고, 연속 참격·자르기·서리 결정은 다른 칸으로 바꾸고, 쓰지 않는 action_reset은 지웠다. `build_images.ps1`이 같은 칸을 두 번 쓰면 멈춘다. 이 팩에서 자른 것. 같은 폴더의 `sign_rock`·`sign_scissors`·`sign_paper`·`level_trophy`·`lure_bell` 5장은 외부 에셋이 아니라 `Tools/build_pixel_art.py`에 문자 지도로 직접 그린 16×16 도트를 2배로 쓴 것이다. 2026-11-26에 가위바위보 손 도트를 찾아봤지만 CC0·CC BY로 쓸 수 있는 것이 없었다: OpenGameArt의 looneybits 아이콘은 CC0이지만 벡터 그림이고, LPC 손 시트는 CC BY-SA, itch.io의 AllanPatrickCo 팩은 내려받을 수 없는 포트폴리오였다. 2026-11-25에 버튼용 action_explore·action_boss·action_craft·action_reset 4장과 마법별 `spell_<id>` 21장 추가, 이후 구슬 3장·보상 2장, 2026-11-26에 재료 9장·소모품 2장·장비 6장·레벨업 팝업의 체력 1장 추가). 공용 화면의 선 아이콘 가운데 이름표가 함께 붙는 가방·망치·재시도만 스킨이 도트 그림으로 바꿔 그린다(`SignalSkin`의 `DrawIcon`). 손전등·장애물·센서·시간·퀘스트는 탐험 중 한눈에 읽히도록 선 아이콘 그대로 둔다. 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`Tools/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다. 투명 배경 시트(`#1 - Transparent Icons.png`)에서 32×32 칸을 그대로 잘라 냄. 색을 바꾼 것은 두 장뿐이다: 다 쓴 구슬 `charge_empty`(AP 구슬의 색을 뺌)와 불씨 옷 `ember_tunic`(초록 옷의 빨강·초록을 맞바꿈). 모양은 고치지 않았다. 칸 위치는 `Tools/build_images.ps1`의 표 |
 | `itch_crusenho-complete-ui-essential-free.7z` | Complete UI Essential Pack (무료판, Flat 테마) | Crusenho Agus Hennihuno | https://crusenho.itch.io/complete-ui-essential-pack | **CC BY 4.0** | 0.04 MB | `Presentation/SignalUI/` 8장(panel·panel_dark·button·card·slot·banner·tab_on·tab_off). Frame01a·Button02a_1·Button01a_1·FrameSlot01a·Banner01a·FrameMarker01a의 **색을 나무·양피지·붉은 리본 색으로 바꾸고 2배로 확대**함. 버튼 두 장은 위쪽 빈 4픽셀을 잘라 냄 |
+
+### 2026-11-29 교체분 (아이콘)
+
+| 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 게임 내 사용과 수정 내용 |
+|---|---|---|---|---|---|---|
+| `oga_7soul1-496-rpg-icons.zip` | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1). 묶음 게시: gnola14 | https://opengameart.org/node/39455 | CC0 | 1.47 MB | `Presentation/SignalIcons/` 72장: 메뉴와 버튼 9장, 보상과 레벨업·골드 5장, 구슬 3장, 속성 6장, 재료 11장, 소모품 2장, 방어구 7장, 무기 6장, 빈 장비 칸 2장, 마법별 `spell_<id>` 21장. 낱장 파일 496개 중에서 골랐고, 어느 파일이 어느 아이콘인지는 `Tools/build_soul_icons.ps1`의 표에 있다(같은 그림을 같은 색으로 두 번 쓰면 멈춘다). **색을 입힌 것 10장**: 색을 곱한 것은 버섯 갓 옷 `7FD060`·서리 외투 `A8DCFF`·골렘 갑옷 `9AA6D8`·번개 깃털 `FFE070`·화석 `D8C8A8`·도깨비 뿔 `FFC850`·빈 장비 칸 두 장 `A8A8B8`, 밝기만 남겨 한 색으로 다시 칠한 것은 구슬 세 장(둥근 구슬 S_Water07을 금색 `FFC83C`·빨강 `F05050`·회색 `B4B4B4`으로). 원본이 34×34라 **32×32 창으로 잘랐다**: 그림이 가장 많이 남는 창을 고르며, 가장자리가 장당 0~46픽셀 잘린다(가장 많이 잘린 것은 퀘스트 두루마리). 모양은 고치지 않았다 |
+
+2026-11-29에 "웬만하면 다 이 팩으로"라는 요청으로 아이콘을 이 팩 하나로 맞췄다. 전에 쓰던 Shikashi 팩(CC BY 4.0)의 그림은 모두 빠졌고, 같은 날 직접 그렸던 32장도 다섯 장만 남았다(아래 "직접 그린 그림"). 이름과 꼭 맞는 그림이 없는 자리는 가까운 것을 썼다: 번개 망토는 금빛 갑옷, 버섯 갓 옷은 초록 옷, 불 지팡이는 횃불, 홈은 모닥불, 인벤토리는 상자, 불씨 꽃봉오리는 붉은 열매, 화석은 달팽이 껍데기, 낡은 해골은 뼈, 고목 가지는 나무 몽둥이, 도깨비 뿔은 금색을 입힌 송곳니, 싸대기는 충격 구슬, 휩쓸기는 보라색 휘두름. 서리 외투와 골렘 갑옷은 같은 갑옷의 색만 다르다.
+
+공용 화면의 선 아이콘 가운데 이름표가 함께 붙는 가방·망치·재시도만 스킨이 도트 그림으로 바꿔 그린다(`SignalSkin`의 `DrawIcon`). 손전등·장애물·센서·시간·퀘스트는 탐험 중 한눈에 읽히도록 선 아이콘 그대로 둔다. 아이콘은 스프라이트로 임포트해 재료·아이템·제작법·장비 칸·마법 자산의 `icon` 칸에 연결한다(`Tools/Setup/ApplyIcons.cs`). 화면은 그 칸을 그리고, 비어 있으면 파일 이름으로 찾는다.
 
 ### 2026-11-23 추가분 (글꼴·배경)
 
@@ -26,7 +35,20 @@
 
 OGA-BY 3.0은 이 프로젝트의 허용 목록(CC0·CC BY)에 이름이 없지만 조건이 출처 표기뿐이라 CC BY와 같은 방식으로 다룬다.
 
-아이콘과 게임 ID의 짝: 털=pelts, 발톱=monster claw, 가죽 조끼=leather armour, 몸통 슬롯=iron armour, 몬스터 멈추기=hourglass, 위치 공개=magnifying glass, 골드=crown coin, 잠금=brass key(팩에 자물쇠가 없어 열쇠로 대신함), 불=ring of fire, 얼음=snowflake, 번개=lightning attack, 대지=tremor, 바람=gust of air, 무속성=hand casting magic, 홈=camping tent, 인벤토리=knapsack, 도감=book, 제작대=blacksmith, 헌팅=dual swords.
+### 직접 그린 그림 (외부 에셋 아님)
+
+`Presentation/SignalIcons/`의 5장은 팩에 맞는 그림이 없어 `Tools/build_pixel_art.py`가 문자 지도로 그린다. 외부 원본이 없으므로 출처 표기 대상이 아니다.
+
+| 그림 | 파일 | 그린 방식 |
+|---|---|---|
+| 가위바위보 손 3장, 유인 방울 | `sign_rock`·`sign_scissors`·`sign_paper`·`lure_bell` | 16×16 문자 지도를 2배로 씀(2026-11-26) |
+| 자물쇠 | `lock` | 32×32 문자 지도에 1픽셀 어두운 외곽선(2026-11-29). 전에는 Shikashi 팩의 열쇠 그림이었다 |
+
+2026-11-26에 가위바위보 손 도트를 찾아봤지만 CC0·CC BY로 쓸 수 있는 것이 없었다: OpenGameArt의 looneybits 아이콘은 CC0이지만 벡터 그림이고, LPC 손 시트는 CC BY-SA, itch.io의 AllanPatrickCo 팩은 내려받을 수 없는 포트폴리오였다. 7Soul1 팩에도 손 모양·방울·자물쇠는 없다. 2026-11-29에는 속성·주문·재료·장비 32장도 이 방식으로 그렸지만 밋밋하다는 피드백으로 7Soul1 팩 그림으로 바꿨다. 모양을 고치려면 스크립트의 문자 지도를 고치고 다시 실행한다. 둘째 인자를 주면 확대한 미리보기 한 장을 함께 쓴다.
+
+```powershell
+python Tools\build_pixel_art.py ..\..\Assets\_Project\Games\SignalHunter\Presentation\SignalIcons
+```
 
 효과음은 직접 들어 보고 고른 것이 아니라 파일 이름과 길이·음높이 변화를 보고 골랐다. 어울리지 않는 소리는 같은 팩 안의 다른 파일로 바꾼다.
 
@@ -99,7 +121,8 @@ python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free
 
 | 파일 | 제목 | 제작자 | 출처 | 라이선스 | 크기 | 상태 |
 |---|---|---|---|---|---|---|
-| `itch_kyrise-16x16-rpg-icons-v1.3.zip` | Kyrise's Free 16x16 RPG Icon Pack | Kyrise | https://kyrise.itch.io/kyrises-free-16x16-rpg-icon-pack | CC BY 4.0 | 0.90 MB | 재료 아이콘 보충용. 지금 재료 2종은 Shikashi 팩으로 충분해 미적용. 쓰게 되면 출처 문구에 추가한다 |
+| `itch_shikashi-fantasy-icons-v2.zip` | Shikashi's Fantasy Icons Pack v2 | Matt Firth (shikashipx). 도안 일부는 game-icons.net 기반 | https://shikashipx.itch.io/shikashis-fantasy-icons-pack | CC BY 4.0 | 2.00 MB | 2026-11-23부터 아이콘 72장에 썼으나 2026-11-29 7Soul1 팩으로 교체되어 게임에서 뺌 |
+| `itch_kyrise-16x16-rpg-icons-v1.3.zip` | Kyrise's Free 16x16 RPG Icon Pack | Kyrise | https://kyrise.itch.io/kyrises-free-16x16-rpg-icon-pack | CC BY 4.0 | 0.90 MB | 재료 아이콘 보충용으로 받았으나 16×16이라 미적용. 쓰게 되면 출처 문구에 추가한다 |
 | `kenney_ui-pack-adventure.zip` | UI Pack - Adventure | Kenney | https://kenney.nl/assets/ui-pack-adventure | CC0 | 0.58 MB | 2026-11-23 Crusenho UI로 교체되어 게임에서 뺌 |
 | `kenney_rpg-audio.zip` | RPG Audio | Kenney | https://kenney.nl/assets/rpg-audio | CC0 | 0.96 MB | 2026-11-23 교체되어 게임에서 뺌 |
 | `kenney_music-jingles.zip` | Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | CC0 | 1.24 MB | 2026-11-23 교체되어 게임에서 뺌 |
@@ -123,10 +146,16 @@ python Tools\build_fx.py <PVFX를 푼 폴더> <Magic Pack 9를 푼 폴더> <Free
 
 ### 다시 만들기
 
-`Downloads/`의 압축을 팩마다 `<폴더>/<압축 이름>/`(Crusenho는 `<폴더>/crusenho/`)에 푼 뒤 실행한다.
+`Downloads/`의 압축을 팩마다 `<폴더>/<압축 이름>/`(Crusenho는 `<폴더>/crusenho/`)에 푼 뒤 실행한다. `build_images.ps1`은 UI 그림만 만든다.
 
 ```powershell
 powershell -File Tools\build_images.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Presentation
+```
+
+아이콘은 7Soul1 압축을 `<푼 폴더>/oga_7soul1-496-rpg-icons/`에 풀고 실행한다.
+
+```powershell
+powershell -File Tools\build_soul_icons.ps1 -Packs <푼 폴더> -Resources ..\..\Assets\_Project\Games\SignalHunter\Presentation
 ```
 
 앱 아이콘은 위에서 만든 배경 그림(`Presentation/SignalUI/backdrop.png`, CraftPix, OGA-BY 3.0)에서 산과 구름, 풀밭이 들어오게 잘라 만든다. 시그널 기본 아이콘이며, 논문용 몰헌트 빌드는 자기 아이콘을 적용한 뒤 복원한다.

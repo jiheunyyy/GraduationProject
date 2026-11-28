@@ -95,7 +95,7 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 | 글꼴 | 물마루 | Mushsooni | SIL OFL 1.1 |
 | 글꼴 | 메이플스토리체, Noto Sans CJK KR | 넥슨, Google | 각 글꼴의 라이선스 (`Assets/_Project/Engine/Resources/Fonts`) |
 | 메뉴 UI | Complete UI Essential Pack (색 변경·확대) | Crusenho | CC BY 4.0 |
-| 아이콘 | Shikashi's Fantasy Icons Pack (두 장은 색 변경) | Matt Firth (shikashipx), game-icons.net 도안 기반 | CC BY 4.0 |
+| 아이콘 | 496 pixel art icons for medieval/fantasy RPG (잘라 내기, 일부 색 변경) | Henrique Lazarini (7Soul1) | CC0 |
 | 배경 | Simple Nature Pixel Background (세로 화면용 재배치) | CraftPix.net | OGA-BY 3.0 |
 | 전투·몰이 효과음 | 512 Sound Effects (8-bit style) (편집) | Juhani Junkala | CC0 |
 | 징글 | 8-Bit Sound Effects Library (편집) | Little Robot Sound Factory | CC BY 3.0 |
