@@ -42,6 +42,19 @@ namespace ArHunt
         public string rendererPath;
         public BossPart part = BossPart.Body;
         public bool splitHead;
+
+        [Tooltip(
+            "한 메시 안에서 뼈로 나누는 부위. 적어 둔 뼈와 그 아래 뼈에 붙은 면은 그 부위가 되고, 나머지 면은 위의 부위를 따릅니다. 비우면 표면 전체가 위의 부위입니다."
+        )]
+        public MonsterBonePart[] boneParts = Array.Empty<MonsterBonePart>();
+    }
+
+    /// <summary>A bone whose skin, with that of the bones under it, is one part of the monster.</summary>
+    [Serializable]
+    public sealed class MonsterBonePart
+    {
+        public string bone;
+        public BossPart part = BossPart.Hand;
     }
 
     [Serializable]
@@ -249,6 +262,19 @@ namespace ArHunt
                     yield return "표면 경로 또는 부위를 확인하세요: " + s.rendererPath;
                 if (s.splitHead && !seen.Contains(BossPart.Head))
                     yield return "머리 분할 표면에는 머리 피해 설정이 필요합니다: " + s.rendererPath;
+                var skin = t ? t.GetComponent<SkinnedMeshRenderer>() : null;
+                foreach (var b in s.boneParts ?? Array.Empty<MonsterBonePart>())
+                    if (
+                        b == null
+                        || string.IsNullOrEmpty(b.bone)
+                        || !seen.Contains(b.part)
+                        || !skin
+                        || !Array.Exists(skin.bones, bone => bone && bone.name == b.bone)
+                    )
+                        yield return "뼈 부위 설정을 확인하세요: " + s.rendererPath + " / " + b?.bone;
+                // The triangles' bone weights are read on the device too, which an import without Read/Write refuses.
+                if (s.boneParts != null && s.boneParts.Length > 0 && skin && (!skin.sharedMesh || !skin.sharedMesh.isReadable))
+                    yield return "뼈로 부위를 나누는 모델은 임포트 설정의 Read/Write가 켜져 있어야 합니다: " + s.rendererPath;
             }
             if (prefab)
                 foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))

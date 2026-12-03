@@ -150,7 +150,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | 위치 | 성격 |
 |---|---|
 | `Assets/_Project/Engine/Editor/Verification` (25개) | 프로젝트와 함께 컴파일되는 검증 기반과 규칙 검사. `VerificationScope`가 임시 저장소를 만들고 끝나면 상태를 되돌립니다 |
-| `Tools/Verification` (46개) | 명령줄에서 Unity 에디터에 보내 실행하는 스크립트. 게임 빌드에 들어가지 않습니다 |
+| `Tools/Verification` (47개) | 명령줄에서 Unity 에디터에 보내 실행하는 스크립트. 게임 빌드에 들어가지 않습니다 |
 
 묶음으로 실행합니다(`Tools/Verification/RunVerification.ps1`).
 
@@ -159,7 +159,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | `Core` | 6 | 편집 모드 | 엔진의 규칙과 데이터 연결 |
 | `SignalCore` | 8 | 편집 모드 | 시그널 헌터의 진행도, 경제, 제작, 드랍과 장비, 속성, 아이템, 저장 복구 |
 | `Runtime` | 7 | 두더지 씬 Play | 몰이 모델, 전투, 센서 출력, 앱 수명 주기, 필드 분리 |
-| `SignalRuntime` | 9 | 시그널 헌터 씬 Play | 실제 탐험과 보스전을 거친 보상, 충전 횟수, 메뉴 화면 |
+| `SignalRuntime` | 10 | 시그널 헌터 씬 Play | 실제 탐험과 보스전을 거친 보상, 충전 횟수, 메뉴 화면, 보스의 부위 판정 |
 | `StateCleanup` | 17 | 두더지 씬 Play | 설치 흐름, 보스전, 조명, 음성 수명 등과 검증이 남긴 상태의 복구 |
 | `Tooling` | 1 | Play 모드 | 검증 도구 자체: 검증이 실패해도 상태를 되돌리고 실패를 그대로 알리는지 |
 

@@ -198,6 +198,9 @@ namespace SignalHunter
             public string damage;
 
             public string missed;
+
+            [Tooltip("{0}은 마법 이름, {1}은 맞힌 부위입니다.")]
+            public string hitOn;
             public string blockedNext;
             public string notBlocked;
             public string effective;

@@ -35,6 +35,19 @@ MonoBehaviour:
   - rendererPath: Model/Tree
     part: 2
     splitHead: 1
+    boneParts:
+    - bone: Arm3.L
+      part: 3
+    - bone: Arm3.R
+      part: 3
+    - bone: BackLeg2.L
+      part: 4
+    - bone: BackLeg2.R
+      part: 4
+    - bone: FrontLeg2.L
+      part: 4
+    - bone: FrontLeg2.R
+      part: 4
   headHeightFraction: 0.65
   attacks:
   - id: quick

@@ -35,6 +35,15 @@ MonoBehaviour:
   - rendererPath: Model/Golem
     part: 2
     splitHead: 1
+    boneParts:
+    - bone: Hand.L
+      part: 3
+    - bone: Hand.R
+      part: 3
+    - bone: Foot.L
+      part: 4
+    - bone: Foot.R
+      part: 4
   headHeightFraction: 0.65
   attacks:
   - id: quick

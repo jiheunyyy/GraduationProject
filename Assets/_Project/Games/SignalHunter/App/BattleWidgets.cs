@@ -61,7 +61,9 @@ namespace SignalHunter
             if (fight.Phase == BattlePhase.PlayerAttack)
             {
                 bool miss = fight.LastHitPart == BossPart.Miss;
-                what = fight.LastSpell;
+                what = miss
+                    ? fight.LastSpell
+                    : string.Format(words.battle.hitOn, fight.LastSpell, battle.Text.battle.Part(fight.LastHitPart));
                 result = miss ? words.battle.missed : string.Format(words.battle.damage, fight.LastDamage);
                 tone = miss ? Faint : SignalSkin.Gold;
                 if (fight.Interrupted)

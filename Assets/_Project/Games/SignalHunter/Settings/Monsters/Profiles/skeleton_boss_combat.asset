@@ -35,6 +35,15 @@ MonoBehaviour:
   - rendererPath: Model/Cylinder.001
     part: 2
     splitHead: 1
+    boneParts:
+    - bone: L.DownLeg.001
+      part: 3
+    - bone: R.DownLeg.001
+      part: 3
+    - bone: L.DownLeg
+      part: 4
+    - bone: R.DownLeg
+      part: 4
   headHeightFraction: 0.65
   attacks:
   - id: 
