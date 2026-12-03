@@ -46,7 +46,7 @@ namespace ArHunt.Core
                 || minimumBiomes < 1
                 || maximumBiomes < minimumBiomes
             )
-                throw new InvalidOperationException(name + ": 퀘스트 설정을 확인하세요.");
+                throw new InvalidOperationException(name + ": check the quest's settings.");
         }
     }
 }

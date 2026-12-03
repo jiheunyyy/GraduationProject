@@ -21,7 +21,7 @@ namespace ArHunt.Core
                 || !float.IsFinite(footprintGap)
                 || footprintGap < 0
             )
-                throw new System.ArgumentException("바이옴 장식 간격·전체 개수를 확인하세요.");
+                throw new System.ArgumentException("Check the biome decoration's spacing and total count.");
         }
     }
 

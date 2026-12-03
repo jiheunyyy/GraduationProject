@@ -129,7 +129,7 @@ namespace ArHunt.Core
             var random = new System.Random(seed);
             var pool = new List<Quest>();
             if (!database)
-                throw new InvalidOperationException("Quest Database를 지정하세요.");
+                throw new InvalidOperationException("Assign a Quest Database.");
             database.Validate();
             if (count < 0)
                 count = database.questsPerRound;

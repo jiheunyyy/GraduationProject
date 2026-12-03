@@ -23,13 +23,13 @@ namespace ArHunt.Core
             foreach (var q in quests)
             {
                 if (!q)
-                    throw new InvalidOperationException("빈 퀘스트입니다.");
+                    throw new InvalidOperationException("The quest list has an empty entry.");
                 q.Validate();
                 if (!ids.Add(q.id))
-                    throw new InvalidOperationException("중복 퀘스트 ID: " + q.id);
+                    throw new InvalidOperationException("Duplicate quest ID: " + q.id);
             }
             if (questsPerRound < 0 || capturePoints < 0 || captureExperience < 0)
-                throw new InvalidOperationException("퀘스트 수와 보상을 확인하세요.");
+                throw new InvalidOperationException("Check the quests per round and the capture rewards.");
         }
 
         /// <summary>The quest's display name, or null when the data no longer has it (the screen says what it calls that).</summary>
