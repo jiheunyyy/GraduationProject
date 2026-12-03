@@ -52,19 +52,20 @@ namespace ArHunt
         {
             get
             {
-                if (!string.IsNullOrEmpty(builder?.LastFreezeIssue))
-                    return builder.LastFreezeIssue;
+                var words = app.Text.scan;
+                if (builder != null && builder.FreezeIssue == FloorFreezeIssue.TooScattered)
+                    return words.tooScattered;
                 if (app.Round == null || !app.Round.CanStart)
-                    return "빈 바닥을 이어서 넓게 비춰 주세요";
+                    return words.coverWider;
                 var camera = app.Viewer.Camera;
                 var local = camera.transform.InverseTransformPoint(app.Frame.ToWorld(MissingGround));
                 if (local.z < 0)
-                    return "뒤쪽 바닥을 돌아서 비춰 주세요";
+                    return words.coverBehind;
                 if (local.x < -.3f)
-                    return "왼쪽 바닥을 조금 더 비춰 주세요";
+                    return words.coverLeft;
                 if (local.x > .3f)
-                    return "오른쪽 바닥을 조금 더 비춰 주세요";
-                return "앞쪽 빈 바닥을 조금 더 비춰 주세요";
+                    return words.coverRight;
+                return words.coverAhead;
             }
         }
         public int ObservedCount => builder?.ObservedCount ?? 0;

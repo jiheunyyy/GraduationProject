@@ -148,7 +148,7 @@ namespace ArHunt
             GUI.enabled = app.Rules.CanStartHunt(round);
             string retryLabel = GUI.enabled
                 ? (app.Rules.HuntRetryText ?? "새 판 준비 [R]")
-                : (app.Rules.HuntRetryHint ?? "지금은 시작할 수 없어요");
+                : (app.Rules.HuntRetryHint ?? app.Text.common.cannotStart);
             if (GUI.Button(new Rect(Width * .5f - 200, 425, 400, 45), retryLabel))
             {
                 app.Restart();

@@ -747,13 +747,13 @@ namespace ArHunt
             }
             lastPreparedCount = prepared;
             string hint =
-                !app.arInput.BoardPlaced ? app.arInput.Status
+                !app.arInput.BoardPlaced ? T.scan.Setup(app.arInput.Setup)
                 : !app.arInput.Tracking ? T.common.trackingLost
                 : scan.DarkWarning != null ? T.scan.dark
                 : scan.TooFast ? T.scan.tooFast
                 : prepared > 0 && !scan.PlayAreaReady ? scan.CoverageHint
                 : ReadinessHint(prepared, target);
-            hint = StableHint(hint?.Replace(" · ", "\n"), !app.arInput.Tracking);
+            hint = StableHint(hint, !app.arInput.Tracking);
             float hintHeight = Mathf.Max(24, CozyGui.TextHeight(hint, cw, CozyGui.BodySize));
             float cardHeight = Mathf.Max(
                 PrepCardHeight,
@@ -1090,7 +1090,7 @@ namespace ArHunt
                 return T.scan.Hint(hint, prepared, target);
             // Nothing prepared and nothing being tried: what the scan or the last search lacks says more.
             string lacking = target >= HoleCountRule.FirstCount ? scan.CoverageHint : null;
-            return lacking ?? preparer.LastFailure ?? T.scan.hintSideways;
+            return lacking ?? T.scan.Failure(preparer.LastFailureKind) ?? T.scan.hintSideways;
         }
 
         string StableHint(string hint, bool urgent)

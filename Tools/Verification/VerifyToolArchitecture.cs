@@ -87,6 +87,15 @@ public static class VerifyToolArchitecture
             );
         }
         Check(text, "A product text asset exists");
+        // A sentence left empty in a product's text is a blank on its screen.
+        foreach (string guid in AssetDatabase.FindAssets("t:UiText"))
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<UiText>(AssetDatabase.GUIDToAssetPath(guid));
+            var walk = new SerializedObject(asset).GetIterator();
+            while (walk.NextVisible(true))
+                if (walk.propertyType == SerializedPropertyType.String && walk.propertyPath != "m_Script")
+                    Check(!string.IsNullOrEmpty(walk.stringValue), $"{asset.name} has the text {walk.propertyPath}");
+        }
         results.Clear();
         queue.SubmitTracked(input, results.Add);
         queue.SubmitTracked(input, results.Add);

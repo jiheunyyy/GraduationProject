@@ -54,7 +54,7 @@ namespace ArHunt
                 rowsH = 26;
                 foreach (var q in score.Quests)
                     rowsH += QuestResultHeight(app.Text, q, contentWidth - 90);
-                rowsH += 60 + 52 + (app.Records.LastError != null ? 26 : 0);
+                rowsH += 60 + 52 + (app.Records.Problem != RecordProblem.None ? 26 : 0);
             }
             if (!string.IsNullOrEmpty(progressText))
                 rowsH += 55;
@@ -205,10 +205,10 @@ namespace ArHunt
                         TextAnchor.MiddleLeft,
                         best
                     );
-                    if (app.Records.LastError != null)
+                    if (app.Records.Problem != RecordProblem.None)
                         CozyGui.Text(
                             new Rect(x, ly + 52, cw, 24),
-                            app.Records.LastError,
+                            app.Text.records.Problem(app.Records.Problem),
                             CozyGui.SmallSize,
                             CozyGui.PeachDark,
                             TextAnchor.MiddleLeft

@@ -727,6 +727,6 @@ namespace ArHunt
             && app.Rules.CanRetryBoss;
 
         public string RetryHint => app.Rules.BossRetryHint ?? "";
-        public string RetryText => app.Rules.BossRetryText ?? "다시 도전";
+        public string RetryText => app.Rules.BossRetryText ?? app.Text.common.retry;
     }
 }

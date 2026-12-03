@@ -7,6 +7,20 @@ using UnityEngine;
 
 namespace ArHunt
 {
+    /// <summary>What a screen tells about the record file (RecordStore.LastError is the trace, with the system's message).</summary>
+    public enum RecordProblem
+    {
+        None,
+        ReadFailed,
+
+        /// <summary>The file could not be parsed; it was kept aside and the store starts over.</summary>
+        SetAside,
+
+        /// <summary>The records were taken from the backup.</summary>
+        Recovered,
+        SaveFailed,
+    }
+
     /// <summary>
     /// The device's record file (expansion plan decision 14): JSON under the persistent data path. Saving writes a
     /// temporary file, copies the current (valid) file to .bak and swaps the temporary in atomically, so there is
@@ -24,6 +38,7 @@ namespace ArHunt
         public string Path => System.IO.Path.Combine(Directory, FileName);
         public string BackupPath => Path + ".bak";
         public string LastError { get; private set; }
+        public RecordProblem Problem { get; private set; }
         public bool Loaded { get; private set; }
 
         /// <summary>The existing file could not be read at all (not parsed: not even read). Nothing is written until a read succeeds.</summary>
@@ -48,6 +63,7 @@ namespace ArHunt
             records.Clear();
             unsaved.Clear();
             LastError = null;
+            Problem = RecordProblem.None;
             Loaded = false;
             mainValid = false;
             ReadFailed = false;
@@ -72,6 +88,7 @@ namespace ArHunt
                     // Could not even read it: keep hands off the file until it can be read again.
                     ReadFailed = true;
                     LastError = "기록 파일을 읽지 못했어요: " + e.Message;
+                    Problem = RecordProblem.ReadFailed;
                     return false;
                 }
                 var file = Parse(json);
@@ -87,11 +104,13 @@ namespace ArHunt
                     string aside = Path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
                     File.Copy(Path, aside, true);
                     LastError = "기록 파일을 읽을 수 없어 " + System.IO.Path.GetFileName(aside) + "로 보관했어요";
+                    Problem = RecordProblem.SetAside;
                 }
                 catch (Exception e)
                 {
                     ReadFailed = true;
                     LastError = "손상된 기록 파일을 보관하지 못했어요: " + e.Message;
+                    Problem = RecordProblem.ReadFailed;
                     return false;
                 }
             }
@@ -107,6 +126,7 @@ namespace ArHunt
                 {
                     ReadFailed = true;
                     LastError = (LastError != null ? LastError + " · " : "") + "백업도 읽지 못했어요: " + e.Message;
+                    Problem = RecordProblem.ReadFailed;
                     return false;
                 }
                 if (Parse(backupJson) is RecordFile backup)
@@ -116,11 +136,15 @@ namespace ArHunt
                     LastError = (
                         LastError != null ? LastError + " · 백업에서 복구" : "기록 파일이 없어 백업에서 복구했어요"
                     );
+                    Problem = RecordProblem.Recovered;
                     // Make the recovered records the main file again right away (the backup stays as it is).
                     if (WriteMain())
                         mainValid = true;
                     else
+                    {
                         LastError += " · 다시 쓰기 실패";
+                        Problem = RecordProblem.SaveFailed;
+                    }
                     return true;
                 }
             }
@@ -189,6 +213,7 @@ namespace ArHunt
             if (record == null || string.IsNullOrEmpty(record.roundId))
             {
                 LastError = "라운드 ID 없음";
+                Problem = RecordProblem.SaveFailed;
                 return false;
             }
             if (!Loaded)
@@ -201,6 +226,7 @@ namespace ArHunt
             else if (!unsaved.Contains(record.roundId))
             {
                 LastError = null;
+                Problem = RecordProblem.None;
                 return true;
             }
             return Save();
@@ -219,6 +245,7 @@ namespace ArHunt
             unsaved.Clear();
             mainValid = true;
             LastError = null;
+            Problem = RecordProblem.None;
             return true;
         }
 
@@ -244,6 +271,7 @@ namespace ArHunt
             catch (Exception e)
             {
                 LastError = "기록 저장 실패: " + e.Message;
+                Problem = RecordProblem.SaveFailed;
                 return false;
             }
         }

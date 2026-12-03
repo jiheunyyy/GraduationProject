@@ -79,30 +79,11 @@ namespace ArHunt
                 return speech.Issue;
             }
         }
-        public string VoiceGuidance => settingsProblem ?? GuidanceFor(Issue);
+        public string VoiceGuidance => settingsProblem ?? app.Text.voice.Guidance(Issue);
         public bool CanOpenVoiceSettings =>
             Issue == VoiceIssue.Permission
             || Issue == VoiceIssue.LanguageMissing
             || Issue == VoiceIssue.ServiceUnavailable;
-
-        public static string GuidanceFor(VoiceIssue issue)
-        {
-            switch (issue)
-            {
-                case VoiceIssue.Permission:
-                    return "마이크 권한이 필요해요. 앱 설정에서 마이크를 허용해 주세요.";
-                case VoiceIssue.UnsupportedDevice:
-                    return "알림음 없는 음성 인식은 Android 13 이상에서 사용할 수 있어요.";
-                case VoiceIssue.ServiceUnavailable:
-                    return "기기 내 음성 인식 서비스를 사용할 수 없어요. 휴대폰의 음성 입력 설정을 확인해 주세요.";
-                case VoiceIssue.LanguageMissing:
-                    return "기기 내 한국어 음성 모델이 필요해요. 음성 인식 서비스에서 한국어를 준비해 주세요.";
-                case VoiceIssue.StartFailed:
-                    return "음성 인식을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.";
-                default:
-                    return null;
-            }
-        }
 
         /// <summary>How long a practice of the registered word listens.</summary>
         public const int PracticeSeconds = 5;
@@ -139,7 +120,7 @@ namespace ArHunt
         {
             Practicing = false;
             PracticeSucceeded = matched;
-            PracticeMessage = matched ? "들렸어요!" : "다시 눌러 시험해 보세요";
+            PracticeMessage = matched ? app.Text.voice.practiceHeard : app.Text.voice.practiceRetry;
             StopSensors();
         }
 
@@ -163,8 +144,7 @@ namespace ArHunt
             CancelEnrollment();
             StopSensors();
             if (!(permission ? DevicePermissions.OpenAppSettings() : DevicePermissions.OpenVoiceInputSettings()))
-                settingsProblem =
-                    "설정을 열지 못했어요. 휴대폰 설정에서 마이크 권한이나 음성 입력 설정을 확인해 주세요.";
+                settingsProblem = app.Text.voice.settingsUnopened;
         }
 
         /// <summary>Phrase waiting for 결정: the last one spoken during enrollment, else the one saved from an earlier session.</summary>
@@ -233,7 +213,7 @@ namespace ArHunt
                 if (practiceMatcher.Hear(text, session) > 0)
                     FinishPractice(true);
                 else if (final)
-                    PracticeMessage = "등록한 말을 다시 말해 주세요";
+                    PracticeMessage = app.Text.voice.practiceSayAgain;
                 return; // Never touch the game's matcher, counters or input queue during practice.
             }
             if (Enrolling)
@@ -281,7 +261,7 @@ namespace ArHunt
                 pendingVoice += added;
                 LastKeywordAt = Time.realtimeSinceStartupAsDouble;
                 RecognitionSeconds = speech.SpeechStartedAt > 0 ? latency : -1;
-                ShowVoiceFeedback("등록한 단어를 인식했어요.");
+                ShowVoiceFeedback(app.Text.inputResult.heard);
             }
         }
 

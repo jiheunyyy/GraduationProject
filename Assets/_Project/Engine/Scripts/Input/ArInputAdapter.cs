@@ -6,6 +6,19 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace ArHunt
 {
+    /// <summary>Where setting the board's anchor stands, for the scan card to word (ArInputAdapter.Status is its trace).</summary>
+    public enum BoardSetup
+    {
+        PreparingCamera,
+        WaitingForTracking,
+        FindSurface,
+        SurfaceFound,
+        FindingFloorBelow,
+        FloorBelowFound,
+        Placed,
+        PlacementFailed,
+    }
+
     public sealed class ArInputAdapter : MonoBehaviour, IInputAdapter
     {
         public Camera playerCamera;
@@ -29,6 +42,14 @@ namespace ArHunt
             && anchor
             && anchor.trackingState == TrackingState.Tracking;
         public string Status { get; private set; } = "카메라를 준비하는 중이에요";
+        public BoardSetup Setup { get; private set; }
+
+        void Say(BoardSetup setup, string trace)
+        {
+            Setup = setup;
+            Status = trace;
+        }
+
         public PlayerPose Pose { get; private set; }
         public Camera Camera => playerCamera;
         public HuntInputSource ButtonSource => HuntInputSource.PhoneButton;
@@ -50,11 +71,17 @@ namespace ArHunt
             }
             TryAutoPlace();
             if (!BoardPlaced && !Placing && !AutoPlacing)
-                Status =
-                    ARSession.state != ARSessionState.SessionTracking
-                        ? $"카메라 위치 추적 준비 중 · {ARSession.state} / {ARSession.notTrackingReason}"
-                    : HasSurface ? "바닥을 찾았어요. 아래 버튼을 눌러 기준점을 정해 주세요."
-                    : "화면 중앙으로 바닥을 비추고 휴대폰을 천천히 옆으로 움직여 주세요.";
+            {
+                if (ARSession.state != ARSessionState.SessionTracking)
+                    Say(
+                        BoardSetup.WaitingForTracking,
+                        $"카메라 위치 추적 준비 중 · {ARSession.state} / {ARSession.notTrackingReason}"
+                    );
+                else if (HasSurface)
+                    Say(BoardSetup.SurfaceFound, "바닥을 찾았어요. 아래 버튼을 눌러 기준점을 정해 주세요.");
+                else
+                    Say(BoardSetup.FindSurface, "화면 중앙으로 바닥을 비추고 휴대폰을 천천히 옆으로 움직여 주세요.");
+            }
             if (anchor)
             {
                 if (attachedPlane && attachedPlane.subsumedBy)
@@ -122,10 +149,10 @@ namespace ArHunt
             }
             if (!FloorBelow(startPosition, out float floorY, out var floorPlane))
             {
-                Status = "발밑 바닥을 찾는 중이에요 · 휴대폰으로 바닥을 천천히 비춰 주세요";
+                Say(BoardSetup.FindingFloorBelow, "발밑 바닥을 찾는 중이에요 · 휴대폰으로 바닥을 천천히 비춰 주세요");
                 return;
             }
-            Status = "바닥을 찾았어요.";
+            Say(BoardSetup.FloorBelowFound, "바닥을 찾았어요.");
             LogPlanes(floorY);
             PlaceAt(
                 new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)),
@@ -468,7 +495,7 @@ namespace ArHunt
             Placing = false;
             autoPlace = startCaptured = false;
             FloorOffset = 0;
-            Status = "카메라를 준비하는 중이에요";
+            Say(BoardSetup.PreparingCamera, "카메라를 준비하는 중이에요");
         }
 
         public void PlaceBoard()
@@ -500,7 +527,7 @@ namespace ArHunt
                     anchor = attached;
                     anchor.name = "Board anchor";
                     attachedPlane = plane;
-                    Status = "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.";
+                    Say(BoardSetup.Placed, "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.");
                     Debug.Log(
                         $"[BoardSetup] board anchor attached to plane at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}"
                     );
@@ -521,14 +548,14 @@ namespace ArHunt
                 }
                 if (!result.status.IsSuccess() || !result.value)
                 {
-                    Status = "배치 실패: 바닥을 다시 비춰 주세요.";
+                    Say(BoardSetup.PlacementFailed, "배치 실패: 바닥을 다시 비춰 주세요.");
                     return;
                 }
                 if (anchor)
                     Destroy(anchor.gameObject);
                 anchor = result.value;
                 anchor.name = "Board anchor";
-                Status = "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.";
+                Say(BoardSetup.Placed, "기준점 배치 완료 · 바닥을 이어서 스캔해 주세요.");
                 Debug.Log(
                     $"[BoardSetup] board anchor placed at ({pose.position.x:F2}, {pose.position.y:F2}, {pose.position.z:F2}) auto={autoPlace}"
                 );
@@ -537,7 +564,7 @@ namespace ArHunt
             catch (System.Exception exception)
             {
                 if (this && version == generation)
-                    Status = "기준점 배치 오류: " + exception.Message;
+                    Say(BoardSetup.PlacementFailed, "기준점 배치 오류: " + exception.Message);
             }
             finally
             {

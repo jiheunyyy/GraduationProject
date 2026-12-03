@@ -313,7 +313,7 @@ namespace ArHunt
                     continue;
                 best = d;
                 target = nav.ObstacleIds[i];
-                name = "장애물 " + target;
+                name = string.Format(text().tools.obstacleNamed, target);
             }
             if (current.Round.Detection != null)
                 foreach (var item in current.Round.Detection.Sensors)
@@ -324,7 +324,7 @@ namespace ArHunt
                     best = d;
                     target = item.Id;
                     sensor = true;
-                    name = "센서 " + item.DisplayNumber;
+                    name = string.Format(text().tools.sensorNamed, item.DisplayNumber);
                 }
             return target;
         }

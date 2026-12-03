@@ -42,6 +42,9 @@ namespace ArHunt
         [Header("입력 결과")]
         public InputResult inputResult = new InputResult();
 
+        [Header("필드 오브젝트")]
+        public Objects objects = new Objects();
+
         [Header("인벤토리")]
         public Inventory inventory = new Inventory();
 
@@ -172,6 +175,51 @@ namespace ArHunt
                 };
 
             public string checking;
+
+            [Header("기준점 정하기")]
+            public string setupCamera;
+            public string setupTracking;
+            public string setupFindSurface;
+            public string setupSurfaceFound;
+            public string setupFloorBelow;
+            public string setupFloorFound;
+            public string setupPlaced;
+            public string setupFailed;
+
+            /// <summary>The scan card's line while the board has no anchor yet.</summary>
+            public string Setup(BoardSetup setup) =>
+                setup switch
+                {
+                    BoardSetup.WaitingForTracking => setupTracking,
+                    BoardSetup.FindSurface => setupFindSurface,
+                    BoardSetup.SurfaceFound => setupSurfaceFound,
+                    BoardSetup.FindingFloorBelow => setupFloorBelow,
+                    BoardSetup.FloorBelowFound => setupFloorFound,
+                    BoardSetup.Placed => setupPlaced,
+                    BoardSetup.PlacementFailed => setupFailed,
+                    _ => setupCamera,
+                };
+
+            [Header("더 비출 곳")]
+            public string coverWider;
+            public string coverBehind;
+            public string coverLeft;
+            public string coverRight;
+            public string coverAhead;
+            public string tooScattered;
+
+            [Header("굴 배치 실패")]
+            public string failedAreaShort;
+            public string failedSearch;
+
+            /// <summary>The scan card's line for why no layout came of the last attempt; null when there is nothing to say.</summary>
+            public string Failure(PreparationFailure failure) =>
+                failure switch
+                {
+                    PreparationFailure.AreaShort => failedAreaShort,
+                    PreparationFailure.SearchFailed => failedSearch,
+                    _ => null,
+                };
         }
 
         /// <summary>The step that registers the word, and the voice check.</summary>
@@ -197,6 +245,31 @@ namespace ArHunt
             public string checkTitle;
             public string openSettings;
             public string retry;
+
+            [Header("시험")]
+            public string practiceHeard;
+            public string practiceRetry;
+            public string practiceSayAgain;
+
+            [Header("음성 인식 문제")]
+            public string needPermission;
+            public string unsupportedDevice;
+            public string serviceUnavailable;
+            public string languageMissing;
+            public string startFailed;
+            public string settingsUnopened;
+
+            /// <summary>What to do about a voice problem; null when there is none.</summary>
+            public string Guidance(VoiceIssue issue) =>
+                issue switch
+                {
+                    VoiceIssue.Permission => needPermission,
+                    VoiceIssue.UnsupportedDevice => unsupportedDevice,
+                    VoiceIssue.ServiceUnavailable => serviceUnavailable,
+                    VoiceIssue.LanguageMissing => languageMissing,
+                    VoiceIssue.StartFailed => startFailed,
+                    _ => null,
+                };
         }
 
         /// <summary>The start step: the prepared layout and the start button.</summary>
@@ -272,6 +345,12 @@ namespace ArHunt
             public string confirming;
             public string registrationCancelled;
             public string registeredNoOutline;
+
+            [Tooltip("{0}은 장애물 번호입니다.")]
+            public string obstacleNamed;
+
+            [Tooltip("{0}은 센서 번호입니다.")]
+            public string sensorNamed;
         }
 
         /// <summary>
@@ -285,6 +364,7 @@ namespace ArHunt
 
             [Tooltip("음성은 들었지만 통하지 않았을 때입니다. {0}은 아래 이유 가운데 하나입니다.")]
             public string heardBut;
+            public string heard;
             public string voicePaused;
 
             [Header("이유")]
@@ -342,6 +422,26 @@ namespace ArHunt
                     InputReason.SensorOccupied => sensorOccupied,
                     _ => null,
                 };
+        }
+
+        /// <summary>The label over a field object that was touched.</summary>
+        [Serializable]
+        public sealed class Objects
+        {
+            public string comeCloser;
+
+            [Tooltip("{0}은 다시 쓸 수 있을 때까지 남은 초입니다.")]
+            public string cooldown;
+            public string depleted;
+            public string unavailable;
+            public string lures;
+            public string scares;
+
+            [Tooltip("{0}은 효과가 닿는 거리(m)입니다.")]
+            public string reach;
+
+            [Tooltip("{0}은 남은 사용 횟수입니다.")]
+            public string usesLeft;
         }
 
         /// <summary>The items carried into a hunt.</summary>
@@ -450,6 +550,23 @@ namespace ArHunt
             public string touchOnly;
             public string voice;
             public string unknownQuest;
+
+            [Header("기록 파일 문제")]
+            public string problemRead;
+            public string problemSetAside;
+            public string problemRecovered;
+            public string problemSave;
+
+            /// <summary>What to tell about the record file; null when it is fine.</summary>
+            public string Problem(RecordProblem problem) =>
+                problem switch
+                {
+                    RecordProblem.ReadFailed => problemRead,
+                    RecordProblem.SetAside => problemSetAside,
+                    RecordProblem.Recovered => problemRecovered,
+                    RecordProblem.SaveFailed => problemSave,
+                    _ => null,
+                };
 
             [Tooltip("{0}은 지역 이름들입니다.")]
             public string visitAreas;

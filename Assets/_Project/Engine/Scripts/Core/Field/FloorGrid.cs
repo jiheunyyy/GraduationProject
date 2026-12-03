@@ -278,6 +278,15 @@ namespace ArHunt.Core
         }
     }
 
+    /// <summary>Why a scan's observations could not be frozen into a board.</summary>
+    public enum FloorFreezeIssue
+    {
+        None,
+
+        /// <summary>The observed floor spans more than one board can hold.</summary>
+        TooScattered,
+    }
+
     /// <summary>Mutable only while gathering observations; Freeze returns an independent immutable board.</summary>
     public sealed class FloorGridBuilder
     {
@@ -321,6 +330,9 @@ namespace ArHunt.Core
         /// <summary>True once the maximum area was reached: only the locked region is play area from then on.</summary>
         public bool AreaLocked => lockedArea != null;
         public string LastFreezeIssue { get; private set; }
+
+        /// <summary>Why the last Freeze gave no grid, for a screen to word (LastFreezeIssue is its trace).</summary>
+        public FloorFreezeIssue FreezeIssue { get; private set; }
 
         // Only for selecting the play region: one missing cell may bridge evidence, but is never marked observed.
         public HashSet<Vector2Int> MainObservedRegion()
@@ -634,6 +646,7 @@ namespace ArHunt.Core
         public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f)
         {
             LastFreezeIssue = null;
+            FreezeIssue = FloorFreezeIssue.None;
             if (observations.Count == 0)
                 throw new InvalidOperationException("At least one reliable floor observation is required.");
             if (
@@ -665,6 +678,7 @@ namespace ArHunt.Core
             if (width > 256 || depth > 256 || (long)width * depth > 65536)
             {
                 LastFreezeIssue = "바닥이 너무 넓게 흩어져 있어요. 한 구역에서 다시 스캔해 주세요.";
+                FreezeIssue = FloorFreezeIssue.TooScattered;
                 return null;
             }
             var cells = new FloorCell[checked(width * depth)];

@@ -236,7 +236,7 @@ namespace ArHunt.Editor
                 sensors.Poll();
                 app.Round.Tick(0);
                 Check(
-                    sensors.GameResponseMilliseconds >= 0 && sensors.VoiceFeedback != "등록한 단어를 인식했습니다.",
+                    sensors.GameResponseMilliseconds >= 0 && sensors.VoiceFeedback != app.Text.inputResult.heard,
                     "Game response feedback is separate and timed"
                 );
             }
@@ -273,7 +273,7 @@ namespace ArHunt.Editor
                 "Unrelated speech does not create or extend a play notification"
             );
             sensors.SimulateHeard("워이");
-            Check(sensors.VoiceFeedback == "등록한 단어를 인식했습니다.", "Registered keyword still receives feedback");
+            Check(sensors.VoiceFeedback == app.Text.inputResult.heard, "Registered keyword still receives feedback");
             var camera = app.desktopInput.playerCamera;
             var position = camera.transform.position;
             var rotation = camera.transform.rotation;

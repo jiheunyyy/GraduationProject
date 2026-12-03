@@ -109,7 +109,8 @@ namespace ArHunt
                 ObjectView,
                 Inputs,
                 (point, clip, channel, volume) => audioOutput.PlayAt(Frame, point, clip, channel, volume),
-                boardView.ShowRequest
+                boardView.ShowRequest,
+                () => Text
             );
             // The layers take both switches from the settings; a change of biomes resets the movement sound's slot.
             Layers = new FieldLayers(

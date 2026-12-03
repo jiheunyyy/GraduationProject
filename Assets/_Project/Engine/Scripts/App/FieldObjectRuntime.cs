@@ -13,6 +13,7 @@ namespace ArHunt
         readonly HuntInputQueue inputs;
         readonly Action<Vector2, AudioClip, int, float> play;
         readonly Action<Vector2> showRequest;
+        readonly Func<UiText> text;
         readonly List<InteractiveObjectState> objectStates = new List<InteractiveObjectState>();
         readonly List<InteractiveObjectState> unconfirmedTouches = new List<InteractiveObjectState>();
         int blockedRevision = -1;
@@ -24,9 +25,11 @@ namespace ArHunt
             InteractiveObjectView view,
             HuntInputQueue inputs,
             Action<Vector2, AudioClip, int, float> play,
-            Action<Vector2> showRequest
+            Action<Vector2> showRequest,
+            Func<UiText> text
         )
         {
+            this.text = text;
             this.context = context;
             this.view = view;
             this.inputs = inputs;
@@ -84,10 +87,11 @@ namespace ArHunt
             var definition = field.Layout.DefinitionOf(index);
             var state = objectStates[index];
             var pose = field.Pose;
+            var words = text().objects;
             if (field.TouchRange > 0 && Vector2.Distance(pose.Ground, placement.Position) > field.TouchRange)
                 return ShowObjectFeedback(
                     index,
-                    "조금 더 가까이 와 주세요",
+                    words.comeCloser,
                     $"{definition.Id}: 너무 멀어요 ({Vector2.Distance(pose.Ground, placement.Position):F1}m)"
                 );
             if (!state.Touch(Time.realtimeSinceStartupAsDouble, field.RetapSeconds))
@@ -95,9 +99,9 @@ namespace ArHunt
                 play(placement.Position, null, 0, definition.presentation.unavailableVolume);
                 string message =
                     state.Status == InteractiveObjectStatus.Cooldown
-                        ? $"{Mathf.CeilToInt(state.CooldownRemaining)}초 뒤 사용 가능"
-                    : state.Status == InteractiveObjectStatus.Depleted ? "모두 사용했어요"
-                    : "지금은 사용할 수 없어요";
+                        ? string.Format(words.cooldown, Mathf.CeilToInt(state.CooldownRemaining))
+                    : state.Status == InteractiveObjectStatus.Depleted ? words.depleted
+                    : words.unavailable;
                 return ShowObjectFeedback(index, message, $"{definition.Id}: {state.Status}");
             }
             var kind = definition.effect == InteractiveEffect.Lure ? HuntInputKind.LureAt : HuntInputKind.ScareAt;
@@ -135,9 +139,10 @@ namespace ArHunt
             // for), one fact a line: what it does, how far it reaches, how many uses are left.
             return ShowObjectFeedback(
                 index,
-                (kind == HuntInputKind.LureAt ? "몬스터를 끌어와요" : "몬스터를 쫓아요")
-                    + $"\n{definition.radius:0.#}m 안"
-                    + (definition.usesPerRound > 0 ? $"\n남은 {state.UsesLeft}회" : ""),
+                (kind == HuntInputKind.LureAt ? words.lures : words.scares)
+                    + "\n"
+                    + string.Format(words.reach, definition.radius)
+                    + (definition.usesPerRound > 0 ? "\n" + string.Format(words.usesLeft, state.UsesLeft) : ""),
                 $"{definition.Id}: {kind} 반경 {definition.radius:F1}m"
             );
         }

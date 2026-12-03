@@ -332,7 +332,7 @@ namespace ArHunt
                 Time.realtimeSinceStartupAsDouble < sensors.VoiceFeedbackUntil ? sensors.VoiceFeedback : null;
 
             // One message slot: tracking/placement guidance takes priority over recognition feedback.
-            string message = (!string.IsNullOrEmpty(note) ? note : voice)?.Replace(" · ", "\n");
+            string message = !string.IsNullOrEmpty(note) ? note : voice;
             // Nothing is said while the quest list or a tool's panel covers the place; the placement card keeps its note.
             bool covered = quests.Expanded || (depth.Mode != ToolMode.None && depth.Mode != ToolMode.Placement);
             if (!string.IsNullOrEmpty(message) && !covered)

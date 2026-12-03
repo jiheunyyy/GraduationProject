@@ -89,7 +89,7 @@ namespace ArHunt
                 : depth.PlacementHint ?? app.Text.tools.aimAtBase;
             CozyGui.Text(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64),
-                instruction.Replace(" · ", "\n"),
+                instruction,
                 CozyGui.BodySize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft

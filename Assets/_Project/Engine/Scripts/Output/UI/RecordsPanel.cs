@@ -257,10 +257,10 @@ namespace ArHunt
                 CozyGui.InkSoft,
                 TextAnchor.MiddleCenter
             );
-            if (!string.IsNullOrEmpty(store.LastError))
+            if (store.Problem != RecordProblem.None)
                 CozyGui.Text(
                     new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 26, w - CozyGui.Margin * 2, 26),
-                    store.LastError,
+                    app.Text.records.Problem(store.Problem),
                     CozyGui.SmallSize,
                     CozyGui.PeachDark,
                     TextAnchor.MiddleCenter
