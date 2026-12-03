@@ -158,7 +158,16 @@ public static class PrepareSounds
             "qubodup_wet_snow/snow_step_wet-08.wav",
             "qubodup_wet_snow/snow_step_wet-09.wav"
         ),
-        L("biome_flower", "IMadeIt_bee/bee.wav"),
+        // Soft steps through grass: the bee is the beehive's own sound and is not played by walking.
+        L(
+            "biome_flower",
+            "Fantozzi_footsteps/Fantozzi-SandL1.ogg",
+            "Fantozzi_footsteps/Fantozzi-SandR1.ogg",
+            "Fantozzi_footsteps/Fantozzi-SandL2.ogg",
+            "Fantozzi_footsteps/Fantozzi-SandR2.ogg",
+            "Fantozzi_footsteps/Fantozzi-SandL3.ogg",
+            "Fantozzi_footsteps/Fantozzi-SandR3.ogg"
+        ),
         L(
             "biome_swamp",
             "rubberduck_mud/mud_01.ogg",
@@ -202,6 +211,10 @@ public static class PrepareSounds
 
     /// <summary>Run: unity command run_script --file Tools/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects</summary>
     public static object ApplyObjects() => ApplyObjectJobs(ObjectJobs);
+
+    /// <summary>Only the flower field's loop, leaving every other prepared sound as it is.</summary>
+    public static object ApplyFlowerLoop() =>
+        ApplyObjectJobs(Array.FindAll(ObjectJobs, job => job.output == "biome_flower"));
 
     public static object ApplyShortObjectSounds() =>
         ApplyObjectJobs(Array.FindAll(ObjectJobs, job => job.output == "obj_crows" || job.output == "obj_bees"));

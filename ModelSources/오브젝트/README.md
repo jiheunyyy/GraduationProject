@@ -68,7 +68,8 @@ FLAC 원본은 `python Tools/Export/ConvertFlacToWav.py <flac 폴더> <출력 �
 | 눈밭 반복음(젖은 눈 발소리 7개) | `qubodup_wet_snow/snow_step_wet-*.wav` (FLAC에서 변환) | qubodup, https://opengameart.org/content/9-wet-snow-steps | CC0 |
 | (예비) 눈 발소리 | `IgnasD/SnowWalk*.ogg` | IgnasD, https://opengameart.org/content/walking-on-snow-sound | CC0 |
 | 개구리 터치 | `EZduzziteh_frog/croak_01.mp3` | EZduzziteh, https://opengameart.org/content/frog-croaks | CC0 |
-| 벌통 효과·꽃밭 반복음(벌) | `IMadeIt_bee/bee.wav` | IMadeIt, https://opengameart.org/content/single-bee-sound | CC BY 3.0 (첫 화면 표기) |
+| 벌통 효과(벌) | `IMadeIt_bee/bee.wav` | IMadeIt, https://opengameart.org/content/single-bee-sound | CC BY 3.0 (첫 화면 표기) |
+| 꽃밭 반복음(풀·모래 발소리 6개) | `Fantozzi_footsteps/Fantozzi-SandL1~3.ogg`, `Fantozzi-SandR1~3.ogg` (묶음의 돌 발소리 6개와 FLAC은 보관하지 않음) | Fantozzi, "Fantozzi's Footsteps (Grass/Sand & Stone)", https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | CC0 |
 | 미끼통 터치(양동이), 허수아비 터치(삐걱) | `Kenney_RPG/metalPot1.ogg`, `creak1.ogg` | Kenney, "50 RPG sound effects", https://opengameart.org/content/50-rpg-sound-effects | CC0 |
 | 미끼 신호음, 센서 신호음 | `Kenney_Interface/pluck_001.ogg`, `bong_001.ogg` | Kenney, "Interface Sounds", https://opengameart.org/content/interface-sounds | CC0 |
 
