@@ -17,7 +17,7 @@ public static class VerifySignalHandInput
         {
             var app = scope.App;
             var front = app.GetComponent<SignalHunterApp>();
-            if (!front || !app.Desktop)
+            if (!front || !app.Platform.HasPointer)
                 throw new InvalidOperationException("Signal Hunter desktop Play mode required.");
             var checks = new List<string>();
             void Check(bool ok, string label)

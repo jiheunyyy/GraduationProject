@@ -173,7 +173,7 @@ namespace SignalHunter
             // The preparation cards are the phone's; a PC goes straight to the round.
             if (session.Simulation == null)
             {
-                if (session.Desktop)
+                if (!session.Platform.ScansFloor)
                     return null;
                 int step = session.Preparation.Step;
                 return step == 0 ? Fresh(SignalGuides.Scan)

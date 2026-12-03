@@ -324,7 +324,7 @@ namespace SignalHunter
                 const float signTall = 62;
                 float signY = bottom - tall - gap - signTall,
                     signWide = (width - gap * 2) / 3;
-                if (!manualSigns.On && !session.Desktop)
+                if (!manualSigns.On && session.Platform.HasArCamera)
                     Say(w, signY - 34, Words.battle.handPaused, 16);
                 for (int i = 0; i < ManualOrder.Length; i++)
                     if (

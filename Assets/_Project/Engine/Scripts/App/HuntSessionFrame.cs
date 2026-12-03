@@ -51,10 +51,10 @@ namespace ArHunt
 
         /// <summary>Device only: a notification shade or system dialog takes focus without pausing the app. The hunt
         /// stops like audio and haptics already do; battle keeps its own focus flag. The editor loses focus on
-        /// every click outside the Game view, so Desktop ignores it.</summary>
+        /// every click outside the Game view, so a PC ignores it.</summary>
         void OnApplicationFocus(bool focused)
         {
-            if (!Desktop && Pauses != null)
+            if (Platform != null && Platform.Handheld && Pauses != null)
                 Pauses.Set(PauseReason.Focus, !focused);
         }
 
@@ -96,7 +96,7 @@ namespace ArHunt
             Inputs.Clear(reason);
         }
 
-        void DispatchDesktopCommands()
+        internal void DispatchDesktopCommands()
         {
             // Product menus own their opening navigation; Enter must not bypass a subpage into a hunt.
             if (Opening && FrontEnd != null)
@@ -154,11 +154,11 @@ namespace ArHunt
             if (BossActive)
             {
                 DiscardInputs("보스전");
-                if (!Desktop)
+                if (Platform.HearsVoice)
                     Sensors.SetDemand(false);
                 return;
             }
-            if (!Desktop)
+            if (Platform.HearsVoice)
                 Sensors.SetDemand(ShouldListen());
             if (Opening)
             {
@@ -167,13 +167,10 @@ namespace ArHunt
                 return;
             }
             StepFieldPreparation();
-            PollPlatform();
+            Platform.Poll();
             Preparation.Tick();
             Sensors.Poll();
-            bool torchTracking =
-                Desktop
-                || UnityEngine.XR.ARFoundation.ARSession.state
-                    == UnityEngine.XR.ARFoundation.ARSessionState.SessionTracking;
+            bool torchTracking = Platform.WorldTracked;
             if (Round == null)
             {
                 Torch.Present(null, torchTracking);
@@ -209,7 +206,7 @@ namespace ArHunt
         void StepFieldPreparation()
         {
             // Field preparation runs here, once per frame: a snapshot the flow HUD asked for is applied first (it steps the preparer itself).
-            if (!Desktop && Simulation == null && arInput.Tracking && !DiagnosticsOpen)
+            if (Platform.ScansFloor && Simulation == null && arInput.Tracking && !DiagnosticsOpen)
             {
                 if (snapshotRequested)
                 {
@@ -218,33 +215,6 @@ namespace ArHunt
                 }
                 else
                     StepPreparer();
-            }
-        }
-
-        // Reads this frame's input from the PC rig or from AR, and tells the round where the player stands.
-        void PollPlatform()
-        {
-            if (Desktop)
-            {
-                desktopInput.Poll(
-                    Frame,
-                    DiagnosticsOpen || hud.PointerOverPanel,
-                    !DiagnosticsOpen && !GameplayPaused && !FlowHud.RecordsOpen
-                );
-                if (Round != null)
-                    Round.Player = desktopInput.Pose;
-                DispatchDesktopCommands();
-            }
-            else
-            {
-                arInput.Poll();
-                // AR planes are tracking data, not evidence that our floor scan accepted a cell.
-                arInput.HidePlanes();
-                boardView.ShowScanProgress(FloorScanner, arInput.Tracking && !FloorScanner.Frozen);
-                boardRoot.gameObject.SetActive(arInput.Tracking);
-
-                if (Round != null)
-                    Round.Player = arInput.Pose;
             }
         }
 
@@ -345,7 +315,7 @@ namespace ArHunt
             if (!Ready)
                 return;
             // A PC obstacle is aimed and placed in the same step, so it waits for play here; the round judges the phone's.
-            bool placing = Desktop && kind == HuntInputKind.ObstacleRequested;
+            bool placing = Platform.HasPointer && kind == HuntInputKind.ObstacleRequested;
             if (placing && (Round.Phase != RoundPhase.Playing || Pauses.Suspended))
                 return;
             Viewer.Submit(kind, Frame, Inputs);

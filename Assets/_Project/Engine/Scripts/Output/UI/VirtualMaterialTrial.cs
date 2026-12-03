@@ -55,7 +55,7 @@ namespace ArHunt
                 return;
             }
             Position = Mathf.Repeat(Position + Time.deltaTime, FloorMaterials.Count);
-            var camera = app.Desktop ? app.desktopInput.GetComponentInChildren<Camera>() : app.arInput.playerCamera;
+            var camera = app.Viewer.Camera;
             if (!camera)
             {
                 Stop();

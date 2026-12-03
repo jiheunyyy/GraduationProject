@@ -180,7 +180,7 @@ namespace ArHunt
                 }
             );
             ResetScan();
-            if (app.Desktop)
+            if (!app.Platform.ScansFloor)
                 return;
             cameraManager = app.arInput.playerCamera.GetComponent<ARCameraManager>();
             session = app.arSession.GetComponent<ARSession>();
@@ -204,7 +204,7 @@ namespace ArHunt
                 s.VoteRule
             );
             // The soft floor correction belongs to the discarded observations: a new scan measures the floor again.
-            if (!app.Desktop && app.arInput)
+            if (app.Platform.ScansFloor && app.arInput)
                 app.arInput.FloorOffset = 0;
             if (scanGeneration == 1)
             {
@@ -304,7 +304,7 @@ namespace ArHunt
         {
             if (app && !app.Viewer.Tracking)
                 lastTrackedFrame = double.NegativeInfinity;
-            if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic)
+            if (app == null || !app.Platform.ScansFloor || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic)
                 return;
             nextDiagnostic = Time.unscaledTime + 5;
             var planes = app.arRig.GetComponent<ARPlaneManager>();

@@ -30,7 +30,7 @@ namespace ArHunt
             scannerEnabled = app.FloorScanner.enabled;
             boardActive = app.boardRoot.gameObject.activeSelf;
             // Both arenas use the hand-only foreground. Suspend field depth for the duration of either fight.
-            if (!app.Desktop)
+            if (app.Platform.HasArCamera)
             {
                 occlusion = camera.GetComponent<AROcclusionManager>();
                 if (occlusion)
@@ -75,7 +75,7 @@ namespace ArHunt
                 app.FloorScanner.enabled = scannerEnabled;
             if (app.boardRoot)
                 app.boardRoot.gameObject.SetActive(boardActive);
-            if (app.Desktop && camera)
+            if (app.Platform.HasPointer && camera)
             {
                 app.desktopInput.ReleasePointer();
                 camera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);

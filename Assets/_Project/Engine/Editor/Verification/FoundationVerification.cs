@@ -164,7 +164,7 @@ namespace ArHunt.Editor
                 var scanner = root.AddComponent<ArFloorScanner>();
                 const System.Reflection.BindingFlags fields =
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                typeof(HuntSession).GetProperty("Desktop").SetValue(app, true);
+                typeof(HuntSession).GetProperty(nameof(app.Platform)).SetValue(app, new DesktopPlatform(app));
                 scanner.Initialize(app);
                 var builder = (FloorGridBuilder)typeof(ArFloorScanner).GetField("builder", fields).GetValue(scanner);
                 var revision = typeof(ArFloorScanner).GetField("observationRevision", fields);

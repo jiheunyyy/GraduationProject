@@ -71,7 +71,7 @@ namespace ArHunt
         public bool Active { get; private set; }
         public BossBattle Battle { get; private set; }
         public Camera Camera => app.Viewer.Camera;
-        public bool Tracking => app.Desktop || ARSession.state == ARSessionState.SessionTracking;
+        public bool Tracking => app.Platform.WorldTracked;
         public bool Available =>
             Active && boss && Tracking && !paused && focused && !app.Pauses.SuspendedExcept(PauseReason.Battle);
         public BossPart AimPart { get; private set; }
@@ -214,7 +214,7 @@ namespace ArHunt
             Battle = CreateBattle(definition, mode, roundId, stage, experience, gold);
             environment = new BattleEnvironmentScope(app, Camera);
             Active = true;
-            if (!app.Desktop)
+            if (app.Platform.HasArCamera)
             {
                 trackedCameraFrame = false;
                 arCamera = Camera.GetComponent<ARCameraManager>();
@@ -225,7 +225,7 @@ namespace ArHunt
             app.HandForeground.Rearm();
             app.HandForeground.ResetGestureInput();
             app.UpdateHudVisibility();
-            if (app.Desktop)
+            if (!app.Platform.HasArCamera)
             {
                 app.desktopInput.ReleasePointer();
                 Spawn();
@@ -249,7 +249,7 @@ namespace ArHunt
 
         void Spawn()
         {
-            if (boss || !Tracking || (!app.Desktop && !trackedCameraFrame))
+            if (boss || !Tracking || (app.Platform.HasArCamera && !trackedCameraFrame))
                 return;
 
             Vector3 forward = Vector3.ProjectOnPlane(Camera.transform.forward, Vector3.up).normalized;
@@ -264,7 +264,7 @@ namespace ArHunt
             boss = new GameObject(monster.displayName).AddComponent<BossModelView>();
             boss.transform.SetParent(battleRoot, false);
             boss.Initialize(monster.combatProfile);
-            if (app.Desktop)
+            if (!app.Platform.HasArCamera)
                 Camera.transform.LookAt(boss.Bounds.center);
             else
             {
@@ -285,7 +285,7 @@ namespace ArHunt
             anchorWaitStarted = -1;
             absorb = Vector3.zero;
             rootBase = Vector3.zero;
-            if (!app.Desktop)
+            if (app.Platform.HasArCamera)
             {
                 // Camera frames can already have classified a held sign while this fight was waiting for placement.
                 app.HandForeground.ResetGestureInput();
@@ -563,7 +563,7 @@ namespace ArHunt
                 trackedCameraFrame = false;
             if (battleRoot)
                 battleRoot.gameObject.SetActive(Tracking);
-            if (boss && !app.Desktop)
+            if (boss && app.Platform.HasArCamera)
                 TrackAnchor();
             effects.Tick(Time.unscaledDeltaTime, Camera ? Camera.transform : null);
             bool available = Available;
@@ -581,7 +581,7 @@ namespace ArHunt
             // A beaten boss keeps animating only to play its death clip to the end.
             if (!Captured && (!Battle.Finished || dying))
                 boss.Advance(Time.unscaledDeltaTime);
-            if (app.Desktop)
+            if (app.Platform.HasPointer)
                 BattleDesktopInput.Poll(this, app.settings.mouseSensitivity);
             AimPart = boss.Pick(Camera.ViewportPointToRay(new Vector3(.5f, .5f, 0)), out _);
             var before = Battle.Phase;

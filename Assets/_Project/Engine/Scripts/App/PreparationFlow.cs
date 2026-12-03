@@ -87,7 +87,7 @@ namespace ArHunt
 
         public void Tick()
         {
-            if (!app.Desktop && !app.Opening && !app.BossActive && app.Simulation == null && Step == 2)
+            if (app.Platform.ScansFloor && !app.Opening && !app.BossActive && app.Simulation == null && Step == 2)
                 ShowReadyField();
         }
 

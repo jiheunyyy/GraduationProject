@@ -21,12 +21,12 @@ namespace ArHunt
 
         public void Observe(FloorGrid grid) => Grid = grid;
 
-        public bool Restart(bool desktop, bool boardPlaced, bool frozen, int layoutSeed, int roundSeed)
+        public bool Restart(bool scansFloor, bool boardPlaced, bool frozen, int layoutSeed, int roundSeed)
         {
-            var confirmedHoles = !desktop && frozen ? Round?.PreparedHoles : null;
+            var confirmedHoles = scansFloor && frozen ? Round?.PreparedHoles : null;
             inputs.Clear("새 판 준비");
             Round = null;
-            if (!desktop && (!boardPlaced || Grid == null))
+            if (scansFloor && (!boardPlaced || Grid == null))
             {
                 Preparer.Reset();
                 Message = "바닥을 더 넓게 스캔해 주세요";
@@ -35,7 +35,7 @@ namespace ArHunt
             int count = settings.HoleCountForArea(Grid.PlayableArea);
             if (
                 confirmedHoles == null
-                && desktop
+                && !scansFloor
                 && (Preparer.Prepared == null || !ReferenceEquals(Preparer.Prepared.Grid, Grid))
             )
                 Preparer.RunNow(Grid, layoutSeed);
@@ -55,7 +55,7 @@ namespace ArHunt
                 : holes == null ? placement + " · 빈 부분을 이어서 비춰 주세요"
                 : $"바닥 {Grid.PlayableArea:F2}㎡ · 굴 {count}개 · 시작할 수 있어요";
             // PC has no scan confirmation; its restart is the moment a field becomes playable.
-            Replace(Grid, holes, count, null, roundSeed, selectMonster: desktop);
+            Replace(Grid, holes, count, null, roundSeed, selectMonster: !scansFloor);
             Debug.Log($"[BoardSetup] area={Grid.PlayableArea:F2}, {placement}");
             return true;
         }

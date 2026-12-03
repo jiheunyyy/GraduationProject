@@ -122,7 +122,7 @@ namespace ArHunt.Editor
                 var battleType = typeof(BossBattleController);
                 bool battlePaused = (bool)battleType.GetField("paused", flags).GetValue(app.Boss);
                 bool battleFocused = (bool)battleType.GetField("focused", flags).GetValue(app.Boss);
-                var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+                var camera = app.Viewer.Camera;
                 var position = camera.transform.position;
                 var rotation = camera.transform.rotation;
                 var pauses = ((PauseReason[])Enum.GetValues(typeof(PauseReason))).Where(app.Pauses.Contains).ToArray();
@@ -143,7 +143,7 @@ namespace ArHunt.Editor
                     inputType.GetField("pitch", flags).SetValue(app.desktopInput, pitch);
                     foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason)))
                         app.Pauses.Set(reason, pauses.Contains(reason));
-                    if (camera && app.Desktop)
+                    if (camera && app.Platform.HasPointer)
                         camera.transform.SetPositionAndRotation(position, rotation);
                 });
                 SetupProbe?.Invoke(scope);

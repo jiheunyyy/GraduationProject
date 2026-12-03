@@ -49,11 +49,11 @@ namespace ArHunt
                 return;
             if (app.FlowHud && app.FlowHud.Previewing)
                 return; // editor preview of the phone screens
-            if (!app.Desktop || PhonePreview)
+            if (!app.Platform.HasPointer || PhonePreview)
             {
                 phone ??= new PhoneHuntHud(debugReport, obstacleNotice, reactionFeedback, ResultScreen, Quests);
                 phone.Draw(app);
-                if (app.Desktop)
+                if (app.Platform.HasPointer)
                     DesktopHuntHud.DrawStart(app);
                 return;
             }

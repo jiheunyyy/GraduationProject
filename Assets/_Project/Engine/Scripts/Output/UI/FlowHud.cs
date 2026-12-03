@@ -156,7 +156,7 @@ namespace ArHunt
             creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
             CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), CreditsText, CozyGui.SmallSize, CozyGui.InkSoft);
             GUI.EndScrollView();
-            bool inRound = app.Desktop || app.Round != null && app.Round.Phase != RoundPhase.Ready;
+            bool inRound = !app.Platform.ScansFloor || app.Round != null && app.Round.Phase != RoundPhase.Ready;
             if (battle)
             {
                 // In a battle the one thing to do here is to give it up (a finished one is left from its result card).
@@ -333,7 +333,7 @@ namespace ArHunt
                 !app
                 || app.BossActive
                 || app.Opening
-                || app.Desktop
+                || !app.Platform.ScansFloor
                 || app.DiagnosticsOpen
                 || app.FloorScanner.Frozen
                 || !app.arInput.Tracking
@@ -362,7 +362,7 @@ namespace ArHunt
             if (!app.Opening)
                 return;
             app.BeginScanning();
-            if (!app.Desktop)
+            if (app.Platform.ScansFloor)
                 app.arInput.PlaceAtStart();
         }
 
@@ -371,7 +371,7 @@ namespace ArHunt
             if (app.Opening || app.DiagnosticsOpen || !app.Viewer.Tracking)
                 return false;
             app.Sensors.CancelPractice();
-            if (!app.Desktop)
+            if (app.Platform.ScansFloor)
                 app.PrepareScannedBoard();
             return app.StartRound();
         }
@@ -439,7 +439,7 @@ namespace ArHunt
             CozyGui.Begin();
             float w = CozyGui.Width,
                 h = CozyGui.Height;
-            if (MonsterPortrait.Instance && (app.Opening || Previewing || !app.Desktop && app.Simulation == null))
+            if (MonsterPortrait.Instance && (app.Opening || Previewing || app.Platform.ScansFloor && app.Simulation == null))
             {
                 MonsterPortrait.Instance.Calm = !app.Opening;
                 MonsterPortrait.Instance.Still = false;
@@ -485,7 +485,7 @@ namespace ArHunt
                 CozyGui.End();
                 return;
             }
-            if (!app.Desktop && app.Simulation == null || Previewing)
+            if (app.Platform.ScansFloor && app.Simulation == null || Previewing)
                 DrawPreparation(w, h);
             CozyGui.End();
         }
@@ -552,7 +552,7 @@ namespace ArHunt
             var bossStart = new Rect(normalStart.xMax + 8, start.y, normalStart.width, start.height);
             if (
                 CozyGui.Primary(normalStart, T.home.start, true, CozyIcon.Play)
-                || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return
+                || app.Platform.HasPointer && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return
             )
                 StartGame();
             if (CozyGui.Secondary(bossStart, T.home.boss))

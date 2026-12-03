@@ -66,13 +66,15 @@ namespace ArHunt
             get => fields?.Grid;
             private set => fields.Observe(value);
         }
-        public bool Desktop { get; private set; }
+
+        /// <summary>The device this session runs on: what it can do, and the steps only it takes (see HuntPlatform).</summary>
+        public HuntPlatform Platform { get; private set; }
 
         /// <summary>
         /// The player's device as both platforms offer it (see IInputAdapter): the PC rig or the phone in AR. What only
         /// one platform has (the AR anchor, the mouse look) is still asked of desktopInput or arInput directly.
         /// </summary>
-        public IInputAdapter Viewer => Desktop ? desktopInput : arInput;
+        public IInputAdapter Viewer => Platform.Viewer;
 
         /// <summary>Where the player stands and looks.</summary>
         PlayerPose ViewerPose => Viewer.Pose;

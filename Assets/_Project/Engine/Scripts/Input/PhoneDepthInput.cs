@@ -205,7 +205,7 @@ namespace ArHunt
             Heights.MinimumCells = Mathf.Max(1, s.obstacleChangeMinimumCells);
             Heights.ReferenceFrames = Mathf.Max(5, s.obstacleReferenceFrames);
             Heights.MinimumPoints = 4;
-            if (app.Desktop)
+            if (!app.Platform.HasArCamera)
             {
                 Status = "PC에서는 실제 깊이를 받을 수 없어요.";
                 return;
@@ -288,9 +288,9 @@ namespace ArHunt
             if (!Running || !app.arInput.Tracking || now - lastFrameAt > app.settings.obstacleExpirySeconds)
             {
                 ClearObservations();
-                if (!app.Desktop && (!Running || !app.arInput.Tracking))
+                if (app.Platform.HasArCamera && (!Running || !app.arInput.Tracking))
                     Status = !Running ? "깊이 시험 중지" : "바닥 기준점 / AR 추적 대기";
-                else if (!app.Desktop && receiving)
+                else if (app.Platform.HasArCamera && receiving)
                     Status = "새 깊이 영상 대기 · 폰을 천천히 옆으로 움직여 주세요.";
             }
         }

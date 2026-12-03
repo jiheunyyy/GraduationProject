@@ -24,7 +24,7 @@ public static class VerifyToolArchitecture
         var fields = new FieldLifecycle(settings, queue);
         fields.Observe(DesktopFloorProvider.Create(settings));
         Check(
-            fields.Restart(true, true, false, 123, 123) && fields.Round.CanStart,
+            fields.Restart(false, true, false, 123, 123) && fields.Round.CanStart,
             "Desktop lifecycle prepares a playable field"
         );
         var field = fields.Preparer.Prepared;
@@ -36,7 +36,7 @@ public static class VerifyToolArchitecture
         );
         Check(!ReferenceEquals(round, fields.Round), "Confirmation replaces the ready round");
         var holes = new List<Vector2>(fields.Round.PreparedHoles);
-        fields.Restart(false, true, true, 125, 125);
+        fields.Restart(true, true, true, 125, 125);
         Check(
             holes.Count == fields.Round.PreparedHoles.Count
                 && holes.TrueForAll(p => new List<Vector2>(fields.Round.PreparedHoles).Contains(p)),
@@ -216,7 +216,7 @@ public static class VerifyToolArchitecture
         }
         results.Clear();
         queue.SubmitTracked(input, results.Add);
-        fields.Restart(false, false, false, 126, 126);
+        fields.Restart(true, false, false, 126, 126);
         Check(
             fields.Round == null
                 && fields.Preparer.Prepared == null

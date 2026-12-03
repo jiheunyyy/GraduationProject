@@ -40,7 +40,7 @@ namespace ArHunt
             if (DiagnosticsOpen)
                 SetDiagnostics(false);
             boardView.SetDebug(false);
-            if (Desktop)
+            if (!Platform.ScansFloor)
                 Restart();
             else
             {
@@ -52,7 +52,7 @@ namespace ArHunt
             Pauses.Set(PauseReason.Manual, true);
             Lighting.ClearMeasurement();
             DiscardInputs("처음으로");
-            if (!Desktop)
+            if (Platform.HasArCamera)
             {
                 ArSession.enabled = false;
                 Debug.Log("[AR] session paused on the opening screen");
@@ -66,7 +66,7 @@ namespace ArHunt
             DiscardInputs("토벌 시작");
             Pauses.Set(PauseReason.Manual, false);
             Lighting.ClearMeasurement();
-            if (!Desktop)
+            if (Platform.HasArCamera)
                 ArSession.enabled = true;
         }
 
@@ -75,12 +75,12 @@ namespace ArHunt
             Lighting.BeginScanMeasurement();
             // A new scan may bring a new monster. PC has no confirmation step, so its prepared field is rebuilt here.
             targetSelection.BeginScan();
-            if (Desktop && Rules.ChoosesMonster && Round != null && Round.Phase == RoundPhase.Ready)
+            if (!Platform.ScansFloor && Rules.ChoosesMonster && Round != null && Round.Phase == RoundPhase.Ready)
                 Restart();
             Opening = false;
             DiscardInputs("스캔 시작");
             Pauses.Set(PauseReason.Manual, false);
-            if (!Desktop && !ArSession.enabled)
+            if (Platform.HasArCamera && !ArSession.enabled)
             {
                 ArSession.enabled = true;
                 Debug.Log("[AR] session resumed for the scan");
@@ -94,7 +94,7 @@ namespace ArHunt
                 return;
             Pauses.Set(PauseReason.Diagnostics, open);
             Pauses.Set(PauseReason.HapticTest, false);
-            if (Desktop)
+            if (Platform.HasPointer)
                 desktopInput.ReleasePointer();
             DiagnosticsOpen = open;
             DiscardInputs("시험 화면 전환");
@@ -117,7 +117,7 @@ namespace ArHunt
 
         public void UpdateHudVisibility()
         {
-            hud.enabled = !BossActive && !Opening && !DiagnosticsOpen && (Desktop || Simulation != null);
+            hud.enabled = !BossActive && !Opening && !DiagnosticsOpen && (!Platform.ScansFloor || Simulation != null);
         }
 
         public void SetDiagnosticGameplay(bool running)
@@ -148,7 +148,7 @@ namespace ArHunt
             if (Simulation != null)
                 boardView.SetDebug(false);
             // A confirmed scan owns a fixed layout; a new round must not require unseen floor.
-            bool keptConfirmedHoles = !Desktop && FloorScanner.Frozen && Round?.PreparedHoles != null;
+            bool keptConfirmedHoles = Platform.ScansFloor && FloorScanner.Frozen && Round?.PreparedHoles != null;
             if (MaterialTrial)
                 MaterialTrial.Stop();
             if (Torch)
@@ -166,7 +166,7 @@ namespace ArHunt
                 SensorView.Clear();
             boardView.ClearRound();
             audioOutput.Silence();
-            if (!fields.Restart(Desktop, arInput.BoardPlaced, FloorScanner.Frozen, LayoutSeed, Seed + roundNumber))
+            if (!fields.Restart(Platform.ScansFloor, arInput.BoardPlaced, FloorScanner.Frozen, LayoutSeed, Seed + roundNumber))
             {
                 FloorScanner.EvaluatePlayArea(null, null);
                 ApplyPrepared(null);
@@ -175,7 +175,7 @@ namespace ArHunt
             var holes = Round.PreparedHoles == null ? null : new List<Vector2>(Round.PreparedHoles).ToArray();
             FloorScanner.EvaluatePlayArea(Grid, holes);
             // PC prepares its field here (Awake → Restart); on the phone a confirmed layout is kept, so the layers are too.
-            if (Desktop)
+            if (!Platform.ScansFloor)
                 ApplyPrepared(Prepared);
             else if (!keptConfirmedHoles)
             {
@@ -207,7 +207,7 @@ namespace ArHunt
             }
             // A retry on the phone comes back to the start card, which goes on showing the field: its burrows, taken
             // off the floor with the round above, return to it.
-            if (!Desktop && Preparation != null && Preparation.FieldShown)
+            if (Platform.ScansFloor && Preparation != null && Preparation.FieldShown)
                 ShowPrepared();
             // After the layers: the round judges biome visits against the biomes shown (a rebuilt layout included), not the prepared ones.
             Round.SetBiomes(Layers.ActiveBiomes);
@@ -222,7 +222,7 @@ namespace ArHunt
             if (
                 Opening
                 || (
-                    !Desktop
+                    Platform.ScansFloor
                     && (!arInput.Tracking || !InputReady || !Preparation.ScanConfirmed || !FloorScanner.PlayAreaReady)
                 )
                 || Round == null
@@ -238,7 +238,7 @@ namespace ArHunt
             );
             if (!DiagnosticsOpen)
                 Pauses.Set(PauseReason.Manual, false);
-            if (!Desktop)
+            if (Platform.ScansFloor)
             {
                 FloorScanner.Freeze();
                 FloorScanner.LogMaterialSummary(Grid, true);

@@ -274,7 +274,7 @@ public static class VerifyRuleConnections
                 checks.Add(message);
             }
             var app = Object.FindAnyObjectByType<HuntSession>();
-            if (!app || !app.Desktop)
+            if (!app || !app.Platform.HasPointer)
                 throw new Exception("Desktop Play mode is required");
             // This case verifies the legacy opening shortcut. A product menu intentionally owns its
             // opening input; Enter must not start a hunt while browsing its inventory or codex.

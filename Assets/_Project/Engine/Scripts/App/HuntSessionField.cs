@@ -38,7 +38,7 @@ namespace ArHunt
             if (Grid == null || Round != null && Round.Phase != RoundPhase.Ready)
                 return false;
             layoutShuffle++;
-            if (Desktop)
+            if (!Platform.ScansFloor)
             {
                 Preparer.RunNow(Grid, LayoutSeed);
                 Restart();
@@ -52,7 +52,7 @@ namespace ArHunt
         /// <summary>New observations: take the snapshot and let the preparer work on it (the search itself runs per frame in StepPreparer).</summary>
         public void PrepareScannedBoard(bool resetLayout = false)
         {
-            if (Desktop || !arInput.Tracking || FloorScanner.Frozen)
+            if (!Platform.ScansFloor || !arInput.Tracking || FloorScanner.Frozen)
                 return;
             Grid = FloorScanner.RefreshSnapshot();
             if (Grid != null && settings.virtualMaterialZones)
@@ -76,7 +76,7 @@ namespace ArHunt
         /// </summary>
         void StepPreparer()
         {
-            if (Desktop || Grid == null)
+            if (!Platform.ScansFloor || Grid == null)
                 return;
             int frame = Time.frameCount;
             double budget = preparationTiming.BeginStep(frame, settings.holeSearchBudgetMs);
@@ -136,7 +136,7 @@ namespace ArHunt
         public bool ConfirmShownBoard(PreparedField shown)
         {
             if (
-                Desktop
+                !Platform.ScansFloor
                 || !arInput.Tracking
                 || FloorScanner.Frozen
                 || shown == null
@@ -179,7 +179,7 @@ namespace ArHunt
 
         public void NewScan()
         {
-            if (Desktop)
+            if (!Platform.ScansFloor)
                 return;
             confirmedGround = null;
             boardView.SetDebug(false);

@@ -68,7 +68,7 @@ namespace ArHunt
                 LastTap = "UI 영역";
                 return;
             }
-            if (app.Desktop && app.hud && app.hud.enabled && app.hud.PointerOverPanel)
+            if (app.Platform.HasPointer && app.hud && app.hud.enabled && app.hud.PointerOverPanel)
             {
                 LastTap = "PC 패널";
                 return;
@@ -93,7 +93,7 @@ namespace ArHunt
                 return;
             // PC look mode (right button held) aims with the screen centre, as the obstacle click did before.
             Vector2 screen =
-                app.Desktop && app.desktopInput.Looking
+                app.Platform.HasPointer && app.desktopInput.Looking
                     ? new Vector2(Screen.width * .5f, Screen.height * .5f)
                     : ToScreenPoint(e.mousePosition, Screen.height);
             var ray = camera.ScreenPointToRay(screen);
@@ -117,7 +117,7 @@ namespace ArHunt
                     return;
                 }
             }
-            if (app.Desktop)
+            if (app.Platform.HasPointer)
             {
                 LastTap = app.desktopInput.RequestObstacleFromScreen(screen, app.Frame, app.Inputs)
                     ? "바닥 클릭: 물건 등록 요청"

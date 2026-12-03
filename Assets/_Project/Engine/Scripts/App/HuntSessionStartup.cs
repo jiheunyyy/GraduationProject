@@ -22,7 +22,7 @@ namespace ArHunt
             CreateBoard();
             CreateFieldLayers();
             CreateInputsAndOutputs();
-            ConfigurePhoneScreen();
+            Platform.ConfigureScreen();
             DecideOpening();
             FlowHud = gameObject.AddComponent<FlowHud>();
             FlowHud.app = this;
@@ -47,11 +47,11 @@ namespace ArHunt
         void SelectPlatform()
         {
             // Platform selects adapters only; both use the same Core assembly.
-            Desktop = Application.isEditor || Application.platform != RuntimePlatform.Android;
-            if (!Desktop)
-                Application.targetFrameRate = settings.mobileFrameRate;
-            desktopRig.SetActive(Desktop);
-            arRig.SetActive(!Desktop);
+            Platform =
+                Application.isEditor || Application.platform != RuntimePlatform.Android
+                    ? new DesktopPlatform(this)
+                    : new PhonePlatform(this);
+            Platform.Select();
         }
 
         // The field lifecycle, and the moment it lets the game choose which monster hides in a newly confirmed field.
@@ -66,13 +66,13 @@ namespace ArHunt
         // The floor grid (a made-up one on a PC) and the board view that draws the burrows and the hunt target on it.
         void CreateBoard()
         {
-            Grid = Desktop ? DesktopFloorProvider.Create(settings) : null;
-            if (Desktop && settings.desktopMaterialZones)
+            Grid = Platform.ScansFloor ? null : DesktopFloorProvider.Create(settings);
+            if (!Platform.ScansFloor && settings.desktopMaterialZones)
                 Grid = Grid.WithVirtualMaterials();
-            if (Desktop)
+            if (Platform.HasPointer)
                 desktopInput.Initialize(settings, Frame);
             boardView.SetViewer(ViewerCamera.transform);
-            boardView.HoleLift = Desktop || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
+            boardView.HoleLift = !Platform.HasArCamera || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
             var portrait = gameObject.AddComponent<MonsterPortrait>();
             targetSelection = new HuntTargetSelection(settings, boardView, portrait);
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
@@ -82,11 +82,7 @@ namespace ArHunt
         void CreateFieldLayers()
         {
             Lighting = gameObject.AddComponent<FieldLighting>();
-            Lighting.Initialize(
-                settings,
-                Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>(),
-                boardRoot
-            );
+            Lighting.Initialize(settings, Platform.ArCamera, boardRoot);
             Lighting.SetGrid(Grid);
             BiomeView = new GameObject("Biome patches").AddComponent<BiomeView>();
             BiomeView.transform.SetParent(boardRoot, false);
@@ -142,10 +138,7 @@ namespace ArHunt
             Sensors = gameObject.AddComponent<PhoneVoiceInput>();
             Sensors.Initialize(this);
             Torch = gameObject.AddComponent<TorchOutput>();
-            Torch.Initialize(
-                settings,
-                Desktop ? null : arInput.playerCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>()
-            );
+            Torch.Initialize(settings, Platform.ArCamera);
             Depth = gameObject.AddComponent<PhoneDepthInput>();
             Depth.Initialize(this);
             Tools = new ToolController(
@@ -182,22 +175,6 @@ namespace ArHunt
             MaterialTrial.Initialize(this);
         }
 
-        void ConfigurePhoneScreen()
-        {
-            if (!Desktop)
-                boardView.SetCameraBackground(true);
-            if (!Desktop)
-            {
-                Screen.orientation = ScreenOrientation.Portrait;
-                hud.enabled = false;
-                var phoneHud = gameObject.AddComponent<PhoneTestHud>();
-                phoneHud.app = this;
-                phoneHud.scanTab = true;
-                phoneHud.enabled = false;
-                FloorScanner.ProbeObserved += phoneHud.RecordFloorProbe;
-            }
-        }
-
         // The AR Session object is activated once, here, after the opening decides whether the ARSession component
         // starts. Deactivating the object while ARSession is checking ARCore availability kills its Initialize coroutine;
         // the static ARSession.state then stays CheckingAvailability and the next enable makes ARSession disable itself
@@ -207,7 +184,7 @@ namespace ArHunt
             Opening = !settings.skipOpening;
             // The opening is opaque and needs no tracking: the AR session (camera + tracking) waits for the scan.
             // Only the ARSession component is toggled (never the object): disabling a component keeps its coroutines.
-            if (!Desktop)
+            if (Platform.HasArCamera)
             {
                 ArSession.enabled = !Opening;
                 arSession.SetActive(true);

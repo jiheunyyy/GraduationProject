@@ -19,7 +19,7 @@ namespace ArHunt
             scale = ScaledGui.Scale;
             float width = Screen.width / scale;
             ScaledGui.Begin();
-            var camera = app.Desktop ? app.desktopRig.GetComponentInChildren<Camera>() : app.arInput.playerCamera;
+            var camera = app.Viewer.Camera;
             if (showPoints)
             {
                 DrawPoints(app, camera, depth.Floor, Color.cyan, 150);
@@ -67,7 +67,7 @@ namespace ArHunt
                 ScaledGui.Panel(new Rect(16, 70, 422, 540));
                 ScaledGui.Label(
                     new Rect(28, 80, 398, 52),
-                    app.Desktop
+                    !app.Platform.HasArCamera
                         ? "PC 화면 미리보기 · 실제 센서 검증 아님"
                         : "밝은 곳에서 빈 바닥에 기준점을 놓아 주세요.\n물건을 비추며 폰을 천천히 옆으로 움직여 주세요.",
                     17

@@ -15,7 +15,7 @@ public static class VerifyRecordsInteraction
     public static async Task<object> Runtime()
     {
         var app = Object.FindAnyObjectByType<HuntSession>();
-        if (!Application.isPlaying || !app || !app.Desktop)
+        if (!Application.isPlaying || !app || !app.Platform.HasPointer)
             throw new Exception("Desktop Play mode required");
         var checks = new List<string>();
         void Check(bool ok, string message)

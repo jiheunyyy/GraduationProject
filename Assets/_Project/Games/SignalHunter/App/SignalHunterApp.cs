@@ -441,7 +441,7 @@ namespace SignalHunter
             }
             if (!session.Opening || session.Boss.Active)
             {
-                if (session.Desktop)
+                if (session.Platform.HasPointer)
                     return;
                 if (session.FlowHud.SettingsOpen)
                     session.FlowHud.CloseSettings();

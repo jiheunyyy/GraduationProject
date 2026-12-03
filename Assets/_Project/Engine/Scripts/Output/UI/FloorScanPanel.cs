@@ -31,7 +31,7 @@ namespace ArHunt
                             ""
                         );
                 }
-                if (!app.Desktop && app.arInput.Tracking)
+                if (app.Platform.ScansFloor && app.arInput.Tracking)
                 {
                     for (int i = 0; i < scan.Points.Count; i++)
                         Mark(app, scan.Points[i], scan.Colors[i], 4);
@@ -52,12 +52,12 @@ namespace ArHunt
             }
             ScaledGui.Label(
                 new Rect(26, 66, 410, 62),
-                app.Desktop
+                !app.Platform.ScansFloor
                     ? "PC 미리보기 · 실제 AR 관측 없음\n가상 구역 이동으로 소리 전환을 시험할 수 있어요."
                     : $"추적: {(app.arInput.Tracking ? "정상" : "대기/끊김")}\n기준점: {(app.arInput.BoardPlaced ? "배치됨" : "바닥 중앙을 비춰 주세요")}",
                 18
             );
-            GUI.enabled = !app.Desktop && app.arInput.HasSurface && !app.arInput.BoardPlaced && !app.arInput.Placing;
+            GUI.enabled = app.Platform.ScansFloor && app.arInput.HasSurface && !app.arInput.BoardPlaced && !app.arInput.Placing;
             if (GUI.Button(new Rect(26, 132, 410, 42), "중앙 바닥에 기준점 배치"))
                 app.arInput.PlaceBoard();
             GUI.enabled = true;
@@ -73,7 +73,7 @@ namespace ArHunt
                     : scan.Status,
                 17
             );
-            GUI.enabled = !app.Desktop && app.arInput.Tracking && !scan.Frozen && scan.Area >= app.settings.minimumArea;
+            GUI.enabled = app.Platform.ScansFloor && app.arInput.Tracking && !scan.Frozen && scan.Area >= app.settings.minimumArea;
             if (GUI.Button(new Rect(26, 334, 410, 42), "스캔 면적으로 굴 배치 검사"))
                 app.PrepareScannedBoard();
             GUI.enabled = true;
@@ -84,11 +84,11 @@ namespace ArHunt
             {
                 trial.Stop();
                 app.SetDiagnosticGameplay(true);
-                if (!app.Desktop)
+                if (app.Platform.ScansFloor)
                     app.PrepareScannedBoard();
                 app.StartRound();
             }
-            GUI.enabled = !app.Desktop;
+            GUI.enabled = app.Platform.ScansFloor;
             if (GUI.Button(new Rect(238, 448, 198, 42), "처음부터 다시 스캔"))
             {
                 trial.Stop();
@@ -165,7 +165,7 @@ namespace ArHunt
             ScaledGui.End();
             if (GUI.Button(new Rect(Screen.width - 225, 0, 220, 32), "패널 숨기고 실제 바닥 비교"))
                 compact = true;
-            if (!app.Desktop && app.arInput.Tracking)
+            if (app.Platform.ScansFloor && app.arInput.Tracking)
             {
                 for (int i = 0; i < scan.Points.Count; i++)
                     Mark(app, scan.Points[i], scan.Colors[i], 4);

@@ -99,7 +99,7 @@ namespace ArHunt
         {
             color = Color.clear;
             material = FloorMaterial.Earth;
-            if (!Desktop && Simulation == null && FloorScanner.HasProbe)
+            if (Platform.ScansFloor && Simulation == null && FloorScanner.HasProbe)
             {
                 color = FloorScanner.ProbeColor;
                 material = FloorScanner.ProbeMaterial;

@@ -19,14 +19,14 @@ public static class VerifyArOcclusion
             var camera = app.arInput.playerCamera;
             var manager = camera.GetComponent<AROcclusionManager>();
             var planes = app.arRig.GetComponent<ARPlaneManager>();
-            var desktop = typeof(HuntSession).GetProperty(nameof(app.Desktop));
-            bool wasDesktop = app.Desktop,
-                wasEnabled = manager.enabled,
+            var platform = typeof(HuntSession).GetProperty(nameof(app.Platform));
+            var wasPlatform = app.Platform;
+            bool wasEnabled = manager.enabled,
                 wasTracking = planes.enabled;
             try
             {
                 // Use the scene's inactive phone rig synchronously, without starting an XR session in the editor.
-                desktop.SetValue(app, false);
+                platform.SetValue(app, new PhonePlatform(app));
                 int checks = 0;
                 bool fieldWasActive = app.boardRoot.gameObject.activeSelf;
                 bool cameraWasEnabled = camera.enabled;
@@ -58,7 +58,7 @@ public static class VerifyArOcclusion
             }
             finally
             {
-                desktop.SetValue(app, wasDesktop);
+                platform.SetValue(app, wasPlatform);
                 manager.enabled = wasEnabled;
                 planes.enabled = wasTracking;
             }

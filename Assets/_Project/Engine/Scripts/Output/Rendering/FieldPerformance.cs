@@ -26,7 +26,7 @@ namespace ArHunt
         public void Initialize(HuntSession owner)
         {
             app = owner;
-            if (app.Desktop)
+            if (!app.Platform.Handheld)
             {
                 enabled = false;
                 return;
@@ -49,7 +49,7 @@ namespace ArHunt
 
         void Update()
         {
-            if (!app || app.Desktop)
+            if (!app || !app.Platform.Handheld)
                 return;
             if (app.Opening)
             {
