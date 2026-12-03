@@ -55,7 +55,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 ## 엔진의 나머지: 입력, 출력, 세션
 
-- **Input**은 기기에서 오는 것을 Core가 이해하는 형태로 바꿉니다. `ArFloorScanner`는 카메라 영상과 깊이를 바닥 관측으로, `ArHandForeground`는 MediaPipe의 손 인식 결과를 가위·바위·보 표본으로, `PhoneVoiceInput`은 Android 음성 인식 결과를 "주문이 들렸다"는 입력으로 바꿉니다. PC에서는 `DesktopInputAdapter`와 `DesktopFloorProvider`가 같은 자리를 채워서, 에디터에서 카메라 없이 같은 규칙을 돌립니다. PC와 폰의 어댑터는 `IInputAdapter`를 함께 구현하므로, 세션은 플레이어의 자세·카메라·추적 여부·버튼 입력을 어느 기기인지 묻지 않고 읽습니다.
+- **Input**은 기기에서 오는 것을 Core가 이해하는 형태로 바꿉니다. `ArFloorScanner`는 카메라 영상과 깊이를 바닥 관측으로, `ArHandForeground`는 MediaPipe의 손 인식 결과를 가위·바위·보 표본으로, `PhoneVoiceInput`은 Android 음성 인식 결과를 "주문이 들렸다"는 입력으로 바꿉니다. PC에서는 `DesktopInputAdapter`와 `DesktopFloorProvider`가 같은 자리를 채워서, 에디터에서 카메라 없이 같은 규칙을 돌립니다. PC와 폰의 어댑터는 `IInputAdapter`를 함께 구현하므로, 세션은 플레이어의 자세·카메라·추적 여부·버튼 입력을 어느 기기인지 묻지 않고 읽습니다. 기기에 따라 있거나 없는 것은 `HuntPlatform`이 답합니다. `DesktopPlatform`과 `PhonePlatform`이 각자의 장비를 켜고, 화면을 맞추고, 입력을 읽습니다. 나머지 코드는 PC인지 묻지 않고 필요한 능력이 있는지를 묻습니다(`ScansFloor`, `HasArCamera`, `HearsVoice`, `HasPointer`, `Handheld`).
 - **Output**은 규칙의 상태를 사람에게 보여 줍니다. `BoardView`가 굴과 몬스터를, `HuntHud`와 `FlowHud`가 화면을, `AudioOutput`과 `HapticOutput`이 소리와 진동을 냅니다. 출력은 상태를 읽기만 하고 규칙을 바꾸지 않습니다.
 - **Combat**에는 몬스터·마법의 데이터 형식과, 일반 몬스터와 보스가 함께 쓰는 전투 진행(`BossBattleController`)이 있습니다.
 
@@ -77,10 +77,11 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | `FieldPreparationTiming` | 같은 프레임의 필드 준비 비용을 합산하고 탐색 예산을 한 번만 배정 |
 | `CapturedEncounter` | 사냥을 시작할 때 대상의 상태를 복사하고, 포획한 라운드당 한 번 전투를 시작 |
 | `RoundSettlement` | 라운드가 끝났을 때의 점수, 기록, 경험치 통지 |
+| `FieldQuestCapabilities` | 준비한 필드에서 낼 수 있는 퀘스트 조건의 판정 |
 
-이 부품들은 세션을 붙들고 있지 않습니다. 필요한 순간에 "지금의 격자, 라운드, 플레이어 위치" 같은 값 묶음(`ToolContext`, `FieldObjectContext`, `FieldLayerContext`)을 받아 일하고, 자기 상태는 자기가 갖습니다.
+이 부품들은 세션을 붙들고 있지 않습니다. 필요한 순간에 "지금의 격자, 라운드, 플레이어 위치" 같은 값 묶음(`ToolContext`, `FieldObjectContext`, `FieldLayerContext`)을 받아 일하고, 자기 상태는 자기가 갖습니다. 기기의 장비와 화면을 직접 다루는 `HuntPlatform`만 세션을 참조합니다.
 
-`HuntSession`에 남은 것은 조립(`Awake`)과 순서(`Update`)입니다. 이 둘은 문장의 순서 자체가 동작입니다. 예를 들어 깊이 입력은 도구보다 먼저 만들어져야 하고, 한 프레임 안에서는 입력 확인 → 라운드 진행 → 소리 → 화면의 순서가 지켜져야 합니다. 그래서 여러 컴포넌트로 흩지 않고 한 클래스에 두되, 이름 붙은 단계로 나누고 파일을 일곱 개로 갈라 읽기 쉽게 했습니다. 파일 구성은 [엔진 README](../Assets/_Project/Engine/README.md)에 있습니다.
+`HuntSession`에 남은 것은 조립(`Awake`)과 순서(`Update`)입니다. 이 둘은 문장의 순서 자체가 동작입니다. 예를 들어 깊이 입력은 도구보다 먼저 만들어져야 하고, 한 프레임 안에서는 입력 확인 → 라운드 진행 → 소리 → 화면의 순서가 지켜져야 합니다. 그래서 여러 컴포넌트로 흩지 않고 한 클래스에 두되, 이름 붙은 단계로 나누고 파일을 여섯 개로 갈라 읽기 쉽게 했습니다. 파일 구성은 [엔진 README](../Assets/_Project/Engine/README.md)에 있습니다.
 
 ## 게임과 엔진의 경계
 
@@ -108,7 +109,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 게임이 없는 씬은 엔진의 기본 규칙(`GameRules`)으로 돌아갑니다. 모든 것을 허용하고 아무것도 더하지 않는 답이며, 두더지 몰이가 이 기본 규칙을 씁니다. 그래서 `Rules`는 비어 있는 일이 없고, 엔진은 게임이 있는지 확인하지 않습니다.
 
-일이 일어났음을 알리는 쪽은 `HuntSession`의 이벤트입니다: `HuntStarted`, `ExperienceRewardReady`, `HuntItemUsed`, `HuntAbandoned`, `BossRestarted`.
+일이 일어났음을 알리는 쪽은 `HuntSession`의 이벤트입니다: `HuntStarted`, `HuntItemUsed`, `HuntAbandoned`, `BossRestarted`. 라운드의 경험치는 정산 결과를 가진 `HuntSession.Settlement`의 `ExperienceRewardReady`가 알립니다.
 
 시그널 헌터는 시작할 때 자기 규칙 객체 하나를 세션에 넘기고 이벤트를 구독합니다(`SignalHunterRules.cs`, `SignalHunterProgress.cs`의 `InitializeProgress`). 예를 들어 "AP가 남아 있을 때만 탐험 시작"은 엔진이 아니라 게임이 답합니다. 검증은 `GameRulesOverride`로 결정 하나만 고정하고 나머지는 실제 게임 규칙에 그대로 묻습니다.
 
@@ -148,18 +149,19 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 | 위치 | 성격 |
 |---|---|
-| `Assets/_Project/Engine/Editor/Verification` (24개) | 프로젝트와 함께 컴파일되는 검증 기반과 규칙 검사. `VerificationScope`가 임시 저장소를 만들고 끝나면 상태를 되돌립니다 |
-| `Tools/Verification` (45개) | 명령줄에서 Unity 에디터에 보내 실행하는 스크립트. 게임 빌드에 들어가지 않습니다 |
+| `Assets/_Project/Engine/Editor/Verification` (25개) | 프로젝트와 함께 컴파일되는 검증 기반과 규칙 검사. `VerificationScope`가 임시 저장소를 만들고 끝나면 상태를 되돌립니다 |
+| `Tools/Verification` (46개) | 명령줄에서 Unity 에디터에 보내 실행하는 스크립트. 게임 빌드에 들어가지 않습니다 |
 
 묶음으로 실행합니다(`Tools/Verification/RunVerification.ps1`).
 
 | 묶음 | 진입점 수 | 실행 조건 | 검사하는 것 |
 |---|---|---|---|
-| `Core` | 5 | 편집 모드 | 엔진의 규칙과 데이터 연결 |
+| `Core` | 6 | 편집 모드 | 엔진의 규칙과 데이터 연결 |
 | `SignalCore` | 8 | 편집 모드 | 시그널 헌터의 진행도, 경제, 제작, 드랍과 장비, 속성, 아이템, 저장 복구 |
 | `Runtime` | 7 | 두더지 씬 Play | 몰이 모델, 전투, 센서 출력, 앱 수명 주기, 필드 분리 |
 | `SignalRuntime` | 9 | 시그널 헌터 씬 Play | 실제 탐험과 보스전을 거친 보상, 충전 횟수, 메뉴 화면 |
 | `StateCleanup` | 17 | 두더지 씬 Play | 설치 흐름, 보스전, 조명, 음성 수명 등과 검증이 남긴 상태의 복구 |
+| `Tooling` | 1 | Play 모드 | 검증 도구 자체: 검증이 실패해도 상태를 되돌리고 실패를 그대로 알리는지 |
 
 자동 검증이 보지 못하는 것은 실제 기기의 AR 추적, 손 인식, 음성 인식, 성능입니다. 이것들은 폰에서 직접 확인합니다.
 
@@ -169,7 +171,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 숨기지 않고 적어 둡니다.
 
-- **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 한 클래스가 관리합니다. AR 세션 켜기, 바닥 스캔, 기준점 배치처럼 한 플랫폼에만 있는 흐름은 `Desktop` 분기로 남아 있습니다.
+- **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 한 클래스가 관리합니다. AR 세션 켜기, 바닥 스캔, 기준점 배치처럼 한 플랫폼에만 있는 흐름은 `HuntPlatform`의 능력을 묻는 조건문으로 세션 안에 남아 있습니다.
 - **메뉴 간 공유 상태가 남아 있습니다.** `SignalHunterApp`에서 현재 페이지, 선택한 탭, 알림 문구를 여러 화면이 함께 씁니다.
 - **검증 스크립트 일부가 비공개 멤버를 이름으로 찾습니다.** 이름을 바꾸면 컴파일러가 아니라 검증이 알려 줍니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.

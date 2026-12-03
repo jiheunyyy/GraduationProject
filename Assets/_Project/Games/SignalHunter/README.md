@@ -108,7 +108,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | Android 패키지 | com.graduationproject.molehunt.prototype | com.graduationproject.signalhunter |
 | APK | Builds/Android/MoleHunt.apk | Builds/Android/SignalHunter.apk |
 
-새 저장 기능은 `session.StorageDirectory`를 써야 한다. `RecordStore.DefaultDirectory`를 직접 쓰면 두 게임의 경계가 깨진다.
+새 저장 기능은 `GameIdentity.StorageOf(session.gameIdentity)`를 써야 한다. `RecordStore.DefaultDirectory`를 직접 쓰면 두 게임의 경계가 깨진다.
 
 ## 빌드
 

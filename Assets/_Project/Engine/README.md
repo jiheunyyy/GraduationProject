@@ -10,7 +10,7 @@
 
 | 폴더 | 역할 |
 |---|---|
-| `Scripts/App` | 플레이 세션(`HuntSession`), 필드 준비, 필드 레이어, 도구, 중앙 설정 |
+| `Scripts/App` | 플레이 세션(`HuntSession`), 기기별 플랫폼, 필드 준비, 필드 레이어, 도구, 중앙 설정 |
 | `Scripts/Core/Hunt` | 몰이·굴·오브젝트·센서 규칙 |
 | `Scripts/Core/Combat` | 턴·콤보·마법 공격 규칙 |
 | `Scripts/Core/Field` | 바닥·색상·바이옴·스캔 규칙 |
@@ -32,8 +32,8 @@
 | | `HuntSessionFrame.cs` | 한 프레임: 입력 확인, 명령 처리, 라운드 진행, 화면 반영 |
 | | `HuntSessionFlow.cs` | 다음에 갈 곳: 첫 화면, 스캔, 라운드, 포획·보스 전투, 진단 |
 | | `HuntSessionField.cs` | 스캔한 바닥을 플레이할 필드로 준비하고 확정 |
-| | `HuntSessionLayers.cs` | 바이옴·오브젝트·퀘스트를 바깥에서 부르는 창구 |
-| | `HuntSessionTools.cs` | 설치 도구(센서, 장애물)와 개발자용 점검 |
+| | `HuntSessionLayers.cs` | 바이옴·오브젝트를 바깥에서 부르는 창구 |
+| `HuntPlatform` | `HuntPlatform.cs`, `DesktopPlatform.cs`, `PhonePlatform.cs` | 기기의 능력에 대한 답과, 기기별 장비 선택·화면 설정·입력 읽기 |
 | `HuntHud` | `HuntHud.cs` | 진입점 `OnGUI`: 폰 화면은 `PhoneHuntHud`에, PC 화면은 `DesktopHuntHud`에 넘김. 두 화면이 함께 읽는 것(디버그 글, 알림, 결과 화면, 퀘스트 패널)을 갖고 있음 |
 | `PhoneHuntHud` | `PhoneHuntHud.cs` | 폰 플레이 화면의 뼈대: 상태 카드, 조준점, 알림, 손전등 버튼 |
 | `ToolPanels` | `ToolPanels.cs` | 도구 막대, 가방, 설치 메뉴, 배치·철거 카드 |
@@ -60,7 +60,7 @@
 ## 실행 책임 분리
 
 - `GamePauseState`: 수동·설정·진단·전투·재질/진동 시험·앱 포커스 상실의 정지 사유. 첫 화면은 Manual 정지 상태이며 `ReturnToOpening`도 이를 복원하고 `BeginScanning`이 해제한다. 포커스 사유는 기기에서만 적용하며(에디터는 Game 뷰 밖 클릭마다 포커스를 잃음) 알림창·시스템 다이얼로그로 초점을 잃는 동안 몰이를 멈춘다. 해제는 해당 사유만 제거한다. `ToolController`의 도구 상태를 읽어 시간 정지 여부를 판단하되 설치 요청 처리는 허용한다.
-- `ToolController`: 메뉴·위치 지정·철거·인벤토리를 하나의 `ToolMode`로 관리한다. 조준·배치 검증·요청 대기·아이템 사용도 여기서 진행한다. UI와 깊이 입력을 비활성화해도 도구 상태를 바꾸지 않으며, 재시작·전투·진단 전환·앱 일시정지에서 명시적으로 초기화한다. 초기화는 대기 중인 설치 요청도 취소한다.
+- `ToolController`: 메뉴·위치 지정·철거·인벤토리를 하나의 `ToolMode`로 관리한다. 조준·배치 검증·요청 대기·아이템 사용도 여기서 진행한다. UI와 깊이 입력을 비활성화해도 도구 상태를 바꾸지 않으며, 재시작·전투·진단 전환·앱 일시정지에서 명시적으로 초기화한다. 초기화는 대기 중인 설치 요청도 취소한다. 센서와 장애물의 철거 요청(`ReleaseSensor`, `ReleaseObstacle`)도 여기서 보낸다.
 - 휴대폰 HUD가 새 라운드를 처음 그릴 때는 안내·피드백만 초기화한다. 그리기 전에 열린 인벤토리·설치·철거 상태를 닫거나 게임 정지를 해제하지 않는다.
 - `PhoneDepthInput`: 깊이/색상 샘플, 환경 높이, 실제 물체 윤곽을 관측한다. 기존 진단 도구용 설치 API는 `ToolController`로 전달하는 호환 인터페이스다.
 - `HuntInputQueue.SubmitTracked`: 요청 ID와 완료 콜백. 라운드·시뮬레이션이 승인/거절 이유를 직접 돌려주고, 폐기된 요청은 취소 결과를 받는다. 전달된 입력을 뒤늦게 카운터·좌표로 맞추지 않는다. 오브젝트 사용 횟수는 취소된 요청에만 환불한다.
@@ -69,7 +69,9 @@
 - `PreparationFlow`: 스캔 확정, 보여 준 필드, 준비 단계 뒤로 이동, 음성 재확인. 준비 완료 필드 표시는 Update에서 수행한다. 초기화 이벤트를 UI가 구독하며, `HuntSession`이 UI를 거쳐 준비 상태를 초기화하지 않는다. Repaint에서 보여 준 필드를 기록하는 것은 사용자가 실제로 본 배치만 확정하기 위한 승인 기준이다.
 - `HuntTargetSelection`은 새 스캔의 사냥 대상을 선택·복원하고 보드와 초상화를 같은 대상으로 갱신한다. 재시도에는 현재 대상을 유지한다.
 - `FieldPreparationTiming`은 프레임당 탐색 예산을 한 번 배정하고 필드 표시·준비에 든 시간과 지연 프레임 수를 집계한다.
-- `RoundSettlement`: 퀘스트 정산·기록·경험치 이벤트·저장 재시도. `HuntSession`은 전투 분기보다 먼저 재시도를 호출한다.
+- `RoundSettlement`: 퀘스트 정산·기록·경험치 이벤트·저장 재시도. `HuntSession`은 전투 분기보다 먼저 재시도를 호출한다. 화면과 게임은 `HuntSession.Settlement`에서 마지막 점수·기록·순위를 읽고 경험치 이벤트를 구독한다.
+- `HuntPlatform`: 기기마다 다른 것. `DesktopPlatform`과 `PhonePlatform`이 장비 선택(`Select`), 화면 설정(`ConfigureScreen`), 입력 읽기(`Poll`)를 맡고, 능력(`ScansFloor`, `HasArCamera`, `HearsVoice`, `HasPointer`, `Handheld`, `WorldTracked`)을 답한다. 다른 코드는 PC인지 묻지 않고 필요한 능력을 묻는다.
+- `FieldQuestCapabilities`: 준비한 필드의 바이옴, 오브젝트 사용 가능 여부, 장애물·센서 설치 가능 여부로 낼 수 있는 퀘스트 조건을 판정한다.
 - `FieldObjectRuntime`: 오브젝트 사용 횟수·쿨다운·장애물 가림·미전달 터치 환불. `FieldObjectContext`로 현재 필드·라운드·플레이어 위치·필요 수치만 받고, 입력 큐·표시·음향 콜백은 초기화 시 연결한다. `HuntSession` 참조를 보관하지 않는다.
 - `GameSettings.ValidateDataAssets`: 몰이 대상·보스·기술 데이터베이스·아이템 지급·손 인식·퀘스트 데이터베이스 참조와 기술 목록 유효성을 Awake에서 한 번 검사한다. 빠진 참조는 첫 포획이나 보스 버튼이 아니라 시작 시점에 실패한다.
 - `GameSettings.CreateHuntSessionCopy`: 실행 세션의 설정과 몰이 몬스터 프로필 복사본. 준비 경로·몰이 규칙·모델·제목·포획 전투가 같은 대상에서 파생된다. 원본 에셋이나 선택 필드를 바꿔도 이미 시작한 세션의 대상을 교체하지 않는다. 원본 변경은 다음 실행부터 적용한다.
