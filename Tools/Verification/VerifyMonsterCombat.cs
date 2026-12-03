@@ -147,7 +147,8 @@ public static class VerifyMonsterCombat
                     battle.Attack(BossPart.Body);
                     Check(
                         battle.LastHitPart == BossPart.Body
-                            && BattleHud.AttackResultText(battle) == battle.LastDamage + " 피해",
+                            && BattleHud.AttackResultText(settings.text, battle)
+                                == string.Format(settings.text.battle.damage, battle.LastDamage),
                         "Hit display for multiplier " + multiplier
                     );
                     battle.Tick(10, DodgeDirection.Centre);
@@ -161,7 +162,7 @@ public static class VerifyMonsterCombat
                 miss.Attack(BossPart.Miss);
                 Check(
                     miss.LastHitPart == BossPart.Miss
-                        && BattleHud.AttackResultText(miss) == "MISS"
+                        && BattleHud.AttackResultText(settings.text, miss) == settings.text.battle.miss
                         && !miss.Interrupted,
                     "Miss remains distinct and does not interrupt"
                 );

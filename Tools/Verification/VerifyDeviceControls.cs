@@ -46,7 +46,7 @@ public static class VerifyDeviceControls
                 .EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"))
                 .Focus();
             await Task.Delay(250);
-            typeof(HuntHud).GetProperty("Releasing").SetValue(app.hud, true);
+            app.Tools.SetMode(ToolMode.Release, true);
             var cameraPosition = new Vector3(point.x, 1.2f, point.y - .8f);
             var rotation = Quaternion.LookRotation(new Vector3(point.x, 0, point.y) - cameraPosition);
             app.desktopInput.playerCamera.transform.SetPositionAndRotation(
@@ -57,11 +57,11 @@ public static class VerifyDeviceControls
                 typeof(ArHunt.DesktopInputAdapter)
                     .GetField(axis, BindingFlags.NonPublic | BindingFlags.Instance)
                     .SetValue(app.desktopInput, axis == "pitch" ? rotation.eulerAngles.x : rotation.eulerAngles.y);
-            if (HuntHud.FindReleaseTarget(app, out bool isSensor, out string label) != id || !isSensor)
+            if (app.Tools.FindReleaseTarget(out bool isSensor, out string label) != id || !isSensor)
                 throw new Exception("Crosshair did not select installed sensor");
             var savedRotation = app.desktopInput.playerCamera.transform.rotation;
             app.desktopInput.playerCamera.transform.rotation = Quaternion.LookRotation(Vector3.up);
-            if (HuntHud.FindReleaseTarget(app, out _, out _) != -1)
+            if (app.Tools.FindReleaseTarget(out _, out _) != -1)
                 throw new Exception("Sky aim selected a tool");
             app.desktopInput.playerCamera.transform.rotation = savedRotation;
             float pausedTime = app.Simulation.Elapsed;
@@ -74,7 +74,7 @@ public static class VerifyDeviceControls
             await Task.Delay(150);
             if (app.Round.Detection.Count != 0 || app.SensorView.Count != 0)
                 throw new Exception("Release did not remove sensor and marker");
-            typeof(HuntHud).GetProperty("Releasing").SetValue(app.hud, false);
+            app.Tools.SetMode(ToolMode.Release, false);
             await Task.Delay(150);
             await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/play-controls-fixed.png");
             return new

@@ -306,7 +306,7 @@ namespace SignalHunter
                     if (
                         SignalSkin.IconButton(
                             new Rect(x + i * (signWide + gap), signY, signWide, signTall),
-                            AttackSpellCatalog.SignName(ManualOrder[i]),
+                            session.Text.battle.Sign(ManualOrder[i]),
                             SignIcon(ManualOrder[i]),
                             SignalSkin.Tone.Wood,
                             true,
@@ -351,7 +351,7 @@ namespace SignalHunter
             Say(w, h * .5f - 132, fight.AttackName, 28);
             Say(w, h * .5f - 92, $"{fight.Remaining:F1}", 34);
             float py = h * .5f + 74;
-            DrawSides(w, py, (int)battle.PlayerDirection, SignalSkin.Gold);
+            DrawSides(session.Text, w, py, (int)battle.PlayerDirection, SignalSkin.Gold);
             SignalSkin.Outlined(
                 new Rect(0, py - 40, w, 32),
                 Words.battle.dodge,
@@ -410,14 +410,14 @@ namespace SignalHunter
                     TextAnchor.MiddleLeft,
                     true
                 );
-                DrawSigns(new Rect(tx, rect.y + 38, tw, 28), fight.Combo, 16, true);
+                DrawSigns(session.Text, new Rect(tx, rect.y + 38, tw, 28), fight.Combo, 16, true);
             }
             else
             {
                 CozyGui.Title(cell, "?", 26, SignalSkin.InkSoft, TextAnchor.MiddleCenter, true);
                 bool started = fight.Combo.Count > 0;
                 if (started)
-                    DrawSigns(new Rect(tx, rect.y + 6, tw, 34), fight.Combo, 22, false);
+                    DrawSigns(session.Text, new Rect(tx, rect.y + 6, tw, 34), fight.Combo, 22, false);
                 else
                     SignalSkin.Text(
                         new Rect(tx, rect.y + 8, tw, 32),

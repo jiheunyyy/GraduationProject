@@ -230,6 +230,7 @@ namespace SignalHunter
                     var signs = new Rect(a.x, bottom, a.width, 52);
                     SignalSkin.Slot(signs);
                     DrawSigns(
+                        session.Text,
                         new Rect(signs.x + 14, signs.y, signs.width - 28, signs.height - 4),
                         s.sequence,
                         22,

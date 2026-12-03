@@ -387,13 +387,12 @@ namespace ArHunt.Editor
                     "dots: prepared / allowed by area / locked"
                 );
                 Check(
-                    ScanReadiness.Hint(2.5f, 3, 0, 0, false, null, null) == "바닥을 더 넓게 비춰 주세요"
-                        && ScanReadiness.Hint(7, 3, 3, 4, false, null, null)
-                            == "굴 3개 준비 완료\n더 스캔하면 굴이 늘어나요"
-                        && ScanReadiness.Hint(7, 3, 3, 4, true, null, null).Contains("4개 배치 확인 중")
-                        && ScanReadiness.Hint(4, 3, 0, 3, true, null, null) == "굴 3개 배치 확인 중"
-                        && ScanReadiness.Hint(4, 3, 0, 3, false, "x", "옆쪽 바닥도 비춰 주세요")
-                            == "옆쪽 바닥도 비춰 주세요",
+                    ScanReadiness.HintFor(2.5f, 3, 0, 0, false) == ScanHint.ScanWider
+                        && ScanReadiness.HintFor(7, 3, 3, 4, false) == ScanHint.PreparedCanGrow
+                        && ScanReadiness.HintFor(7, 3, 3, 4, true) == ScanHint.PreparedChecking
+                        && ScanReadiness.HintFor(7, 3, 3, 3, false) == ScanHint.PreparedDone
+                        && ScanReadiness.HintFor(4, 3, 0, 3, true) == ScanHint.Checking
+                        && ScanReadiness.HintFor(4, 3, 0, 3, false) == ScanHint.ScanSideways,
                     "hints per state"
                 );
 

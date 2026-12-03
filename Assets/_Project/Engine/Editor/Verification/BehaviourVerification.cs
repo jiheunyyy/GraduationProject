@@ -970,18 +970,6 @@ namespace ArHunt.Editor
                 "After that stay the mole roams again",
                 checks
             );
-
-            var layout = HoleLayout.TryCreate(grid, 5, .3f, 1, .4f, .3f, 17, 120);
-            Check(
-                layout != null && layout.Length == 5 && layout.All(p => grid[grid.Index(p)].Observed),
-                "Default observed floor supports five connected test holes",
-                checks
-            );
-            Check(
-                HoleLayout.TryCreate(cornerBuilder.Freeze(0), 5, .3f, 1, .4f, .3f, 17, 3) == null,
-                "Impossible layout fails in bounded attempts",
-                checks
-            );
             return new { passed = checks.Count, checks };
         }
 

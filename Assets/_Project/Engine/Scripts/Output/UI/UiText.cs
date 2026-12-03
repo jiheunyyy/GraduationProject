@@ -1,4 +1,5 @@
 using System;
+using ArHunt.Core;
 using UnityEngine;
 
 namespace ArHunt
@@ -139,6 +140,34 @@ namespace ArHunt
             [TextArea(2, 3), Tooltip("{0}은 스캔한 넓이, {1}은 준비된 굴 개수입니다.")]
             public string areaWithHoles;
 
+            [Header("스캔 안내")]
+            public string hintWider;
+
+            [TextArea(2, 3), Tooltip("{0}은 준비된 굴 개수, {1}은 확인 중인 굴 개수입니다.")]
+            public string hintPreparedChecking;
+
+            [TextArea(2, 3), Tooltip("{0}은 준비된 굴 개수입니다.")]
+            public string hintPreparedGrow;
+
+            [TextArea(2, 3), Tooltip("{0}은 준비된 굴 개수입니다.")]
+            public string hintPreparedDone;
+
+            [Tooltip("{0}은 확인 중인 굴 개수입니다.")]
+            public string hintChecking;
+            public string hintSideways;
+
+            /// <summary>The scan card's guidance for a readiness state, with the burrow counts filled in.</summary>
+            public string Hint(ScanHint hint, int prepared, int target) =>
+                hint switch
+                {
+                    ScanHint.ScanWider => hintWider,
+                    ScanHint.PreparedChecking => string.Format(hintPreparedChecking, prepared, target),
+                    ScanHint.PreparedCanGrow => string.Format(hintPreparedGrow, prepared),
+                    ScanHint.PreparedDone => string.Format(hintPreparedDone, prepared),
+                    ScanHint.Checking => string.Format(hintChecking, target),
+                    _ => hintSideways,
+                };
+
             public string checking;
         }
 
@@ -250,6 +279,25 @@ namespace ArHunt
 
             public string tapForDetail;
             public string use;
+
+            [Header("부르는 아이템을 쓴 뒤의 알림")]
+            public string lureActive;
+            public string lureUnheard;
+            public string lureStartled;
+            public string lureExhausted;
+            public string lureUnreachable;
+
+            /// <summary>What to tell the player about the last item use; null when there is nothing to say.</summary>
+            public string Note(ItemNote note) =>
+                note switch
+                {
+                    ItemNote.LureActive => lureActive,
+                    ItemNote.LureUnheard => lureUnheard,
+                    ItemNote.LureStartled => lureStartled,
+                    ItemNote.LureExhausted => lureExhausted,
+                    ItemNote.LureUnreachable => lureUnreachable,
+                    _ => null,
+                };
         }
 
         /// <summary>The result of a hunt; the records read the same lines.</summary>
@@ -356,6 +404,124 @@ namespace ArHunt
             public string back;
             public string waitingTracking;
             public string blocked;
+
+            [Tooltip("{0}은 준 피해량입니다.")]
+            public string damage;
+            public string miss;
+
+            [Tooltip("속성이 잘 통했을 때 피해 문구 뒤에 붙습니다.")]
+            public string effective;
+
+            [Tooltip("속성이 잘 통하지 않았을 때 피해 문구 뒤에 붙습니다.")]
+            public string weak;
+
+            [Header("전투 진행 알림")]
+            public string showSign;
+            public string comboFull;
+            public string sameSign;
+            public string aim;
+            public string unknownSpell;
+            public string comboCleared;
+
+            [Tooltip("{0}은 쓴 마법의 이름입니다.")]
+            public string attackMissed;
+
+            [Tooltip("{0}은 쓴 마법의 이름, {1}은 맞힌 부위, {2}는 피해량입니다.")]
+            public string attackHit;
+
+            [Tooltip("상대의 다음 공격을 막았을 때 공격 결과 뒤에 붙습니다.")]
+            public string blocksNext;
+
+            [Tooltip("상대가 버텨서 공격을 막지 못했을 때 공격 결과 뒤에 붙습니다.")]
+            public string braced;
+            public string newCombo;
+            public string attackStopped;
+
+            [Tooltip("{0}은 공격 방향, {1}은 받은 피해량입니다.")]
+            public string bossHit;
+
+            [Tooltip("{0}은 공격 방향입니다.")]
+            public string bossDodged;
+            public string myTurn;
+
+            [Header("손동작, 부위, 방향의 이름")]
+            public string scissors;
+
+            [Tooltip("한 손동작 마법이 펀치이고 테스트 안내도 주먹이라 하므로 바위가 아니라 주먹입니다.")]
+            public string rock;
+            public string paper;
+            public string noSign;
+            public string head;
+            public string body;
+            public string hand;
+            public string foot;
+            public string missedPart;
+            public string left;
+            public string centre;
+            public string right;
+
+            public string Sign(HandSign sign) =>
+                sign switch
+                {
+                    HandSign.Scissors => scissors,
+                    HandSign.Rock => rock,
+                    HandSign.Paper => paper,
+                    _ => noSign,
+                };
+
+            public string Part(BossPart part) =>
+                part switch
+                {
+                    BossPart.Head => head,
+                    BossPart.Body => body,
+                    BossPart.Hand => hand,
+                    BossPart.Foot => foot,
+                    _ => missedPart,
+                };
+
+            public string Direction(DodgeDirection direction) =>
+                direction switch
+                {
+                    DodgeDirection.Left => left,
+                    DodgeDirection.Right => right,
+                    _ => centre,
+                };
+
+            /// <summary>The battle's current notice in words; its numbers and names are read from the battle.</summary>
+            public string Notice(BossBattle battle) =>
+                battle.Notice switch
+                {
+                    BattleNotice.ComboFull => comboFull,
+                    BattleNotice.SameSign => sameSign,
+                    BattleNotice.Aim => aim,
+                    BattleNotice.UnknownSpell => unknownSpell,
+                    BattleNotice.ComboCleared => comboCleared,
+                    BattleNotice.Attacked => Attacked(battle),
+                    BattleNotice.NewCombo => newCombo,
+                    BattleNotice.AttackStopped => attackStopped,
+                    BattleNotice.BossAttacking => battle.AttackName,
+                    BattleNotice.BossAttacked => string.Format(
+                        battle.LastDodged ? bossDodged : bossHit,
+                        Direction(battle.BossDirection),
+                        battle.LastReceivedDamage
+                    ),
+                    BattleNotice.MyTurn => myTurn,
+                    _ => showSign,
+                };
+
+            string Attacked(BossBattle battle)
+            {
+                string line =
+                    battle.LastHitPart == BossPart.Miss
+                        ? string.Format(attackMissed, battle.LastSpell)
+                        : string.Format(attackHit, battle.LastSpell, Part(battle.LastHitPart), battle.LastDamage);
+                return line
+                    + (
+                        battle.Interrupted ? blocksNext
+                        : battle.InterruptRefused ? braced
+                        : ""
+                    );
+            }
         }
     }
 }

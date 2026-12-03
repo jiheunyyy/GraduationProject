@@ -106,7 +106,10 @@ public static class VerifyInventory
         // Sounded where no monster is within reach: spent, said, and nothing comes.
         Stand(sim.Motion.Position + new Vector2(reach + 5, 0));
         Check(
-            round.TryUseItem("bell") && bag.Count("bell") == 3 && !sim.LureActive && bag.LastNote != null,
+            round.TryUseItem("bell")
+                && bag.Count("bell") == 3
+                && !sim.LureActive
+                && bag.LastNote == ItemNote.LureUnheard,
             "A lure out of reach is spent and said"
         );
         Check(
@@ -119,7 +122,7 @@ public static class VerifyInventory
         var spot = sim.Motion.Position + towards * 1f;
         Stand(spot);
         Check(
-            round.TryUseItem("bell") && bag.Count("bell") == 2 && sim.LureActive && bag.LastNote == null,
+            round.TryUseItem("bell") && bag.Count("bell") == 2 && sim.LureActive && bag.LastNote == ItemNote.None,
             "A lure within reach is accepted"
         );
         Check(
@@ -130,7 +133,7 @@ public static class VerifyInventory
         Check(round.Events.StimulusCount() == 0, "An item's lure is no stimulus");
         Check(bag.Remaining(bag.Items[0], sim) > 0, "The lure counts as running");
         Check(
-            !round.TryUseItem("bell") && bag.Count("bell") == 2 && bag.LastNote != null,
+            !round.TryUseItem("bell") && bag.Count("bell") == 2 && bag.LastNote != ItemNote.None,
             "A second lure is kept while one runs"
         );
 

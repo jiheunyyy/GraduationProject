@@ -209,50 +209,47 @@ namespace ArHunt.Editor
                 "neutral grey and white are stone"
             );
 
-            // Hole layout on real scans: regular gaps and small separate patches.
+            // Burrows on a real scan with regular gaps. (Separate patches are rejected in FieldPreparationVerification.)
             var gappy = new FloorGridBuilder(.1f);
             for (int x = 0; x < 25; x++)
             for (int z = 0; z < 25; z++)
                 if (x % 5 != 0 && z % 5 != 0)
                     gappy.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
             var gappyGrid = gappy.Freeze(1);
-            Check(
-                HoleLayout.TryCreate(gappyGrid, 3, .3f, 2, .4f, .3f, 17, 120) == null,
-                "strict layout rejects a scan with regular gaps"
-            );
+            var gapSettings = HoleSearchSettings.Default;
+            gapSettings.Spacing = HoleCountRule.SpacingFor(3, gappyGrid.PlayableArea, .85f, 1, 2);
+            gapSettings.EdgeMargin = HoleCountRule.EdgeMarginFor(gappyGrid.PlayableArea, .3f, .1f, 12);
             bool allSeeds = true;
+            string gapFailure = null;
             for (int seed = 0; seed < 12; seed++)
             {
-                var holes = HoleLayout.TryCreatePlayable(gappyGrid, 3, .3f, 2, .1f, .4f, .3f, seed, 120, out _);
-                if (holes == null)
+                var search = new HoleCandidateSearch(
+                    gappyGrid,
+                    3,
+                    seed,
+                    gapSettings,
+                    null,
+                    BiomeSettings.Default,
+                    false,
+                    null,
+                    InteractiveObjectSettings.Default,
+                    false
+                );
+                var field = search.RunNow();
+                if (field == null)
                 {
                     allSeeds = false;
+                    gapFailure = $"seed {seed}: {search.FailureReason}";
                     break;
                 }
-                foreach (var hole in holes)
+                foreach (var hole in field.Holes)
                     if (!gappyGrid[gappyGrid.Index(hole)].Observed)
                         allSeeds = false;
             }
-            Check(allSeeds, "4 square metres with regular scan gaps starts for 12 seeds, holes only on observed cells");
-            foreach (bool separated in new[] { false, true })
-            {
-                var patches = new FloorGridBuilder(.1f);
-                var centres = new[]
-                {
-                    Vector2.zero,
-                    new Vector2(separated ? 5 : 1.3f, 0),
-                    new Vector2(0, separated ? 5 : 1.3f),
-                };
-                foreach (var c in centres)
-                    for (int x = 0; x < 4; x++)
-                    for (int z = 0; z < 4; z++)
-                        patches.Observe(new Vector3(c.x + (x + .5f) * .1f, 0, c.y + (z + .5f) * .1f), Color.gray, 1, 1);
-                var holes = HoleLayout.TryCreatePlayable(patches.Freeze(1), 5, .3f, 2, .1f, .4f, .3f, 17, 20, out _);
-                Check(
-                    separated ? holes == null : holes != null && holes.Length == 3,
-                    separated ? "disconnected patches remain rejected" : "fits three holes when five cannot fit"
-                );
-            }
+            Check(
+                allSeeds,
+                $"4 m² with regular scan gaps gets three burrows for 12 seeds, only on observed cells ({gapFailure})"
+            );
             // Review fix: the board view must initialise on a PC floor with the debug view off (the floor materials are
             // shared with the debug cells, which are built only when the debug view is turned on).
             var sceneView = UnityEngine.Object.FindFirstObjectByType<ArHunt.BoardView>(FindObjectsInactive.Include);

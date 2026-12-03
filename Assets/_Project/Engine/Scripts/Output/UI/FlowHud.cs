@@ -752,17 +752,7 @@ namespace ArHunt
                 : scan.DarkWarning != null ? T.scan.dark
                 : scan.TooFast ? T.scan.tooFast
                 : prepared > 0 && !scan.PlayAreaReady ? scan.CoverageHint
-                : ScanReadiness.Hint(
-                    scan.Area,
-                    app.settings.minimumArea,
-                    prepared,
-                    target,
-                    preparer.Searching,
-                    preparer.LastFailure,
-                    target >= HoleCountRule.FirstCount && prepared == 0 && !preparer.Searching
-                        ? scan.CoverageHint
-                        : null
-                );
+                : ReadinessHint(prepared, target);
             hint = StableHint(hint?.Replace(" · ", "\n"), !app.arInput.Tracking);
             float hintHeight = Mathf.Max(24, CozyGui.TextHeight(hint, cw, CozyGui.BodySize));
             float cardHeight = Mathf.Max(
@@ -990,7 +980,7 @@ namespace ArHunt
             );
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 256 + Mathf.Max(0, helpHeight - 24));
             var header = CozyGui.HeaderRect(w, CozyGui.SafeTop);
-            fieldNoteTop = app.hud.DrawQuestToggle(app, header.yMax + CozyGui.Gap, w - CozyGui.Margin * 2, h, true);
+            fieldNoteTop = app.hud.Quests.Draw(app, header.yMax + CozyGui.Gap, w - CozyGui.Margin * 2, h, true);
             float x = card.x + CardPad,
                 cw = card.width - CardPad * 2,
                 content = card.y + 56;
@@ -1089,6 +1079,19 @@ namespace ArHunt
         string shownHint,
             pendingHint;
         double hintChangedAt;
+
+        /// <summary>The scan card's guidance once nothing more urgent is in the way.</summary>
+        string ReadinessHint(int prepared, int target)
+        {
+            var scan = app.FloorScanner;
+            var preparer = app.Preparer;
+            var hint = ScanReadiness.HintFor(scan.Area, app.settings.minimumArea, prepared, target, preparer.Searching);
+            if (hint != ScanHint.ScanSideways)
+                return T.scan.Hint(hint, prepared, target);
+            // Nothing prepared and nothing being tried: what the scan or the last search lacks says more.
+            string lacking = target >= HoleCountRule.FirstCount ? scan.CoverageHint : null;
+            return lacking ?? preparer.LastFailure ?? T.scan.hintSideways;
+        }
 
         string StableHint(string hint, bool urgent)
         {

@@ -53,6 +53,7 @@ namespace ArHunt
         readonly Action<Vector2, Vector2[]> rememberOutline;
         readonly Func<double> depthTimestamp;
         readonly Action<string> discard;
+        readonly Func<ItemNote, string> wordItemNote;
         readonly List<string> log = new List<string>();
         long pendingRequest;
         int generation;
@@ -85,9 +86,11 @@ namespace ArHunt
             Func<Vector2, Vector2[]> measureOutline,
             Action<Vector2, Vector2[]> rememberOutline,
             Func<double> depthTimestamp,
-            Action<string> discard
+            Action<string> discard,
+            Func<ItemNote, string> wordItemNote = null
         )
         {
+            this.wordItemNote = wordItemNote;
             this.context = context;
             this.inputs = inputs;
             this.measureOutline = measureOutline;
@@ -160,9 +163,10 @@ namespace ArHunt
                 return false;
             Close();
             // Spent with nothing to show for it (a lure no monster heard): said once the bag has closed.
-            if (round.Inventory.LastNote != null)
+            string note = wordItemNote?.Invoke(round.Inventory.LastNote);
+            if (note != null)
             {
-                Feedback = round.Inventory.LastNote;
+                Feedback = note;
                 FeedbackUntil = Time.realtimeSinceStartupAsDouble + 3;
             }
             try

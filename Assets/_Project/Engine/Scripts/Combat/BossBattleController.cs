@@ -67,7 +67,7 @@ namespace ArHunt
         const float MaximumBattleDelta = .1f;
         float defenceYaw;
         public string ComboText =>
-            Battle == null ? "" : string.Join(" → ", Battle.Combo.Select(AttackSpellCatalog.SignName));
+            Battle == null ? "" : string.Join(" → ", Battle.Combo.Select(Text.battle.Sign));
         public bool Active { get; private set; }
         public BossBattle Battle { get; private set; }
         public Camera Camera => app.Viewer.Camera;
@@ -99,8 +99,8 @@ namespace ArHunt
                     !cameraAllowed ? "버튼 입력 모드"
                     : !ready ? "전투 입력 대기"
                     : added ? "콤보 입력"
-                    : Battle.Message;
-                Debug.Log($"[HandTrace] {AttackSpellCatalog.SignName(sign)} · {outcome} ({Battle.Combo.Count})");
+                    : Text.battle.Notice(Battle);
+                Debug.Log($"[HandTrace] {Text.battle.Sign(sign)} · {outcome} ({Battle.Combo.Count})");
             }
         }
 
@@ -725,12 +725,6 @@ namespace ArHunt
             && Battle != null
             && Battle.Phase != BattlePhase.Won
             && app.Rules.CanRetryBoss;
-
-        /// <summary>Element effectiveness of the last spell hit, for the HUD: >1 strong, <1 weak, 1 neutral.</summary>
-        public static string EffectivenessText(double multiplier) =>
-            multiplier > 1 ? ", 효과적!"
-            : multiplier < 1 ? ", 효과 약함"
-            : "";
 
         public string RetryHint => app.Rules.BossRetryHint ?? "";
         public string RetryText => app.Rules.BossRetryText ?? "다시 도전";

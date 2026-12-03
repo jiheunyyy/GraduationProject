@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using ArHunt;
@@ -47,9 +46,7 @@ public static class ReviewQuestUi
                 await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/Quests/quests-countdown-" + pair + ".png");
                 app.Round.Tick(app.settings.confirmationSeconds + .01f);
                 await Task.Delay(100);
-                typeof(HuntHud)
-                    .GetField("questsExpanded", BindingFlags.NonPublic | BindingFlags.Instance)
-                    .SetValue(app.hud, true);
+                app.hud.Quests.Expanded = true;
                 await Task.Delay(200);
                 await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/Quests/quests-playing-" + pair + ".png");
             }

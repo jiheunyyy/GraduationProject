@@ -182,24 +182,31 @@ namespace ArHunt
             else if (controller.Battle.Phase == BattlePhase.BossTell)
             {
                 AimText(w, h * .5f - 82, $"{controller.Battle.AttackName} {controller.Battle.Remaining:F1}", 20);
-                AimText(w, h * .5f - 54, AttackSpellCatalog.DirectionName(controller.PlayerDirection), 18);
+                AimText(w, h * .5f - 54, text.battle.Direction(controller.PlayerDirection), 18);
             }
             else
             {
                 string result =
-                    controller.Battle.Phase == BattlePhase.PlayerAttack ? AttackResultText(controller.Battle)
+                    controller.Battle.Phase == BattlePhase.PlayerAttack ? AttackResultText(text, controller.Battle)
                     : controller.Battle.Interrupted ? text.battle.blocked
-                    : controller.Battle.Message;
+                    : text.battle.Notice(controller.Battle);
                 AimText(w, h * .5f - 60, result, 18);
             }
             CozyGui.End();
         }
 
-        public static string AttackResultText(BossBattle battle) =>
-            battle.LastHitPart == BossPart.Miss
-                ? "MISS"
-                : $"{battle.LastDamage} 피해"
-                    + BossBattleController.EffectivenessText(battle.LastAttackElementMultiplier);
+        /// <summary>What the last attack did: a miss, or the damage and how well its element worked.</summary>
+        public static string AttackResultText(UiText text, BossBattle battle)
+        {
+            if (battle.LastHitPart == BossPart.Miss)
+                return text.battle.miss;
+            double multiplier = battle.LastAttackElementMultiplier;
+            string effect =
+                multiplier > 1 ? text.battle.effective
+                : multiplier < 1 ? text.battle.weak
+                : "";
+            return string.Format(text.battle.damage, battle.LastDamage) + effect;
+        }
 
         static void AimText(float width, float y, string text, int size, float height = 26)
         {

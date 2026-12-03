@@ -3,6 +3,27 @@ using System.Collections.Generic;
 
 namespace ArHunt.Core
 {
+    /// <summary>What there is to tell the player about the last item use. The screen words it (UiText.inventory).</summary>
+    public enum ItemNote
+    {
+        None,
+
+        /// <summary>Kept: a lure is already calling.</summary>
+        LureActive,
+
+        /// <summary>Spent: no monster was within the sound's reach.</summary>
+        LureUnheard,
+
+        /// <summary>Kept: the monster is startled and would not come.</summary>
+        LureStartled,
+
+        /// <summary>Kept: the monster is too tired to come.</summary>
+        LureExhausted,
+
+        /// <summary>Kept: the monster cannot reach where the player stands.</summary>
+        LureUnreachable,
+    }
+
     /// <summary>
     /// What a hunt item does. Freeze: the monster stops for the duration. Reveal: its place is shown for the duration.
     /// Lure: a monster within the range comes to where the player stood when the item was used and stays there for
@@ -69,10 +90,10 @@ namespace ArHunt.Core
             };
 
         /// <summary>
-        /// What to tell the player about the last TryUse, or null: why the item was not used (it is kept), or that it
-        /// was used and nothing answered (it is spent).
+        /// What to tell the player about the last TryUse, or None: why the item was not used (it is kept), or that it
+        /// was used and nothing answered (it is spent). The screen words it.
         /// </summary>
-        public string LastNote { get; private set; }
+        public ItemNote LastNote { get; private set; }
 
         public int Count(string id) => id != null && counts.TryGetValue(id, out int count) ? count : 0;
 
@@ -91,7 +112,7 @@ namespace ArHunt.Core
 
         internal bool TryUse(string id, HuntSimulation simulation)
         {
-            LastNote = null;
+            LastNote = ItemNote.None;
             if (Count(id) == 0)
                 return false;
             foreach (var item in Items)
@@ -133,7 +154,7 @@ namespace ArHunt.Core
         {
             if (simulation.LureActive)
             {
-                LastNote = "이미 몬스터를 부르고 있어요.";
+                LastNote = ItemNote.LureActive;
                 return false;
             }
             if (simulation.Lure(simulation.Player.Ground, item.Range, item.Duration, out string ignored))
@@ -141,16 +162,16 @@ namespace ArHunt.Core
             switch (ignored)
             {
                 case RoundEventReason.Distance:
-                    LastNote = "소리가 닿는 곳에 몬스터가 없었어요.";
+                    LastNote = ItemNote.LureUnheard;
                     return true;
                 case RoundEventReason.Startled:
-                    LastNote = "몬스터가 놀라 있어요. 잠시 뒤에 사용해 주세요.";
+                    LastNote = ItemNote.LureStartled;
                     return false;
                 case RoundEventReason.Exhausted:
-                    LastNote = "몬스터가 지쳐서 올 수 없어요.";
+                    LastNote = ItemNote.LureExhausted;
                     return false;
                 default:
-                    LastNote = "여기로는 몬스터가 올 수 없어요. 게임판 안에서 사용해 주세요.";
+                    LastNote = ItemNote.LureUnreachable;
                     return false;
             }
         }

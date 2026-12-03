@@ -23,7 +23,7 @@
 
 `Scripts/Core`는 `ArHunt.Core` 어셈블리로 따로 컴파일합니다. 규칙만 두는 곳이라 씬에 붙는 컴포넌트(MonoBehaviour)는 넣지 않으며, 어셈블리 경계 때문에 Core의 코드는 그 바깥의 입력·출력·세션 코드를 참조할 수 없습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
 
-큰 클래스 두 개(`HuntSession`, `HuntHud`)는 한 클래스를 여러 파일로 나눠 두었습니다.
+가장 큰 클래스 `HuntSession`은 한 클래스를 여러 파일로 나눠 두었습니다. 사냥 화면은 `HuntHud`가 폰 화면과 PC 화면 가운데 하나에 넘기며, 화면마다 클래스가 따로 있습니다.
 
 | 클래스 | 파일 | 담은 것 |
 |---|---|---|
@@ -34,10 +34,10 @@
 | | `HuntSessionField.cs` | 스캔한 바닥을 플레이할 필드로 준비하고 확정 |
 | | `HuntSessionLayers.cs` | 바이옴·오브젝트·퀘스트를 바깥에서 부르는 창구 |
 | | `HuntSessionTools.cs` | 설치 도구(센서, 장애물)와 개발자용 점검 |
-| `HuntHud` | `HuntHud.cs` | 진입점 `OnGUI`: 폰 화면은 직접 그리고, PC 화면은 `DesktopHuntHud`에 넘김 |
-| | `HuntHudPhone.cs` | 폰 플레이 화면의 뼈대 |
-| | `HuntHudTools.cs` | 도구 막대, 가방, 설치 메뉴, 배치·철거 카드 |
-| | `HuntHudQuests.cs` | 퀘스트 토글과 목록 |
+| `HuntHud` | `HuntHud.cs` | 진입점 `OnGUI`: 폰 화면은 `PhoneHuntHud`에, PC 화면은 `DesktopHuntHud`에 넘김. 두 화면이 함께 읽는 것(디버그 글, 알림, 결과 화면, 퀘스트 패널)을 갖고 있음 |
+| `PhoneHuntHud` | `PhoneHuntHud.cs` | 폰 플레이 화면의 뼈대: 상태 카드, 조준점, 알림, 손전등 버튼 |
+| `ToolPanels` | `ToolPanels.cs` | 도구 막대, 가방, 설치 메뉴, 배치·철거 카드 |
+| `QuestPanel` | `QuestPanel.cs` | 퀘스트 토글과 목록. 맵 확인 화면과 사냥 화면이 같은 것을 그림 |
 | `DesktopHuntHud` | `DesktopHuntHud.cs` | PC 개발자 화면 |
 | `HuntDebugReport` | `HuntDebugReport.cs` | PC 화면과 폰 디버그 띠가 함께 보여 주는 디버그 글 |
 | `ObstacleNotice` | `ObstacleNotice.cs` | 물건 등록 결과 알림을 띄워 둘 시간 |

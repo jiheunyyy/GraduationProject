@@ -120,70 +120,17 @@ namespace ArHunt.Editor
                 "An interior unobserved route cell can be filled after twelve square metres",
                 checks
             );
-            var small = new FloorGridBuilder(.1f);
-            Fill(small, 0, 0, 15, 20);
-            var compact = HoleLayout.CreatePlayable(small.Freeze(1), 3, .3f, 2, .1f, .4f, .3f, 17, 120);
-            Check(
-                compact.ActualCount == 3
-                    && compact.Compact
-                    && compact.AppliedSpacing == 1
-                    && Mathf.Approximately(compact.AppliedEdgeMargin, .1f),
-                "Compact layout reports actual one-metre spacing and reduced margin",
-                checks
-            );
-            var standard = HoleLayout.CreatePlayable(after, 3, .3f, 2, .1f, .4f, .3f, 17, 120);
-            Check(
-                standard.ActualCount == 3 && !standard.Compact && standard.AppliedSpacing == 2,
-                "Standard layout reports two-metre spacing without compact label",
-                checks
-            );
-            Check(
-                ReferenceEquals(HoleLayout.PreferStandard(compact, standard), standard),
-                "Expanded floor upgrades a reduced preview to a full standard layout",
-                checks
-            );
-            Check(
-                ReferenceEquals(HoleLayout.PreferStandard(compact, compact), compact)
-                    && ReferenceEquals(
-                        HoleLayout.PreferStandard(compact, new HolePlacementResult(null, 3, 0, 0, false, "")),
-                        compact
-                    )
-                    && ReferenceEquals(HoleLayout.PreferStandard(standard, compact), standard),
-                "Failed improvement and other reduced candidates cannot move the retained preview",
-                checks
-            );
-            Check(
-                HoleLayout.CanRetain(after, standard, 3, .4f, .3f)
-                    && !HoleLayout.CanRetain(after, standard, 4, .4f, .3f),
-                "Valid preview persists until desired hole count changes",
-                checks
-            );
-            Check(
-                !HoleLayout.CanRetain(small.Freeze(1), standard, 3, .4f, .3f),
-                "A preview outside the newly selected floor must be replaced",
-                checks
-            );
-            var reduced = HoleLayout.CreatePlayable(small.Freeze(1), 10, .3f, 2, .1f, .4f, .3f, 17, 120);
-            Check(
-                reduced.ActualCount >= 3
-                    && reduced.ActualCount < reduced.DesiredCount
-                    && reduced.Summary.Contains("좁은 배치"),
-                "Reduced hole count remains visible independently of spacing",
-                checks
-            );
-            Check(
-                !string.IsNullOrEmpty(compact.Guidance)
-                    && !string.IsNullOrEmpty(reduced.Guidance)
-                    && string.IsNullOrEmpty(standard.Guidance),
-                "Only reduced layouts suggest more scanning or recentering",
-                checks
+            // The layout a prepared field carries: the same positions at the same spacing are the same layout.
+            var standard = new HolePlacementResult(
+                new[] { new Vector2(.5f, .5f), new Vector2(2.5f, .5f), new Vector2(1.5f, 2.5f) },
+                2,
+                .3f,
+                ""
             );
             var same = new HolePlacementResult(
                 (Vector2[])standard.Holes.Clone(),
-                standard.DesiredCount,
                 standard.AppliedSpacing,
                 standard.AppliedEdgeMargin,
-                false,
                 "updated colour/confidence"
             );
             Check(
@@ -194,9 +141,9 @@ namespace ArHunt.Editor
             var moved = (Vector2[])standard.Holes.Clone();
             moved[0] += Vector2.right * .1f;
             Check(
-                !standard.SameLayoutAs(new HolePlacementResult(moved, 3, 2, .3f, false, ""))
-                    && !standard.SameLayoutAs(new HolePlacementResult(standard.Holes, 3, 1, .3f, true, ""))
-                    && !standard.SameLayoutAs(new HolePlacementResult(new Vector2[2], 3, 2, .3f, false, ""))
+                !standard.SameLayoutAs(new HolePlacementResult(moved, 2, .3f, ""))
+                    && !standard.SameLayoutAs(new HolePlacementResult(standard.Holes, 1, .3f, ""))
+                    && !standard.SameLayoutAs(new HolePlacementResult(new Vector2[2], 2, .3f, ""))
                     && !standard.SameLayoutAs(null),
                 "Changed positions, spacing, count or missing preview prevent immediate confirmation",
                 checks
@@ -334,27 +281,6 @@ namespace ArHunt.Editor
                 "Area table: 3 / 6 / 9 / 12 / 15 ㎡ boundaries → 3…7 burrows",
                 checks
             );
-            var compact = new FloorGridBuilder(settings.cellSize);
-            for (int x = 0; x < 15; x++)
-            for (int z = 0; z < 20; z++)
-                compact.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
-            var compactGrid = compact.Freeze(settings.walkableDistance, settings.boundsMargin);
-            const int compactLayoutSeed = 17; // Reproducible verification, independent of runtime settings.
-            Check(
-                HoleLayout.TryCreate(
-                    compactGrid,
-                    3,
-                    settings.holeEdgeMargin,
-                    settings.HoleSpacingForArea(compactGrid.PlayableArea),
-                    settings.otherHoleAvoidanceRadius,
-                    settings.obstacleRadius,
-                    compactLayoutSeed,
-                    settings.holeSampleAttempts
-                ) != null,
-                "Three connected holes fit in a 1.5 by 2 metre observed floor",
-                checks
-            );
-
             var builder = new FloorGridBuilder(.1f);
             // Stage 2: colour uniformity no longer gates the floor (see FloorColorVerification); depth confidence and height still do.
             Check(

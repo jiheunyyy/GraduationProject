@@ -1,44 +1,46 @@
-using System.Collections.Generic;
 using ArHunt.Core;
 using UnityEngine;
 
 namespace ArHunt
 {
     /// <summary>
-    /// Portrait phone play HUD: only a slim mole status bar at the top (plus tool icons); the round flashlight
-    /// button appears at the bottom while the mole is out of its hole. The desktop HUD stays in HuntHud.cs.
+    /// The play screen on a phone, in portrait: a slim status card at the top with the tool column beside it, one
+    /// note under it, and at the bottom the flashlight while the monster is out, or else the tools (ToolPanels).
+    /// HuntHud draws it on a phone, and on a PC that shows the phone's screens.
     /// </summary>
-    public sealed partial class HuntHud
+    public sealed class PhoneHuntHud
     {
-        /// <summary>Editor: draw the phone HUD on the desktop build for previewing.</summary>
-        public bool PhonePreview;
-        readonly ReactionFeedbackState reactionFeedback = new ReactionFeedbackState();
-        public HuntResultScreen ResultScreen { get; } = new HuntResultScreen();
+        readonly HuntDebugReport debugReport;
+        readonly ObstacleNotice obstacleNotice;
+        readonly ReactionFeedbackState reactionFeedback;
+        readonly HuntResultScreen resultScreen;
+        readonly QuestPanel quests;
+        readonly ToolPanels tools;
+        Vector2 debugScroll;
+        int trapPasses;
+        float trapNoteUntil;
 
-        /// <summary>Stage 1: the obstacle release card is open (lists registered obstacles with a 해제 button each).</summary>
-        public bool Releasing
+        /// <summary>
+        /// The report, the notices, the result screen and the quest panel belong to the hunt screen: the PC overlay,
+        /// the map review and the verification read the same ones.
+        /// </summary>
+        public PhoneHuntHud(
+            HuntDebugReport debugReport,
+            ObstacleNotice obstacleNotice,
+            ReactionFeedbackState reactionFeedback,
+            HuntResultScreen resultScreen,
+            QuestPanel quests
+        )
         {
-            get => bootstrap.Tools.Mode == ToolMode.Release;
-            private set => bootstrap.Tools.SetMode(ToolMode.Release, value);
-        }
-        public bool InventoryOpen
-        {
-            get => bootstrap.Tools.Mode == ToolMode.Inventory;
-            private set => bootstrap.Tools.SetMode(ToolMode.Inventory, value);
-        }
-        Vector2 inventoryScroll;
-        bool questsExpanded;
-        bool installationMenuOpen
-        {
-            get => bootstrap && bootstrap.Tools.Mode == ToolMode.Menu;
-            set
-            {
-                if (bootstrap)
-                    bootstrap.Tools.SetMode(ToolMode.Menu, value);
-            }
+            this.debugReport = debugReport;
+            this.obstacleNotice = obstacleNotice;
+            this.reactionFeedback = reactionFeedback;
+            this.resultScreen = resultScreen;
+            this.quests = quests;
+            tools = new ToolPanels(quests);
         }
 
-        void DrawPhone(HuntSession app)
+        public void Draw(HuntSession app)
         {
             var sim = app.Simulation;
             var round = app.Round;
@@ -57,14 +59,14 @@ namespace ArHunt
             float w = CozyGui.Width,
                 h = CozyGui.Height;
             if (round.Phase == RoundPhase.Confirming)
-                DrawPhoneConfirm(app, w, h, sim, round);
+                DrawConfirm(app, w, round);
             else if (round.Finished)
             {
-                if (ResultScreen.Draw(app, w, h, round))
+                if (resultScreen.Draw(app, w, h, round))
                     debugReport.Invalidate();
             }
             else
-                DrawPhonePlay(app, w, h, sim, round);
+                DrawPlay(app, w, h, sim, round);
             if (app.Torch.ScreenAlpha > 0)
             {
                 var saved = GUI.color;
@@ -75,7 +77,7 @@ namespace ArHunt
             CozyGui.End();
         }
 
-        void DrawPhoneConfirm(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
+        void DrawConfirm(HuntSession app, float w, HuntRound round)
         {
             var card = new Rect(w * .5f - 160, CozyGui.SafeTop, 320, 124);
             CozyGui.Card(card);
@@ -97,7 +99,7 @@ namespace ArHunt
             );
         }
 
-        void DrawPhonePlay(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
+        void DrawPlay(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             // Slim top bar: mole model, breath, time / lights / objects. Tool icons on the right.
             // The bar spans exactly the two tool buttons on the right (top of the first to bottom of the second).
@@ -116,10 +118,10 @@ namespace ArHunt
                 debugHeight
             );
             float popupBottom = app.boardView.DebugVisible ? debugPanel.y - 12 : h - CozyGui.SafeBottom;
-            bool toolsOpen = InventoryOpen || installationMenuOpen || Releasing || app.Tools.Mode == ToolMode.Placement;
-            CloseOpenPopupOnOutsideTouch(app, w, h, sim, round, bar, alignedWidth, popupBottom, toolsOpen);
-            DrawStatusHeader(app, w, top, bar, sim, round);
             var depth = app.Tools;
+            bool toolsOpen = depth.Mode != ToolMode.None;
+            CloseOnOutsideTouch(app, w, h, bar, alignedWidth, popupBottom);
+            DrawStatusHeader(app, w, top, bar, sim, round);
 
             TrackRoundFeedback(sim);
             // The crosshair is the one aiming tool: flashlight, obstacle placement and debug. During the plain
@@ -133,79 +135,38 @@ namespace ArHunt
             // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
             float bottom = h - CozyGui.SafeBottom;
             if (debug)
-            {
                 bottom = DrawDebugStrip(app, sim, debugPanel);
-            }
 
             // Draw the quest control behind the installation overlay and lock it while a tool panel is open.
-            float notesTop = DrawQuestToggle(app, bar.yMax + CozyGui.Gap, alignedWidth, h, interactive: !toolsOpen);
+            float notesTop = quests.Draw(app, bar.yMax + CozyGui.Gap, alignedWidth, h, interactive: !toolsOpen);
 
-            // Bottom: nothing unless needed. Flashlight while the mole is out, or the confirm button while registering
-            // (kept above the debug panel when it is open).
+            // Bottom: the flashlight while the monster is out and near; otherwise the open tool's panel or the tool
+            // bar (kept above the debug panel when it is open).
             if (round.LightEnabled && lightInRange && app.Ready && !app.Sensors.FreezeGame)
-            {
                 DrawFlashlightButton(app, round, w, h, bottom);
-            }
-            else if ((depth.Mode == ToolMode.Placement))
-            {
-                if (DrawPlacementCard(app, w, bottom, depth))
-                    return;
-            }
-            else if (round.Phase == RoundPhase.Playing && InventoryOpen && CozyGui.Skin != null)
-                DrawInventoryPopup(app, w, h, sim, round);
-            else if (round.Phase == RoundPhase.Playing && InventoryOpen)
-            {
-                DrawPlainInventory(app, w, h, sim, round, bottom);
-            }
-            else if (round.Phase == RoundPhase.Playing && installationMenuOpen)
-            {
-                DrawInstallationMenu(app, w, h, sim, round, bottom, depth);
-            }
-            else if (round.Phase == RoundPhase.Playing && Releasing)
-            {
-                DrawReleaseCard(app, w, h, sim, round, bottom);
-            }
-            else if (round.Phase == RoundPhase.Playing)
-            {
-                DrawToolBar(app, w, h, round, bottom, depth);
-            }
+            else if (tools.Draw(app, w, h, sim, round, bottom))
+                return;
             DrawNoteUnderHeader(app, sim, round, depth, aiming, alignedWidth, notesTop);
         }
 
         // A touch outside the popup that is open (installation menu, release card or quest list) closes it.
-        void CloseOpenPopupOnOutsideTouch(
-            HuntSession app,
-            float w,
-            float h,
-            HuntSimulation sim,
-            HuntRound round,
-            Rect bar,
-            float alignedWidth,
-            float popupBottom,
-            bool toolsOpen
-        )
+        void CloseOnOutsideTouch(HuntSession app, float w, float h, Rect bar, float alignedWidth, float popupBottom)
         {
+            var mode = app.Tools.Mode;
             Rect? openPopup = null;
-            if (installationMenuOpen)
-                openPopup = InstallationPanel(w, popupBottom);
-            else if (Releasing)
-                openPopup = ReleasePanel(w, popupBottom, sim, round);
-            else if (questsExpanded)
+            if (mode == ToolMode.Menu)
+                openPopup = ToolPanels.InstallationPanel(w, popupBottom);
+            else if (mode == ToolMode.Release)
+                openPopup = ToolPanels.ReleasePanel(w, popupBottom);
+            else if (quests.Expanded)
+                openPopup = quests.OpenArea(app, bar.yMax + CozyGui.Gap, alignedWidth, h);
+            if (openPopup.HasValue && HuntHud.DismissOutside(openPopup.Value, Event.current))
             {
-                openPopup = new Rect(
-                    CozyGui.Margin,
-                    bar.yMax + CozyGui.Gap,
-                    alignedWidth,
-                    40 + 8 + Mathf.Min(QuestListHeight(app, QuestContentWidth(app, alignedWidth, h)), h * .32f)
-                );
-            }
-            if (openPopup.HasValue && DismissOutside(openPopup.Value, Event.current))
-            {
-                if (!toolsOpen)
-                    questsExpanded = false;
+                if (mode == ToolMode.None)
+                    quests.Expanded = false;
                 // A skinned product's installation choice is a popup in the middle of the screen: a touch outside closes it.
-                else if (installationMenuOpen && CozyGui.Skin != null)
-                    installationMenuOpen = false;
+                else if (mode == ToolMode.Menu && CozyGui.Skin != null)
+                    app.Tools.SetMode(ToolMode.Menu, false);
             }
         }
 
@@ -274,7 +235,7 @@ namespace ArHunt
                 // the first repaint can occur after a tool was opened and must not resume gameplay.
                 trapPasses = 0;
                 trapNoteUntil = 0;
-                questsExpanded = false;
+                quests.Expanded = false;
             }
             // The mole crossed the trap with too much breath: teach the rule once, right when it happens.
             if (trapPasses != sim.TrapPasses)
@@ -288,8 +249,8 @@ namespace ArHunt
         {
             if (
                 (aiming && lightInRange)
-                || (depth.Mode == ToolMode.Placement)
-                || Releasing
+                || depth.Mode == ToolMode.Placement
+                || depth.Mode == ToolMode.Release
                 || app.boardView.DebugVisible
             )
                 CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
@@ -326,7 +287,7 @@ namespace ArHunt
             CozyGui.Glass(panel);
             var view = new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20);
             float content = CozyGui.TextHeight(debugText, view.width - 20, CozyGui.SmallSize);
-            phoneDebugScroll = GUI.BeginScrollView(view, phoneDebugScroll, new Rect(0, 0, view.width - 20, content));
+            debugScroll = GUI.BeginScrollView(view, debugScroll, new Rect(0, 0, view.width - 20, content));
             CozyGui.Text(
                 new Rect(0, 0, view.width - 20, content),
                 debugText,
@@ -349,15 +310,7 @@ namespace ArHunt
             var button = new Rect(CozyGui.Margin, edge - tall, w - CozyGui.Margin * 2, tall);
             CozyGui.BlockWorldInput(new Rect(0, button.y - 16, w, h - button.y + 16));
             bool aimed = round.CanHitLight(round.Player);
-            if (
-                CozyGui.Button(
-                    button,
-                    bootstrap.Text.hunt.shine,
-                    CozyGui.Leaf,
-                    aimed,
-                    icon: CozyIcon.Flashlight
-                )
-            )
+            if (CozyGui.Button(button, app.Text.hunt.shine, CozyGui.Leaf, aimed, icon: CozyIcon.Flashlight))
                 app.SubmitButton(HuntInputKind.FlashRequested);
         }
 
@@ -380,54 +333,18 @@ namespace ArHunt
 
             // One message slot: tracking/placement guidance takes priority over recognition feedback.
             string message = (!string.IsNullOrEmpty(note) ? note : voice)?.Replace(" · ", "\n");
-            if (
-                !string.IsNullOrEmpty(message)
-                && !questsExpanded
-                && !installationMenuOpen
-                && !Releasing
-                && !InventoryOpen
-            )
+            // Nothing is said while the quest list or a tool's panel covers the place; the placement card keeps its note.
+            bool covered = quests.Expanded || (depth.Mode != ToolMode.None && depth.Mode != ToolMode.Placement);
+            if (!string.IsNullOrEmpty(message) && !covered)
             {
                 float height = Mathf.Max(48, CozyGui.TextHeight(message, alignedWidth - 40, CozyGui.BodySize) + 16);
-                Note(
+                HuntHud.Note(
                     new Rect(CozyGui.Margin, notesTop, alignedWidth, height),
                     message,
                     note != null ? accent : CozyGui.Leaf
                 );
             }
         }
-
-        Vector2 questScroll;
-        Vector2 phoneDebugScroll;
-
-        const float SheetPad = 20,
-            SheetHead = 54;
-
-        string chosenItem,
-            itemNote;
-        int inventoryFrame = -10;
-
-        int releaseTarget = -1;
-        bool releaseSensor;
-        string releaseName;
-
-        /// <summary>Consume the down event: dismissal must not also select a background control or touch the field.</summary>
-        public static bool DismissOutside(Rect popup, Event input)
-        {
-            if (
-                input == null
-                || input.type != EventType.MouseDown
-                || input.button != 0
-                || popup.Contains(input.mousePosition)
-            )
-                return false;
-            GUIUtility.hotControl = 0;
-            input.Use();
-            return true;
-        }
-
-        int trapPasses;
-        float trapNoteUntil;
 
         /// <summary>
         /// The one note under the status bar, by priority: tracking lost → flashlight aim → the trap lesson → the
@@ -462,28 +379,15 @@ namespace ArHunt
                 accent = CozyGui.Sun;
                 return app.Text.hunt.trapEscaped;
             }
-            if ((depth.Mode == ToolMode.Placement))
+            if (depth.Mode == ToolMode.Placement)
                 accent = CozyGui.Leaf;
             if (depth.Feedback != null && Time.realtimeSinceStartupAsDouble < depth.FeedbackUntil)
                 return depth.Feedback;
-            if ((depth.Mode == ToolMode.Placement))
+            if (depth.Mode == ToolMode.Placement)
                 return null;
             if (obstacleNotice.Showing)
                 return sim.ObstacleFeedback;
             return null;
-        }
-
-        public static void Note(Rect r, string text, Color accent)
-        {
-            CozyGui.Card(r);
-            CozyGui.Box(new Rect(r.x + 12, r.y + 12, 4, r.height - 24), accent);
-            CozyGui.Text(
-                new Rect(r.x + 24, r.y, r.width - 40, r.height),
-                text,
-                CozyGui.BodySize,
-                CozyGui.Ink,
-                TextAnchor.MiddleLeft
-            );
         }
 
         /// <summary>Flashlight hint: the hit test still uses the central viewport box (flashCentralViewportSize).</summary>

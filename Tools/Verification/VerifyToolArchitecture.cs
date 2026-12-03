@@ -249,7 +249,7 @@ public static class VerifyToolArchitecture
                 app.Depth.enabled = depthEnabled;
                 app.Tools.SetMode(ToolMode.Release, true);
                 Check(
-                    app.Tools.Mode == ToolMode.Release && !app.hud.InventoryOpen,
+                    app.Tools.Mode == ToolMode.Release,
                     "Opening another tool replaces the prior mode atomically"
                 );
                 app.Tools.SetMode(ToolMode.Inventory, false);

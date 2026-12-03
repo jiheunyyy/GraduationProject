@@ -1,18 +1,67 @@
-using System.Collections.Generic;
 using ArHunt.Core;
 using UnityEngine;
 
 namespace ArHunt
 {
-    /// <summary>What the player opens during the chase: the tool bar, the inventory, the installation menu, placing and releasing.</summary>
-    public sealed partial class HuntHud
+    /// <summary>
+    /// What the player opens during the chase: the tool bar, the inventory, the installation menu, and the cards for
+    /// placing and removing. Which of them is open is ToolController's mode; this draws it.
+    /// </summary>
+    public sealed class ToolPanels
     {
+        const float SheetPad = 20,
+            SheetHead = 54;
+
+        readonly QuestPanel quests;
+        Vector2 inventoryScroll;
+        string chosenItem,
+            itemNote;
+        int inventoryFrame = -10;
+        int releaseTarget = -1;
+        bool releaseSensor;
+        string releaseName;
+
+        /// <summary>Opening a tool closes the quest list.</summary>
+        public ToolPanels(QuestPanel quests) => this.quests = quests;
+
+        /// <summary>
+        /// Draws the open tool's panel, or the tool bar when none is open. True when a touch outside the placement
+        /// card cancelled the placement: nothing more is drawn this frame.
+        /// </summary>
+        public bool Draw(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
+        {
+            var depth = app.Tools;
+            if (depth.Mode == ToolMode.Placement)
+                return DrawPlacementCard(app, w, bottom, depth);
+            if (round.Phase != RoundPhase.Playing)
+                return false;
+            switch (depth.Mode)
+            {
+                case ToolMode.Inventory when CozyGui.Skin != null:
+                    DrawInventoryPopup(app, w, h, sim, round);
+                    break;
+                case ToolMode.Inventory:
+                    DrawPlainInventory(app, w, h, sim, round, bottom);
+                    break;
+                case ToolMode.Menu:
+                    DrawInstallationMenu(app, w, h, sim, round, bottom, depth);
+                    break;
+                case ToolMode.Release:
+                    DrawReleaseCard(app, w, h, bottom);
+                    break;
+                default:
+                    DrawToolBar(app, w, h, round, bottom, depth);
+                    break;
+            }
+            return false;
+        }
+
         // The card for placing an obstacle or a sensor. True when a touch outside it cancelled the placement:
         // nothing more is drawn this frame.
         bool DrawPlacementCard(HuntSession app, float w, float bottom, ToolController depth)
         {
             var panel = new Rect(CozyGui.Margin, bottom - 256, w - CozyGui.Margin * 2, 256);
-            if (!depth.RegistrationPending && DismissOutside(panel, Event.current))
+            if (!depth.RegistrationPending && HuntHud.DismissOutside(panel, Event.current))
             {
                 depth.SetMode(ToolMode.Placement, false);
                 return true;
@@ -79,7 +128,7 @@ namespace ArHunt
                 CozyIcon.Bag
             );
             if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream))
-                InventoryOpen = false;
+                app.Tools.SetMode(ToolMode.Inventory, false);
             // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
             string empty = app.Text.inventory.empty;
             CozyGui.Text(
@@ -134,8 +183,8 @@ namespace ArHunt
             float tiles = panel.y + 96;
             if (CozyGui.Skin != null)
             {
-                if (SheetHeader(panel, app.Text.tools.install, CozyIcon.Hammer))
-                    installationMenuOpen = false;
+                if (SheetHeader(app.Text, panel, app.Text.tools.install, CozyIcon.Hammer))
+                    depth.SetMode(ToolMode.Menu, false);
                 tiles = panel.y + SheetPad + SheetHead;
             }
             else
@@ -152,7 +201,7 @@ namespace ArHunt
                     iconSize: 32
                 );
                 if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream))
-                    installationMenuOpen = false;
+                    depth.SetMode(ToolMode.Menu, false);
                 CozyGui.Text(
                     new Rect(panel.x + CozyGui.Padding, panel.y + 58, panel.width - CozyGui.Padding * 2, 28),
                     app.Text.common.paused,
@@ -179,7 +228,7 @@ namespace ArHunt
                 )
             )
             {
-                installationMenuOpen = false;
+                depth.SetMode(ToolMode.Menu, false);
                 app.BeginInstallation(InstallationKind.Obstacle);
             }
             if (
@@ -196,7 +245,7 @@ namespace ArHunt
                 )
             )
             {
-                installationMenuOpen = false;
+                depth.SetMode(ToolMode.Menu, false);
                 app.BeginInstallation(InstallationKind.Sensor);
             }
             if (
@@ -208,18 +257,18 @@ namespace ArHunt
                 )
             )
             {
-                installationMenuOpen = false;
-                Releasing = true;
+                depth.SetMode(ToolMode.Menu, false);
+                depth.SetMode(ToolMode.Release, true);
             }
         }
 
-        void DrawReleaseCard(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
+        void DrawReleaseCard(HuntSession app, float w, float h, float bottom)
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             bool tracked = app.Viewer.Tracking;
             if (GUIUtility.hotControl == 0)
-                releaseTarget = FindReleaseTarget(app, out releaseSensor, out releaseName);
-            var panel = ReleasePanel(w, bottom, sim, round);
+                releaseTarget = app.Tools.FindReleaseTarget(out releaseSensor, out releaseName);
+            var panel = ReleasePanel(w, bottom);
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
             CozyGui.Title(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
@@ -253,7 +302,7 @@ namespace ArHunt
                     CozyIcon.Back
                 )
             )
-                Releasing = false;
+                app.Tools.SetMode(ToolMode.Release, false);
             if (
                 CozyGui.Primary(
                     new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64),
@@ -266,7 +315,7 @@ namespace ArHunt
                 bool removed = releaseSensor ? app.ReleaseSensor(releaseTarget) : app.ReleaseObstacle(releaseTarget);
                 if (removed)
                 {
-                    Releasing = false;
+                    app.Tools.SetMode(ToolMode.Release, false);
                     releaseTarget = -1;
                 }
             }
@@ -300,8 +349,8 @@ namespace ArHunt
                     )
                 )
                 {
-                    InventoryOpen = true;
-                    questsExpanded = false;
+                    depth.SetMode(ToolMode.Inventory, true);
+                    quests.Expanded = false;
                 }
                 if (
                     PlankTool(
@@ -312,8 +361,8 @@ namespace ArHunt
                     )
                 )
                 {
-                    installationMenuOpen = true;
-                    questsExpanded = false;
+                    depth.SetMode(ToolMode.Menu, true);
+                    quests.Expanded = false;
                 }
                 // A divider between the two, as between the cells of a tab bar.
                 CozyGui.Box(
@@ -333,8 +382,8 @@ namespace ArHunt
                     )
                 )
                 {
-                    installationMenuOpen = true;
-                    questsExpanded = false;
+                    depth.SetMode(ToolMode.Menu, true);
+                    quests.Expanded = false;
                 }
                 if (
                     CozyGui.Button(
@@ -346,18 +395,23 @@ namespace ArHunt
                     )
                 )
                 {
-                    InventoryOpen = true;
-                    questsExpanded = false;
+                    depth.SetMode(ToolMode.Inventory, true);
+                    quests.Expanded = false;
                 }
             }
         }
 
-        static Rect InstallationPanel(float width, float bottom)
+        /// <summary>Where the installation menu stands above the given bottom line.</summary>
+        public static Rect InstallationPanel(float width, float bottom)
         {
             // Under a skin the sheet's header is one line (the pause note stands beside the title), so it is shorter.
             float height = CozyGui.Skin != null ? SheetPad + SheetHead + 212 + 16 : 324;
             return new Rect(CozyGui.Margin, bottom - height, width - CozyGui.Margin * 2, height);
         }
+
+        /// <summary>Where the release card stands above the given bottom line.</summary>
+        public static Rect ReleasePanel(float width, float bottom) =>
+            new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
 
         /// <summary>The wash under a bottom sheet (the bag, installation): one and the same for both. A skinned product's is warmer and darker.</summary>
         static Color SheetScrim => CozyGui.Skin != null ? new Color(.13f, .08f, .05f, .6f) : new Color(0, 0, 0, .18f);
@@ -367,7 +421,7 @@ namespace ArHunt
         /// quiet note that the hunt is paused right after the title, and the X against the right edge. The same
         /// place on every sheet. Returns true when the X is tapped.
         /// </summary>
-        bool SheetHeader(Rect panel, string title, CozyIcon icon)
+        static bool SheetHeader(UiText text, Rect panel, string title, CozyIcon icon)
         {
             float x = panel.x + SheetPad,
                 y = panel.y + SheetPad;
@@ -378,7 +432,7 @@ namespace ArHunt
                 .x;
             CozyGui.Text(
                 new Rect(x + 28 + CozyGui.Gap + words + 14, y + 3, 160, 40),
-                bootstrap.Text.common.paused,
+                text.common.paused,
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft
@@ -425,18 +479,18 @@ namespace ArHunt
                 ? h - CozyGui.SafeBottom - 76 - 12 - Mathf.Min(380, h * .26f) - 12
                 : h - CozyGui.SafeBottom;
             var panel = new Rect(CozyGui.Margin, sheetBottom - height, w - CozyGui.Margin * 2, height);
-            if (DismissOutside(panel, Event.current))
+            if (HuntHud.DismissOutside(panel, Event.current))
             {
-                InventoryOpen = false;
+                app.Tools.SetMode(ToolMode.Inventory, false);
                 return;
             }
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
             float x = panel.x + pad,
                 cw = panel.width - pad * 2,
                 y = panel.y + pad;
-            if (SheetHeader(panel, app.Text.inventory.title, CozyIcon.Bag))
+            if (SheetHeader(app.Text, panel, app.Text.inventory.title, CozyIcon.Bag))
             {
-                InventoryOpen = false;
+                app.Tools.SetMode(ToolMode.Inventory, false);
                 return;
             }
             y += head;
@@ -530,52 +584,11 @@ namespace ArHunt
             )
             {
                 if (!app.Tools.UseItem(chosen.Id))
-                    itemNote = round.Inventory.LastNote;
+                    itemNote = app.Text.inventory.Note(round.Inventory.LastNote);
             }
         }
 
-        static Rect ReleasePanel(float width, float bottom, HuntSimulation sim, HuntRound round) =>
-            new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
-
-        public static int FindReleaseTarget(HuntSession app, out bool sensor, out string name) =>
-            app.Tools.FindReleaseTarget(out sensor, out name);
-
         /// <summary>One labelled tool on the plank: icon and name side by side, lit while pressed.</summary>
-        /// <summary>
-        /// A skinned product's wide toggle (the quest list): a dark wooden plate like the tool bar's, so that it
-        /// stands apart from the light status card above it, with a picture and a light label. A press lightens
-        /// the plate and moves nothing: a pixel picture snaps to whole screen pixels and the label does not, so
-        /// a button that sinks makes the two jump apart.
-        /// </summary>
-        static bool PlateToggle(Rect rect, string label, CozyIcon icon, bool enabled)
-        {
-            bool clicked = CozyGui.Clickable(rect, enabled, out bool hot);
-            CozyGui.Skin.Plank(rect);
-            if (hot)
-                CozyGui.Box(
-                    new Rect(rect.x + 6, rect.y + 6, rect.width - 12, rect.height - 14),
-                    new Color(1, 1, 1, .14f)
-                );
-            var face = new Rect(rect.x, rect.y, rect.width, rect.height - 6);
-            Color ink = new Color(CozyGui.Cream.r, CozyGui.Cream.g, CozyGui.Cream.b, enabled ? 1 : .45f);
-            const float s = 30;
-            float textWidth = CozyGui
-                .Style(CozyGui.ButtonSize, TextAnchor.MiddleLeft, true, true)
-                .CalcSize(new GUIContent(label))
-                .x;
-            float start = face.center.x - (s + 12 + textWidth) * .5f;
-            CozyIcons.Draw(new Rect(start, face.center.y - s * .5f, s, s), icon, ink);
-            CozyGui.Title(
-                new Rect(start + s + 12, face.y, textWidth + 4, face.height),
-                label,
-                CozyGui.ButtonSize,
-                ink,
-                TextAnchor.MiddleLeft,
-                true
-            );
-            return clicked;
-        }
-
         static bool PlankTool(Rect cell, string label, CozyIcon icon, bool enabled)
         {
             bool clicked = CozyGui.Clickable(cell, enabled, out bool hot);

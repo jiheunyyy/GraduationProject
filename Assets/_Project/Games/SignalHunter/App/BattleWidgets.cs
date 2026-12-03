@@ -22,7 +22,7 @@ namespace SignalHunter
         /// The three sides as plates in a row: the two outer ones arrows pointing their way, the middle one plain.
         /// One of them is lit in the given colour (the side the player faces, or the side the boss struck).
         /// </summary>
-        internal static void DrawSides(float w, float y, int lit, Color colour)
+        internal static void DrawSides(UiText text, float w, float y, int lit, Color colour)
         {
             const float plate = 96,
                 gap = 26;
@@ -33,7 +33,7 @@ namespace SignalHunter
                 SignalSkin.ArrowPlate(rect, side - 1, side == lit ? colour : new Color(.16f, .1f, .06f, .7f));
                 CozyGui.Text(
                     rect,
-                    AttackSpellCatalog.DirectionName((DodgeDirection)side),
+                    text.battle.Direction((DodgeDirection)side),
                     18,
                     side == lit ? SignalSkin.Ink : SignalSkin.Light,
                     TextAnchor.MiddleCenter,
@@ -85,7 +85,7 @@ namespace SignalHunter
                 what = string.Format(
                     words.battle.directedAttackOf,
                     battle.MonsterName,
-                    AttackSpellCatalog.DirectionName(fight.BossDirection)
+                    battle.Text.battle.Direction(fight.BossDirection)
                 );
                 result = fight.LastDodged
                     ? words.battle.dodged
@@ -98,7 +98,7 @@ namespace SignalHunter
                 Say(w, h * .5f - 50, note, 18);
             // The boss's swing looks the same whichever side it strikes: the three plates show which one it was.
             if (fight.Phase != BattlePhase.PlayerAttack && !fight.Interrupted)
-                DrawSides(w, h * .5f + 74, (int)fight.BossDirection, Hurt);
+                DrawSides(battle.Text, w, h * .5f + 74, (int)fight.BossDirection, Hurt);
         }
 
         internal static string SignIcon(HandSign sign) =>
@@ -107,7 +107,7 @@ namespace SignalHunter
             : "sign_paper";
 
         /// <summary>Hand signs in a row, each as its picture (when the icon set has one) and its name, with arrows between.</summary>
-        internal static void DrawSigns(Rect rect, IReadOnlyList<HandSign> signs, int size, bool soft)
+        internal static void DrawSigns(UiText text, Rect rect, IReadOnlyList<HandSign> signs, int size, bool soft)
         {
             float x = rect.x,
                 s = Mathf.Min(rect.height, size + 12);
@@ -124,7 +124,7 @@ namespace SignalHunter
                     SignalSkin.DrawIcon(new Rect(x, rect.center.y - s * .5f, s, s), icon, false, true);
                     x += s + 4;
                 }
-                string name = AttackSpellCatalog.SignName(signs[i]);
+                string name = text.battle.Sign(signs[i]);
                 float width = CozyGui.Style(size, TextAnchor.MiddleLeft, !soft).CalcSize(new GUIContent(name)).x + 4;
                 SignalSkin.Text(
                     new Rect(x, rect.y, width, rect.height),

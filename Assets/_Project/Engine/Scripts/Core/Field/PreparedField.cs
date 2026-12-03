@@ -108,10 +108,8 @@ namespace ArHunt.Core
             Log = log ?? "";
             Placement = new HolePlacementResult(
                 Holes,
-                Holes.Length,
                 spacing,
                 edgeMargin,
-                false,
                 $"준비된 배치: 굴 {Holes.Length}개 · 점수 {total:F2}"
             );
         }

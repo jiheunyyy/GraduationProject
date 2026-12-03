@@ -2,6 +2,28 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
+    /// <summary>Which guidance the scan card owes the player. The screen words it (UiText.scan).</summary>
+    public enum ScanHint
+    {
+        /// <summary>Less floor than a hunt needs.</summary>
+        ScanWider,
+
+        /// <summary>Some burrows are ready and a larger set is being tried.</summary>
+        PreparedChecking,
+
+        /// <summary>Some burrows are ready and more floor would allow more.</summary>
+        PreparedCanGrow,
+
+        /// <summary>Every burrow the floor allows is ready.</summary>
+        PreparedDone,
+
+        /// <summary>The first set of burrows is being tried.</summary>
+        Checking,
+
+        /// <summary>Enough floor, but no set of burrows fits it yet.</summary>
+        ScanSideways,
+    }
+
     /// <summary>State of one burrow dot on the scan bar (expansion plan decision 4).</summary>
     public enum ScanDotState
     {
@@ -47,28 +69,24 @@ namespace ArHunt.Core
             return ScanDotState.Locked;
         }
 
-        /// <summary>The scan card's one-line guidance.</summary>
-        public static string Hint(
+        /// <summary>Which guidance the scan card owes the player; the screen words it.</summary>
+        public static ScanHint HintFor(
             float area,
             float minimumArea,
             int preparedCount,
             int targetCount,
-            bool searching,
-            string failure,
-            string coverageHint
+            bool searching
         )
         {
             if (area + .0001f < minimumArea)
-                return "바닥을 더 넓게 비춰 주세요";
+                return ScanHint.ScanWider;
             if (preparedCount > 0 && targetCount > preparedCount)
-                return searching
-                    ? $"굴 {preparedCount}개 준비 완료\n{targetCount}개 배치 확인 중"
-                    : $"굴 {preparedCount}개 준비 완료\n더 스캔하면 굴이 늘어나요";
+                return searching ? ScanHint.PreparedChecking : ScanHint.PreparedCanGrow;
             if (preparedCount > 0)
-                return $"굴 {preparedCount}개 준비 완료\n스캔 완료를 누르거나 더 스캔해 주세요";
+                return ScanHint.PreparedDone;
             if (searching)
-                return $"굴 {targetCount}개 배치 확인 중";
-            return coverageHint ?? failure ?? "옆쪽 바닥도 비춰 주세요";
+                return ScanHint.Checking;
+            return ScanHint.ScanSideways;
         }
     }
 }

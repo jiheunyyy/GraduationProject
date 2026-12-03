@@ -3,6 +3,29 @@ using System.Collections.Generic;
 
 namespace ArHunt.Core
 {
+    /// <summary>What a battle has to tell the player. The screen words it (UiText.battle) from the battle's own numbers.</summary>
+    public enum BattleNotice
+    {
+        ShowSign,
+        ComboFull,
+        SameSign,
+        Aim,
+        UnknownSpell,
+        ComboCleared,
+
+        /// <summary>The player's attack landed or missed: LastSpell, LastHitPart, LastDamage, Interrupted.</summary>
+        Attacked,
+        NewCombo,
+        AttackStopped,
+
+        /// <summary>The boss is winding up: AttackName.</summary>
+        BossAttacking,
+
+        /// <summary>The boss's attack resolved: BossDirection, LastDodged, LastReceivedDamage.</summary>
+        BossAttacked,
+        MyTurn,
+    }
+
     public enum BattlePhase
     {
         PlayerTurn,
@@ -189,27 +212,6 @@ namespace ArHunt.Core
             return null;
         }
 
-        // "주먹" everywhere: the one-pose spell is 펀치 and the test guide says 주먹. 바위 is only the enum's English name.
-        public static string SignName(HandSign sign) =>
-            sign == S ? "가위"
-            : sign == R ? "주먹"
-            : sign == P ? "보"
-            : "없음";
-
-        public static string PartName(BossPart part) =>
-            part switch
-            {
-                BossPart.Head => "머리",
-                BossPart.Body => "몸통",
-                BossPart.Hand => "손",
-                BossPart.Foot => "발",
-                _ => "빗나감",
-            };
-
-        public static string DirectionName(DodgeDirection d) =>
-            d == DodgeDirection.Left ? "왼쪽"
-            : d == DodgeDirection.Right ? "오른쪽"
-            : "가운데";
     }
 
     /// <summary>Pure turn system. Time advances only when the caller has valid tracking and focus.</summary>
@@ -253,7 +255,9 @@ namespace ArHunt.Core
         public string AttackName => CurrentAttack?.name ?? (rules.counterattacks ? rules.attacks[0].name : "");
         public int LastDamage { get; private set; }
         public BossPart LastHitPart { get; private set; } = BossPart.Miss;
-        public string Message { get; private set; } = "손동작을 보여 주세요";
+
+        /// <summary>What the battle has to tell the player now. The screen words it (UiText.battle).</summary>
+        public BattleNotice Notice { get; private set; } = BattleNotice.ShowSign;
         public string LastSpell { get; private set; }
         public AttackSpell Spell => spells.Find(combo);
         public bool CanAttack => Phase == BattlePhase.PlayerTurn && Spell != null;
@@ -304,16 +308,16 @@ namespace ArHunt.Core
                 return false;
             if (combo.Count >= Math.Max(1, rules.maximumCombo))
             {
-                Message = "입력 한도에 도달했어요";
+                Notice = BattleNotice.ComboFull;
                 return false;
             }
             if (combo.Count > 0 && combo[combo.Count - 1] == sign)
             {
-                Message = "직전과 다른 손동작을 보여 주세요";
+                Notice = BattleNotice.SameSign;
                 return false;
             }
             combo.Add(sign);
-            Message = CanAttack ? "조준 후 공격하세요" : "아직 정하지 않은 기술이에요";
+            Notice = CanAttack ? BattleNotice.Aim : BattleNotice.UnknownSpell;
             return true;
         }
 
@@ -322,7 +326,7 @@ namespace ArHunt.Core
             if (Phase == BattlePhase.PlayerTurn)
             {
                 combo.Clear();
-                Message = "콤보를 다시 시작해요";
+                Notice = BattleNotice.ComboCleared;
             }
         }
 
@@ -351,14 +355,7 @@ namespace ArHunt.Core
             InterruptRefused = stops && Braced;
             if (Interrupted)
                 bracedThroughTurn = Turn + Math.Max(0, rules.interruptRestTurns);
-            Message =
-                part == BossPart.Miss
-                    ? $"{LastSpell}, MISS"
-                    : $"{LastSpell}, {AttackSpellCatalog.PartName(part)} {LastDamage} 피해";
-            if (Interrupted)
-                Message += ", 다음 공격 차단";
-            else if (InterruptRefused)
-                Message += ", 보스가 버텼어요";
+            Notice = BattleNotice.Attacked;
             combo.Clear();
             Phase = BossHealth == 0 ? BattlePhase.Won : BattlePhase.PlayerAttack;
             Remaining = Math.Max(BossBattleRules.MinimumAttackSeconds, rules.attackSeconds);
@@ -386,13 +383,13 @@ namespace ArHunt.Core
                     Turn++;
                     Interrupted = false;
                     Phase = BattlePhase.PlayerTurn;
-                    Message = "새 콤보를 만들어 주세요";
+                    Notice = BattleNotice.NewCombo;
                 }
                 else if (Interrupted)
                 {
                     Phase = BattlePhase.BossResult;
                     Remaining = Math.Max(BossBattleRules.MinimumResultSeconds, rules.resultSeconds);
-                    Message = "부위 타격 성공! 보스가 이번 공격을 못 해요";
+                    Notice = BattleNotice.AttackStopped;
                 }
                 else
                 {
@@ -406,7 +403,7 @@ namespace ArHunt.Core
                         : pick < (double)CurrentAttack.leftWeight + CurrentAttack.centreWeight ? DodgeDirection.Centre
                         : DodgeDirection.Right;
                     Remaining = Math.Max(BossBattleRules.MinimumTellSeconds, CurrentAttack.tellSeconds);
-                    Message = CurrentAttack.name;
+                    Notice = BattleNotice.BossAttacking;
                 }
             }
             else if (Phase == BattlePhase.BossTell)
@@ -421,9 +418,7 @@ namespace ArHunt.Core
                 if (hit)
                     PlayerHealth = Math.Max(0, PlayerHealth - LastReceivedDamage);
                 LastDodged = !hit;
-                Message = hit
-                    ? $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격, {LastReceivedDamage} 피해"
-                    : $"보스 {AttackSpellCatalog.DirectionName(BossDirection)} 공격, 회피 성공!";
+                Notice = BattleNotice.BossAttacked;
                 Phase = PlayerHealth == 0 ? BattlePhase.Lost : BattlePhase.BossResult;
                 Remaining = Math.Max(BossBattleRules.MinimumResultSeconds, CurrentAttack.resultSeconds);
             }
@@ -432,7 +427,7 @@ namespace ArHunt.Core
                 Turn++;
                 Interrupted = false;
                 Phase = BattlePhase.PlayerTurn;
-                Message = "내 턴! 새 콤보를 만들어 주세요";
+                Notice = BattleNotice.MyTurn;
             }
         }
 

@@ -563,9 +563,10 @@ namespace ArHunt
             traceHasHand = result.hand && result.points?.Length == tracePoints.Length;
             if (traceHasHand)
                 Array.Copy(result.points, tracePoints, tracePoints.Length);
-            string source = gestures.UsedLandmarks ? "관절" : "모델";
+            string source = gestures.UsedLandmarks ? "관절" : "모델",
+                sign = app.Text.battle.Sign(LastSign);
             traceLabel = result.hand
-                ? $"{result.category ?? "None"} {result.confidence:F2} · {source} {AttackSpellCatalog.SignName(LastSign)} · {gestures.Decision}"
+                ? $"{result.category ?? "None"} {result.confidence:F2} · {source} {sign} · {gestures.Decision}"
                 : "손 미검출";
             if (!emitted && now < nextTraceLog)
                 return;
