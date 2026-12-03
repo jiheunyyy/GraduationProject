@@ -299,6 +299,20 @@ public static class VerifySignalContentSchema
                         && oldGear.equipmentSlot == originalGearSlot,
                     "Tests leave product content untouched"
                 );
+                // A sentence left empty in the game's text is a blank on its screen.
+                foreach (string guid in AssetDatabase.FindAssets("t:SignalText"))
+                {
+                    var words = AssetDatabase.LoadAssetAtPath<SignalText>(AssetDatabase.GUIDToAssetPath(guid));
+                    var walk = new SerializedObject(words).GetIterator();
+                    while (walk.NextVisible(true))
+                        if (walk.propertyType == SerializedPropertyType.String && walk.propertyPath != "m_Script")
+                            Check(
+                                !string.IsNullOrEmpty(walk.stringValue),
+                                $"{words.name} has the text {walk.propertyPath}"
+                            );
+                    foreach (FloorMaterial floor in Enum.GetValues(typeof(FloorMaterial)))
+                        Check(!string.IsNullOrEmpty(words.floors.Name(floor)), $"{words.name} names the floor {floor}");
+                }
                 return new { passed = checks };
             }
         );

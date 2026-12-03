@@ -87,6 +87,19 @@ public static class VerifyToolArchitecture
             );
         }
         Check(text, "A product text asset exists");
+        var twoAreas = new QuestProgress
+        {
+            Quest = new Quest(QuestKind.AllAsPlanned, new[] { "gone", "missing" }),
+            Visited = new[] { true, false },
+        };
+        Check(
+            text.QuestAreas(twoAreas)
+                == string.Format(text.hunt.areaVisited, text.records.unknownArea)
+                    + "  "
+                    + string.Format(text.hunt.areaUnvisited, text.records.unknownArea)
+                && text.QuestAreas(default) == null,
+            "The text words a quest's areas, entered or not, and an area the data no longer has"
+        );
         // A sentence left empty in a product's text is a blank on its screen.
         foreach (string guid in AssetDatabase.FindAssets("t:UiText"))
         {

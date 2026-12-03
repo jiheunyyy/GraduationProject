@@ -67,10 +67,15 @@ namespace ArHunt.Core
         public string EndedText => Korean(Ended, false);
         public string EndedDetailText => Korean(Ended, true);
 
-        public static string Korean(DateTimeOffset t, bool seconds)
+        /// <summary>The same line for a screen, with the product's words for the two halves of the day.</summary>
+        public string EndedLine(string am, string pm, bool seconds = false) => Format(Ended, seconds, am, pm);
+
+        public static string Korean(DateTimeOffset t, bool seconds) => Format(t, seconds, "오전", "오후");
+
+        public static string Format(DateTimeOffset t, bool seconds, string am, string pm)
         {
             int hour12 = t.Hour % 12 == 0 ? 12 : t.Hour % 12;
-            return $"{t.Year}.{t.Month:D2}.{t.Day:D2} {(t.Hour < 12 ? "오전" : "오후")} {hour12}:{t.Minute:D2}{(seconds ? ":" + t.Second.ToString("D2") : "")}";
+            return $"{t.Year}.{t.Month:D2}.{t.Day:D2} {(t.Hour < 12 ? am : pm)} {hour12}:{t.Minute:D2}{(seconds ? ":" + t.Second.ToString("D2") : "")}";
         }
 
         public static string Clock(float seconds) => $"{(int)(seconds / 60):D2}:{(int)(seconds % 60):D2}";

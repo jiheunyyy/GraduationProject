@@ -67,10 +67,13 @@ public static class DesktopBugSweep
                     "FoundationVerification.Live",
                     "BehaviourVerification.Live",
                     "RoundVerification.Live",
+                    "InteractionVerification.Live",
+                    "InteractionVerification.FeedbackAndOutlineLive",
                 };
                 foreach (var suite in suites)
                 {
-                    if (suite.EndsWith(".Live") != Application.isPlaying)
+                    // Play-mode checks are the ones named ...Live (Live, FeedbackAndOutlineLive); the rest run in edit mode.
+                    if (suite.EndsWith("Live") != Application.isPlaying)
                         continue;
                     try
                     {

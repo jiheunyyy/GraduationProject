@@ -19,7 +19,15 @@ namespace ArHunt.Core
     {
         public const int ScoreRuleVersion = 1;
 
-        public static string BiomeName(string id, IEnumerable<BiomeDefinition> definitions = null)
+        /// <summary>
+        /// The area's display name. <paramref name="unknown"/> is what a screen calls an area the data no longer
+        /// has; without it the name is the one the record file and the log use.
+        /// </summary>
+        public static string BiomeName(
+            string id,
+            IEnumerable<BiomeDefinition> definitions = null,
+            string unknown = null
+        )
         {
             if (definitions != null)
                 foreach (var definition in definitions)
@@ -27,11 +35,18 @@ namespace ArHunt.Core
                         return string.IsNullOrWhiteSpace(definition.displayName)
                             ? definition.Id
                             : definition.displayName;
-            return "알 수 없는 지역";
+            return unknown ?? "알 수 없는 지역";
         }
 
-        public static string BiomeNames(string[] ids, IEnumerable<BiomeDefinition> definitions = null) =>
-            string.Join(", ", Array.ConvertAll(ids ?? Array.Empty<string>(), id => BiomeName(id, definitions)));
+        public static string BiomeNames(
+            string[] ids,
+            IEnumerable<BiomeDefinition> definitions = null,
+            string unknown = null
+        ) =>
+            string.Join(
+                ", ",
+                Array.ConvertAll(ids ?? Array.Empty<string>(), id => BiomeName(id, definitions, unknown))
+            );
     }
 
     public sealed class Quest
@@ -77,7 +92,8 @@ namespace ArHunt.Core
             RequiresCapture = data && data.requiresCapture;
         }
 
-        public string BiomeName(string id) => QuestCatalog.BiomeName(id, definitions);
+        public string BiomeName(string id, string unknown = null) =>
+            QuestCatalog.BiomeName(id, definitions, unknown);
 
         public string BiomeNames => QuestCatalog.BiomeNames(BiomeIds, definitions);
 
@@ -156,6 +172,14 @@ namespace ArHunt.Core
 
         /// <summary>Can no longer be achieved this round (e.g. a light was used).</summary>
         public bool Failed;
+
+        /// <summary>AllAsPlanned: whether each of the quest's areas (Quest.BiomeIds, in that order) was entered. Null for the other kinds.</summary>
+        public bool[] Visited;
+
+        /// <summary>
+        /// The progress as the record file keeps it and the log prints it. No screen shows it: a screen words
+        /// Visited from its own text.
+        /// </summary>
         public string Detail;
         public int Experience => Achieved ? Quest.Experience : 0;
         public int Points => Achieved ? Quest.Points : 0;

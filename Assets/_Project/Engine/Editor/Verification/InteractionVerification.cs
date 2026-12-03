@@ -186,7 +186,8 @@ namespace ArHunt.Editor
                 throw new Exception("Enter prototype Play mode first");
             app.BeginScanning();
             app.Restart();
-            app.StartRound();
+            // A hunt the rules refuse (a saved hunter out of charges, outside a verification scope) leaves no round to check.
+            Check(app.StartRound(), "A round starts for the checks");
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = false;
             var camera = app.desktopInput.playerCamera;
@@ -257,7 +258,8 @@ namespace ArHunt.Editor
                 throw new Exception("Enter prototype Play mode first");
             app.BeginScanning();
             app.Restart();
-            app.StartRound();
+            // A hunt the rules refuse (a saved hunter out of charges, outside a verification scope) leaves no round to check.
+            Check(app.StartRound(), "A round starts for the checks");
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = false;
             var sensors = app.Sensors;
@@ -298,25 +300,45 @@ namespace ArHunt.Editor
                 for (int x = -3; x <= 3; x++)
                 for (int z = -2; z <= 2; z++)
                     samples.Add((new Vector3(target.x + x * .02f, .06f, target.y + z * .02f), now));
+                // The floor around the object, as the depth camera also sees it: the outline measures the rise against it.
+                for (int x = -10; x <= 10; x++)
+                for (int z = -10; z <= 10; z++)
+                    if (Mathf.Abs(x) > 4 || Mathf.Abs(z) > 3)
+                        samples.Add((new Vector3(target.x + x * .02f, 0, target.y + z * .02f), now));
                 camera.transform.SetPositionAndRotation(
                     app.Frame.ToWorld(target) + Vector3.up,
                     Quaternion.LookRotation(Vector3.down, Vector3.forward)
                 );
                 app.Depth.CorrectionArmed = true;
                 app.Depth.RefreshPlacement(true);
+                var outline = app.Depth.PlacementOutline;
+                // A rounded box fitted to the raised samples (12 cm by 8 cm around the target), not the rule circle.
+                float reach = 0;
+                if (outline != null)
+                    foreach (var vertex in outline)
+                        reach = Mathf.Max(reach, Vector2.Distance(vertex, target));
                 Check(
-                    app.Depth.PlacementOutline != null && app.Depth.PlacementOutline.Length == 4,
+                    outline != null
+                        && outline.Length >= 4
+                        && Vector2.Distance(ObjectFootprint.Centre(outline), target) < .01f
+                        && reach > .04f
+                        && reach < .1f,
                     "Rectangular depth samples produce a rectangular preview"
                 );
-                var outline = app.Depth.PlacementOutline;
-                app.boardView.ShowPlacementPreview(target, .3f, true, true, outline);
+                // The session draws the preview from the tool's state once a frame: draw it as that frame does.
+                var present = typeof(HuntSession).GetMethod(
+                    "PreviewPlacement",
+                    BindingFlags.Instance | BindingFlags.NonPublic
+                );
+                present.Invoke(app, null);
                 var line = app.boardView.transform.Find("Object placement preview").GetComponent<LineRenderer>();
                 Check(
-                    line.loop && line.positionCount == 4,
+                    line.gameObject.activeSelf && line.loop && line.positionCount == outline.Length,
                     "Preview renders measured vertices instead of the rule circle"
                 );
                 int requests = app.Depth.Requests;
                 app.Depth.CancelPlacement();
+                present.Invoke(app, null);
                 Check(
                     !app.Depth.CorrectionArmed && !line.gameObject.activeSelf && app.Depth.Requests == requests,
                     "Cancel closes the preview without registering an obstacle"

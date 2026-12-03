@@ -118,6 +118,12 @@ namespace ArHunt.Editor
                         .Detail.Contains("☐ 낙엽"),
                 "모든 건 계획대로: a missing kind → not achieved, the detail shows which in Korean"
             );
+            var areas = Judge(QuestKind.AllAsPlanned, visits, true, new[] { "snow", "swamp", "leaves" }).Visited;
+            Check(
+                areas.Length == 3 && areas[0] && areas[1] && !areas[2]
+                    && Judge(QuestKind.CarefulDrive, visits, true).Visited == null,
+                "모든 건 계획대로: the progress says area by area what was entered, for a screen to word"
+            );
             Check(
                 QuestCatalog.BiomeNames(new[] { "snow", "flower", "swamp", "leaves" }, Definitions)
                     == "눈밭, 꽃밭, 늪, 낙엽",

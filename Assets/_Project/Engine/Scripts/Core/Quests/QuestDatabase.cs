@@ -32,12 +32,13 @@ namespace ArHunt.Core
                 throw new InvalidOperationException("퀘스트 수와 보상을 확인하세요.");
         }
 
+        /// <summary>The quest's display name, or null when the data no longer has it (the screen says what it calls that).</summary>
         public string NameOf(string id, QuestKind fallback)
         {
             foreach (var q in quests)
                 if (q && (!string.IsNullOrEmpty(id) ? q.id == id : q.condition == fallback))
                     return q.displayName;
-            return "알 수 없는 퀘스트";
+            return null;
         }
     }
 }

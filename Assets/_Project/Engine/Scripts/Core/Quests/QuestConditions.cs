@@ -130,12 +130,13 @@ namespace ArHunt.Core
                         visited.Add(e.Detail);
                 int done = 0;
                 var parts = new List<string>();
-                foreach (var id in quest.BiomeIds)
+                p.Visited = new bool[quest.BiomeIds.Length];
+                for (int i = 0; i < quest.BiomeIds.Length; i++)
                 {
-                    bool v = visited.Contains(id);
+                    bool v = p.Visited[i] = visited.Contains(quest.BiomeIds[i]);
                     if (v)
                         done++;
-                    parts.Add((v ? "☑ " : "☐ ") + quest.BiomeName(id));
+                    parts.Add((v ? "☑ " : "☐ ") + quest.BiomeName(quest.BiomeIds[i]));
                 }
                 p.ConditionMet = quest.BiomeIds.Length > 0 && done == quest.BiomeIds.Length;
                 p.Achieved = p.ConditionMet;

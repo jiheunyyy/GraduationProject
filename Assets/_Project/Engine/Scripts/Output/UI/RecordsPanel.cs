@@ -221,7 +221,7 @@ namespace ArHunt
                             row.width - CozyGui.Padding * 2,
                             64
                         ),
-                        r.EndedText
+                        r.EndedLine(text.records.am, text.records.pm)
                             + "\n"
                             + string.Format(text.records.holes, r.holeCount)
                             + (mine ? " " + text.records.justNow : ""),
@@ -300,7 +300,7 @@ namespace ArHunt
             y += 40 + CozyGui.Gap;
             CozyGui.Text(
                 new Rect(x, y, cw, 80),
-                r.EndedDetailText
+                r.EndedLine(text.records.am, text.records.pm, true)
                     + "\n"
                     + string.Format(text.records.holes, r.holeCount)
                     + "\n"
@@ -321,13 +321,14 @@ namespace ArHunt
             foreach (var q in r.quests)
             {
                 string name = System.Enum.TryParse(q.kind, out QuestKind kind)
-                    ? quests
-                        ? quests.NameOf(q.id, kind)
-                        : text.records.unknownQuest
+                    ? (quests ? quests.NameOf(q.id, kind) : null) ?? text.records.unknownQuest
                     : text.records.unknownQuest;
                 string extra =
                     q.biomeIds != null && q.biomeIds.Length > 0
-                        ? "\n" + string.Format(text.records.visitAreas, QuestCatalog.BiomeNames(q.biomeIds, biomes))
+                        ? "\n" + string.Format(
+                                text.records.visitAreas,
+                                QuestCatalog.BiomeNames(q.biomeIds, biomes, text.records.unknownArea)
+                            )
                         : "";
                 Line(
                     x,

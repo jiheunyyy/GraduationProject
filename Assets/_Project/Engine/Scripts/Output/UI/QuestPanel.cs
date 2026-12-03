@@ -86,7 +86,7 @@ namespace ArHunt
         /// <summary>Space between a quest card's edge and its text; a skinned card has a drawn rim inside that space.</summary>
         static float QuestPad => CozyGui.Skin != null ? CozyGui.Padding + 6 : CozyGui.Padding;
 
-        static float QuestCardHeight(QuestProgress quest, float width)
+        static float QuestCardHeight(UiText text, QuestProgress quest, float width)
         {
             return QuestPad * 2
                 + Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 64, CozyGui.BodySize, true, true))
@@ -94,7 +94,7 @@ namespace ArHunt
                 + CozyGui.TextHeight(quest.Quest.Description, width - 32, CozyGui.SmallSize)
                 + (
                     quest.Quest.BiomeIds.Length > 0
-                        ? CozyGui.Gap + CozyGui.TextHeight(quest.Detail, width - 32, CozyGui.SmallSize)
+                        ? CozyGui.Gap + CozyGui.TextHeight(text.QuestAreas(quest), width - 32, CozyGui.SmallSize)
                         : 0
                 );
         }
@@ -107,7 +107,7 @@ namespace ArHunt
             var progress = app.QuestProgress;
             float height = Mathf.Max(0, progress.Length - 1) * 8;
             foreach (var quest in progress)
-                height += QuestCardHeight(quest, width);
+                height += QuestCardHeight(app.Text, quest, width);
             return height;
         }
 
@@ -116,7 +116,7 @@ namespace ArHunt
             float y = bounds.y;
             foreach (var quest in app.QuestProgress)
             {
-                float height = QuestCardHeight(quest, bounds.width);
+                float height = QuestCardHeight(app.Text, quest, bounds.width);
                 var card = new Rect(bounds.x, y, bounds.width, height);
                 CozyGui.Card(card, false, face: CozyGui.QuestFace); // The scroll viewport owns input blocking in screen coordinates.
                 float x = card.x + QuestPad,
@@ -155,9 +155,10 @@ namespace ArHunt
                 if (quest.Quest.BiomeIds.Length > 0)
                 {
                     lineY += descriptionHeight + CozyGui.Gap;
+                    string areas = app.Text.QuestAreas(quest);
                     CozyGui.Text(
-                        new Rect(x, lineY, width, CozyGui.TextHeight(quest.Detail, width, CozyGui.SmallSize)),
-                        quest.Detail,
+                        new Rect(x, lineY, width, CozyGui.TextHeight(areas, width, CozyGui.SmallSize)),
+                        areas,
                         CozyGui.SmallSize,
                         accent
                     );

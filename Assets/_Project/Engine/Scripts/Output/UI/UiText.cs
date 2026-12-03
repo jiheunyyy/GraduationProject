@@ -60,6 +60,21 @@ namespace ArHunt
         [TextArea(2, 11), Tooltip("설정의 출처 칸에 그대로 나옵니다. 한 줄에 한 갈래씩 적습니다.")]
         public string credits;
 
+        /// <summary>The areas a quest sends the player to, each marked once entered; null for a quest that names none.</summary>
+        public string QuestAreas(QuestProgress progress)
+        {
+            if (progress.Visited == null)
+                return null;
+            var ids = progress.Quest.BiomeIds;
+            var parts = new string[ids.Length];
+            for (int i = 0; i < ids.Length; i++)
+                parts[i] = string.Format(
+                    progress.Visited[i] ? hunt.areaVisited : hunt.areaUnvisited,
+                    progress.Quest.BiomeName(ids[i], records.unknownArea)
+                );
+            return string.Join("  ", parts);
+        }
+
         /// <summary>Words more than one screen uses.</summary>
         [Serializable]
         public sealed class Common
@@ -308,6 +323,12 @@ namespace ArHunt
 
             [Tooltip("{0}은 달성한 퀘스트 수, {1}은 전체 수입니다.")]
             public string quests;
+
+            [Tooltip("퀘스트가 가라는 지역 가운데 다녀온 곳입니다. {0}은 지역 이름입니다.")]
+            public string areaVisited;
+
+            [Tooltip("아직 가지 않은 곳입니다. {0}은 지역 이름입니다.")]
+            public string areaUnvisited;
         }
 
         /// <summary>Placing and removing obstacles and sensors.</summary>
@@ -550,6 +571,11 @@ namespace ArHunt
             public string touchOnly;
             public string voice;
             public string unknownQuest;
+            public string unknownArea;
+
+            [Tooltip("기록한 시각의 오전과 오후입니다.")]
+            public string am;
+            public string pm;
 
             [Header("기록 파일 문제")]
             public string problemRead;

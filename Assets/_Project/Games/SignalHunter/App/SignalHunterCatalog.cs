@@ -453,9 +453,10 @@ namespace SignalHunter
                 .Where(m => m.monster && m.preferredFloors.Contains(result.Dominant))
                 .Select(m => m.monster.displayName)
                 .ToArray();
-            string floor =
-                $"이곳 바닥에서 가장 넓은 것: {FloorMaterials.Korean(result.Dominant)} ({result.Share * 100:0}%)";
-            return favoured.Length == 0 ? floor : floor + "\n잘 나오는 몬스터: " + string.Join(", ", favoured);
+            string floor = string.Format(text.floors.dominant, text.floors.Name(result.Dominant), result.Share * 100);
+            return favoured.Length == 0
+                ? floor
+                : floor + "\n" + string.Format(text.floors.favoured, string.Join(", ", favoured));
         }
 
         public LootTable DropsFor(string monsterId, int bossStage)

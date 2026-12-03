@@ -1,4 +1,5 @@
 using System;
+using ArHunt.Core;
 using UnityEngine;
 
 namespace SignalHunter
@@ -40,6 +41,9 @@ namespace SignalHunter
 
         [Header("상세 창")]
         public Detail detail = new Detail();
+
+        [Header("바닥")]
+        public Floors floors = new Floors();
 
         [Header("레벨 업과 제작 완료")]
         public LevelUp levelUp = new LevelUp();
@@ -337,6 +341,35 @@ namespace SignalHunter
             public string haveRecipe;
 
             public string learnByCrafting;
+        }
+
+        /// <summary>The floors by name, and what a hunt's floor means for it.</summary>
+        [Serializable]
+        public sealed class Floors
+        {
+            public string water;
+            public string wood;
+            public string grass;
+            public string sand;
+            public string stone;
+            public string earth;
+
+            [Tooltip("{0}은 바닥 이름, {1}은 그 바닥이 차지하는 비율(%)입니다.")]
+            public string dominant;
+
+            [Tooltip("{0}은 그 바닥에서 잘 나오는 몬스터 이름들입니다.")]
+            public string favoured;
+
+            public string Name(FloorMaterial material) =>
+                material switch
+                {
+                    FloorMaterial.Water => water,
+                    FloorMaterial.Wood => wood,
+                    FloorMaterial.Grass => grass,
+                    FloorMaterial.Sand => sand,
+                    FloorMaterial.Stone => stone,
+                    _ => earth,
+                };
         }
 
         /// <summary>The cards for a level up and for something crafted.</summary>

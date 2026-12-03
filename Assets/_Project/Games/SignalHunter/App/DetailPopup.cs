@@ -183,7 +183,7 @@ namespace SignalHunter
                         m.preferredFloors.Length > 0
                             ? string.Format(
                                 Words.detail.floors,
-                                string.Join(", ", m.preferredFloors.Select(FloorMaterials.Korean))
+                                string.Join(", ", m.preferredFloors.Select(Words.floors.Name))
                             )
                             : null,
                         null

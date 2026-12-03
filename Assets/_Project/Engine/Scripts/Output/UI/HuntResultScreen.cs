@@ -279,7 +279,7 @@ namespace ArHunt
 
         static string QuestResultText(UiText text, QuestProgress q) =>
             q.Quest.Name + " " + (q.Achieved ? text.result.achieved : text.result.notAchieved)
-            + (q.Quest.Kind == QuestKind.AllAsPlanned ? "\n" + q.Detail : "");
+            + (q.Visited != null ? "\n" + text.QuestAreas(q) : "");
 
         static float QuestResultHeight(UiText text, QuestProgress q, float width) =>
             Mathf.Max(26, CozyGui.TextHeight(QuestResultText(text, q), width, CozyGui.SmallSize) + 6);
