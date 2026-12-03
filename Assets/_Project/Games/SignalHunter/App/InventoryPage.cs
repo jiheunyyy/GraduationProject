@@ -1,97 +1,57 @@
-using System;
 using System.Linq;
 using ArHunt;
 using ArHunt.Core;
 using UnityEngine;
-using static SignalHunter.DetailWidgets;
+using static SignalHunter.GridWidgets;
 
 namespace SignalHunter
 {
-    public sealed partial class SignalHunterApp
+    /// <summary>The inventory's tabs, in the order they are drawn.</summary>
+    internal enum InventoryTab
     {
-        /// <summary>The battle rules for the hunter as saved now (see PlayerLoadout.BattleRules).</summary>
-        public PlayerBattleSettings EquippedPlayerRules(PlayerBattleSettings original) =>
-            Hunter.BattleRules(original);
+        Materials,
+        Items,
+        Equipment,
+    }
 
-        // What the menu says after an equip or a carry: the same words for both, but for what was not owned.
-        string EquipNotice(EquipStatus result, bool put, string notOwned) =>
-            result switch
-            {
-                EquipStatus.Completed => put ? Words.equipment.equipped : Words.equipment.unequipped,
-                EquipStatus.NoChange => Words.equipment.noChange,
-                EquipStatus.NotOwned => notOwned,
-                EquipStatus.Full => string.Format(Words.equipment.full, PlayerInventoryData.CarriedLimit),
-                EquipStatus.StorageUnavailable => Words.common.storageWaiting,
-                EquipStatus.SaveFailed => Words.equipment.saveFailed,
-                _ => Words.equipment.cannotEquip,
-            };
+    /// <summary>
+    /// The menu's inventory: the materials as a bag of slots, the consumables with the four that are taken along,
+    /// and the gear with what is worn. A tap opens the entry's detail, where it is equipped or taken along.
+    /// </summary>
+    internal sealed class InventoryPage
+    {
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+        readonly MenuState menu;
+        readonly DetailPopup details;
+        readonly HunterLoadout loadout;
 
-        public EquipStatus Equip(string slotId, string itemId)
+        public InventoryPage(SignalHunterApp game, MenuState menu, DetailPopup details, HunterLoadout loadout)
         {
-            if (
-                !Hunter.Saves
-                || !session.Opening
-                || session.Boss.Active
-                || CurrentPage != Page.Inventory
-                || PopupOpen
-            )
-                return EquipStatus.Unavailable;
-            if (string.IsNullOrWhiteSpace(slotId))
-                return EquipStatus.InvalidSlot;
-            if (itemId != null)
-            {
-                var slot = catalog.equipmentSlots.FirstOrDefault(s => s && s.id == slotId);
-                if (!slot)
-                    return EquipStatus.InvalidSlot;
-                var item = catalog.Item(itemId);
-                if (!item || item.kind != ItemKind.Equipment || item.equipmentSlot != slot)
-                    return EquipStatus.InvalidItem;
-            }
-            var result = Progress.TryEquip(slotId, itemId);
-            SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
-            notice = EquipNotice(result, itemId != null, Words.equipment.gearNotOwned);
-            return result;
+            this.game = game;
+            session = game.session;
+            this.menu = menu;
+            this.details = details;
+            this.loadout = loadout;
         }
 
-        /// <summary>Takes a consumable along on hunts (up to four), or leaves it at home. In the menu's inventory only.</summary>
-        public EquipStatus Carry(string itemId, bool carry)
-        {
-            if (
-                !Hunter.Saves
-                || !session.Opening
-                || session.Boss.Active
-                || CurrentPage != Page.Inventory
-                || PopupOpen
-            )
-                return EquipStatus.Unavailable;
-            var item = catalog.Item(itemId);
-            if (carry && (!item || item.kind != ItemKind.Consumable || !item.consumable))
-                return EquipStatus.InvalidItem;
-            var result = Progress.TryCarry(itemId, carry);
-            SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
-            notice = EquipNotice(result, carry, Words.equipment.itemNotOwned);
-            return result;
-        }
+        SignalHunterCatalog Catalog => game.catalog;
+        SignalText Words => game.Words;
+        ProgressStore Progress => game.Progress;
 
-        double retiredRetryAt;
-
-        /// <summary>
-        /// A save may still take along an item that an update removed from the game. It cannot be seen or used, so
-        /// it must not hold one of the four places. Keep its stock and retry a failed save after a short delay.
-        /// </summary>
-        void LeaveRetiredItems(double now)
+        public void Draw(float x, float y, float width, float height)
         {
-            if (!Hunter.Saves || !Progress.CanSpend || now < retiredRetryAt)
-                return;
-            foreach (var id in Progress.Player.Data.inventory.carried)
+            switch ((InventoryTab)menu.Tab)
             {
-                if (catalog.items.Any(i => i && i.id == id && i.kind == ItemKind.Consumable && i.consumable))
-                    continue;
-                if (Progress.TryCarry(id, false) == EquipStatus.SaveFailed)
-                {
-                    retiredRetryAt = now + 3;
-                    return;
-                }
+                case InventoryTab.Equipment:
+                    DrawEquipment(x, y, width, height);
+                    break;
+                case InventoryTab.Items:
+                    DrawItems(x, y, width, height);
+                    break;
+                default:
+                    DrawMaterialBag(x, y, width, height, Progress.Player.Data);
+                    break;
             }
         }
 
@@ -101,10 +61,10 @@ namespace SignalHunter
         /// </summary>
         void DrawItems(float x, float y, float width, float height)
         {
-            LeaveRetiredItems(Time.realtimeSinceStartupAsDouble);
+            loadout.LeaveRetiredItems(Time.realtimeSinceStartupAsDouble);
             var data = Progress.Player.Data;
             bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
-            var owned = catalog
+            var owned = Catalog
                 .items.Where(i =>
                     i.kind == ItemKind.Consumable && data.inventory.Count(i.id) > 0
                 )
@@ -119,7 +79,7 @@ namespace SignalHunter
                 listTop = 26 + ItemCell + 38;
             string message =
                 !canChange ? Words.equipment.itemsLocked
-                : !string.IsNullOrEmpty(notice) ? notice
+                : !string.IsNullOrEmpty(menu.Notice) ? menu.Notice
                 : owned.Length == 0 ? Words.equipment.noItems
                 : "";
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
@@ -154,7 +114,7 @@ namespace SignalHunter
                         selected: true
                     )
                 )
-                    detail = ItemDetail(item);
+                    details.ShowItem(item);
             }
             SignalSkin.Text(
                 new Rect(x, y + listTop - 26, width, 24),
@@ -163,7 +123,7 @@ namespace SignalHunter
                 true,
                 TextAnchor.MiddleLeft
             );
-            float below = Grid(x, y + listTop, width, height - listTop - messageRoom, cells, ItemCell, (i, r) =>
+            float below = Grid(ref menu.Scroll, x, y + listTop, width, height - listTop - messageRoom, cells, ItemCell, (i, r) =>
             {
                 if (i >= owned.Length)
                 {
@@ -185,7 +145,7 @@ namespace SignalHunter
                         selected: taken
                     )
                 )
-                    detail = ItemDetail(item);
+                    details.ShowItem(item);
             });
             if (messageRoom > 0)
                 SignalSkin.Text(new Rect(x, below + 6, width, 28), message, 15, true, TextAnchor.MiddleCenter);
@@ -194,15 +154,15 @@ namespace SignalHunter
         void DrawEquipment(float x, float y, float width, float height)
         {
             var data = Progress.Player.Data;
-            var rules = EquippedPlayerRules(session.settings.playerBattle);
+            var rules = game.EquippedPlayerRules(session.settings.playerBattle);
             bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
             // Worn slots on top with what they add up to listed beside them, the owned gear below; a tap opens the
             // item with its stats and the equip action.
-            var slots = catalog
+            var slots = Catalog
                 .equipmentSlots.Select(s => s.id)
                 .Union(data.inventory.equipped.Select(e => e.slotId))
                 .ToArray();
-            var owned = catalog
+            var owned = Catalog
                 .items.Where(i =>
                     i.kind == ItemKind.Equipment && data.inventory.Count(i.id) > 0
                 )
@@ -212,7 +172,7 @@ namespace SignalHunter
                 wornTop = 26,
                 listTop = wornTop + ItemCell + 38;
             // The line under the grid is only there while it has something to say.
-            string message = canChange ? notice : Words.equipment.gearLocked;
+            string message = canChange ? menu.Notice : Words.equipment.gearLocked;
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
             int cells = FillCells(owned.Length, height - listTop - messageRoom, ItemCell);
             float cell = CellWidth(width, height - listTop - messageRoom, cells, ItemCell);
@@ -239,15 +199,15 @@ namespace SignalHunter
             for (int i = 0; i < shown; i++)
             {
                 string slot = slots[i];
-                string label = catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.displayName ?? slot;
+                string label = Catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.displayName ?? slot;
                 var equipped = data.inventory.equipped.Find(e => e.slotId == slot);
-                var item = equipped == null ? null : catalog.Item(equipped.itemId);
+                var item = equipped == null ? null : Catalog.Item(equipped.itemId);
                 var r = new Rect(x + i * (cell + gap), y + wornTop, cell, ItemCell);
                 if (
                     Tile(
                         r,
                         item ? item.displayName : label,
-                        sprite: item ? item.icon : catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.icon,
+                        sprite: item ? item.icon : Catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.icon,
                         iconId: item ? item.id : "slot_" + slot,
                         glyph: item ? Glyph(item.displayName) : "+",
                         glyphColor: new Color(.82f, .86f, .95f),
@@ -257,7 +217,7 @@ namespace SignalHunter
                         clickable: equipped != null
                     )
                 )
-                    detail = a => GearDetail(a, item, equipped.itemId, slot, true);
+                    details.ShowGear(item, equipped.itemId, slot, true);
             }
             SignalSkin.Text(
                 new Rect(x, y + listTop - 26, width, 24),
@@ -266,7 +226,7 @@ namespace SignalHunter
                 true,
                 TextAnchor.MiddleLeft
             );
-            float below = Grid(x, y + listTop, width, height - listTop - messageRoom, cells, ItemCell, (i, r) =>
+            float below = Grid(ref menu.Scroll, x, y + listTop, width, height - listTop - messageRoom, cells, ItemCell, (i, r) =>
             {
                 if (i >= owned.Length)
                 {
@@ -287,7 +247,7 @@ namespace SignalHunter
                         selected: worn
                     )
                 )
-                    detail = a => GearDetail(a, item, item.id, item.equipmentSlot ? item.equipmentSlot.id : null, worn);
+                    details.ShowGear(item, item.id, item.equipmentSlot ? item.equipmentSlot.id : null, worn);
             });
             if (messageRoom > 0)
                 SignalSkin.Text(new Rect(x, below + 6, width, 28), message, 15, true, TextAnchor.MiddleCenter);
@@ -298,7 +258,7 @@ namespace SignalHunter
         {
             var element = string.IsNullOrEmpty(rules.elementAttackBonusId)
                 ? null
-                : catalog.elements.FirstOrDefault(e => e && e.id == rules.elementAttackBonusId);
+                : Catalog.elements.FirstOrDefault(e => e && e.id == rules.elementAttackBonusId);
             if (element && rules.elementAttackBonusPercent > 0)
                 return (
                     string.Format(Words.equipment.elementDamage, element.displayName),
@@ -307,71 +267,54 @@ namespace SignalHunter
             return (Words.equipment.spellDamage, $"+{rules.attackBonusPercent:0.#}%");
         }
 
-        void GearDetail(Rect a, ItemDefinition item, string itemId, string slotId, bool worn)
+        // The materials tab.
+        void DrawMaterialBag(float x, float y, float width, float height, PlayerProgressData data)
         {
-            bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
-            string slotName =
-                catalog.equipmentSlots.FirstOrDefault(s => s.id == slotId)?.displayName ?? Words.equipment.noSlot;
-            DetailHeader(a, item ? item.displayName : itemId);
-            var frame = Frame(a, a.y + 6, 112);
-            float bottom = frame.yMax + 14;
-            if (item)
-            {
-                SignalSkin.DrawIcon(Inset(frame, 16), item.icon ? item.icon.texture : SignalSkin.Icon(item.id));
-                bottom = Chips(
-                    a,
-                    bottom,
-                    (slotName, null),
-                    ElementChip(item.element),
-                    (worn ? Words.equipment.wearing : null, SignalSkin.Gold)
-                );
-                // A weapon says what it adds to spells; armour, what it takes off a blow and adds to health.
-                bottom =
-                    item.attackBonusPercent > 0
-                        ? Stats(
-                            a,
-                            bottom,
-                            (
-                                SignalSkin.Icon("action_boss"),
-                                item.element
-                                    ? string.Format(Words.equipment.elementDamage, item.element.displayName)
-                                    : Words.equipment.allSpellDamage,
-                                $"+{item.attackBonusPercent:0.#}%"
-                            )
-                        )
-                        : Stats(
-                            a,
-                            bottom,
-                            (
-                                SignalSkin.Icon("slot_body"),
-                                Words.equipment.damageTaken,
-                                $"-{item.damageReductionPercent:0.#}%"
-                            ),
-                            (SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + item.bonusHealth)
-                        );
-                bottom = Paragraph(a, bottom, item.description);
-            }
-            bool wearable = item && item.equipmentSlot && catalog.equipmentSlots.Contains(item.equipmentSlot);
-            var button = DetailButton(a);
-            if (worn)
-            {
-                if (SignalSkin.Button(button, Words.equipment.unequip, SignalSkin.Tone.Wood, canChange))
-                {
-                    Equip(slotId, null);
-                    detail = null;
-                }
-            }
-            else if (
-                SignalSkin.Button(
-                    button,
-                    wearable ? Words.equipment.carry : Words.equipment.cannotEquip,
-                    SignalSkin.Tone.Gold,
-                    canChange && wearable
+            // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
+            var owned = data
+                .inventory.materials.Select(m =>
+                    (
+                        id: m.id,
+                        icon: Catalog.Material(m.id)?.icon,
+                        name: Catalog.Material(m.id)?.displayName ?? m.id,
+                        count: m.quantity,
+                        text: Catalog.Material(m.id)?.description,
+                        color: new Color(.8f, .9f, .7f)
+                    )
                 )
-            )
+                .ToArray();
+            float hint = owned.Length == 0 ? 48 : 0;
+            int slots = FillCells(owned.Length, height - hint, ItemCell);
+            float below = Grid(ref menu.Scroll, x, y, width, height - hint, slots, ItemCell, (i, r) =>
             {
-                Equip(slotId, itemId);
-                detail = null;
+                if (i >= owned.Length)
+                {
+                    SignalSkin.Slot(r);
+                    return;
+                }
+                var o = owned[i];
+                if (
+                    Tile(
+                        r,
+                        o.name,
+                        sprite: o.icon,
+                        iconId: o.id,
+                        glyph: Glyph(o.name),
+                        glyphColor: o.color,
+                        badge: "×" + o.count
+                    )
+                )
+                    details.ShowStack(o.id, o.icon, o.name, o.count, o.text);
+            });
+            if (owned.Length == 0)
+            {
+                SignalSkin.Text(
+                    new Rect(x, below + 8, width, 40),
+                    Words.inventory.noMaterials,
+                    16,
+                    true,
+                    TextAnchor.MiddleCenter
+                );
             }
         }
     }

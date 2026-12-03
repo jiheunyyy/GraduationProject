@@ -3,21 +3,46 @@ using System.Linq;
 using ArHunt;
 using ArHunt.Core;
 using UnityEngine;
+using static SignalHunter.GridWidgets;
 
 namespace SignalHunter
 {
-    public sealed partial class SignalHunterApp
+    /// <summary>
+    /// The menu's workbench: the recipe that is chosen with what it needs against what is owned, the button that
+    /// makes it, and under it the known recipes as a grid. Something made is shown by the celebration popup; only
+    /// what went wrong is said here.
+    /// </summary>
+    internal sealed class CraftingPage
     {
-        RecipeDefinition FindRecipe(string id) => catalog.Recipe(id);
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+        readonly MenuState menu;
+        readonly CelebrationPopups celebrations;
+        readonly GuideOverlay guides;
+
+        public CraftingPage(SignalHunterApp game, MenuState menu, CelebrationPopups celebrations, GuideOverlay guides)
+        {
+            this.game = game;
+            session = game.session;
+            this.menu = menu;
+            this.celebrations = celebrations;
+            this.guides = guides;
+        }
+
+        SignalHunterCatalog Catalog => game.catalog;
+        SignalText Words => game.Words;
+        ProgressStore Progress => game.Progress;
+
+        RecipeDefinition FindRecipe(string id) => Catalog.Recipe(id);
 
         bool AtWorkbench =>
-            Hunter.Saves
+            game.Saves
             && session.Opening
             && !session.Boss.Active
-            && !PopupOpen
-            && CurrentPage == Page.Crafting;
+            && !game.PopupOpen
+            && game.CurrentPage == SignalHunterApp.Page.Crafting;
 
-        public CraftStatus CraftAvailability(string recipeId)
+        public CraftStatus Availability(string recipeId)
         {
             if (!AtWorkbench)
                 return CraftStatus.WorkbenchUnavailable;
@@ -34,13 +59,13 @@ namespace SignalHunter
             // Something made is a popup of its own (with its jingle); only what went wrong is said under the bench.
             if (result == CraftStatus.Completed)
             {
-                notice = "";
+                menu.Notice = "";
                 celebrations.ShowCrafted(recipe);
                 guides.QueueCraft(recipe);
             }
             else
             {
-                notice = CraftStatusText(result);
+                menu.Notice = CraftStatusText(result);
                 SignalAudio.Play("error");
             }
             return result;
@@ -79,10 +104,10 @@ namespace SignalHunter
 
         public CraftingWorkbench Workbench { get; } = new CraftingWorkbench();
 
-        void DrawCrafting(float x, float y, float width, float height)
+        public void Draw(float x, float y, float width, float height)
         {
             var data = Progress.Player.Data;
-            var available = Workbench.AvailableRecipes(catalog.recipes, data, (CraftTab)tab);
+            var available = Workbench.AvailableRecipes(Catalog.recipes, data, (CraftTab)menu.Tab);
             // Top: the workbench. The selected recipe, what it needs against what is owned, and the craft button.
             // The bench keeps one size whatever is chosen, so the list under it never moves: what a recipe needs
             // stands in a recessed box of four lines (three materials and the gold), which scrolls when a recipe needs more.
@@ -104,7 +129,7 @@ namespace SignalHunter
                     true,
                     TextAnchor.MiddleCenter
                 );
-            var status = Workbench.Selected ? CraftAvailability(Workbench.Selected.id) : CraftStatus.UnknownRecipe;
+            var status = Workbench.Selected ? Availability(Workbench.Selected.id) : CraftStatus.UnknownRecipe;
             if (
                 SignalSkin.IconButton(
                     new Rect(
@@ -130,6 +155,7 @@ namespace SignalHunter
         {
             // Known recipes as a grid; what can be crafted right now is lit, the rest is dimmed.
             Grid(
+                ref menu.Scroll,
                 x,
                 listTop,
                 width,
@@ -170,7 +196,7 @@ namespace SignalHunter
                     )
                     {
                         Workbench.Select(recipe);
-                        notice = "";
+                        menu.Notice = "";
                     }
                 }
             );
@@ -179,16 +205,21 @@ namespace SignalHunter
         void DrawCraftNotice(float x, float width, float listTop)
         {
             // What a failed craft has to say lies over the top of the list for as long as it is said: it takes no room of its own.
-            if (!string.IsNullOrEmpty(notice) && Event.current.type == EventType.Repaint)
+            if (!string.IsNullOrEmpty(menu.Notice) && Event.current.type == EventType.Repaint)
             {
                 float wide = Mathf.Min(
                     width,
-                    CozyGui.Style(16, TextAnchor.MiddleCenter, true).CalcSize(new GUIContent(notice)).x + 36
+                    CozyGui.Style(16, TextAnchor.MiddleCenter, true).CalcSize(new GUIContent(menu.Notice)).x + 36
                 );
                 var chip = new Rect(x + (width - wide) * .5f, listTop + 6, wide, 34);
                 CozyGui.Box(chip, SignalSkin.Track, 8);
-                CozyGui.Text(chip, notice, 16, SignalSkin.Light, TextAnchor.MiddleCenter, true);
+                CozyGui.Text(chip, menu.Notice, 16, SignalSkin.Light, TextAnchor.MiddleCenter, true);
             }
         }
+
+        /// <summary>The gold a recipe costs against the gold owned, as the bench writes it.</summary>
+        public string GoldText(RecipeDefinition recipe) =>
+            string.Format(Words.crafting.goldCost, Progress.Player.Data.gold, recipe.goldCost)
+            + (recipe.CanAffordGold(Progress.Player.Data.gold) ? "" : " " + Words.crafting.lacking);
     }
 }

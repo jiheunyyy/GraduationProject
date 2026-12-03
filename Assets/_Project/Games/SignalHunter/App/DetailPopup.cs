@@ -15,42 +15,79 @@ namespace SignalHunter
     /// in a frame, a row of chips (element, how many, ...), figures in a recessed box and its text; what can be
     /// done with the entry (equip) is a button at the sheet's bottom. A touch outside it, or its X, closes it.
     /// </summary>
-    public sealed partial class SignalHunterApp
+    internal sealed class DetailPopup
     {
-        string detailTitle = "";
-        bool DetailShowing => detail != null && OnMenu;
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+        readonly MenuState menu;
+        readonly MonsterPortraits portraits;
+        readonly HunterLoadout loadout;
 
-        void CloseDetail()
+        // What the open card draws into the sheet; null while the popup is closed.
+        Action<Rect> card;
+        string heading = "";
+
+        public DetailPopup(SignalHunterApp game, MenuState menu, MonsterPortraits portraits, HunterLoadout loadout)
         {
-            detail = null;
-            notice = "";
+            this.game = game;
+            session = game.session;
+            this.menu = menu;
+            this.portraits = portraits;
+            this.loadout = loadout;
         }
 
-        /// <summary>The entry's name, written at the top of the sheet.</summary>
-        void DetailHeader(Rect area, string title) => detailTitle = title;
+        SignalHunterCatalog Catalog => game.catalog;
+        SignalText Words => game.Words;
+        ProgressStore Progress => game.Progress;
 
-        void DrawDetail(float w, float h)
+        public bool Showing => card != null && game.OnMenu;
+
+        /// <summary>Closes the popup; what the page under it had to say goes with it.</summary>
+        public void Close()
         {
-            if (!DetailShowing)
+            card = null;
+            menu.Notice = "";
+        }
+
+        public void ShowStack(string id, Sprite icon, string name, int count, string text) =>
+            card = StackDetail(id, icon, name, count, text);
+
+        public void ShowItem(ItemDefinition item) => card = ItemDetail(item);
+
+        public void ShowMonster(MonsterEntry m, MonsterCodexEntry entry) => card = MonsterDetail(m, entry);
+
+        public void ShowBoss(BossStage b, bool cleared) => card = BossDetail(b, cleared);
+
+        public void ShowSpell(AttackSpellDefinition s) => card = SpellDetail(s);
+
+        public void ShowGear(ItemDefinition item, string itemId, string slotId, bool worn) =>
+            card = a => GearDetail(a, item, itemId, slotId, worn);
+
+        /// <summary>The entry's name, written at the top of the sheet.</summary>
+        void DetailHeader(Rect area, string title) => heading = title;
+
+        public void Draw(float w, float h)
+        {
+            if (!Showing)
                 return;
             if (Event.current.type == EventType.Repaint)
                 CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
             // One window, one size, for every entry: what it holds starts at the top and the rest stays empty.
             var panel = SignalSkin.PopupRect(w, h);
             SignalSkin.Popup(panel);
-            var open = detail;
+            var open = card;
             open(PopupArea(panel));
             // A button inside may have closed it (equip) or opened another.
-            if (detail != open)
+            if (card != open)
                 return;
-            if (PopupHead(panel, detailTitle))
+            if (PopupHead(panel, heading))
             {
-                CloseDetail();
+                Close();
                 return;
             }
             // Asked last: what is on the card has had its turn. A touch on the dimmed page closes the card.
             if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _) && !panel.Contains(Event.current.mousePosition))
-                CloseDetail();
+                Close();
         }
 
         /// <summary>A material's and a recipe's picture and name, for the list of what a monster or a boss drops.</summary>
@@ -113,8 +150,8 @@ namespace SignalHunter
                 {
                     if (SignalSkin.Button(button, Words.equipment.unequip, SignalSkin.Tone.Wood, canChange))
                     {
-                        Carry(item.id, false);
-                        detail = null;
+                        loadout.Carry(item.id, false);
+                        card = null;
                     }
                 }
                 else if (
@@ -126,8 +163,8 @@ namespace SignalHunter
                     )
                 )
                 {
-                    Carry(item.id, true);
-                    detail = null;
+                    loadout.Carry(item.id, true);
+                    card = null;
                 }
             };
 
@@ -137,7 +174,7 @@ namespace SignalHunter
             {
                 DetailHeader(a, m.monster.displayName);
                 var frame = Frame(a, a.y + 6, 150);
-                GUI.DrawTexture(Inset(frame, 6), Preview(m.monster), ScaleMode.ScaleToFit, true);
+                GUI.DrawTexture(Inset(frame, 6), portraits.Of(m.monster), ScaleMode.ScaleToFit, true);
                 float bottom = Chips(
                     a,
                     frame.yMax + 14,
@@ -175,7 +212,7 @@ namespace SignalHunter
                 var frame = Frame(a, a.y + 6, 150);
                 var color = GUI.color;
                 GUI.color = cleared ? Color.white : Color.black;
-                GUI.DrawTexture(Inset(frame, 6), Preview(b.boss), ScaleMode.ScaleToFit, true);
+                GUI.DrawTexture(Inset(frame, 6), portraits.Of(b.boss), ScaleMode.ScaleToFit, true);
                 GUI.color = color;
                 float bottom = Chips(
                     a,
@@ -210,8 +247,8 @@ namespace SignalHunter
             {
                 var data = Progress.Player.Data;
                 bool available = s.Available(Progress.Player.Level, data.craftedSpellIds);
-                var element = catalog.elements.FirstOrDefault(e => e && e.id == s.elementId);
-                var recipe = catalog.RecipeFor(s);
+                var element = Catalog.elements.FirstOrDefault(e => e && e.id == s.elementId);
+                var recipe = Catalog.RecipeFor(s);
                 DetailHeader(a, available ? s.displayName : "???");
                 if (available)
                 {
@@ -266,37 +303,37 @@ namespace SignalHunter
             };
 
         /// <summary>Opens the detail of a codex entry or of a bag stack by its ID (reviews; the screens open them by a tap).</summary>
-        public bool OpenDetail(string kind, string id)
+        public bool ShowById(string kind, string id)
         {
             var data = Progress.Player.Data;
             if (kind == "monster")
             {
-                var m = catalog.monsters.FirstOrDefault(x => x.monster && x.monster.id == id);
+                var m = Catalog.monsters.FirstOrDefault(x => x.monster && x.monster.id == id);
                 var entry = data.codex.Find(c => c.monsterId == id);
                 if (m == null || entry == null)
                     return false;
-                detail = MonsterDetail(m, entry);
+                card = MonsterDetail(m, entry);
             }
             else if (kind == "boss")
             {
-                var b = catalog.bosses.FirstOrDefault(x => x.stage.ToString() == id);
+                var b = Catalog.bosses.FirstOrDefault(x => x.stage.ToString() == id);
                 if (b == null)
                     return false;
-                detail = BossDetail(b, b.stage <= data.bossStagesCleared);
+                card = BossDetail(b, b.stage <= data.bossStagesCleared);
             }
             else if (kind == "spell")
             {
                 var s = session.settings.attackSpells.spells.FirstOrDefault(x => x && x.id == id);
                 if (!s)
                     return false;
-                detail = SpellDetail(s);
+                card = SpellDetail(s);
             }
             else if (kind == "material")
             {
-                var m = catalog.Material(id);
+                var m = Catalog.Material(id);
                 if (!m)
                     return false;
-                detail = StackDetail(
+                card = StackDetail(
                     m.id,
                     m.icon,
                     m.displayName,
@@ -306,11 +343,11 @@ namespace SignalHunter
             }
             else if (kind == "item")
             {
-                var i = catalog.Item(id);
+                var i = Catalog.Item(id);
                 if (!i)
                     return false;
                 if (i.kind == ItemKind.Equipment)
-                    detail = a =>
+                    card = a =>
                         GearDetail(
                             a,
                             i,
@@ -319,11 +356,101 @@ namespace SignalHunter
                             data.inventory.equipped.Any(e => e.itemId == i.id)
                         );
                 else
-                    detail = ItemDetail(i);
+                    card = ItemDetail(i);
             }
             else
                 return false;
             return true;
+        }
+
+        /// <summary>A piece of gear: what it adds, and at the bottom the button that puts it on or takes it off.</summary>
+        void GearDetail(Rect a, ItemDefinition item, string itemId, string slotId, bool worn)
+        {
+            bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
+            string slotName =
+                Catalog.equipmentSlots.FirstOrDefault(s => s.id == slotId)?.displayName ?? Words.equipment.noSlot;
+            DetailHeader(a, item ? item.displayName : itemId);
+            var frame = Frame(a, a.y + 6, 112);
+            float bottom = frame.yMax + 14;
+            if (item)
+            {
+                SignalSkin.DrawIcon(Inset(frame, 16), item.icon ? item.icon.texture : SignalSkin.Icon(item.id));
+                bottom = Chips(
+                    a,
+                    bottom,
+                    (slotName, null),
+                    ElementChip(item.element),
+                    (worn ? Words.equipment.wearing : null, SignalSkin.Gold)
+                );
+                // A weapon says what it adds to spells; armour, what it takes off a blow and adds to health.
+                bottom =
+                    item.attackBonusPercent > 0
+                        ? Stats(
+                            a,
+                            bottom,
+                            (
+                                SignalSkin.Icon("action_boss"),
+                                item.element
+                                    ? string.Format(Words.equipment.elementDamage, item.element.displayName)
+                                    : Words.equipment.allSpellDamage,
+                                $"+{item.attackBonusPercent:0.#}%"
+                            )
+                        )
+                        : Stats(
+                            a,
+                            bottom,
+                            (
+                                SignalSkin.Icon("slot_body"),
+                                Words.equipment.damageTaken,
+                                $"-{item.damageReductionPercent:0.#}%"
+                            ),
+                            (SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + item.bonusHealth)
+                        );
+                bottom = Paragraph(a, bottom, item.description);
+            }
+            bool wearable = item && item.equipmentSlot && Catalog.equipmentSlots.Contains(item.equipmentSlot);
+            var button = DetailButton(a);
+            if (worn)
+            {
+                if (SignalSkin.Button(button, Words.equipment.unequip, SignalSkin.Tone.Wood, canChange))
+                {
+                    loadout.Equip(slotId, null);
+                    card = null;
+                }
+            }
+            else if (
+                SignalSkin.Button(
+                    button,
+                    wearable ? Words.equipment.carry : Words.equipment.cannotEquip,
+                    SignalSkin.Tone.Gold,
+                    canChange && wearable
+                )
+            )
+            {
+                loadout.Equip(slotId, itemId);
+                card = null;
+            }
+        }
+
+        /// <summary>An element as a chip of the detail card: its name on its colour (grey for none).</summary>
+        (string text, Color? color) ElementChip(ElementDefinition element) =>
+            (
+                element ? element.displayName : Words.common.noElement,
+                element ? element.color : new Color(.86f, .84f, .8f)
+            );
+
+        /// <summary>Where a recipe is learnt, as a sentence for the codex: the first boss stage that drops it, else the first monster.</summary>
+        string RecipeSource(RecipeDefinition recipe)
+        {
+            var stage = recipe ? Catalog.bosses.FirstOrDefault(b => b.recipeDrops.Any(d => d.recipe == recipe)) : null;
+            if (stage != null)
+                return string.Format(Words.codex.recipeFromStage, stage.stage);
+            var entry = recipe
+                ? Catalog.monsters.FirstOrDefault(m => m.recipeDrops.Any(d => d.recipe == recipe))
+                : null;
+            return entry != null
+                ? string.Format(Words.codex.recipeFromMonster, entry.monster.displayName)
+                : Words.codex.recipeFromMonsters;
         }
     }
 }

@@ -126,16 +126,14 @@ public static class VerifySignalProgress
                     product.Navigate(page);
                     await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/" + page + ".png");
                 }
-                var tab = typeof(SignalHunterApp).GetField(
-                    "tab",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                );
-                tab.SetValue(product, 2);
+                product.SelectTab(2);
                 await ArHunt.Editor.VerificationScope.Capture("Temp/SignalHunterUi/Spells.png");
                 product.Navigate(SignalHunterApp.Page.Home);
                 await Task.Delay(150);
+                // The portraits are kept by the menu's portrait cache.
+                object portraits = Hidden<object>(product, "portraits");
                 if (
-                    Hidden<System.Collections.Generic.Dictionary<string, MonsterPortrait>>(product, "previews").Count
+                    Hidden<System.Collections.Generic.Dictionary<string, MonsterPortrait>>(portraits, "previews").Count
                     != 0
                 )
                     throw new Exception("Codex previews retained after close");

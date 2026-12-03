@@ -40,7 +40,6 @@ namespace SignalHunter
 
         /// <summary>The hunt target asset the catalog falls back to; verification restores the session to it.</summary>
         public MonsterDefinition FallbackMonster { get; private set; }
-        int tab;
         bool wasOpening;
 
         // Where returning to the opening lands: the stage list after a boss fight, otherwise home.
@@ -53,6 +52,39 @@ namespace SignalHunter
         BattleScreen battleScreen;
         GuideOverlay guides;
         ManualWindow manualWindow;
+
+        // The menu: what its pages share, and the pages themselves.
+        MenuState menu;
+        MonsterPortraits portraits;
+        HunterLoadout loadout;
+        DetailPopup detailPopup;
+        InventoryPage inventoryPage;
+        CodexPage codexPage;
+        CraftingPage craftingPage;
+        BossStagesPage bossStagesPage;
+
+        // What verifications and reviews drive directly, as the screens do by a tap.
+        public EquipStatus Equip(string slotId, string itemId) => loadout.Equip(slotId, itemId);
+
+        /// <summary>Takes a consumable along on hunts (up to four), or leaves it at home. In the menu's inventory only.</summary>
+        public EquipStatus Carry(string itemId, bool carry) => loadout.Carry(itemId, carry);
+
+        /// <summary>The battle rules for the hunter as saved now (see PlayerLoadout.BattleRules).</summary>
+        public PlayerBattleSettings EquippedPlayerRules(PlayerBattleSettings original) =>
+            Hunter.BattleRules(original);
+
+        public CraftingWorkbench Workbench => craftingPage.Workbench;
+
+        public CraftStatus CraftAvailability(string recipeId) => craftingPage.Availability(recipeId);
+
+        public CraftStatus Craft(string recipeId, string operationId) => craftingPage.Craft(recipeId, operationId);
+
+        public string CraftGoldText(RecipeDefinition recipe) => craftingPage.GoldText(recipe);
+
+        public bool OpenDetail(string kind, string id) => detailPopup.ShowById(kind, id);
+
+        /// <summary>Whether there is a save the menus may change (the verification's open hunter has none).</summary>
+        internal bool Saves => Hunter.Saves;
 
         /// <summary>Verifications turn the guide off: it would stand in front of what they drive.</summary>
         public bool GuidesEnabled { get; set; } = true;
@@ -69,7 +101,7 @@ namespace SignalHunter
             && !HuntMenuOpen
             && !PopupOpen
             && !celebrations.Showing
-            && !DetailShowing
+            && !detailPopup.Showing
             && !quitAsked
             && !cameraGate.Refused
             && !manualWindow.Open;
@@ -126,6 +158,14 @@ namespace SignalHunter
             battleScreen = new BattleScreen(this, fade, manualSigns);
             guides = new GuideOverlay(this, battleScreen);
             manualWindow = new ManualWindow(this, guides);
+            menu = new MenuState();
+            portraits = new MonsterPortraits(transform);
+            loadout = new HunterLoadout(this, menu);
+            detailPopup = new DetailPopup(this, menu, portraits, loadout);
+            inventoryPage = new InventoryPage(this, menu, detailPopup, loadout);
+            codexPage = new CodexPage(this, menu, detailPopup, portraits);
+            craftingPage = new CraftingPage(this, menu, celebrations, guides);
+            bossStagesPage = new BossStagesPage(this, menu, portraits, EnterStage);
             session.FrontEnd = this;
             gameObject.AddComponent<SignalAudio>().Initialize(catalog.presentation);
             SignalSkin.Apply(catalog.presentation);
@@ -156,7 +196,7 @@ namespace SignalHunter
             bool developerKeys = DeveloperTools && keyboard != null && session.Opening && CurrentPage != Page.Title;
             if (developerKeys && keyboard.f9Key.wasPressedThisFrame)
             {
-                notice = UnlockEverythingForTesting(keyboard.shiftKey.isPressed);
+                menu.Notice = UnlockEverythingForTesting(keyboard.shiftKey.isPressed);
                 SignalAudio.Play("levelup");
             }
             // The back key (Escape on a PC): closes what is open, goes back to home, and on home asks before quitting.
@@ -199,13 +239,11 @@ namespace SignalHunter
 
         public void Navigate(Page page)
         {
-            ClearPreviews();
+            portraits.Clear();
             CurrentPage = page;
             HuntMenuOpen = false;
-            tab = 0;
-            listScroll = Vector2.zero;
-            notice = "";
-            detail = null;
+            menu.Open(0);
+            detailPopup.Close();
             manualWindow.Close();
             celebrations.CloseCrafted();
         }
@@ -218,14 +256,14 @@ namespace SignalHunter
             if (CurrentPage == Page.Home)
             {
                 HuntMenuOpen = true;
-                notice = "";
+                menu.Notice = "";
             }
         }
 
         public void CloseHuntMenu()
         {
             HuntMenuOpen = false;
-            notice = "";
+            menu.Notice = "";
         }
 
         /// <summary>Back to home. The boss stages were reached through the hunt choice, so that is where "뒤로" lands.</summary>
@@ -245,7 +283,7 @@ namespace SignalHunter
             string refusal = Hunter.ExplorationRefusal();
             if (refusal != null)
             {
-                notice = refusal;
+                menu.Notice = refusal;
                 return false;
             }
             return true;
@@ -431,9 +469,9 @@ namespace SignalHunter
                 celebrations.CloseLevelUp();
                 return;
             }
-            if (DetailShowing)
+            if (detailPopup.Showing)
             {
-                CloseDetail();
+                detailPopup.Close();
                 return;
             }
             if (HuntMenuOpen)
@@ -518,7 +556,7 @@ namespace SignalHunter
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
             bool inert = CozyGui.Inert;
-            if (celebrations.Showing || DetailShowing || quitAsked || cameraGate.Refused || manualWindow.Open)
+            if (celebrations.Showing || detailPopup.Showing || quitAsked || cameraGate.Refused || manualWindow.Open)
                 CozyGui.Inert = true;
             try
             {
@@ -528,7 +566,7 @@ namespace SignalHunter
             {
                 CozyGui.Inert = inert;
             }
-            DrawDetail(w, h);
+            detailPopup.Draw(w, h);
             celebrations.DrawLevelUp(w, h);
             celebrations.DrawCrafted(w, h);
             manualWindow.Draw(w, h);
@@ -642,22 +680,6 @@ namespace SignalHunter
         string[] BarLabels => Words.home.bar;
         const float BarHeight = 88;
 
-        // What each page's tabs stand for, in the order they are drawn. The selected one is `tab`, an index into
-        // the page's row: the labels below are written in the order of these names.
-        enum InventoryTab
-        {
-            Materials,
-            Items,
-            Equipment,
-        }
-
-        enum CodexTab
-        {
-            Monsters,
-            Bosses,
-            Spells,
-        }
-
         string[] InventoryTabs => Words.inventory.tabs;
         string[] CodexTabs => Words.codex.tabs;
         string[] CraftTabs => Words.crafting.tabs;
@@ -675,7 +697,7 @@ namespace SignalHunter
             float tw = (row.width - gap * (tabs.Length - 1)) / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
             {
-                if ((tab == i) != selected)
+                if ((menu.Tab == i) != selected)
                     continue;
                 if (
                     SignalSkin.Tab(new Rect(row.x + i * (tw + gap), row.y, tw, row.height), tabs[i], selected)
@@ -692,11 +714,9 @@ namespace SignalHunter
         {
             if (index < 0 || index >= PageTabs.Length)
                 throw new System.ArgumentOutOfRangeException(nameof(index));
-            ClearPreviews();
-            tab = index;
-            listScroll = Vector2.zero;
-            notice = "";
-            detail = null;
+            portraits.Clear();
+            menu.Open(index);
+            detailPopup.Close();
             Workbench.Select(null);
         }
 
@@ -706,111 +726,21 @@ namespace SignalHunter
                 iw = sheet.width - 44,
                 iy = sheet.y + 22,
                 ih = sheet.height - 44;
-            if (CurrentPage == Page.BossStages)
+            switch (CurrentPage)
             {
-                DrawBossStages(ix, iy, iw, ih);
-                return;
-            }
-            DrawCatalogPage(ix, iy, iw, ih);
-        }
-
-        // The list of boss stages: who waits at each, and the way in.
-        void DrawBossStages(float ix, float iy, float iw, float ih)
-        {
-            // Only BP is spent here. Each stage shows who waits there, like the codex: a silhouette until it opens.
-            ChargeWidgets.Draw(
-                Progress,
-                new Rect(ix, iy, iw, ChargeWidgets.Line),
-                "BP",
-                "charge_bp",
-                Progress.BossCharges(Now)
-            );
-            const float row = 120,
-                tall = 108,
-                portrait = 84;
-            float listTop = iy + ChargeWidgets.Line + 12,
-                content = catalog.bosses.Length * row - (row - tall),
-                room = ih - ChargeWidgets.Line - 12 - (string.IsNullOrEmpty(notice) ? 0 : 68);
-            bool scrolls = content > room + .5f;
-            float listHeight = scrolls ? Mathf.Max(80, room) : content,
-                cardWidth = scrolls ? iw - 25 : iw;
-            listScroll = GUI.BeginScrollView(
-                new Rect(ix, listTop, iw, listHeight),
-                listScroll,
-                new Rect(0, 0, cardWidth, content)
-            );
-            for (int i = 0; i < catalog.bosses.Length; i++)
-            {
-                var stage = catalog.bosses[i];
-                int cleared = Progress.Player.Data.bossStagesCleared;
-                bool open = stage.stage <= cleared + 1;
-                var card = new Rect(0, i * row, cardWidth, tall);
-                // The whole card is the way in; a closed stage is not tappable.
-                bool chosen = SignalSkin.Card(card, false, open);
-                var face = new Rect(card.x + 12, card.y + 9, portrait, portrait);
-                SignalSkin.Slot(face);
-                if (stage.boss && Event.current.type == EventType.Repaint)
-                {
-                    var tint = GUI.color;
-                    GUI.color = open ? Color.white : Color.black;
-                    GUI.DrawTexture(
-                        new Rect(face.x + 3, face.y + 3, portrait - 6, portrait - 6),
-                        Preview(stage.boss),
-                        ScaleMode.ScaleToFit,
-                        true
-                    );
-                    GUI.color = tint;
-                }
-                float tx = face.xMax + 14,
-                    button = 104,
-                    tw = card.xMax - 14 - button - 10 - tx;
-                SignalSkin.Text(
-                    new Rect(tx, card.y + 10, tw, 24),
-                    string.Format(Words.common.stage, stage.stage),
-                    15,
-                    true,
-                    TextAnchor.MiddleLeft
-                );
-                SignalSkin.Text(
-                    new Rect(tx, card.y + 32, tw, 30),
-                    open ? stage.displayName : "???",
-                    21,
-                    false,
-                    TextAnchor.MiddleLeft,
-                    true
-                );
-                // Under the name: only where the stage stands (cleared, or what opens it). What it pays is not listed.
-                string state =
-                    stage.stage <= cleared ? Words.common.cleared
-                    : open ? ""
-                    : string.Format(Words.home.unlockAfter, stage.stage - 1);
-                SignalSkin.Text(new Rect(tx, card.y + 62, tw, 34), state, 15, true, TextAnchor.UpperLeft);
-                // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
-                float bx = card.xMax - 14 - button;
-                if (open)
-                {
-                    CozyGui.Title(
-                        new Rect(bx, card.y + 22, button - 24, 32),
-                        Words.home.challenge,
-                        22,
-                        SignalSkin.Ink,
-                        TextAnchor.MiddleRight,
-                        true
-                    );
-                    CozyIcons.Draw(new Rect(card.xMax - 14 - 18, card.y + 29, 18, 18), CozyIcon.Play, SignalSkin.Ink);
-                    if (catalog.chargesEnabled)
-                        ChargeWidgets.Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
-                }
-                else
-                    SignalSkin.DrawIcon(new Rect(bx + button - 44, card.y + 34, 32, 32), SignalSkin.Icon("lock"), true);
-                if (chosen)
-                {
-                    EnterStage(stage.stage);
+                case Page.BossStages:
+                    bossStagesPage.Draw(ix, iy, iw, ih);
                     break;
-                }
+                case Page.Crafting:
+                    craftingPage.Draw(ix, iy, iw, ih);
+                    break;
+                case Page.Inventory:
+                    inventoryPage.Draw(ix, iy, iw, ih);
+                    break;
+                default:
+                    codexPage.Draw(ix, iy, iw, ih);
+                    break;
             }
-            GUI.EndScrollView();
-            SignalSkin.Text(new Rect(ix, listTop + listHeight + 8, iw, 60), notice, 17, true);
         }
 
         const float StatusHeight = 136;
@@ -911,7 +841,7 @@ namespace SignalHunter
         /// </summary>
         void DrawHuntMenu(float x, float width, float bottom, float w, float h)
         {
-            bool warn = !string.IsNullOrEmpty(notice);
+            bool warn = !string.IsNullOrEmpty(menu.Notice);
             const float pad = 18,
                 head = 44,
                 choice = 148;
@@ -963,7 +893,7 @@ namespace SignalHunter
             if (warn)
                 SignalSkin.Text(
                     new Rect(panel.x + pad, cy + choice + 10, panel.width - pad * 2, 52),
-                    notice,
+                    menu.Notice,
                     17,
                     true,
                     TextAnchor.MiddleCenter

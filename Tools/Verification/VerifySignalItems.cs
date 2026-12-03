@@ -328,12 +328,14 @@ public static class VerifySignalItems
                     && !store.HasUnsaved,
                 "Starting recipes are known without a save write"
             );
-            var cleanup = typeof(SignalHunterApp).GetMethod("LeaveRetiredItems", Private);
+            // The loadout (what is worn and taken along) does the cleaning; it is the app's own object.
+            object loadout = typeof(SignalHunterApp).GetField("loadout", Private).GetValue(front);
+            var cleanup = loadout.GetType().GetMethod("LeaveRetiredItems");
             double now = Time.realtimeSinceStartupAsDouble;
             using (var locked = new FileStream(store.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-                cleanup.Invoke(front, new object[] { now });
+                cleanup.Invoke(loadout, new object[] { now });
             Check(store.Player.Data.inventory.carried.Contains(retired), "Failed save preserves the carried item");
-            cleanup.Invoke(front, new object[] { now + 4 });
+            cleanup.Invoke(loadout, new object[] { now + 4 });
             Check(
                 !store.Player.Data.inventory.carried.Contains(retired) && Owned(store, retired) == 1,
                 "Retry frees the retired slot and preserves its stock"

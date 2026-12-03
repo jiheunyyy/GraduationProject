@@ -14,21 +14,25 @@ English title: **Listen Up! AR Signal Hunter**.
 
 ## 코드
 
-`SignalHunterApp`은 화면과 입력을 연결한다. 메뉴 페이지는 이 클래스를 나눈 아래 파일들이 그린다. 전투·설정·가이드처럼 자기 상태가 있는 화면과 화면 전환, 포획·전투 보상, 제작대는 독립된 클래스이고, 앱은 이들을 만들어 들고 엔진의 호출을 넘겨준다.
+`SignalHunterApp`은 화면과 입력을 연결한다. 제목·홈·하단 바와 페이지 이동, 진행도 연결은 이 클래스를 나눈 아래 파일들에 있다. 메뉴의 각 페이지와 전투·설정·가이드 화면, 화면 전환, 포획·전투 보상, 제작대는 독립된 클래스이고, 앱은 이들을 만들어 들고 엔진과 검증 도구의 호출을 넘겨준다.
 
 | 파일 | 내용 |
 |---|---|
-| `SignalHunterApp.cs` | 제목, 홈, 하단 바, 헌팅 선택, 보스 단계 목록, 뒤로 가기와 종료 |
-| `SignalHunterProgress.cs` | 진행도 저장소와 세션 이벤트 연결, 인벤토리·도감 탭 |
-| `SignalHunterDetail.cs` | 몬스터·보스·마법·아이템의 상세 카드 |
-| `SignalHunterEquipment.cs` | 아이템·장비 탭, 장착과 휴대, 장비가 주는 전투 능력치 |
-| `SignalHunterCrafting.cs`, `CraftingWorkbench.cs` | 제작 실행과 화면, 선택한 레시피와 재료 스크롤 |
+| `SignalHunterApp.cs` | 제목, 홈, 하단 바와 탭, 헌팅 선택, 페이지 이동, 뒤로 가기와 종료 |
+| `SignalHunterProgress.cs` | 진행도 저장소와 세션 이벤트 연결, 보스 단계 입장, 테스트 해금 |
 | `SignalHunterHunter.cs`, `SignalHunterRules.cs` | 저장된 헌터와 검증용 헌터의 차이, 이 게임이 엔진에 주는 진행 규칙 |
 
 같은 폴더의 나머지 파일은 독립된 클래스다.
 
 | 파일 | 내용 |
 |---|---|
+| `MenuState.cs` | 메뉴 페이지들이 함께 쓰는 상태: 선택된 탭, 목록 스크롤, 알림 문구 |
+| `InventoryPage.cs`, `HunterLoadout.cs` | 재료·아이템·장비 탭, 장착과 휴대의 실행과 저장 |
+| `CodexPage.cs` | 몬스터·보스·마법 도감 |
+| `CraftingPage.cs`, `CraftingWorkbench.cs` | 제작 실행과 화면, 선택한 레시피와 재료 스크롤 |
+| `BossStagesPage.cs` | 보스 단계 목록 |
+| `DetailPopup.cs` | 재료·아이템·장비·몬스터·보스·마법의 상세 카드 |
+| `MonsterPortraits.cs` | 도감·상세·보스 목록이 쓰는 몬스터 초상화 |
 | `BattleScreen.cs` | 전투 화면과 탐험 결과 화면 |
 | `SettingsScreen.cs`, `ManualSignSetting.cs` | 설정 팝업, 손동작을 버튼으로 주는 설정의 저장 |
 | `CelebrationPopups.cs` | 레벨 업과 제작 완료 팝업 |
@@ -36,7 +40,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | `CameraGate.cs` | 카메라 권한 요청과 거부 안내 |
 | `SignalHunterFade.cs` | 화면을 가리고 드러내는 시간, 가려진 동안 실행할 동작, 포획 연출 |
 | `EncounterRewards.cs` | 포획 보상 보류·지급·취소와 전투 결과에 따른 진행도 이벤트 생성 |
-| `DetailWidgets.cs`, `BattleWidgets.cs`, `ChargeWidgets.cs` | 상태 없이 인자만으로 그리는 부품: 카드 머리말·칩·능력치 표, 전투 글자·회피 판·보상 목록, AP·BP 표시 |
+| `DetailWidgets.cs`, `BattleWidgets.cs`, `ChargeWidgets.cs`, `GridWidgets.cs` | 상태 없이 인자만으로 그리는 부품: 카드 머리말·칩·능력치 표, 전투 글자·회피 판·보상 목록, AP·BP 표시, 목록 격자와 타일 |
 | `SignalPresentation.cs` | 카탈로그에 연결한 UI·음원 조회 |
 | `SignalSkin.cs` | 이 게임의 스킨: 패널, 버튼, 색 |
 | `SignalAudio.cs` | 메뉴·전투 효과음과 음악 |
