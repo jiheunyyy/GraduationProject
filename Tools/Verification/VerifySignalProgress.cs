@@ -154,25 +154,26 @@ public static class VerifySignalProgress
     {
         const System.Reflection.BindingFlags flags =
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        var tab = typeof(SignalHunterApp).GetField("settingsTab", flags);
-        var asked = typeof(SignalHunterApp).GetField("settingsAsked", flags);
-        var scroll = typeof(SignalHunterApp).GetField("settingsCredits", flags);
+        var tab = typeof(SettingsScreen).GetField("openTab", flags);
+        var asked = typeof(SettingsScreen).GetField("leaveAsked", flags);
+        var scroll = typeof(SettingsScreen).GetField("creditsScroll", flags);
+        var screen = product.Settings;
         hud.OpenSettings();
         try
         {
-            tab.SetValue(product, 1);
-            scroll.SetValue(product, new Vector2(0, 100));
+            tab.SetValue(screen, 1);
+            scroll.SetValue(screen, new Vector2(0, 100));
             hud.OpenSettings();
-            if ((int)tab.GetValue(product) != 1)
+            if ((int)tab.GetValue(screen) != 1)
                 throw new Exception("An already open settings popup lost its tab");
             hud.CloseSettings();
             hud.OpenSettings();
-            if ((int)tab.GetValue(product) != 0 || (Vector2)scroll.GetValue(product) != Vector2.zero)
+            if ((int)tab.GetValue(screen) != 0 || (Vector2)scroll.GetValue(screen) != Vector2.zero)
                 throw new Exception("Reopening settings in the same frame retained the credits tab or scroll");
-            asked.SetValue(product, true);
+            asked.SetValue(screen, true);
             hud.CloseSettings();
             hud.OpenSettings();
-            if ((bool)asked.GetValue(product))
+            if ((bool)asked.GetValue(screen))
                 throw new Exception("Reopening settings retained the previous quit confirmation");
         }
         finally
@@ -360,8 +361,10 @@ public static class VerifySignalProgress
                     "Combined result belongs to the finished exploration"
                 );
                 await Until(() => !product.Fading, "Exploration result fade completed");
-                await Until(() => Hidden<string>(product, "scoreRound") == round, "Combined result drawn");
-                var rows = Hidden<System.Collections.IList>(product, "scoreRows");
+                // The result card is the battle screen's: its rows are read where they are kept.
+                object resultScreen = Hidden<object>(product, "battleScreen");
+                await Until(() => Hidden<string>(resultScreen, "scoreRound") == round, "Combined result drawn");
+                var rows = Hidden<System.Collections.IList>(resultScreen, "scoreRows");
                 var amounts = rows.Cast<object>()
                     .ToDictionary(
                         row => (string)row.GetType().GetField("Name").GetValue(row),

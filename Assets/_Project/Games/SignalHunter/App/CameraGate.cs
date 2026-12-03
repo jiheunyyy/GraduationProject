@@ -3,32 +3,45 @@ using UnityEngine;
 
 namespace SignalHunter
 {
-    // The camera permission. It is asked for with the microphone when the game is first entered from the title;
-    // where AR starts (an exploration, a boss stage) it is asked for again if it is still missing, and a refusal
-    // there shows the way to the app's settings instead of an AR view that never comes up.
-    public sealed partial class SignalHunterApp
+    /// <summary>
+    /// The camera permission. It is asked for with the microphone when the game is first entered from the title;
+    /// where AR starts (an exploration, a boss stage) it is asked for again if it is still missing, and a refusal
+    /// there shows the way to the app's settings instead of an AR view that never comes up.
+    /// </summary>
+    internal sealed class CameraGate
     {
-        string CameraSettingsFailed => Words.permissions.settingsFailed;
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
 
         // What to enter once the camera is allowed; null when nothing waits for an answer.
         System.Action cameraEntry;
-        bool cameraRefused;
         string cameraNote;
+
+        public CameraGate(SignalHunterApp game)
+        {
+            this.game = game;
+            session = game.session;
+        }
+
+        SignalText Words => game.Words;
+
+        /// <summary>The camera was refused and the notice about it is up.</summary>
+        public bool Refused { get; private set; }
 
         /// <summary>
         /// Whether AR may start now. Without the camera permission this asks for it and returns false: the entry runs
         /// when the permission is given, and a refusal opens the notice that leads to the app's settings.
         /// </summary>
-        bool CameraAllowed(System.Action enter)
+        public bool Allowed(System.Action enter)
         {
-            if (!Hunter.NeedsDevice || DevicePermissions.CameraGranted)
+            if (!game.NeedsDevice || DevicePermissions.CameraGranted)
                 return true;
             cameraEntry = enter;
             DevicePermissions.RequestCamera();
             return false;
         }
 
-        void TickPermissions()
+        public void Tick()
         {
             if (cameraEntry == null)
                 return;
@@ -42,25 +55,25 @@ namespace SignalHunter
                 enter();
                 return;
             }
-            cameraRefused = true;
+            Refused = true;
             cameraNote = null;
             SignalAudio.Play("error");
         }
 
-        void CloseCameraNotice()
+        public void CloseNotice()
         {
-            cameraRefused = false;
+            Refused = false;
             cameraNote = null;
         }
 
         /// <summary>The notice after the camera was refused: why it is needed, and the way to the app's settings.</summary>
-        void DrawCameraNotice(float w, float h)
+        public void DrawNotice(float w, float h)
         {
-            if (!cameraRefused)
+            if (!Refused)
                 return;
             if (!session.Opening || session.Boss.Active)
             {
-                CloseCameraNotice();
+                CloseNotice();
                 return;
             }
             if (Event.current.type == EventType.Repaint)
@@ -94,7 +107,7 @@ namespace SignalHunter
                 )
             )
             {
-                CloseCameraNotice();
+                CloseNotice();
                 return;
             }
             if (
@@ -108,13 +121,13 @@ namespace SignalHunter
             )
             {
                 if (DevicePermissions.OpenAppSettings())
-                    CloseCameraNotice();
+                    CloseNotice();
                 else
-                    cameraNote = CameraSettingsFailed;
+                    cameraNote = Words.permissions.settingsFailed;
                 return;
             }
             if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _) && !panel.Contains(Event.current.mousePosition))
-                CloseCameraNotice();
+                CloseNotice();
         }
     }
 }

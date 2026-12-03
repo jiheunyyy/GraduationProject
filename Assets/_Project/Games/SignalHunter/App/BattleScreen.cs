@@ -12,15 +12,32 @@ namespace SignalHunter
     /// bars. Under it: the spell the recognised hand signs make, with its icon. Bottom: start over (small) and cast
     /// (wide, under the thumb).
     /// </summary>
-    public sealed partial class SignalHunterApp : IBattleFrontEnd, IHuntResultFrontEnd
+    internal sealed class BattleScreen
     {
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+        readonly SignalHunterFade fade;
+        readonly ManualSignSetting manualSigns;
+
+        public BattleScreen(SignalHunterApp game, SignalHunterFade fade, ManualSignSetting manualSigns)
+        {
+            this.game = game;
+            session = game.session;
+            this.fade = fade;
+            this.manualSigns = manualSigns;
+        }
+
+        SignalHunterCatalog Catalog => game.catalog;
+        SignalText Words => game.Words;
+        ProgressStore Progress => game.Progress;
+
         static readonly Color BossBar = new Color32(214, 84, 72, 255),
             PlayerBar = new Color32(120, 200, 110, 255);
         Vector2 rewardScroll;
         string rewardShown;
         Dictionary<string, AttackSpellDefinition> spellAssets;
 
-        public void DrawBattle(BossBattleController battle)
+        public void Draw(BossBattleController battle)
         {
             GUI.depth = -110;
             CozyGui.Begin();
@@ -111,6 +128,13 @@ namespace SignalHunter
         string introFor;
         float introAt,
             heldSince = -1;
+
+        /// <summary>
+        /// Whether the words a battle opens with are still up for this encounter, or have only just gone: a guide
+        /// waits for them.
+        /// </summary>
+        public bool IntroShowing(string encounter) =>
+            introFor != encounter || Time.unscaledTime - introAt < IntroBanner + .4f;
 
         void DrawBattleIntro(BossBattleController battle, float w, float h)
         {
@@ -295,12 +319,12 @@ namespace SignalHunter
             // whenever the hand cannot be read just now (recognition waiting to retry or silent, or a PC),
             // so that a battle is never stuck on a camera that does not answer.
             bool readable = session.HandForeground && session.HandForeground.InputAvailable;
-            if (ManualSigns || !readable)
+            if (manualSigns.On || !readable)
             {
                 const float signTall = 62;
                 float signY = bottom - tall - gap - signTall,
                     signWide = (width - gap * 2) / 3;
-                if (!ManualSigns && !session.Desktop)
+                if (!manualSigns.On && !session.Desktop)
                     Say(w, signY - 34, Words.battle.handPaused, 16);
                 for (int i = 0; i < ManualOrder.Length; i++)
                     if (
@@ -364,28 +388,6 @@ namespace SignalHunter
         }
 
         static readonly HandSign[] ManualOrder = { HandSign.Scissors, HandSign.Rock, HandSign.Paper };
-        bool? manualSigns;
-
-        /// <summary>The player's choice (settings) to give the hand signs with buttons instead of the camera. Remembered on the device.</summary>
-        public bool ManualSigns
-        {
-            get
-            {
-                manualSigns ??= PlayerPrefs.GetInt(session.PreferenceKey("ManualSigns"), 0) == 1;
-                return manualSigns.Value;
-            }
-            set
-            {
-                if (ManualSigns == value)
-                    return;
-                manualSigns = value;
-                // Discard an in-flight pose from the previous input mode without hiding the hand mask.
-                if (session.HandForeground)
-                    session.HandForeground.ResetGestureInput();
-                PlayerPrefs.SetInt(session.PreferenceKey("ManualSigns"), value ? 1 : 0);
-                PlayerPrefs.Save();
-            }
-        }
 
         /// <summary>What the hand signs shown so far make: the spell's icon and name once they match one, the signs themselves until then.</summary>
         void DrawSpellSlot(Rect rect, BossBattle fight, string signs, AttackSpellDefinition spell)
@@ -397,7 +399,7 @@ namespace SignalHunter
                 tw = rect.xMax - 14 - tx;
             if (spell)
             {
-                var element = System.Array.Find(catalog.elements, e => e && e.id == spell.elementId);
+                var element = System.Array.Find(Catalog.elements, e => e && e.id == spell.elementId);
                 if (element)
                     CozyGui.Box(new Rect(rect.x + 6, rect.y + 8, 4, rect.height - 22), element.color, 0);
                 if (spell.icon)
@@ -428,7 +430,7 @@ namespace SignalHunter
                     );
                 SignalSkin.Text(
                     new Rect(tx, rect.y + 40, tw, 24),
-                    started ? Words.battle.noSpell :Words.battle.combineSigns,
+                    started ? Words.battle.noSpell : Words.battle.combineSigns,
                     15,
                     true,
                     TextAnchor.MiddleLeft
@@ -470,7 +472,7 @@ namespace SignalHunter
                 rows.Add(new ResultRow(SignalSkin.Icon("gold"), Words.common.gold, "+" + grant.Gold.ToString("N0")));
             foreach (var stack in grant.Loot.Materials)
             {
-                var material = System.Array.Find(catalog.materials, m => m && m.id == stack.Id);
+                var material = System.Array.Find(Catalog.materials, m => m && m.id == stack.Id);
                 rows.Add(
                     new ResultRow(
                         material && material.icon ? material.icon.texture : SignalSkin.Icon(stack.Id),
@@ -481,7 +483,7 @@ namespace SignalHunter
             }
             foreach (string recipeId in grant.Loot.Recipes)
             {
-                var recipe = System.Array.Find(catalog.recipes, r => r && r.id == recipeId);
+                var recipe = System.Array.Find(Catalog.recipes, r => r && r.id == recipeId);
                 string made =
                     !recipe ? recipeId
                     : recipe.resultSpell ? recipe.resultSpell.displayName
@@ -498,13 +500,11 @@ namespace SignalHunter
             }
         }
 
-        const float ResultPad = 18;
-
         /// <summary>
         /// Trying again costs a charge. The orbs as they stand now go above the button (how many are left, and the
         /// countdown to the next one); the price sits inside the button, as it does on every button that spends one.
         /// </summary>
-        float RetryHeight => (catalog.chargesEnabled ? ChargeLine + 8 : 0) + SignalSkin.MainHeight;
+        float RetryHeight => (Catalog.chargesEnabled ? ChargeWidgets.Line + 8 : 0) + SignalSkin.MainHeight;
 
         bool DrawRetry(
             float x,
@@ -517,21 +517,21 @@ namespace SignalHunter
             bool enabled
         )
         {
-            if (catalog.chargesEnabled)
+            if (Catalog.chargesEnabled)
             {
-                DrawCharges(new Rect(x, y, width, ChargeLine), caption, orb, charges);
-                y += ChargeLine + 8;
+                ChargeWidgets.Draw(Progress, new Rect(x, y, width, ChargeWidgets.Line), caption, orb, charges);
+                y += ChargeWidgets.Line + 8;
             }
             // The left of two buttons: the way out stands beside it (DrawLeave).
             var rect = new Rect(x, y, (width - ResultGap) * .5f, SignalSkin.MainHeight);
             bool clicked = SignalSkin.Button(
                 rect,
-                catalog.chargesEnabled ? "" : label,
+                Catalog.chargesEnabled ? "" : label,
                 SignalSkin.Tone.Gold,
                 enabled,
                 24
             );
-            if (catalog.chargesEnabled)
+            if (Catalog.chargesEnabled)
             {
                 Color ink = enabled ? SignalSkin.Ink : new Color(1, 1, 1, .85f);
                 CozyGui.Title(
@@ -542,7 +542,7 @@ namespace SignalHunter
                     TextAnchor.MiddleCenter,
                     true
                 );
-                Cost(new Rect(rect.x, rect.y + 42, rect.width, 20), orb, ink);
+                ChargeWidgets.Cost(new Rect(rect.x, rect.y + 42, rect.width, 20), orb, ink);
             }
             return clicked;
         }
@@ -616,7 +616,7 @@ namespace SignalHunter
             if (won)
             {
                 if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), Words.result.endBoss))
-                    FadeThrough(() => battle.Exit());
+                    fade.Through(() => battle.Exit());
             }
             else
             {
@@ -627,17 +627,17 @@ namespace SignalHunter
                         bw,
                         "BP",
                         "charge_bp",
-                        Progress.BossCharges(Now),
+                        Progress.BossCharges(SignalHunterApp.Now),
                         Words.common.retry,
                         battle.CanRetry
                     )
                 )
                 {
-                    FadeThrough(battle.Retry);
+                    fade.Through(battle.Retry);
                     return;
                 }
                 if (DrawLeave(bx, y, bw, Words.result.endBoss))
-                    FadeThrough(() => battle.Exit());
+                    fade.Through(() => battle.Exit());
             }
         }
 
@@ -704,13 +704,24 @@ namespace SignalHunter
                 SignalSkin.Text(new Rect(bx, y, bw, 28), blocked, 16, true, TextAnchor.MiddleCenter);
                 y += 34;
             }
-            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.ExplorationCharges(Now), Words.common.retry, allowed))
+            if (
+                DrawRetry(
+                    bx,
+                    y,
+                    bw,
+                    "AP",
+                    "charge_ap",
+                    Progress.ExplorationCharges(SignalHunterApp.Now),
+                    Words.common.retry,
+                    allowed
+                )
+            )
             {
-                FadeThrough(session.Restart);
+                fade.Through(session.Restart);
                 return;
             }
             if (DrawLeave(bx, y, bw, Words.result.endExplore))
-                FadeThrough(session.ReturnToOpening);
+                fade.Through(session.ReturnToOpening);
         }
 
         // The rows of the result card, rebuilt once per layout pass: the catch, each quest, the battle, the sum,

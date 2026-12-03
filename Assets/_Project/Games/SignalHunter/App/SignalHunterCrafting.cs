@@ -35,8 +35,8 @@ namespace SignalHunter
             if (result == CraftStatus.Completed)
             {
                 notice = "";
-                ShowCrafted(recipe);
-                QueueCraftGuide(recipe);
+                celebrations.ShowCrafted(recipe);
+                guides.QueueCraft(recipe);
             }
             else
             {

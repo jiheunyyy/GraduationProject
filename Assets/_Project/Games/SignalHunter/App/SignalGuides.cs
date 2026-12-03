@@ -4,7 +4,7 @@ namespace SignalHunter
 {
     /// <summary>
     /// The names the guide is wired by. A guide's id says which moment brings it up (the code decides when, see
-    /// SignalHunterGuide); a mark names a control a guide may point at (the screen that draws the control sets it).
+    /// GuideOverlay); a mark names a control a guide may point at (the screen that draws the control sets it).
     /// What the guides say is not here: it is data, in the catalog's GuideBook.
     /// </summary>
     public static class SignalGuides

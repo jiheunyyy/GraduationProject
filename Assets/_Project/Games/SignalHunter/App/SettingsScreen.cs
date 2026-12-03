@@ -12,32 +12,48 @@ namespace SignalHunter
     /// to the privacy policy under them.
     /// Opening, closing and pausing stay with the shared FlowHud; this only draws.
     /// </summary>
-    public sealed partial class SignalHunterApp : ISettingsFrontEnd
+    public sealed class SettingsScreen
     {
-        int settingsTab;
-        bool settingsAsked;
-        Vector2 settingsCredits;
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+        readonly SignalHunterFade fade;
+        readonly ManualSignSetting manualSigns;
+        int openTab;
+        bool leaveAsked;
+        Vector2 creditsScroll;
+
+        internal SettingsScreen(SignalHunterApp game, SignalHunterFade fade, ManualSignSetting manualSigns)
+        {
+            this.game = game;
+            session = game.session;
+            this.fade = fade;
+            this.manualSigns = manualSigns;
+        }
+
+        SignalText Words => game.Words;
+
         // The tabs of the settings popup, in the order they are drawn.
         const int GeneralTab = 0,
             CreditsTab = 1;
         string[] SettingsTabs => Words.settings.tabs;
 
-        public void OnSettingsOpened()
+        /// <summary>The popup was opened: it starts on its first tab, with nothing asked.</summary>
+        public void Opened()
         {
-            settingsTab = GeneralTab;
-            settingsAsked = false;
-            settingsCredits = Vector2.zero;
+            openTab = GeneralTab;
+            leaveAsked = false;
+            creditsScroll = Vector2.zero;
         }
 
-        public void DrawSettings(float w, float h)
+        public void Draw(float w, float h)
         {
             var hud = session.FlowHud;
             CozyGui.Scrim(w, h, SignalSkin.Scrim);
             var panel = SignalSkin.PopupRect(w, h);
             if (HuntHud.DismissOutside(panel, Event.current))
             {
-                if (settingsAsked)
-                    settingsAsked = false;
+                if (leaveAsked)
+                    leaveAsked = false;
                 else
                     hud.CloseSettings();
                 return;
@@ -55,7 +71,7 @@ namespace SignalHunter
                 y = a.y;
             DrawSettingsTabs(a, tabWidth, y);
             y += 42 + 18;
-            if (settingsTab == CreditsTab)
+            if (openTab == CreditsTab)
             {
                 DrawCredits(hud, a, y);
                 return;
@@ -64,7 +80,7 @@ namespace SignalHunter
                 haptics = Switch(a, ref y, Words.settings.haptics, hud.HapticsOn, CozyIcon.Vibration);
             hud.SetOutput(sound, haptics);
             // For a place where the camera cannot read a hand (poor light, a hand that is busy): the signs as buttons in a battle.
-            ManualSigns = Switch(a, ref y, Words.settings.manualSigns, ManualSigns, CozyIcon.Target);
+            manualSigns.On = Switch(a, ref y, Words.settings.manualSigns, manualSigns.On, CozyIcon.Target);
 
             DrawLeaveAction(hud, a);
         }
@@ -75,11 +91,11 @@ namespace SignalHunter
             for (int i = 0; i < SettingsTabs.Length; i++)
             {
                 var tab = new Rect(a.x + i * tabWidth, y, tabWidth, 42);
-                bool open = settingsTab == i;
+                bool open = openTab == i;
                 if (CozyGui.Clickable(tab, !open, out _))
                 {
-                    settingsTab = i;
-                    settingsAsked = false;
+                    openTab = i;
+                    leaveAsked = false;
                     SignalAudio.Play("click", .7f);
                 }
                 SignalSkin.Text(tab, SettingsTabs[i], 20, !open, TextAnchor.MiddleCenter, true);
@@ -107,9 +123,9 @@ namespace SignalHunter
             string credits = hud.CreditsText;
             float width = a.width - 20,
                 height = CozyGui.TextHeight(credits, width, 16);
-            settingsCredits = GUI.BeginScrollView(
+            creditsScroll = GUI.BeginScrollView(
                 new Rect(a.x, y, a.width, bottom - y),
-                settingsCredits,
+                creditsScroll,
                 new Rect(0, 0, width, height)
             );
             SignalSkin.Text(new Rect(0, 0, width, height), credits, 16, true, TextAnchor.UpperLeft);
@@ -131,7 +147,7 @@ namespace SignalHunter
                 : hunting ? Words.settings.giveUpHunt
                 : Words.common.quitConfirm;
             var button = DetailButton(a);
-            if (!settingsAsked)
+            if (!leaveAsked)
             {
                 if (
                     SignalSkin.Button(
@@ -143,7 +159,7 @@ namespace SignalHunter
                         fighting || hunting ? CozyIcon.Back : CozyIcon.Power
                     )
                 )
-                    settingsAsked = true;
+                    leaveAsked = true;
                 return;
             }
             SignalSkin.Text(
@@ -165,7 +181,7 @@ namespace SignalHunter
                 )
             )
             {
-                settingsAsked = false;
+                leaveAsked = false;
                 return;
             }
             if (
@@ -178,14 +194,14 @@ namespace SignalHunter
                 )
             )
                 return;
-            settingsAsked = false;
+            leaveAsked = false;
             hud.CloseSettings();
             if (fighting)
-                FadeThrough(() => battle.Exit(!battle.Captured));
+                fade.Through(() => battle.Exit(!battle.Captured));
             else if (hunting)
-                FadeThrough(session.AbandonHunt);
+                fade.Through(session.AbandonHunt);
             else
-                QuitGame();
+                SignalHunterApp.QuitGame();
         }
 
         /// <summary>One row of settings: a line icon, what it is, and a switch against the right edge. The whole row takes the tap.</summary>

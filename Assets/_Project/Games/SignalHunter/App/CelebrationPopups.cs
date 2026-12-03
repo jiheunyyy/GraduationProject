@@ -16,8 +16,21 @@ namespace SignalHunter
     /// Something made at the workbench happens often and is a small card in the middle of the page: what was made
     /// in a golden frame, its name and what it is worth; it is shown at once.
     /// </summary>
-    public sealed partial class SignalHunterApp
+    internal sealed class CelebrationPopups
     {
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+
+        public CelebrationPopups(SignalHunterApp game)
+        {
+            this.game = game;
+            session = game.session;
+        }
+
+        SignalHunterCatalog Catalog => game.catalog;
+        SignalText Words => game.Words;
+        ProgressStore Progress => game.Progress;
+
         int levelUpFrom,
             levelUpTo;
         float levelUpAt = -1,
@@ -26,12 +39,14 @@ namespace SignalHunter
         RecipeDefinition craftedRecipe;
         readonly List<ResultRow> levelUpRows = new List<ResultRow>(),
             craftedRows = new List<ResultRow>();
-        bool OnMenu => session.Opening && CurrentPage != Page.Title && !session.Boss.Active;
-        bool LevelUpShowing => levelUpTo > levelUpFrom && OnMenu;
-        bool CraftedShowing => craftedRecipe && OnMenu;
+        public bool LevelUpShowing => levelUpTo > levelUpFrom && game.OnMenu;
+        public bool CraftedShowing => craftedRecipe && game.OnMenu;
+
+        /// <summary>One of the two is up: the page under it takes no input.</summary>
+        public bool Showing => LevelUpShowing || CraftedShowing;
 
         /// <summary>Remembers a reward's level up until the menu can show it.</summary>
-        void NoteLevelUp(ExperienceGrant grant)
+        public void NoteLevelUp(ExperienceGrant grant)
         {
             if (!grant.LeveledUp)
                 return;
@@ -146,7 +161,7 @@ namespace SignalHunter
             return CozyGui.Clickable(new Rect(0, 0, w, h), age > .5f, out _);
         }
 
-        void DrawLevelUp(float w, float h)
+        public void DrawLevelUp(float w, float h)
         {
             if (!LevelUpShowing || CraftedShowing)
                 return;
@@ -159,7 +174,7 @@ namespace SignalHunter
             if (Event.current.type == EventType.Layout)
             {
                 levelUpRows.Clear();
-                int health = catalog.healthPerLevel * (levelUpTo - levelUpFrom);
+                int health = Catalog.healthPerLevel * (levelUpTo - levelUpFrom);
                 if (health > 0)
                     levelUpRows.Add(
                         new ResultRow(SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + health)
@@ -203,7 +218,7 @@ namespace SignalHunter
             }
         }
 
-        void DrawCrafted(float w, float h)
+        public void DrawCrafted(float w, float h)
         {
             if (!CraftedShowing)
                 return;
@@ -281,7 +296,7 @@ namespace SignalHunter
             craftedRows.Clear();
             if (spell)
             {
-                var element = catalog.elements.FirstOrDefault(e => e && e.id == spell.elementId);
+                var element = Catalog.elements.FirstOrDefault(e => e && e.id == spell.elementId);
                 craftedRows.Add(
                     new ResultRow(
                         SignalSkin.Icon("element_" + (element ? element.id : "none")),

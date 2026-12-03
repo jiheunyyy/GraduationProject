@@ -18,7 +18,7 @@ namespace SignalHunter
         public EncounterRewards Rewards { get; private set; }
 
         /// <summary>This game's screen text (the catalog names the asset).</summary>
-        SignalText Words => catalog.text;
+        internal SignalText Words => catalog.text;
         string StorageHint => Words.progress.storageBusy;
 
         readonly Dictionary<string, MonsterPortrait> previews = new Dictionary<string, MonsterPortrait>();
@@ -49,7 +49,7 @@ namespace SignalHunter
             return portrait.Use();
         }
 
-        static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
         void InitializeProgress()
         {
@@ -74,7 +74,7 @@ namespace SignalHunter
             session.HuntStarted += OnHuntStarted;
             session.ExperienceRewardReady += OnRoundReward;
             session.Capture.Unavailable += OnCapturedBattleUnavailable;
-            session.Capture.Hold = HoldCapturedBattle;
+            session.Capture.Hold = fade.HoldCapture;
             session.HuntItemUsed += OnHuntItemUsed;
             session.HuntAbandoned += OnHuntAbandoned;
             EnsureStartingKit();
@@ -396,7 +396,7 @@ namespace SignalHunter
 
         public bool BeginStage(int stage)
         {
-            if (!StageAllowed(stage) || !CameraAllowed(() => BeginStage(stage)))
+            if (!StageAllowed(stage) || !cameraGate.Allowed(() => BeginStage(stage)))
                 return false;
             var selected = catalog.bosses[stage - 1];
             Hunter.Forget(RewardIds.BattlePrefix);

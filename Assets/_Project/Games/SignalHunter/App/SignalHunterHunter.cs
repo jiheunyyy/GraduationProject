@@ -165,7 +165,7 @@ namespace SignalHunter
                 return false;
             }
 
-            public void Record(ProgressEvent progressEvent) => app.NoteLevelUp(Progress.Apply(progressEvent));
+            public void Record(ProgressEvent progressEvent) => app.celebrations.NoteLevelUp(Progress.Apply(progressEvent));
 
             public void Forget(params string[] resultPrefixes) => Progress.ForgetResults(resultPrefixes);
 

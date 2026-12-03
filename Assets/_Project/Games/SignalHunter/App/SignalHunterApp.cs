@@ -7,7 +7,12 @@ namespace SignalHunter
     /// <summary>Signal Hunter's product flow. Hunt, AR and combat are supplied by the existing session host.</summary>
     [DefaultExecutionOrder(-250)]
     [RequireComponent(typeof(HuntSession))]
-    public sealed partial class SignalHunterApp : MonoBehaviour, IGameFrontEnd
+    public sealed partial class SignalHunterApp
+        : MonoBehaviour,
+            IGameFrontEnd,
+            ISettingsFrontEnd,
+            IBattleFrontEnd,
+            IHuntResultFrontEnd
     {
         public HuntSession session;
 
@@ -42,26 +47,65 @@ namespace SignalHunter
         Page afterOpening = Page.Home;
 
         SignalHunterFade fade;
+        ManualSignSetting manualSigns;
+        CameraGate cameraGate;
+        CelebrationPopups celebrations;
+        BattleScreen battleScreen;
+        GuideOverlay guides;
+        ManualWindow manualWindow;
+
+        /// <summary>Verifications turn the guide off: it would stand in front of what they drive.</summary>
+        public bool GuidesEnabled { get; set; } = true;
+
+        /// <summary>Whether the guide teaches this hunter (the first-time cards and pointers).</summary>
+        internal bool Guided => Hunter.Guided;
+
+        /// <summary>
+        /// The menu page is all that is up: past the title, with nothing open over it. A guide waits for this.
+        /// </summary>
+        internal bool MenuClear =>
+            CurrentPage != Page.Title
+            && titleLeft < 0
+            && !HuntMenuOpen
+            && !PopupOpen
+            && !celebrations.Showing
+            && !DetailShowing
+            && !quitAsked
+            && !cameraGate.Refused
+            && !manualWindow.Open;
+
+        public void DrawBattle(BossBattleController battle) => battleScreen.Draw(battle);
+
+        public void DrawHuntResult(HuntRound round, float w, float h) => battleScreen.DrawHuntResult(round, w, h);
+
+        /// <summary>Whether the hand signs are given with buttons instead of the camera (see ManualSignSetting).</summary>
+        public bool ManualSigns
+        {
+            get => manualSigns.On;
+            set => manualSigns.On = value;
+        }
+
+        /// <summary>The settings popup, the same wherever it is opened; FlowHud opens, closes and pauses, this draws.</summary>
+        public SettingsScreen Settings { get; private set; }
+
+        public void OnSettingsOpened() => Settings.Opened();
+
+        public void DrawSettings(float w, float h) => Settings.Draw(w, h);
+
+        /// <summary>On the menu proper: past the title, and not in a hunt or a battle.</summary>
+        internal bool OnMenu => session.Opening && CurrentPage != Page.Title && !session.Boss.Active;
+
+        /// <summary>Whether this hunter's device is asked for its permissions (the verification's open hunter is not).</summary>
+        internal bool NeedsDevice => Hunter.NeedsDevice;
         /// <summary>Enables transitions when previewing them with verification saves disabled.</summary>
         public bool FadeInVerification;
         public bool Fading => fade != null && fade.Fading;
         public float FadeAlpha => fade?.Alpha ?? 0;
-        bool SkipFade => !Hunter.Fades && !FadeInVerification;
         bool CameraSees => session.Viewer.Tracking;
-
-        void FadeThrough(System.Action change, System.Func<bool> ready = null)
-        {
-            if (SkipFade)
-                change();
-            else
-                fade.Begin(change, ready);
-        }
-
-        bool HoldCapturedBattle(HuntRound round) => !SkipFade && fade.HoldCapture(round);
 
         void OnGUI()
         {
-            DrawGuide();
+            guides?.Draw();
             fade?.Draw();
         }
 
@@ -74,7 +118,14 @@ namespace SignalHunter
             session.gameIdentity.Validate();
             // The layout event is kept: without it Unity does not order this behaviour by its GUI depth, and the
             // guide and the fade must be drawn over every other screen.
-            fade = new SignalHunterFade(() => session.Boss.Active);
+            fade = new SignalHunterFade(() => session.Boss.Active, () => !Hunter.Fades && !FadeInVerification);
+            manualSigns = new ManualSignSetting(session);
+            Settings = new SettingsScreen(this, fade, manualSigns);
+            cameraGate = new CameraGate(this);
+            celebrations = new CelebrationPopups(this);
+            battleScreen = new BattleScreen(this, fade, manualSigns);
+            guides = new GuideOverlay(this, battleScreen);
+            manualWindow = new ManualWindow(this, guides);
             session.FrontEnd = this;
             gameObject.AddComponent<SignalAudio>().Initialize(catalog.presentation);
             SignalSkin.Apply(catalog.presentation);
@@ -86,8 +137,8 @@ namespace SignalHunter
         void Update()
         {
             TickProgress();
-            TickPermissions();
-            TickGuides();
+            cameraGate.Tick();
+            guides.Tick();
             fade.Tick();
             var battle = session.Boss;
             if (
@@ -98,7 +149,7 @@ namespace SignalHunter
                 && battle.Battle.Finished
                 && battle.LastResult != null
             )
-                FadeThrough(() => battle.Exit(false));
+                fade.Through(() => battle.Exit(false));
             // Development aid (see DeveloperTools): F9 opens everything on this save and leaves the crafting to do by
             // hand; Shift+F9 also crafts everything once (see UnlockEverythingForTesting).
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
@@ -113,7 +164,7 @@ namespace SignalHunter
                 OnBackKey();
             // F10 shows the level-up popup for the level the save is at (nothing changes), to look at it at any level.
             if (developerKeys && keyboard.f10Key.wasPressedThisFrame)
-                PreviewLevelUp(Mathf.Max(1, Progress.Player.Level - 1), Mathf.Max(2, Progress.Player.Level));
+                celebrations.PreviewLevelUp(Mathf.Max(1, Progress.Player.Level - 1), Mathf.Max(2, Progress.Player.Level));
             SignalAudio.Music(Hunter.Music ? MusicFor(session) : null);
             if (session.Opening && !wasOpening && CurrentPage != Page.Title)
             {
@@ -155,8 +206,8 @@ namespace SignalHunter
             listScroll = Vector2.zero;
             notice = "";
             detail = null;
-            CloseManual();
-            CloseCrafted();
+            manualWindow.Close();
+            celebrations.CloseCrafted();
         }
 
         /// <summary>Home's hunt choice (탐험 / 토벌): a popup over the home screen, not a page of its own.</summary>
@@ -184,7 +235,7 @@ namespace SignalHunter
         }
 
         /// <summary>Settings or the records are open over the menu: the menu under them takes no action.</summary>
-        bool PopupOpen => session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen;
+        internal bool PopupOpen => session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen;
 
         /// <summary>Whether a hunt can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
         bool ExplorationAllowed()
@@ -202,7 +253,7 @@ namespace SignalHunter
 
         public void BeginExploration()
         {
-            if (!ExplorationAllowed() || !CameraAllowed(BeginExploration))
+            if (!ExplorationAllowed() || !cameraGate.Allowed(BeginExploration))
                 return;
             session.FlowHud.StartGame();
         }
@@ -218,14 +269,14 @@ namespace SignalHunter
         // fade only starts on a way that is open; once the permission is given the same entry runs again.
         void EnterExploration()
         {
-            if (ExplorationAllowed() && CameraAllowed(EnterExploration))
-                FadeThrough(BeginExploration, () => CameraSees);
+            if (ExplorationAllowed() && cameraGate.Allowed(EnterExploration))
+                fade.Through(BeginExploration, () => CameraSees);
         }
 
         void EnterStage(int stage)
         {
-            if (StageAllowed(stage) && CameraAllowed(() => EnterStage(stage)))
-                FadeThrough(() => BeginStage(stage), () => session.Boss.BattleRoot != null);
+            if (StageAllowed(stage) && cameraGate.Allowed(() => EnterStage(stage)))
+                fade.Through(() => BeginStage(stage), () => session.Boss.BattleRoot != null);
         }
 
         // The title screen has no button: the logo drops in over the scenery and a touch anywhere washes the
@@ -335,9 +386,9 @@ namespace SignalHunter
             if (Fading)
                 return;
             // A guide card is the topmost thing: the back key reads it on.
-            if (GuideShowing)
+            if (guides.Showing)
             {
-                AdvanceGuide();
+                guides.Advance();
                 return;
             }
             if (!session.Opening || session.Boss.Active)
@@ -355,14 +406,14 @@ namespace SignalHunter
                 quitAsked = false;
                 return;
             }
-            if (cameraRefused)
+            if (cameraGate.Refused)
             {
-                CloseCameraNotice();
+                cameraGate.CloseNotice();
                 return;
             }
-            if (manualOpen)
+            if (manualWindow.Open)
             {
-                CloseManual();
+                manualWindow.Close();
                 return;
             }
             if (session.FlowHud.SettingsOpen)
@@ -370,14 +421,14 @@ namespace SignalHunter
                 session.FlowHud.CloseSettings();
                 return;
             }
-            if (CraftedShowing)
+            if (celebrations.CraftedShowing)
             {
-                CloseCrafted();
+                celebrations.CloseCrafted();
                 return;
             }
-            if (LevelUpShowing)
+            if (celebrations.LevelUpShowing)
             {
-                CloseLevelUp();
+                celebrations.CloseLevelUp();
                 return;
             }
             if (DetailShowing)
@@ -399,7 +450,7 @@ namespace SignalHunter
             SignalAudio.Play("click");
         }
 
-        static void QuitGame()
+        internal static void QuitGame()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
@@ -467,7 +518,7 @@ namespace SignalHunter
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
             bool inert = CozyGui.Inert;
-            if (LevelUpShowing || CraftedShowing || DetailShowing || quitAsked || cameraRefused || manualOpen)
+            if (celebrations.Showing || DetailShowing || quitAsked || cameraGate.Refused || manualWindow.Open)
                 CozyGui.Inert = true;
             try
             {
@@ -478,10 +529,10 @@ namespace SignalHunter
                 CozyGui.Inert = inert;
             }
             DrawDetail(w, h);
-            DrawLevelUp(w, h);
-            DrawCrafted(w, h);
-            DrawManualWindow(w, h);
-            DrawCameraNotice(w, h);
+            celebrations.DrawLevelUp(w, h);
+            celebrations.DrawCrafted(w, h);
+            manualWindow.Draw(w, h);
+            cameraGate.DrawNotice(w, h);
             DrawQuitAsk(w, h);
             DrawTitleWash(w, h);
         }
@@ -589,8 +640,7 @@ namespace SignalHunter
         static readonly Page[] BarPages = { Page.Home, Page.Inventory, Page.Codex, Page.Crafting };
         static readonly string[] BarIcons = { "menu_home", "menu_inventory", "menu_codex", "menu_crafting" };
         string[] BarLabels => Words.home.bar;
-        const float BarHeight = 88,
-            ChargeLine = 40;
+        const float BarHeight = 88;
 
         // What each page's tabs stand for, in the order they are drawn. The selected one is `tab`, an index into
         // the page's row: the labels below are written in the order of these names.
@@ -668,13 +718,19 @@ namespace SignalHunter
         void DrawBossStages(float ix, float iy, float iw, float ih)
         {
             // Only BP is spent here. Each stage shows who waits there, like the codex: a silhouette until it opens.
-            DrawCharges(new Rect(ix, iy, iw, ChargeLine), "BP", "charge_bp", Progress.BossCharges(Now));
+            ChargeWidgets.Draw(
+                Progress,
+                new Rect(ix, iy, iw, ChargeWidgets.Line),
+                "BP",
+                "charge_bp",
+                Progress.BossCharges(Now)
+            );
             const float row = 120,
                 tall = 108,
                 portrait = 84;
-            float listTop = iy + ChargeLine + 12,
+            float listTop = iy + ChargeWidgets.Line + 12,
                 content = catalog.bosses.Length * row - (row - tall),
-                room = ih - ChargeLine - 12 - (string.IsNullOrEmpty(notice) ? 0 : 68);
+                room = ih - ChargeWidgets.Line - 12 - (string.IsNullOrEmpty(notice) ? 0 : 68);
             bool scrolls = content > room + .5f;
             float listHeight = scrolls ? Mathf.Max(80, room) : content,
                 cardWidth = scrolls ? iw - 25 : iw;
@@ -743,7 +799,7 @@ namespace SignalHunter
                     );
                     CozyIcons.Draw(new Rect(card.xMax - 14 - 18, card.y + 29, 18, 18), CozyIcon.Play, SignalSkin.Ink);
                     if (catalog.chargesEnabled)
-                        Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
+                        ChargeWidgets.Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
                 }
                 else
                     SignalSkin.DrawIcon(new Rect(bx + button - 44, card.y + 34, 32, 32), SignalSkin.Icon("lock"), true);
@@ -755,46 +811,6 @@ namespace SignalHunter
             }
             GUI.EndScrollView();
             SignalSkin.Text(new Rect(ix, listTop + listHeight + 8, iw, 60), notice, 17, true);
-        }
-
-        /// <summary>AP or BP as orbs; where there is room, also the minutes until the next one comes back.</summary>
-        void DrawCharges(
-            Rect rect,
-            string caption,
-            string orb,
-            ActionCharges charges,
-            bool boxed = true,
-            Color? ink = null
-        )
-        {
-            // The countdown to the next orb, minutes and seconds, while one is missing.
-            long seconds = Progress.SecondsToNextCharge(charges, Now);
-            SignalSkin.Charges(
-                rect,
-                caption,
-                orb,
-                charges.current,
-                Progress.ChargeMaximum,
-                seconds > 0 ? $"{seconds / 60:00}:{seconds % 60:00}" : null,
-                boxed,
-                ink
-            );
-        }
-
-        /// <summary>What an action takes, inside its button: one orb and the count.</summary>
-        static void Cost(Rect row, string orb, Color ink)
-        {
-            const float size = SignalSkin.OrbSize;
-            float x = row.center.x - (size + 5 + 12) * .5f;
-            SignalSkin.DrawIcon(new Rect(x, row.center.y - size * .5f, size, size), SignalSkin.Icon(orb), false, true);
-            CozyGui.Title(
-                new Rect(x + size + 5, row.y - 2, 24, row.height + 4),
-                "1",
-                18,
-                ink,
-                TextAnchor.MiddleLeft,
-                true
-            );
         }
 
         const float StatusHeight = 136;
@@ -841,14 +857,15 @@ namespace SignalHunter
             session.Marks.Set(SignalGuides.MarkManual, manual);
             // Drawn like the gear beside it: the icon itself, same size and colour.
             if (SignalSkin.BareIcon(manual, CozyIcon.Info, SignalSkin.Light, 4))
-                OpenManual();
+                manualWindow.Show();
             // What can be spent, written on the wood: AP and BP as orbs with the countdown to the next one under
             // them, and gold at the right edge with its coin.
             float spendY = y + 68;
             const float slot = 164,
                 lines = 44;
             session.Marks.Set(SignalGuides.MarkCharges, new Rect(left, spendY, slot * 2 + 6, lines));
-            DrawCharges(
+            ChargeWidgets.Draw(
+                Progress,
                 new Rect(left, spendY, slot, lines),
                 "AP",
                 "charge_ap",
@@ -856,7 +873,8 @@ namespace SignalHunter
                 false,
                 SignalSkin.Light
             );
-            DrawCharges(
+            ChargeWidgets.Draw(
+                Progress,
                 new Rect(left + slot + 6, spendY, slot, lines),
                 "BP",
                 "charge_bp",
@@ -929,7 +947,7 @@ namespace SignalHunter
                     true
                 );
                 if (catalog.chargesEnabled)
-                    Cost(new Rect(rect.x, rect.y + 108, rect.width, 22), orb, ink);
+                    ChargeWidgets.Cost(new Rect(rect.x, rect.y + 108, rect.width, 22), orb, ink);
                 return clicked;
             }
             if (Choice(panel.x + pad, Words.home.explore, "action_explore", "charge_ap", SignalSkin.Tone.Gold))

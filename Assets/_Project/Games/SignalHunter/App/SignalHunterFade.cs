@@ -22,6 +22,7 @@ namespace SignalHunter
         }
 
         readonly Func<bool> battleReady;
+        readonly Func<bool> skip;
         Phase phase;
         int fadeCoveredFrame;
         float fadeSince;
@@ -29,7 +30,21 @@ namespace SignalHunter
         Func<bool> fadeReady;
         public bool Fading => phase != Phase.Idle;
 
-        public SignalHunterFade(Func<bool> battleReady) => this.battleReady = battleReady;
+        /// <summary>While <paramref name="skip"/> says so (a session without transitions), changes are made at once.</summary>
+        public SignalHunterFade(Func<bool> battleReady, Func<bool> skip)
+        {
+            this.battleReady = battleReady;
+            this.skip = skip;
+        }
+
+        /// <summary>Makes the change under the fade, or at once where transitions are off.</summary>
+        public void Through(Action change, Func<bool> ready = null)
+        {
+            if (skip())
+                change();
+            else
+                Begin(change, ready);
+        }
 
         /// <summary>How black the screen is now (0..1).</summary>
         public float Alpha =>
@@ -131,6 +146,8 @@ namespace SignalHunter
         /// </summary>
         public bool HoldCapture(HuntRound round)
         {
+            if (skip())
+                return false;
             if (!ReferenceEquals(caughtRound, round))
             {
                 caughtRound = round;

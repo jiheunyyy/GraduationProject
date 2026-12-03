@@ -224,6 +224,9 @@ namespace SignalHunter
         }
 
         /// <summary>One line of a result list: what it is against the left edge (with its picture), how much against the right.</summary>
+        /// <summary>Space inside the sheet a result list stands on.</summary>
+        internal const float ResultPad = 18;
+
         internal readonly struct ResultRow
         {
             public readonly Texture2D Icon;

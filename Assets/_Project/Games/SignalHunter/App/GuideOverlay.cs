@@ -3,19 +3,28 @@ using System.Collections.Generic;
 using ArHunt;
 using ArHunt.Core;
 using UnityEngine;
-using static SignalHunter.DetailWidgets;
 
 namespace SignalHunter
 {
-    // The guide: what the game teaches the first time its moment comes. A card says a rule in two lines; after it
-    // the screen goes dim and the controls of that screen are pointed at one by one; a band says a rule during the
-    // hunt without stopping it. Each is shown once (remembered on the device) and all of them can be read again
-    // in the manual, which home's "i" opens. What they say is data (the catalog's GuideBook); this file decides
-    // when one comes up and draws it.
-    public sealed partial class SignalHunterApp
+    /// <summary>
+    /// The guide: what the game teaches the first time its moment comes. A card says a rule in two lines; after it
+    /// the screen goes dim and the controls of that screen are pointed at one by one; a band says a rule during the
+    /// hunt without stopping it. Each is shown once (remembered on the device) and all of them can be read again
+    /// in the manual (ManualWindow). What they say is data (the catalog's GuideBook); this decides when one comes
+    /// up and draws it.
+    /// </summary>
+    internal sealed class GuideOverlay
     {
-        /// <summary>Verifications turn the guide off: it would stand in front of what they drive.</summary>
-        public bool GuidesEnabled { get; set; } = true;
+        readonly SignalHunterApp game;
+        readonly HuntSession session;
+        readonly BattleScreen battle;
+
+        public GuideOverlay(SignalHunterApp game, BattleScreen battle)
+        {
+            this.game = game;
+            session = game.session;
+            this.battle = battle;
+        }
 
         const float BandSeconds = 6,
             // A touch that closed the screen before must not also close the card that comes up under it.
@@ -42,7 +51,7 @@ namespace SignalHunter
         // The guide for what was just made, held until its popup is closed.
         string afterCraft;
 
-        GuideBook Book => catalog.guides;
+        GuideBook Book => game.catalog.guides;
         string GuidesKey => session.PreferenceKey("GuidesSeen");
         HashSet<string> SeenGuides =>
             seenGuides ??= new HashSet<string>(
@@ -50,23 +59,24 @@ namespace SignalHunter
             );
 
         /// <summary>A card or a pointer is up: the game under it waits.</summary>
-        public bool GuideShowing => guide != null && !guide.band;
+        public bool Showing => guide != null && !guide.band;
 
         /// <summary>The guide on the screen now (a card, a pointer or a band), or null.</summary>
-        public Guide CurrentGuide => guide;
+        public Guide Current => guide;
 
         /// <summary>The guide of that name if it has not been shown yet, otherwise null.</summary>
         Guide Fresh(string id) => SeenGuides.Contains(id) ? null : Book.Find(id);
 
         /// <summary>Forgets what was shown: every guide comes up again at its moment.</summary>
-        public void ReplayGuides()
+        public void Replay()
         {
             SeenGuides.Clear();
             PlayerPrefs.DeleteKey(GuidesKey);
             PlayerPrefs.Save();
         }
 
-        void QueueCraftGuide(RecipeDefinition recipe)
+        /// <summary>Something was made: its guide comes up once the popup about it is closed.</summary>
+        public void QueueCraft(RecipeDefinition recipe)
         {
             if (recipe && recipe.resultItem)
                 afterCraft = recipe.resultItem.kind == ItemKind.Consumable ? SignalGuides.Bag : SignalGuides.Gear;
@@ -100,7 +110,8 @@ namespace SignalHunter
             session.Pauses.Set(PauseReason.Guide, false);
         }
 
-        void AdvanceGuide()
+        /// <summary>On to the next control the guide points at, or done (a touch anywhere, and the back key).</summary>
+        public void Advance()
         {
             if (guide == null || Time.unscaledTime - guideSince < GuideGrace)
                 return;
@@ -118,13 +129,13 @@ namespace SignalHunter
             CloseGuide();
         }
 
-        void TickGuides()
+        public void Tick()
         {
             if (guide != null && guide.band && Time.unscaledTime >= bandUntil)
                 guide = null;
-            if (GuideShowing)
+            if (Showing)
                 return;
-            if (!GuidesEnabled || !Hunter.Guided || Fading || Progress == null)
+            if (!game.GuidesEnabled || !game.Guided || game.Fading || game.Progress == null)
             {
                 guide = null;
                 return;
@@ -146,12 +157,7 @@ namespace SignalHunter
             {
                 var fight = boss.Battle;
                 // Not over the words a battle opens with.
-                if (
-                    fight == null
-                    || PopupOpen
-                    || introFor != boss.Encounter?.Id
-                    || Time.unscaledTime - introAt < IntroBanner + .4f
-                )
+                if (fight == null || game.PopupOpen || battle.IntroShowing(boss.Encounter?.Id))
                     return null;
                 if (fight.Phase == BattlePhase.BossTell)
                     return Fresh(SignalGuides.Dodge);
@@ -162,7 +168,7 @@ namespace SignalHunter
             }
             if (session.Opening)
                 return MenuGuide();
-            if (PopupOpen)
+            if (game.PopupOpen)
                 return null;
             // The preparation cards are the phone's; a PC goes straight to the round.
             if (session.Simulation == null)
@@ -191,18 +197,7 @@ namespace SignalHunter
         Guide MenuGuide()
         {
             // Under nothing else: a guide waits for the title to clear and for every popup to be closed.
-            if (
-                CurrentPage == Page.Title
-                || titleLeft >= 0
-                || HuntMenuOpen
-                || PopupOpen
-                || LevelUpShowing
-                || CraftedShowing
-                || DetailShowing
-                || quitAsked
-                || cameraRefused
-                || manualOpen
-            )
+            if (!game.MenuClear)
                 return null;
             if (afterCraft != null)
             {
@@ -213,13 +208,13 @@ namespace SignalHunter
             }
             // On home, once there is something to craft with, the workbench is pointed out (the bench itself says
             // the rest on its own page).
-            return CurrentPage != Page.Home ? null
+            return game.CurrentPage != SignalHunterApp.Page.Home ? null
                 : Fresh(SignalGuides.Home)
-                    ?? (Progress.Player.Data.inventory.materials.Count > 0 ? Fresh(SignalGuides.Craft) : null);
+                    ?? (game.Progress.Player.Data.inventory.materials.Count > 0 ? Fresh(SignalGuides.Craft) : null);
         }
 
         /// <summary>Drawn over every other screen and asked first for every touch: nothing under a card takes it.</summary>
-        void DrawGuide()
+        public void Draw()
         {
             if (guide == null)
                 return;
@@ -332,7 +327,7 @@ namespace SignalHunter
             );
             GuideFoot(card);
             if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _))
-                AdvanceGuide();
+                Advance();
         }
 
         void DrawGuideSpot(float w, float h)
@@ -344,7 +339,7 @@ namespace SignalHunter
                 if (Event.current.type == EventType.Repaint && ++spotWaited > 20)
                 {
                     guideSince = -GuideGrace;
-                    AdvanceGuide();
+                    Advance();
                 }
                 return;
             }
@@ -382,7 +377,7 @@ namespace SignalHunter
             );
             GuideFoot(note);
             if (CozyGui.Clickable(new Rect(0, 0, w, h), true, out _))
-                AdvanceGuide();
+                Advance();
         }
 
         // A band says its rule while the hunt goes on: under the status card, taking no touch.
@@ -406,122 +401,6 @@ namespace SignalHunter
                 false,
                 TextAnchor.UpperLeft
             );
-        }
-
-        // The manual: a window of its own over the menu, opened by home's "i".
-        bool manualOpen;
-        Vector2 manualScroll;
-        string manualNote;
-
-        /// <summary>Opens the manual over the menu.</summary>
-        public void OpenManual()
-        {
-            if (!OnMenu || GuideShowing)
-                return;
-            manualOpen = true;
-            manualScroll = Vector2.zero;
-            manualNote = null;
-            SignalAudio.Play("click");
-        }
-
-        void CloseManual() => manualOpen = false;
-
-        void DrawManualWindow(float w, float h)
-        {
-            if (!manualOpen)
-                return;
-            if (!OnMenu)
-            {
-                CloseManual();
-                return;
-            }
-            CozyGui.Scrim(w, h, SignalSkin.Scrim);
-            var panel = SignalSkin.PopupRect(w, h);
-            if (HuntHud.DismissOutside(panel, Event.current))
-            {
-                CloseManual();
-                return;
-            }
-            CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-            SignalSkin.Popup(panel);
-            // The same mark as the one on home that opened it.
-            if (PopupHead(panel, Book.manualName, CozyIcon.Info))
-            {
-                CloseManual();
-                return;
-            }
-            var a = PopupArea(panel);
-            DrawManual(a, a.y);
-        }
-
-        /// <summary>Every rule by subject, and under them the way to see the guide again.</summary>
-        void DrawManual(Rect a, float y)
-        {
-            float width = a.width - 20;
-            const int headingSize = 20,
-                lineSize = 16;
-            string Fill(string line) =>
-                line.Replace("{minutes}", (catalog.chargeRefillSeconds / 60).ToString())
-                    .Replace("{carried}", PlayerInventoryData.CarriedLimit.ToString());
-            float height = 0;
-            foreach (var section in Book.manual)
-            {
-                height += 34;
-                foreach (string line in section.lines)
-                    height += CozyGui.TextHeight(Fill(line), width - 16, lineSize) + 8;
-                height += 12;
-            }
-            height += SignalSkin.ControlHeight + 44;
-            manualScroll = GUI.BeginScrollView(
-                new Rect(a.x, y, a.width, a.yMax - y),
-                manualScroll,
-                new Rect(0, 0, width, height)
-            );
-            float at = 0;
-            foreach (var section in Book.manual)
-            {
-                CozyGui.Title(
-                    new Rect(0, at, width, 28),
-                    section.heading,
-                    headingSize,
-                    SignalSkin.Ink,
-                    TextAnchor.MiddleLeft,
-                    true
-                );
-                CozyGui.Box(new Rect(0, at + 29, width, 2), SignalSkin.Gold, 0);
-                at += 34;
-                foreach (string line in section.lines)
-                {
-                    string text = Fill(line);
-                    float tall = CozyGui.TextHeight(text, width - 16, lineSize);
-                    CozyGui.Box(new Rect(2, at + 8, 5, 5), SignalSkin.InkSoft, 2);
-                    SignalSkin.Text(new Rect(16, at, width - 16, tall), text, lineSize, true, TextAnchor.UpperLeft);
-                    at += tall + 8;
-                }
-                at += 12;
-            }
-            if (
-                SignalSkin.Button(
-                    new Rect(0, at + 6, width, SignalSkin.ControlHeight),
-                    Book.replay,
-                    SignalSkin.Tone.Wood,
-                    true,
-                    18
-                )
-            )
-            {
-                ReplayGuides();
-                manualNote = Book.replayed;
-            }
-            if (!string.IsNullOrEmpty(manualNote))
-                SignalSkin.Text(
-                    new Rect(0, at + 6 + SignalSkin.ControlHeight + 6, width, 24),
-                    manualNote,
-                    15,
-                    true,
-                    TextAnchor.MiddleCenter
-                );
-            GUI.EndScrollView();
         }
     }
 }
