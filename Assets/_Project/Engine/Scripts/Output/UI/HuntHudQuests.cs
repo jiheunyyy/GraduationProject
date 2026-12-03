@@ -46,9 +46,7 @@ namespace ArHunt
                             toggle,
                             $"퀘스트 {achieved}/{progress.Length}",
                             CozyGui.Cream,
-                            CozyGui.CreamEdge,
                             interactive,
-                            18,
                             CozyIcon.Notebook
                         )
                 )

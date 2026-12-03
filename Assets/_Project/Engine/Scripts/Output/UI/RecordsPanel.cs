@@ -70,7 +70,6 @@ namespace ArHunt
                     new Rect(w - CozyGui.Margin - CozyGui.ToolSize, top, CozyGui.ToolSize, CozyGui.ToolSize),
                     CozyIcon.Back,
                     CozyGui.Sky,
-                    CozyGui.SkyDark,
                     hitPadding: 4
                 )
             )
@@ -127,9 +126,7 @@ namespace ArHunt
                         new Rect(i * (tabW + CozyGui.Gap), 0, tabW, CozyGui.TouchSmall),
                         label,
                         tab == count ? CozyGui.Leaf : CozyGui.Sky,
-                        tab == count ? CozyGui.LeafDark : CozyGui.SkyDark,
-                        true,
-                        CozyGui.HintSize
+                        true
                     )
                 )
                 {

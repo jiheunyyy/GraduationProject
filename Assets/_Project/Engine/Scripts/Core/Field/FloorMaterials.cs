@@ -20,6 +20,9 @@ namespace ArHunt.Core
 
     public static class FloorMaterials
     {
+        /// <summary>How many floor materials there are: the length of every array indexed by material.</summary>
+        public static readonly int Count = System.Enum.GetValues(typeof(FloorMaterial)).Length;
+
         /// <summary>Below this brightness camera colour evidence is unreliable (analysis leaves it unknown).</summary>
         public const float BlackBrightness = .15f;
 
@@ -122,9 +125,9 @@ namespace ArHunt.Core
                 _ => "흙",
             };
 
-        // Six repeating one-metre strips, including negative board coordinates.
+        // Repeating one-metre strips, one per material, including negative board coordinates.
         public static FloorMaterial Virtual(Vector2 point) =>
-            (FloorMaterial)(((Mathf.FloorToInt(point.x) % 6) + 6) % 6);
+            (FloorMaterial)(((Mathf.FloorToInt(point.x) % Count) + Count) % Count);
 
         /// <summary>Representative colour of each material (debug colours; each classifies back to its material).</summary>
         public static Color Tint(FloorMaterial material)

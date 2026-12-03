@@ -49,7 +49,7 @@ namespace ArHunt
         StreamWriter writer;
         readonly StringBuilder line = new StringBuilder(256);
 
-        public static string Directory => System.IO.Path.Combine(Application.persistentDataPath, "MoleHunt");
+        public static string Directory => GameIdentity.DefaultStorageDirectory;
 
         public bool Begin(string directory = null)
         {

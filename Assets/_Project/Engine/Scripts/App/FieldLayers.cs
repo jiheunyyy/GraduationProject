@@ -44,8 +44,11 @@ namespace ArHunt
     /// </summary>
     public sealed class FieldLayers
     {
-        const int BiomeSeedSalt = 0x5B10A3;
-        const int ObjectSeedSalt = 0x0B1EC7;
+        const int BiomeSeedSalt = HoleCandidateSearch.BiomeSeedSalt;
+        const int ObjectSeedSalt = HoleCandidateSearch.ObjectSeedSalt;
+
+        /// <summary>The clear band a decoration keeps: the same one between two decorations and around a burrow.</summary>
+        float DecorationGap => settings.biomeDecorations.footprintGap;
 
         readonly GameSettings settings;
         readonly BiomeView biomeView;
@@ -253,7 +256,7 @@ namespace ArHunt
             var placement = context().Placement;
             if (placement?.Holes != null)
                 foreach (var hole in placement.Holes)
-                    if (VisualFootprint.Overlaps(point, radius, hole, settings.holeVisualDiameter * .5f, .12f))
+                    if (VisualFootprint.Overlaps(point, radius, hole, settings.holeVisualDiameter * .5f, DecorationGap))
                         return true;
             if (Objects == null)
                 return false;

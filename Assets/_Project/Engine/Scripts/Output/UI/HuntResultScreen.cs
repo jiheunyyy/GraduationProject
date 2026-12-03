@@ -237,9 +237,7 @@ namespace ArHunt
                     new Rect(x + half + 12, second, half, CozyGui.Touch),
                     "처음으로",
                     CozyGui.AlertRed,
-                    new Color32(170, 45, 40, 255),
                     true,
-                    CozyGui.BodySize,
                     CozyIcon.Back
                 )
             )

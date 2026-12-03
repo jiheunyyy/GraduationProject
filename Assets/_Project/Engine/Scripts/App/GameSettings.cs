@@ -138,9 +138,6 @@ namespace ArHunt
         [Range(0, 1)]
         public float minimumObservationConfidence = 0.7f;
 
-        [Range(0, 1)]
-        public float minimumColorConfidence = 0.6f;
-
         [Min(0)]
         public float minimumArea = 3;
 

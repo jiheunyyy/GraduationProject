@@ -366,7 +366,6 @@ namespace ArHunt
                     button,
                     bootstrap.Wording?.Invoke(HuntText.Shine) ?? HuntText.Shine,
                     CozyGui.Leaf,
-                    CozyGui.LeafDark,
                     aimed,
                     icon: CozyIcon.Flashlight
                 )

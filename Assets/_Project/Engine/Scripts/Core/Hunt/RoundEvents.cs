@@ -64,7 +64,7 @@ namespace ArHunt.Core
         public readonly int InstallationId;
         public readonly Vector2 Position;
 
-        /// <summary>Short machine-readable detail: a rejection reason, "destination"/"route", "hit"/"miss", a biome id.</summary>
+        /// <summary>Short machine-readable detail: one of the RoundEventReason codes, or a biome id.</summary>
         public readonly string Detail;
 
         public RoundEvent(
@@ -92,9 +92,43 @@ namespace ArHunt.Core
             $"#{Sequence} {Time:F2}s {Kind} {Source}{(InstallationId >= 0 ? " id=" + InstallationId : "")}{(Detail.Length > 0 ? " " + Detail : "")}";
     }
 
+    /// <summary>
+    /// The codes an event's Detail carries. Whoever records a reason and whoever reads it name the same constant, so
+    /// a misspelt code does not compile. They stay strings because Detail also carries biome ids and hole numbers.
+    /// </summary>
+    public static class RoundEventReason
+    {
+        // Why a scare or a lure was ignored.
+        public const string Distance = "distance";
+        public const string Surfaced = "surfaced";
+        public const string Startled = "startled";
+        public const string Exhausted = "exhausted";
+        public const string NoPath = "no-path";
+        public const string Invalid = "invalid";
+
+        // Why a running lure ended.
+        public const string Scared = "scared";
+        public const string Replaced = "replaced";
+        public const string Blocked = "blocked";
+        public const string Timeout = "timeout";
+        public const string DwellDone = "dwell-done";
+
+        // What an accepted scare, a registered obstacle, the light and a placed sensor led to.
+        public const string NoEscape = "no-escape";
+        public const string Destination = "destination";
+        public const string Route = "route";
+        public const string Hit = "hit";
+        public const string Miss = "miss";
+        public const string Inside = "inside";
+        public const string Outside = "outside";
+
+        /// <summary>The hole an event happened at or leads to.</summary>
+        public static string Hole(int hole) => "hole:" + hole;
+    }
+
     public sealed class RoundEventLog
     {
-        public const string DistanceReason = "distance";
+        public const string DistanceReason = RoundEventReason.Distance;
         readonly List<RoundEvent> events = new List<RoundEvent>();
         public string RoundId { get; }
         public IReadOnlyList<RoundEvent> Events => events;

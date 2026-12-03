@@ -36,7 +36,7 @@ namespace ArHunt
         readonly HashSet<string> unsaved = new HashSet<string>();
         public IReadOnlyList<RoundRecord> Records => records;
         public bool HasUnsaved => unsaved.Count > 0;
-        public static string DefaultDirectory => System.IO.Path.Combine(Application.persistentDataPath, "MoleHunt");
+        public static string DefaultDirectory => GameIdentity.DefaultStorageDirectory;
 
         public RecordStore(string directory = null)
         {

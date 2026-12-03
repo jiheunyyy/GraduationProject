@@ -40,9 +40,9 @@ namespace ArHunt
                 }
                 return;
             }
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f),
+            float scale = ScaledGui.Scale,
                 width = Screen.width / scale;
-            ScaledGui.Begin(1000, 700);
+            ScaledGui.Begin();
             ScaledGui.Panel(new Rect(12, 12, 440, 676));
             ScaledGui.Label(new Rect(26, 22, 280, 34), "바닥 스캔 · 좌표 대응 시험", 23, Color.cyan);
             if (GUI.Button(new Rect(330, 22, 108, 34), "다른 시험"))

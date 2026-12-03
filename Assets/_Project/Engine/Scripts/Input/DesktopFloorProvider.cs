@@ -12,7 +12,6 @@ namespace ArHunt
             var builder = new FloorGridBuilder(
                 settings.cellSize,
                 settings.minimumObservationConfidence,
-                settings.minimumColorConfidence,
                 settings.mergeHeightTolerance
             );
             int width = Mathf.FloorToInt(settings.desktopFloorSize.x / settings.cellSize + 0.0001f);

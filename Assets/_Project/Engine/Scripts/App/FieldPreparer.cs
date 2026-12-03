@@ -4,6 +4,17 @@ using UnityEngine;
 
 namespace ArHunt
 {
+    /// <summary>What stopped the field preparer's last attempt at a layout; None while it has one or is still looking.</summary>
+    public enum PreparationFailure
+    {
+        None,
+        AreaShort,
+        SearchFailed,
+
+        /// <summary>A "다시 배치" found only the layout already shown.</summary>
+        SameLayout,
+    }
+
     /// <summary>
     /// Keeps the one guaranteed layout the game can start on (expansion plan decisions 2, 5, 6, 7) while the floor is
     /// still being scanned. Each snapshot asks for the count its area allows; a search runs to completion on the
@@ -21,8 +32,9 @@ namespace ArHunt
         public int TargetCount { get; private set; }
         public bool Searching => job != null && !job.Done;
         public int SearchingCount => Searching ? job.Count : 0;
-        /// <summary>LastFailure after a "다시 배치" that found only the layout already shown.</summary>
-        public const string SameLayout = "같은 배치";
+
+        /// <summary>What stopped the last attempt, for code to tell apart; LastFailure is its wording.</summary>
+        public PreparationFailure LastFailureKind { get; private set; }
         public string LastFailure { get; private set; }
         public string Status { get; private set; } = "";
         public int Searches { get; private set; }
@@ -53,7 +65,7 @@ namespace ArHunt
             job = null;
             jobGrid = null;
             failedGrid = null;
-            LastFailure = null;
+            SetFailure(PreparationFailure.None);
             Status = "";
             TargetCount = 0;
         }
@@ -65,7 +77,7 @@ namespace ArHunt
         public void Adopt(PreparedField field)
         {
             Prepared = field;
-            LastFailure = null;
+            SetFailure(PreparationFailure.None);
         }
 
         /// <summary>
@@ -170,13 +182,19 @@ namespace ArHunt
             TargetCount = settings.HoleRule.CountFor(grid.PlayableArea);
             if (TargetCount < HoleCountRule.FirstCount)
             {
-                LastFailure = "면적 부족";
+                SetFailure(PreparationFailure.AreaShort, "면적 부족");
                 return null;
             }
             Start(grid, TargetCount, seedBase, false);
             job.RunNow();
             Complete(grid);
             return Prepared;
+        }
+
+        void SetFailure(PreparationFailure kind, string wording = null)
+        {
+            LastFailureKind = kind;
+            LastFailure = wording;
         }
 
         void Start(FloorGrid grid, int count, int seedBase, bool reshuffle)
@@ -210,7 +228,7 @@ namespace ArHunt
             var result = finished.Result;
             if (result == null)
             {
-                LastFailure = finished.FailureReason;
+                SetFailure(PreparationFailure.SearchFailed, finished.FailureReason);
                 failedGrid = jobGrid;
                 failedCount = finished.Count;
                 Debug.Log(
@@ -238,11 +256,11 @@ namespace ArHunt
                 return false;
             if (jobIsReshuffle && Prepared != null && result.SameHolesAs(Prepared))
             {
-                LastFailure = SameLayout;
+                SetFailure(PreparationFailure.SameLayout, "같은 배치");
                 return false;
             }
             Prepared = result;
-            LastFailure = null;
+            SetFailure(PreparationFailure.None);
             failedGrid = null;
             Debug.Log($"[Field] prepared {result.Summary} · {result.Log} · {LastSearchMs:F0} ms");
             return true;

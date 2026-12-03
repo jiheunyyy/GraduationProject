@@ -64,7 +64,7 @@ namespace ArHunt
             testAudio.spatialBlend = 0;
             testAudio.spatialize = false;
             testAudio.volume = settings.uiVolume;
-            tones = new AudioClip[6];
+            tones = new AudioClip[FloorMaterials.Count];
             foreach (FloorMaterial m in Enum.GetValues(typeof(FloorMaterial)))
                 try
                 {

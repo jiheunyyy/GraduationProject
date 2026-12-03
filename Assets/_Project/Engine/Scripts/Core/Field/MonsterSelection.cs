@@ -64,7 +64,7 @@ namespace ArHunt.Core
                 throw new ArgumentNullException(nameof(candidates));
             if (grid == null)
                 return null;
-            var counts = new int[Enum.GetValues(typeof(FloorMaterial)).Length];
+            var counts = new int[FloorMaterials.Count];
             // Only scanned cells whose colour is known vote. The walkable halo around the scan is filled with
             // unobserved Earth cells, and a scanned cell whose colour was never decided also carries Earth as a
             // stand-in: either would bias every selection towards Earth (many undecided cells made a floor of any

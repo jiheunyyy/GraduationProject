@@ -15,9 +15,9 @@ namespace ArHunt
 
         public void Draw(HuntSession app, PhoneTestHud host)
         {
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f),
+            float scale = ScaledGui.Scale,
                 width = Screen.width / scale;
-            ScaledGui.Begin(1000, 700);
+            ScaledGui.Begin();
             ScaledGui.Panel(new Rect(16, 12, width - 32, 675));
             ScaledGui.Label(new Rect(30, 23, 450, 40), "조명 · 색 · 바이옴 · 오브젝트 진단", 24, Color.cyan);
             if (GUI.Button(new Rect(width - 152, 23, 120, 38), "다른 시험"))

@@ -140,13 +140,13 @@ namespace ArHunt.Core
                 return true;
             switch (ignored)
             {
-                case RoundEventLog.DistanceReason:
+                case RoundEventReason.Distance:
                     LastNote = "소리가 닿는 곳에 몬스터가 없었어요.";
                     return true;
-                case "startled":
+                case RoundEventReason.Startled:
                     LastNote = "몬스터가 놀라 있어요. 잠시 뒤에 사용해 주세요.";
                     return false;
-                case "exhausted":
+                case RoundEventReason.Exhausted:
                     LastNote = "몬스터가 지쳐서 올 수 없어요.";
                     return false;
                 default:

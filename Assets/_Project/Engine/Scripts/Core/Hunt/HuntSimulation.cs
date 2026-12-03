@@ -18,6 +18,17 @@ namespace ArHunt.Core
         Scare,
     }
 
+    /// <summary>Why a spot cannot take an obstacle; None when it can.</summary>
+    public enum ObstacleIssue
+    {
+        None,
+        OutsideBoard,
+        LimitReached,
+        NearHole,
+        AlreadyRegistered,
+        Isolating,
+    }
+
     /// <summary>One constant-speed piece of the mole's movement with its time span (review fix 7).</summary>
     public readonly struct MoveSegment
     {
@@ -481,7 +492,7 @@ namespace ArHunt.Core
                         LastDecision = "끌림: 유인 지점으로 다시 경로";
                         return true;
                     }
-                    RecordLureEnd("no-path");
+                    RecordLureEnd(RoundEventReason.NoPath);
                     LastDecision = "끌기 포기: 유인 지점까지 길 없음";
                 }
                 var candidates = NormalChoices(paths);
@@ -529,7 +540,7 @@ namespace ArHunt.Core
                 Cause.ToString()
             );
             // A tired mole follows the exhaustion rules only; a running lure ends here.
-            RecordLureEnd("exhausted");
+            RecordLureEnd(RoundEventReason.Exhausted);
             escape = null;
             Stop();
             blockedSeconds = 0;
@@ -562,28 +573,28 @@ namespace ArHunt.Core
             if (Surfaced)
             {
                 LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤";
-                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "surfaced");
+                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Surfaced);
                 return false;
             }
             if (State == TargetState.Exhausted)
             {
                 LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중";
-                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "exhausted");
+                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Exhausted);
                 return false;
             }
             if (State == TargetState.Startled)
             {
                 LastSoundResult = "소리 무시: 이미 놀라 멈춘 중";
-                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, "startled");
+                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Startled);
                 return false;
             }
             if (distance > range)
             {
                 LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m";
-                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventLog.DistanceReason);
+                Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Distance);
                 return false;
             }
-            RecordLureEnd("scared");
+            RecordLureEnd(RoundEventReason.Scared);
             escape = PreviewScare(sound, fromPlayer);
             Stop();
             float previous = Breath;
@@ -601,7 +612,7 @@ namespace ArHunt.Core
                 source,
                 -1,
                 sound,
-                escape == null ? "no-escape" : "hole:" + escape.Hole
+                escape == null ? RoundEventReason.NoEscape : RoundEventReason.Hole(escape.Hole)
             );
             LastDecision =
                 escape == null
@@ -631,43 +642,41 @@ namespace ArHunt.Core
             if (Surfaced)
             {
                 LastLureResult = "끌기 무시: 굴 밖으로 나온 뒤";
-                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "surfaced");
+                ignored = RoundEventReason.Surfaced;
+                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored);
                 return false;
             }
             if (State == TargetState.Startled)
             {
                 LastLureResult = "끌기 무시: 놀라 멈춘 중";
-                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "startled");
+                ignored = RoundEventReason.Startled;
+                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored);
                 return false;
             }
             if (State == TargetState.Exhausted)
             {
                 LastLureResult = "끌기 무시: 숨 찬 상태";
-                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "exhausted");
+                ignored = RoundEventReason.Exhausted;
+                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored);
                 return false;
             }
             if (distance > radius)
             {
                 LastLureResult = $"끌기 무시: 거리 {distance:F2}m > {radius:F1}m";
-                Events.Record(
-                    Elapsed,
-                    RoundEventKind.LureIgnored,
-                    source,
-                    -1,
-                    position,
-                    ignored = RoundEventLog.DistanceReason
-                );
+                ignored = RoundEventReason.Distance;
+                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored);
                 return false;
             }
             var route = Navigation.Find(Motion.Position, position);
             if (route == null)
             {
                 LastLureResult = "끌기 무시: 유인 지점까지 길 없음";
-                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored = "no-path");
+                ignored = RoundEventReason.NoPath;
+                Events.Record(Elapsed, RoundEventKind.LureIgnored, source, -1, position, ignored);
                 return false;
             }
             // A zero duration follows the object until arrival; slow biomes must not consume the stay.
-            RecordLureEnd("replaced");
+            RecordLureEnd(RoundEventReason.Replaced);
             LureSourcePosition = position;
             lureSource = source;
             lurePosition = route.Target;
@@ -693,7 +702,7 @@ namespace ArHunt.Core
         /// </summary>
         internal bool Lure(Vector2 position, float radius, float dwell, out string ignored)
         {
-            ignored = "invalid";
+            ignored = RoundEventReason.Invalid;
             return HuntNavigation.Finite(position)
                 && Lure(position, radius, 0, dwell, RoundEventSource.Item, out ignored);
         }
@@ -730,7 +739,7 @@ namespace ArHunt.Core
                 return;
             Stop();
             LastDecision =
-                detail == "dwell-done"
+                detail == RoundEventReason.DwellDone
                     ? "끌기 끝(머무름 뒤): 평소 목적지 선택"
                     : "끌기 끝(제한 시간): 평소 목적지 선택";
             TryDestination();
@@ -749,11 +758,11 @@ namespace ArHunt.Core
             ObstacleDecisions++;
             LastObstaclePoint = point;
             LastObstacleAccepted = false;
-            string issue = ObstaclePlacementIssue(point);
-            if (issue != null)
+            var issue = ObstacleIssueAt(point);
+            if (issue != ObstacleIssue.None)
                 return RejectObstacle(
-                    "장애물 거부: " + (issue.Contains("굴과 너무 가까움") ? "굴 보호 범위와 겹침" : issue),
-                    issue
+                    "장애물 거부: " + (issue == ObstacleIssue.NearHole ? "굴 보호 범위와 겹침" : IssueText(issue)),
+                    IssueText(issue)
                 );
             int id = Navigation.AddObstacle(point);
             ObstaclesRegistered++;
@@ -793,19 +802,33 @@ namespace ArHunt.Core
             return true;
         }
 
+        /// <summary>The sentence for why a spot cannot take an obstacle, or null when it can.</summary>
+        public string ObstaclePlacementIssue(Vector2 point) => IssueText(ObstacleIssueAt(point));
+
+        static string IssueText(ObstacleIssue issue) =>
+            issue switch
+            {
+                ObstacleIssue.OutsideBoard => "물건 등록 불가 · 게임판 밖",
+                ObstacleIssue.LimitReached => "물건 등록 불가 · 개수 제한",
+                ObstacleIssue.NearHole => "물건 등록 불가 · 굴과 너무 가까움",
+                ObstacleIssue.AlreadyRegistered => "이미 등록된 물건",
+                ObstacleIssue.Isolating => "물건 등록 불가 · 굴 또는 몰이 대상이 고립되는 위치",
+                _ => null,
+            };
+
         /// <summary>Checks the same admission rules as registration, without changing gameplay state.</summary>
-        public string ObstaclePlacementIssue(Vector2 point)
+        public ObstacleIssue ObstacleIssueAt(Vector2 point)
         {
             if (Surfaced || !HuntNavigation.Finite(point) || !Navigation.Grid.IsWalkable(point))
-                return "물건 등록 불가 · 게임판 밖";
+                return ObstacleIssue.OutsideBoard;
             if (Navigation.Obstacles.Count >= rules.ObstacleLimit)
-                return "물건 등록 불가 · 개수 제한";
+                return ObstacleIssue.LimitReached;
             foreach (var hole in Navigation.Holes)
                 if (Vector2.Distance(hole, point) < rules.HolePlacementExclusionRadius)
-                    return "물건 등록 불가 · 굴과 너무 가까움";
+                    return ObstacleIssue.NearHole;
             foreach (var obstacle in Navigation.Obstacles)
                 if (Vector2.Distance(obstacle, point) < rules.ObstacleRadius)
-                    return "이미 등록된 물건";
+                    return ObstacleIssue.AlreadyRegistered;
             var candidate = Navigation.WithCandidate(point);
             bool valid = false;
             for (int h = 0; h < candidate.Holes.Count; h++)
@@ -818,7 +841,7 @@ namespace ArHunt.Core
             for (int b = 0; valid && b < candidate.Holes.Count; b++)
                 if (a != b && candidate.Find(candidate.Holes[a], b) == null)
                     valid = false;
-            return valid ? null : "물건 등록 불가 · 굴 또는 몰이 대상이 고립되는 위치";
+            return valid ? ObstacleIssue.None : ObstacleIssue.Isolating;
         }
 
         bool AcceptObstacle(Vector2 point, int installationId)
@@ -848,7 +871,7 @@ namespace ArHunt.Core
                     Stop();
                     blockedSeconds = 0;
                     LastDecision = "물건이 길을 막음: 끌기 포기";
-                    EndLure("blocked");
+                    EndLure(RoundEventReason.Blocked);
                 }
             }
             else if (LureDwelling) { } // standing at the lure spot: the stay goes on
@@ -884,7 +907,7 @@ namespace ArHunt.Core
             // old polyline, or the length differs by more than a tenth of a metre.
             string change = null;
             if (Destination != destinationBefore)
-                change = "destination";
+                change = RoundEventReason.Destination;
             else if (Destination >= 0 || Motion.Moving || routeBefore.Count > 0) // a hole, or a lure spot, as the goal
             {
                 float oldLength = 0,
@@ -916,7 +939,7 @@ namespace ArHunt.Core
                     deviation = Mathf.Max(deviation, nearest);
                 }
                 if (deviation > rules.ObstacleRadius || Mathf.Abs(newLength - oldLength) > .1f)
-                    change = "route";
+                    change = RoundEventReason.Route;
             }
             if (change != null)
                 Events.Record(
@@ -956,7 +979,7 @@ namespace ArHunt.Core
                     RoundEventSource.System,
                     -1,
                     Navigation.Holes[hole],
-                    "hole:" + hole
+                    RoundEventReason.Hole(hole)
                 );
                 return;
             }
@@ -975,7 +998,7 @@ namespace ArHunt.Core
                     RoundEventSource.System,
                     -1,
                     Navigation.Holes[hole],
-                    "hole:" + hole
+                    RoundEventReason.Hole(hole)
                 );
             }
             else
@@ -1110,7 +1133,7 @@ namespace ArHunt.Core
                 // A lure not reached in time is given up before anything else moves (its limit is a step boundary below).
                 if (LureTravelling && Elapsed >= lureUntil - .0000001f)
                 {
-                    EndLure("timeout");
+                    EndLure(RoundEventReason.Timeout);
                     continue;
                 }
                 // At the lure spot: stand still for the dwell time (mole time only, so a paused game pauses the stay),
@@ -1121,7 +1144,7 @@ namespace ArHunt.Core
                     Advance(dt);
                     seconds -= dt;
                     if (Elapsed >= lureDwellUntil - DwellTolerance)
-                        EndLure("dwell-done");
+                        EndLure(RoundEventReason.DwellDone);
                     continue;
                 }
                 if (!Motion.Moving)

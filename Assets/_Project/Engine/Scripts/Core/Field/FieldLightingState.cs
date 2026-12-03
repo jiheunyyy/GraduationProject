@@ -22,7 +22,7 @@ namespace ArHunt.Core
         public FieldLightingMode Mode =>
             !Enabled ? FieldLightingMode.Off
             : Locked
-                ? (Calibration.Contains(":scan") ? FieldLightingMode.CalibratedLocked : FieldLightingMode.DefaultLocked)
+                ? (calibratedFromScan ? FieldLightingMode.CalibratedLocked : FieldLightingMode.DefaultLocked)
             : Collecting ? FieldLightingMode.Collecting
             : FieldLightingMode.Default;
 
@@ -43,7 +43,10 @@ namespace ArHunt.Core
         public int Count => samples.Count;
         public float BrightnessScale { get; private set; } = 1;
         public Color Tint { get; private set; } = Color.white;
+
+        /// <summary>Which of brightness and colour the lock took from the scan, for the log. Mode reads the flag below.</summary>
         public string Calibration { get; private set; } = "default";
+        bool calibratedFromScan;
         public string Snapshot { get; private set; } = "not-locked";
 
         public void Begin()
@@ -63,6 +66,7 @@ namespace ArHunt.Core
             BrightnessScale = 1;
             Tint = Color.white;
             Calibration = "default";
+            calibratedFromScan = false;
         }
 
         public void Unlock()
@@ -75,6 +79,7 @@ namespace ArHunt.Core
             BrightnessScale = 1;
             Tint = Color.white;
             Calibration = "default";
+            calibratedFromScan = false;
         }
 
         public void Pause(bool value, double now)
@@ -273,6 +278,7 @@ namespace ArHunt.Core
                 }
             }
             Calibration = $"brightness:{(usableB ? "scan" : "fallback")},color:{(usableC ? "scan" : "fallback")}";
+            calibratedFromScan = usableB || usableC;
             Locked = true;
             Collecting = false;
             Snapshot = Summary();

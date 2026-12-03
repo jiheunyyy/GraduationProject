@@ -49,15 +49,7 @@ namespace ArHunt
                 $"{controller.MonsterName}  {controller.Battle.Turn}턴",
                 22
             );
-            if (
-                CozyGui.IconButton(
-                    new Rect(w - 64, top.y + 6, 36, 36),
-                    CozyIcon.Back,
-                    CozyGui.Sky,
-                    CozyGui.SkyDark,
-                    hitPadding: 6
-                )
-            )
+            if (CozyGui.IconButton(new Rect(w - 64, top.y + 6, 36, 36), CozyIcon.Back, CozyGui.Sky, hitPadding: 6))
             {
                 controller.Exit(!controller.Captured);
                 CozyGui.End();

@@ -224,7 +224,7 @@ namespace ArHunt
             reactionFeedback.Observe(round.Events);
             if (reactionFeedback.Visible(sim.Elapsed) || sim.State == TargetState.Startled)
                 ScaledGui.Label(
-                    new Rect(Width * .5f - 30, 700 * .36f, 100, 65),
+                    new Rect(Width * .5f - 30, ScaledGui.ReferenceHeight * .36f, 100, 65),
                     "!",
                     46,
                     reactionFeedback.Kind == RoundEventKind.LureAccepted && sim.State != TargetState.Startled

@@ -148,10 +148,10 @@ namespace ArHunt
                 depthPanel.Draw(app, this);
                 return;
             }
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
+            float scale = ScaledGui.Scale;
             float width = Screen.width / scale;
             var input = app.Sensors;
-            ScaledGui.Begin(1000, 700);
+            ScaledGui.Begin();
             ScaledGui.Panel(new Rect(16, 12, 452, 675));
             ScaledGui.Label(new Rect(30, 22, 160, 35), "휴대폰 시험", 23, Color.cyan);
             if (GUI.Button(new Rect(194, 22, 96, 36), "진동 시험"))
@@ -273,9 +273,9 @@ namespace ArHunt
                 var size = app.settings.flashCentralViewportSize;
                 var box = new Rect(
                     width * (.5f - size.x * .5f),
-                    700 * (.5f - size.y * .5f),
+                    ScaledGui.ReferenceHeight * (.5f - size.y * .5f),
                     width * size.x,
-                    700 * size.y
+                    ScaledGui.ReferenceHeight * size.y
                 );
                 Color previous = GUI.color;
                 GUI.color = app.Round.CanHitLight(app.Round.Player) ? Color.green : Color.yellow;
@@ -289,7 +289,7 @@ namespace ArHunt
             {
                 Color previous = GUI.color;
                 GUI.color = new Color(1, 1, .8f, app.Torch.ScreenAlpha);
-                GUI.DrawTexture(new Rect(0, 0, width, 700), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, 0, width, ScaledGui.ReferenceHeight), Texture2D.whiteTexture);
                 GUI.color = previous;
             }
             ScaledGui.End();

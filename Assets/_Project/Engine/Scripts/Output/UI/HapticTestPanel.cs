@@ -23,9 +23,9 @@ namespace ArHunt
             var output = app.Haptics;
             if (!output)
                 return;
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f),
+            float scale = ScaledGui.Scale,
                 width = Screen.width / scale;
-            ScaledGui.Begin(1000, 700);
+            ScaledGui.Begin();
             ScaledGui.Panel(new Rect(16, 12, width - 32, 675));
             ScaledGui.Label(new Rect(30, 23, 450, 40), "7단계 재질·거리 진동 시험", 24, Color.cyan);
             if (GUI.Button(new Rect(width - 416, 23, 120, 38), "깊이 시험"))
@@ -54,7 +54,7 @@ namespace ArHunt
                 x = 30 + leftWidth + 32,
                 rightWidth = width - x - 30;
             ScaledGui.Label(new Rect(30, 159, leftWidth, 36), "재질 버튼: 선택한 패턴 한 번 재생", 19);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < Names.Length; i++)
                 if (
                     GUI.Button(
                         new Rect(30 + i % 2 * (leftWidth * .5f + 4), 204 + i / 2 * 62, leftWidth * .5f - 4, 50),

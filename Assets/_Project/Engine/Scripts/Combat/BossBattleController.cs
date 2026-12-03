@@ -75,7 +75,7 @@ namespace ArHunt
         public DodgeDirection PlayerDirection =>
             BossBattle.Direction(
                 Mathf.DeltaAngle(defenceYaw, Camera.transform.eulerAngles.y),
-                Battle?.DodgeAngle ?? 15
+                Battle?.DodgeAngle ?? MonsterAttackRule.DefaultDodgeAngle
             );
 
         public void Initialize(HuntSession owner)

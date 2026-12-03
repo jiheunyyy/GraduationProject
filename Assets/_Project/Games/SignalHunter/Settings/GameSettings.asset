@@ -30,7 +30,6 @@ MonoBehaviour:
   desktopFloorSize: {x: 6, y: 6}
   desktopMaterialZones: 1
   minimumObservationConfidence: 0.7
-  minimumColorConfidence: 0.6
   minimumArea: 3
   recommendedScanArea: 12
   maximumScanArea: 18

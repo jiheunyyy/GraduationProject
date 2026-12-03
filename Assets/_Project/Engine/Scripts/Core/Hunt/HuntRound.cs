@@ -317,7 +317,7 @@ namespace ArHunt.Core
                     RoundEventSource.System,
                     sensor.Id,
                     sensor.Position,
-                    sensor.Inside ? "inside" : "outside"
+                    sensor.Inside ? RoundEventReason.Inside : RoundEventReason.Outside
                 );
                 Detection.DetectInitialPresence(sensor, Simulation.Elapsed, Events);
                 LastSensorResult =
@@ -357,7 +357,7 @@ namespace ArHunt.Core
                 RoundEventSource.Light,
                 -1,
                 input.GroundPosition,
-                hit ? "hit" : "miss"
+                hit ? RoundEventReason.Hit : RoundEventReason.Miss
             );
             if (hit)
             {

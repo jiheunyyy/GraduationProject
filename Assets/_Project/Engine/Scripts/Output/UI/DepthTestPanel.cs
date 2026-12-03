@@ -16,9 +16,9 @@ namespace ArHunt
             var depth = app.Depth;
             if (!depth)
                 return;
-            scale = Mathf.Min(Screen.width / 1000f, Screen.height / 700f);
+            scale = ScaledGui.Scale;
             float width = Screen.width / scale;
-            ScaledGui.Begin(1000, 700);
+            ScaledGui.Begin();
             var camera = app.Desktop ? app.desktopRig.GetComponentInChildren<Camera>() : app.arInput.playerCamera;
             if (showPoints)
             {

@@ -8,6 +8,13 @@ namespace ArHunt
     [CreateAssetMenu(menuName = "Signal Hunter/Game Identity")]
     public sealed class GameIdentity : ScriptableObject
     {
+        /// <summary>
+        /// Storage folder and preference prefix of a scene with no identity asset. Kept as it was when there was
+        /// one game, so its records and settings are still found.
+        /// </summary>
+        public const string DefaultName = "MoleHunt";
+        public static string DefaultStorageDirectory => Path.Combine(Application.persistentDataPath, DefaultName);
+
         public string title;
         public string englishTitle;
         public string storageFolder;

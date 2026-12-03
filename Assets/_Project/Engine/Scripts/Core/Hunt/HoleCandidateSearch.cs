@@ -39,11 +39,23 @@ namespace ArHunt.Core
             };
     }
 
+    /// <summary>Which check a candidate failed; None for one that passed them all.</summary>
+    public enum HoleRejection
+    {
+        None,
+        Spacing,
+        BrokenRoute,
+        Coverage,
+    }
+
     /// <summary>A candidate's fate, for the diagnostics log (plan: 생성 시드·평가 점수·탈락 사유 기록).</summary>
     public struct HoleCandidateReport
     {
         public int Index,
             Seed;
+
+        /// <summary>The failed check, and its wording with the numbers of this candidate.</summary>
+        public HoleRejection RejectionKind;
         public string Rejection;
         public HoleCandidateScore Score;
         public float Total;
@@ -63,6 +75,13 @@ namespace ArHunt.Core
     /// </summary>
     public sealed class HoleCandidateSearch
     {
+        /// <summary>
+        /// What a layout's seed is mixed with for its biomes and for its objects, so the three draws do not follow
+        /// one another. Whoever rebuilds a layer of a searched layout must use the same values.
+        /// </summary>
+        public const int BiomeSeedSalt = 0x5B10A3,
+            ObjectSeedSalt = 0x0B1EC7;
+
         public readonly FloorGrid Grid;
         public readonly int Count,
             Seed;
@@ -186,6 +205,7 @@ namespace ArHunt.Core
                 var holes = Sample(cellCandidates, Count, Settings.Spacing, random, Settings.SampleAttempts);
                 if (holes == null)
                 {
+                    generatingReport.RejectionKind = HoleRejection.Spacing;
                     generatingReport.Rejection = "간격 확보 실패";
                     reports.Add(generatingReport);
                     return;
@@ -217,6 +237,7 @@ namespace ArHunt.Core
                 var path = c.Navigation.Find(c.Holes[pairA], pairB);
                 if (path == null)
                 {
+                    generatingReport.RejectionKind = HoleRejection.BrokenRoute;
                     generatingReport.Rejection = $"경로 끊김 {pairA + 1}→{pairB + 1}";
                     reports.Add(generatingReport);
                     generating = null;
@@ -229,6 +250,7 @@ namespace ArHunt.Core
             c.Coverage = RouteCoverage(Grid, c.Holes, c.Routes, Settings.FootprintRadius, out _);
             if (c.Coverage + .0001f < Settings.RequiredCoverage)
             {
+                generatingReport.RejectionKind = HoleRejection.Coverage;
                 generatingReport.Rejection = $"길 관측 {c.Coverage:P0} < {Settings.RequiredCoverage:P0}";
                 reports.Add(generatingReport);
                 generating = null;
@@ -256,7 +278,7 @@ namespace ArHunt.Core
             {
                 c.Biomes =
                     biomesEnabled && biomeDefinitions != null
-                        ? biomeProvider.Create(Grid, c.Navigation, biomeDefinitions, biomeSettings, c.Seed ^ 0x5B10A3)
+                        ? biomeProvider.Create(Grid, c.Navigation, biomeDefinitions, biomeSettings, c.Seed ^ BiomeSeedSalt)
                         : BiomeLayout.Manual(
                             Grid,
                             Array.Empty<int>(),
@@ -274,7 +296,7 @@ namespace ArHunt.Core
                         biomesEnabled ? c.Biomes : null,
                         objectDefinitions,
                         objectSettings,
-                        c.Seed ^ 0x0B1EC7
+                        c.Seed ^ ObjectSeedSalt
                     )
                     : new InteractiveObjectLayout(
                         new List<InteractiveObjectPlacement>(),
@@ -385,14 +407,14 @@ namespace ArHunt.Core
 
         string MostCommonRejection()
         {
-            var counts = new Dictionary<string, int>();
+            var counts = new Dictionary<HoleRejection, int>();
             string best = "후보 없음";
             int n = 0;
             foreach (var r in reports)
             {
-                if (r.Rejection == null)
+                if (r.RejectionKind == HoleRejection.None)
                     continue;
-                string key = r.Rejection.Split(' ')[0];
+                var key = r.RejectionKind;
                 counts[key] = counts.TryGetValue(key, out int k) ? k + 1 : 1;
                 if (counts[key] > n)
                 {

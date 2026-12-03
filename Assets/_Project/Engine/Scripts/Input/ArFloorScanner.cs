@@ -199,7 +199,6 @@ namespace ArHunt
             builder = new FloorGridBuilder(
                 s.cellSize,
                 s.minimumObservationConfidence,
-                s.minimumColorConfidence,
                 s.mergeHeightTolerance,
                 s.VoteRule
             );
@@ -650,8 +649,8 @@ namespace ArHunt
                 return;
             summaryCells = grid.PlayableCellCount;
             nextSummary = now + 5;
-            var counts = new int[6];
-            var sums = new Color[6];
+            var counts = new int[FloorMaterials.Count];
+            var sums = new Color[FloorMaterials.Count];
             for (int i = 0; i < grid.Count; i++)
                 if (grid[i].Observed)
                 {

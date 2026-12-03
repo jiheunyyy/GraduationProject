@@ -166,7 +166,22 @@ namespace ArHunt
         public int NearPlayerSkips { get; private set; }
         public IReadOnlyList<string> Log => Tools.Log;
         public double ProcessingMs { get; private set; }
-        public string Status { get; private set; } = "바닥에 기준점을 배치해 주세요.";
+
+        /// <summary>What the depth input is doing or waiting for, in words for the test panel.</summary>
+        public string Status
+        {
+            get => status;
+            private set
+            {
+                status = value;
+                receiving = false;
+            }
+        }
+
+        string status = "바닥에 기준점을 배치해 주세요.";
+
+        /// <summary>True while the last thing reported was a processed depth frame; any other status clears it.</summary>
+        bool receiving;
         public string Delivery => Tools.Delivery;
         public string Format { get; private set; } = "아직 깊이 영상 없음";
 
@@ -275,7 +290,7 @@ namespace ArHunt
                 ClearObservations();
                 if (!app.Desktop && (!Running || !app.arInput.Tracking))
                     Status = !Running ? "깊이 시험 중지" : "바닥 기준점 / AR 추적 대기";
-                else if (!app.Desktop && Status.StartsWith("깊이 수신"))
+                else if (!app.Desktop && receiving)
                     Status = "새 깊이 영상 대기 · 폰을 천천히 옆으로 움직여 주세요.";
             }
         }
@@ -461,6 +476,7 @@ namespace ArHunt
             Frames++;
             lastFrameAt = now;
             Status = "깊이 수신 중 · 노랑 후보 / 초록 안정 / 하늘색 바닥";
+            receiving = true;
             if (now >= nextMarks)
             {
                 nextMarks = now + 1;

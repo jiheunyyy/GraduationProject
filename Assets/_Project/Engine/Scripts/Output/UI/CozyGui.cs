@@ -511,24 +511,12 @@ namespace ArHunt
             );
         }
 
-        /// <summary>Chunky rounded button with a darker underside; pressed buttons sink. Optional icon left of the label.</summary>
-        public static bool Button(
-            Rect rect,
-            string label,
-            Color face,
-            Color shade,
-            bool enabled = true,
-            int size = TitleSize,
-            CozyIcon? icon = null
-        )
+        /// <summary>Chunky rounded button; pressed buttons sink. Optional icon left of the label.</summary>
+        public static bool Button(Rect rect, string label, Color face, bool enabled = true, CozyIcon? icon = null)
         {
-            size = ButtonSize;
             bool clicked = Clickable(rect, enabled, out bool hot);
             if (!enabled)
-            {
                 face = Disabled;
-                shade = DisabledDark;
-            }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
             if (Skin != null)
@@ -549,32 +537,25 @@ namespace ArHunt
             else if (icon.HasValue)
             {
                 float s = rect.height * (icon.Value == CozyIcon.Notebook ? .65f : .5f),
-                    textWidth = Style(size, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
+                    textWidth = Style(ButtonSize, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
                 float start = top.center.x - (s + 10 + textWidth) * .5f;
                 CozyIcons.Draw(new Rect(start, top.center.y - s * .5f, s, s), icon.Value, content);
                 Title(
                     new Rect(start + s + 10, top.y, textWidth + 4, top.height),
                     label,
-                    size,
+                    ButtonSize,
                     content,
                     TextAnchor.MiddleLeft,
                     true
                 );
             }
             else
-                Title(top, label, size, content, TextAnchor.MiddleCenter, true);
+                Title(top, label, ButtonSize, content, TextAnchor.MiddleCenter, true);
             return clicked;
         }
 
         /// <summary>Round button holding one icon (tools, cancel, light…).</summary>
-        public static bool IconButton(
-            Rect rect,
-            CozyIcon icon,
-            Color face,
-            Color shade,
-            bool enabled = true,
-            float hitPadding = 0
-        )
+        public static bool IconButton(Rect rect, CozyIcon icon, Color face, bool enabled = true, float hitPadding = 0)
         {
             // A skinned product closes its cards with a plain X and leaves a screen with a plain arrow, not buttons.
             if (Skin != null && icon == CozyIcon.Close)
@@ -589,10 +570,7 @@ namespace ArHunt
             );
             bool clicked = Clickable(hit, enabled, out bool hot);
             if (!enabled)
-            {
                 face = Disabled;
-                shade = DisabledDark;
-            }
             float sink = hot ? 1 : 0;
             var top = new Rect(rect.x, rect.y + sink, rect.width, rect.height);
             if (Skin != null)
@@ -753,13 +731,13 @@ namespace ArHunt
         }
 
         public static bool Primary(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) =>
-            Button(rect, label, Leaf, LeafDark, enabled, 26, icon);
+            Button(rect, label, Leaf, enabled, icon);
 
         public static bool Secondary(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) =>
-            Button(rect, label, Sky, SkyDark, enabled, 26, icon);
+            Button(rect, label, Sky, enabled, icon);
 
         public static bool Warm(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) =>
-            Button(rect, label, Leaf, LeafDark, enabled, 26, icon);
+            Button(rect, label, Leaf, enabled, icon);
 
         /// <summary>Debug readout under the crosshair: the camera colour as a swatch plus the material it maps to.</summary>
         public static void MaterialChip(Rect rect, Color swatch, string label)

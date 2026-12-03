@@ -31,8 +31,16 @@ namespace ArHunt
 
         public void OpenRecords() => RecordsPanel.Show(app.LastRecord?.holeCount ?? 0);
 
-        // Settings card: which discarding action is waiting for its confirmation ("retry" / "home"), if any.
-        string settingsConfirm;
+        /// <summary>The discarding action of the settings card that is waiting for its confirmation.</summary>
+        enum SettingsConfirm
+        {
+            None,
+            Retry,
+            Home,
+            GiveUp,
+        }
+
+        SettingsConfirm settingsConfirm;
         public bool SoundOn { get; private set; } = true;
         public bool HapticsOn { get; private set; } = true;
 
@@ -73,7 +81,7 @@ namespace ArHunt
             if (!SettingsOpen)
                 return;
             SettingsOpen = false;
-            settingsConfirm = null;
+            settingsConfirm = SettingsConfirm.None;
             app.Pauses.Set(PauseReason.Settings, false);
         }
 
@@ -95,8 +103,8 @@ namespace ArHunt
             var card = new Rect(CozyGui.Margin, (h - cardHeight) * .5f, w - CozyGui.Margin * 2, cardHeight);
             if (HuntHud.DismissOutside(card, Event.current))
             {
-                if (settingsConfirm != null)
-                    settingsConfirm = null;
+                if (settingsConfirm != SettingsConfirm.None)
+                    settingsConfirm = SettingsConfirm.None;
                 else
                     CloseSettings();
                 return;
@@ -106,7 +114,7 @@ namespace ArHunt
             float x = card.x + CardPad,
                 cw = card.width - CardPad * 2;
             CozyGui.IconTitle(new Rect(x, card.y + CardPad, cw - 48, 40), "설정", CozyIcon.Gear);
-            if (CozyGui.IconButton(CozyGui.CloseRect(card), CozyIcon.Close, CozyGui.Sky, CozyGui.SkyDark))
+            if (CozyGui.IconButton(CozyGui.CloseRect(card), CozyIcon.Close, CozyGui.Sky))
                 CloseSettings();
             float y = card.y + CardPad + 40 + CozyGui.Gap;
             bool Toggle(string label, bool on, CozyIcon icon)
@@ -123,9 +131,7 @@ namespace ArHunt
                     new Rect(x + cw - 128, y, 128, CozyGui.Touch),
                     on ? "켜짐" : "꺼짐",
                     on ? CozyGui.Leaf : CozyGui.Sky,
-                    on ? CozyGui.LeafDark : CozyGui.SkyDark,
-                    true,
-                    24
+                    true
                 );
                 y += CozyGui.Touch + CozyGui.Gap;
                 return clicked ? !on : on;
@@ -156,7 +162,7 @@ namespace ArHunt
                 // In a battle the one thing to do here is to give it up (a finished one is left from its result card).
                 if (app.Boss.Battle == null || app.Boss.Battle.Finished)
                     return;
-                if (settingsConfirm != null)
+                if (settingsConfirm != SettingsConfirm.None)
                 {
                     CozyGui.Text(
                         new Rect(x, buttons - 48, cw, 40),
@@ -166,15 +172,13 @@ namespace ArHunt
                         TextAnchor.MiddleLeft
                     );
                     if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back))
-                        settingsConfirm = null;
+                        settingsConfirm = SettingsConfirm.None;
                     if (
                         CozyGui.Button(
                             new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
                             "포기하기",
                             CozyGui.AlertRed,
-                            new Color32(170, 45, 40, 255),
                             true,
-                            24,
                             CozyIcon.Check
                         )
                     )
@@ -188,13 +192,11 @@ namespace ArHunt
                         new Rect(x, buttons, cw, CozyGui.Action),
                         "포기하기",
                         CozyGui.AlertRed,
-                        new Color32(170, 45, 40, 255),
                         true,
-                        24,
                         CozyIcon.Back
                     )
                 )
-                    settingsConfirm = "giveup";
+                    settingsConfirm = SettingsConfirm.GiveUp;
                 return;
             }
             // A product's home has nothing to leave from this card.
@@ -208,10 +210,10 @@ namespace ArHunt
                     OpenRecords();
                 }
             }
-            else if (settingsConfirm != null)
+            else if (settingsConfirm != SettingsConfirm.None)
             {
                 string question =
-                    settingsConfirm == "retry"
+                    settingsConfirm == SettingsConfirm.Retry
                         ? (
                             inRound
                                 ? "지금 판을 버리고 같은 배치로 다시 시작할까요?"
@@ -226,20 +228,18 @@ namespace ArHunt
                     TextAnchor.MiddleLeft
                 );
                 if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back))
-                    settingsConfirm = null;
+                    settingsConfirm = SettingsConfirm.None;
                 if (
                     CozyGui.Button(
                         new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
-                        settingsConfirm == "retry" ? "재시도" : "처음으로",
+                        settingsConfirm == SettingsConfirm.Retry ? "재시도" : "처음으로",
                         CozyGui.AlertRed,
-                        new Color32(170, 45, 40, 255),
                         true,
-                        24,
                         CozyIcon.Check
                     )
                 )
                 {
-                    bool retry = settingsConfirm == "retry";
+                    bool retry = settingsConfirm == SettingsConfirm.Retry;
                     CloseSettings();
                     if (!retry)
                         app.ReturnToOpening();
@@ -256,25 +256,21 @@ namespace ArHunt
                         new Rect(x, buttons, half, CozyGui.Action),
                         "재시도",
                         CozyGui.Sky,
-                        CozyGui.SkyDark,
                         true,
-                        24,
                         CozyIcon.Refresh
                     )
                 )
-                    settingsConfirm = "retry";
+                    settingsConfirm = SettingsConfirm.Retry;
                 if (
                     CozyGui.Button(
                         new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
                         "처음으로",
                         CozyGui.AlertRed,
-                        new Color32(170, 45, 40, 255),
                         true,
-                        24,
                         CozyIcon.Back
                     )
                 )
-                    settingsConfirm = "home";
+                    settingsConfirm = SettingsConfirm.Home;
             }
             // Developer test screens, kept out of the way at the bottom of the card.
             if (
@@ -283,9 +279,7 @@ namespace ArHunt
                     new Rect(x, card.yMax - CardPad - CozyGui.TouchSmall, cw, CozyGui.TouchSmall),
                     "개발자 시험 화면",
                     CozyGui.Cream,
-                    CozyGui.CreamEdge,
-                    true,
-                    18
+                    true
                 )
             )
             {
@@ -485,14 +479,7 @@ namespace ArHunt
             }
             if (app.DiagnosticsOpen)
             {
-                if (
-                    CozyGui.IconButton(
-                        new Rect(w - 88, CozyGui.SafeTop, 64, 64),
-                        CozyIcon.Back,
-                        CozyGui.Sky,
-                        CozyGui.SkyDark
-                    )
-                )
+                if (CozyGui.IconButton(new Rect(w - 88, CozyGui.SafeTop, 64, 64), CozyIcon.Back, CozyGui.Sky))
                     app.SetDiagnostics(false);
                 CozyGui.End();
                 return;
@@ -601,8 +588,7 @@ namespace ArHunt
                 CozyGui.IconButton(
                     new Rect(20, CozyGui.SafeTop + 16, CozyGui.Touch, CozyGui.Touch),
                     CozyIcon.Power,
-                    quitArmed ? CozyGui.AlertRed : CozyGui.Sky,
-                    quitArmed ? new Color32(170, 45, 40, 255) : CozyGui.SkyDark
+                    quitArmed ? CozyGui.AlertRed : CozyGui.Sky
                 )
             )
             {
@@ -690,14 +676,7 @@ namespace ArHunt
         static bool TopRight(Rect card, CozyIcon icon, bool enabled = true) =>
             (icon == CozyIcon.Back || icon == CozyIcon.Refresh)
                 ? CozyGui.BareIconButton(CozyGui.CloseRect(card), icon, enabled, hitPadding: 4)
-                : CozyGui.IconButton(
-                    CozyGui.CloseRect(card),
-                    icon,
-                    CozyGui.Sky,
-                    CozyGui.SkyDark,
-                    enabled,
-                    hitPadding: 4
-                );
+                : CozyGui.IconButton(CozyGui.CloseRect(card), icon, CozyGui.Sky, enabled, hitPadding: 4);
 
         static Rect ActionLeft(Rect card) =>
             new Rect(card.x + CardPad, card.yMax - CardPad - ActionHeight, ActionLeftWidth, ActionHeight);
@@ -709,10 +688,10 @@ namespace ArHunt
         }
 
         static bool Secondary(Rect r, string label, CozyIcon icon, bool enabled = true) =>
-            CozyGui.Button(r, label, CozyGui.Sky, CozyGui.SkyDark, enabled, 24, icon);
+            CozyGui.Button(r, label, CozyGui.Sky, enabled, icon);
 
         static bool Main(Rect r, string label, CozyIcon icon, bool enabled = true) =>
-            CozyGui.Button(r, label, CozyGui.Leaf, CozyGui.LeafDark, enabled, 24, icon);
+            CozyGui.Button(r, label, CozyGui.Leaf, enabled, icon);
 
         /// <summary>
         /// Right-hand tool column shared by preparation and play: settings and, where the product offers it, the
@@ -742,17 +721,11 @@ namespace ArHunt
                     app.ToggleDebug();
                 return;
             }
-            if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, CozyGui.ToolShade, hitPadding: 4))
+            if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, hitPadding: 4))
                 openSettings();
             if (
                 app.DebugToggleOffered
-                && CozyGui.IconButton(
-                    bug,
-                    CozyIcon.Bug,
-                    debug ? CozyGui.Leaf : CozyGui.ToolFace,
-                    debug ? CozyGui.LeafDark : CozyGui.ToolShade,
-                    hitPadding: 4
-                )
+                && CozyGui.IconButton(bug, CozyIcon.Bug, debug ? CozyGui.Leaf : CozyGui.ToolFace, hitPadding: 4)
             )
                 app.ToggleDebug();
         }
@@ -915,7 +888,7 @@ namespace ArHunt
         // Word pill shared by the voice and ready cards.
         bool WordPill(Rect pill, string word, bool heard = false, bool interactive = false, bool listening = false)
         {
-            bool pressed = interactive && CozyGui.Button(pill, "", CozyGui.Leaf, CozyGui.LeafDark);
+            bool pressed = interactive && CozyGui.Button(pill, "", CozyGui.Leaf);
             bool has = !string.IsNullOrEmpty(word);
             CozyGui.Box(
                 pill,
@@ -1056,7 +1029,7 @@ namespace ArHunt
                         + (biomes > 0 ? $"\n바이옴 {biomes}곳" : "")
                         + (
                             preparer.Searching ? "\n다시 배치 중"
-                            : preparer.LastFailure == FieldPreparer.SameLayout ? "\n같은 배치 유지"
+                            : preparer.LastFailureKind == PreparationFailure.SameLayout ? "\n같은 배치 유지"
                             : ""
                         );
             CozyGui.Text(

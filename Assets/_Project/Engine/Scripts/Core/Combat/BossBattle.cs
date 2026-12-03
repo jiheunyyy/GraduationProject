@@ -45,6 +45,9 @@ namespace ArHunt.Core
     [Serializable]
     public sealed class MonsterAttackRule
     {
+        /// <summary>How far, in degrees, the player must turn to dodge when no attack says otherwise.</summary>
+        public const float DefaultDodgeAngle = 15;
+
         // Optional for existing content; new authored patterns use a stable ID for presentation links.
         public string id;
 
@@ -56,7 +59,7 @@ namespace ArHunt.Core
         public float weight = 1,
             tellSeconds = 1.8f,
             resultSeconds = 1.1f,
-            dodgeAngle = 15;
+            dodgeAngle = DefaultDodgeAngle;
         public float leftWeight = 1,
             centreWeight = 1,
             rightWeight = 1;
@@ -245,7 +248,8 @@ namespace ArHunt.Core
         public double IncomingElementMultiplier => elements.Incoming(CurrentAttack?.elementId);
         public double LastAttackElementMultiplier { get; private set; } = 1;
         public float DodgeAngle =>
-            CurrentAttack?.dodgeAngle ?? (rules.counterattacks ? rules.attacks[0].dodgeAngle : 15);
+            CurrentAttack?.dodgeAngle
+            ?? (rules.counterattacks ? rules.attacks[0].dodgeAngle : MonsterAttackRule.DefaultDodgeAngle);
         public string AttackName => CurrentAttack?.name ?? (rules.counterattacks ? rules.attacks[0].name : "");
         public int LastDamage { get; private set; }
         public BossPart LastHitPart { get; private set; } = BossPart.Miss;

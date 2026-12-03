@@ -10,10 +10,10 @@ namespace ArHunt
     {
         AudioSource source;
 
-        // Sound slots: 0~5 the six floor materials, then one per biome definition (SetBiomes).
+        // Sound slots: one per floor material, then one per biome definition (SetBiomes).
         readonly List<AudioSource> loops = new List<AudioSource>();
         readonly List<AudioClip> placeholders = new List<AudioClip>();
-        float[] weights = new float[6];
+        float[] weights = new float[MovementSoundResolver.MaterialSlots];
         public FloorMaterial Material { get; private set; } = FloorMaterial.Earth;
         public int Slot { get; private set; } = (int)FloorMaterial.Earth;
         public int SlotCount => loops.Count;
@@ -52,7 +52,7 @@ namespace ArHunt
         public void Initialize(GameSettings configuration)
         {
             settings = configuration;
-            for (int m = 0; m < 6; m++)
+            for (int m = 0; m < MovementSoundResolver.MaterialSlots; m++)
                 AddSlot("Temporary mono " + (FloorMaterial)m, m, settings.Feedback((FloorMaterial)m)?.movementLoop);
             source = loops[(int)FloorMaterial.Earth];
             uiSource = gameObject.AddComponent<AudioSource>();
@@ -109,15 +109,15 @@ namespace ArHunt
                 Array.Resize(ref weights, loops.Count);
         }
 
-        /// <summary>One extra slot per biome, after the six materials. Call once after Initialize; later calls are ignored.</summary>
+        /// <summary>One extra slot per biome, after the material slots. Call once after Initialize; later calls are ignored.</summary>
         public void SetBiomes(IReadOnlyList<BiomeDefinition> definitions)
         {
-            if (loops.Count > 6 || definitions == null)
+            if (loops.Count > MovementSoundResolver.MaterialSlots || definitions == null)
                 return;
             for (int i = 0; i < definitions.Count; i++)
                 AddSlot(
                     "Temporary biome " + (definitions[i] ? definitions[i].Id : i.ToString()),
-                    6 + i,
+                    MovementSoundResolver.MaterialSlots + i,
                     definitions[i] ? definitions[i].movementLoop : null
                 );
         }
@@ -444,7 +444,7 @@ namespace ArHunt
             FloorMaterial material = FloorMaterial.Earth
         ) => PresentSlot(frame, position, moving, tracking, (int)material);
 
-        /// <summary>Plays the loop of one sound slot (material 0~5 or biome 6+) at the mole's position, crossfading from the previous slot.</summary>
+        /// <summary>Plays the loop of one sound slot (a material's slot, or a biome's after them) at the mole's position, crossfading from the previous slot.</summary>
         /// <summary>Pitch of the movement loops (stage 5: the biome speed scale); 1 = unchanged.</summary>
         public float MovementPitch { get; set; } = 1;
 
@@ -455,7 +455,7 @@ namespace ArHunt
             if (slot < 0 || slot >= loops.Count)
                 slot = (int)FloorMaterial.Earth;
             Slot = slot;
-            if (slot < 6)
+            if (!MovementSoundResolver.IsBiome(slot))
                 Material = (FloorMaterial)slot;
             source = loops[slot];
             if (!audible)

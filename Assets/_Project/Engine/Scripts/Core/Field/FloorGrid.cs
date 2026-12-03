@@ -179,7 +179,7 @@ namespace ArHunt.Core
     /// </summary>
     public sealed class MaterialVotes
     {
-        static readonly int MaterialCount = Enum.GetValues(typeof(FloorMaterial)).Length;
+        static readonly int MaterialCount = FloorMaterials.Count;
         readonly FloorMaterial[] materials;
         readonly float[] weights;
         int next,
@@ -424,7 +424,6 @@ namespace ArHunt.Core
         public FloorGridBuilder(
             float cellSize,
             float minimumObservationConfidence = 0.7f,
-            float minimumColorConfidence = 0.6f,
             float heightTolerance = 0.05f,
             MaterialVoteRule? voteRule = null
         )
@@ -433,7 +432,6 @@ namespace ArHunt.Core
                 throw new ArgumentOutOfRangeException(nameof(cellSize));
             this.cellSize = cellSize;
             this.minimumObservationConfidence = minimumObservationConfidence;
-            // minimumColorConfidence is accepted for compatibility; colour never gates the shape observation any more.
             this.heightTolerance = heightTolerance;
             this.voteRule = voteRule ?? MaterialVoteRule.Default;
         }
@@ -575,7 +573,7 @@ namespace ArHunt.Core
         /// </summary>
         void FillGaps(Dictionary<Vector2Int, FloorCell> cells, int passes = 2)
         {
-            var counts = new int[Enum.GetValues(typeof(FloorMaterial)).Length];
+            var counts = new int[FloorMaterials.Count];
             for (int pass = 0; pass < passes; pass++)
             {
                 var added = new Dictionary<Vector2Int, FloorCell>();
@@ -792,7 +790,7 @@ namespace ArHunt.Core
                 : FloorMaterial.Earth;
         }
 
-        static readonly int MaterialCount = Enum.GetValues(typeof(FloorMaterial)).Length;
+        static readonly int MaterialCount = FloorMaterials.Count;
 
         /// <summary>
         /// Fill only unclassified walkable cells from direct observations within the metric radius.

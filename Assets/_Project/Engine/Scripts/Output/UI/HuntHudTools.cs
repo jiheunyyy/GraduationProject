@@ -72,7 +72,7 @@ namespace ArHunt
             var panel = new Rect(CozyGui.Margin, bottom - 320, w - CozyGui.Margin * 2, 320);
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
             CozyGui.IconTitle(new Rect(panel.x + 16, panel.y + 16, panel.width - 80, 40), "인벤토리", CozyIcon.Bag);
-            if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge))
+            if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream))
                 InventoryOpen = false;
             // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
             const string empty = HuntText.NoItems;
@@ -145,7 +145,7 @@ namespace ArHunt
                     CozyIcon.Hammer,
                     iconSize: 32
                 );
-                if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream, CozyGui.CreamEdge))
+                if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream))
                     installationMenuOpen = false;
                 CozyGui.Text(
                     new Rect(panel.x + CozyGui.Padding, panel.y + 58, panel.width - CozyGui.Padding * 2, 28),
@@ -320,7 +320,6 @@ namespace ArHunt
                         new Rect(w - CozyGui.Margin - toolWidth, bottom - toolHeight, toolWidth, toolHeight),
                         "",
                         CozyGui.Sky,
-                        CozyGui.SkyDark,
                         depth.CanDeliver,
                         icon: CozyIcon.Hammer
                     )
@@ -334,7 +333,6 @@ namespace ArHunt
                         new Rect(CozyGui.Margin, bottom - toolHeight, toolWidth, toolHeight),
                         "",
                         CozyGui.Sky,
-                        CozyGui.SkyDark,
                         depth.CanDeliver,
                         icon: CozyIcon.Bag
                     )
@@ -380,8 +378,7 @@ namespace ArHunt
             return CozyGui.IconButton(
                 new Rect(panel.xMax - SheetPad - 30, y + 5, 30, 30),
                 CozyIcon.Close,
-                CozyGui.Cream,
-                CozyGui.CreamEdge
+                CozyGui.Cream
             );
         }
 
@@ -602,7 +599,7 @@ namespace ArHunt
             Color color
         )
         {
-            bool selected = CozyGui.Button(rect, "", color, color, enabled);
+            bool selected = CozyGui.Button(rect, "", color, enabled);
             Color ink =
                 !enabled ? CozyGui.InkSoft
                 : color.grayscale > .72f ? CozyGui.Ink

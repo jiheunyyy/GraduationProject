@@ -61,7 +61,7 @@ namespace ArHunt
         public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
 
         public string PreferenceKey(string name) =>
-            (gameIdentity ? gameIdentity.preferencePrefix : "MoleHunt") + "." + name;
+            (gameIdentity ? gameIdentity.preferencePrefix : GameIdentity.DefaultName) + "." + name;
 
         public Transform boardRoot;
         public GameObject desktopRig;

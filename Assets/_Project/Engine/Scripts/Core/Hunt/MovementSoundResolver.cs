@@ -4,7 +4,7 @@ namespace ArHunt.Core
 {
     /// <summary>
     /// Which movement-sound slot the mole's cell asks for: a biome slot when the cell is in a patch, otherwise the
-    /// real material's slot (Unknown cells still sound like Earth). Slots 0~5 are the six FloorMaterials; biome i is
+    /// real material's slot (Unknown cells still sound like Earth). The first slots are the FloorMaterials; biome i is
     /// slot MaterialSlots + i. Haptics keep following the real material and never use this.
     /// </summary>
     public static class MovementSoundResolver
@@ -22,7 +22,8 @@ namespace ArHunt.Core
                 : Mathf.Lerp(1, maximum, Mathf.InverseLerp(1, 1.5f, scale));
         }
 
-        public const int MaterialSlots = 6;
+        /// <summary>One slot per floor material; the biome slots start here.</summary>
+        public static readonly int MaterialSlots = FloorMaterials.Count;
 
         public static int Slot(FloorGrid grid, BiomeLayout biomes, Vector2 position)
         {

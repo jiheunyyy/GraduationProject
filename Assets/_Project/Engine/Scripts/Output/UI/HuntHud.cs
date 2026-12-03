@@ -9,7 +9,7 @@ namespace ArHunt
     public sealed partial class HuntHud : MonoBehaviour
     {
         public HuntSession bootstrap;
-        float Scale => Mathf.Max(.1f, Mathf.Min(Screen.width / 1000f, Screen.height / 700f));
+        float Scale => Mathf.Max(.1f, ScaledGui.Scale);
         float Width => Screen.width / Scale;
         float Height => Screen.height / Scale;
         Rect TopPanel => new Rect(16, 12, Width - 32, 112);
@@ -55,7 +55,7 @@ namespace ArHunt
                     DrawDesktopStart(app);
                 return;
             }
-            ScaledGui.Begin(1000, 700);
+            ScaledGui.Begin();
             ScaledGui.Panel(TopPanel);
             var sim = app.Simulation;
             var round = app.Round;

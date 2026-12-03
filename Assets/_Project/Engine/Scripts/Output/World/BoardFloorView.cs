@@ -37,7 +37,7 @@ namespace ArHunt
             {
                 var floor = new GameObject("PC observed floor");
                 floor.transform.SetParent(transform, false);
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < FloorMaterials.Count; i++)
                     CreateCellMesh(
                         "Floor " + (FloorMaterial)i,
                         grid,
@@ -75,7 +75,7 @@ namespace ArHunt
         {
             if (materialColors.Count > 0)
                 return;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < FloorMaterials.Count; i++)
             {
                 var mat = new Material(observedMaterial) { name = "Debug material " + (FloorMaterial)i };
                 mat.color = FloorMaterials.Tint((FloorMaterial)i);
@@ -128,7 +128,7 @@ namespace ArHunt
             CreateCellMesh("Movement-only cells", grid, 1, walkableMaterial, gridRoot.transform, .012f, .006f);
             CreateCellMesh("Excluded cells", grid, 2, outsideMaterial, gridRoot.transform, .012f, .006f);
             EnsureMaterialColors();
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < FloorMaterials.Count; i++)
             {
                 CreateCellMesh(
                     "Material " + (FloorMaterial)i,

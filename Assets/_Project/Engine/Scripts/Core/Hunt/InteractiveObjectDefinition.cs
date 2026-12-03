@@ -2,14 +2,11 @@ using UnityEngine;
 
 namespace ArHunt.Core
 {
-    /// <summary>Scare and Lure are implemented (stage 4). The others reserve their place but need code to work.</summary>
+    /// <summary>What touching an object does to the monster: drive it away or draw it in.</summary>
     public enum InteractiveEffect
     {
         Scare,
         Lure,
-        Block,
-        Slow,
-        Reveal,
     }
 
     /// <summary>Shared touch animations: a model picks one instead of shipping its own clips.</summary>
