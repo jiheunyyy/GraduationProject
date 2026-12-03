@@ -21,15 +21,15 @@ namespace ArHunt
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
-        string SoundKey => app.PreferenceKey("SoundOn");
-        string HapticsKey => app.PreferenceKey("HapticsOn");
+        string SoundKey => GameIdentity.KeyOf(app.gameIdentity, "SoundOn");
+        string HapticsKey => GameIdentity.KeyOf(app.gameIdentity, "HapticsOn");
         public bool SettingsOpen { get; private set; }
 
         /// <summary>Stage 7: the records screen, from the opening and the result card.</summary>
         public readonly RecordsPanel RecordsPanel = new RecordsPanel();
         public bool RecordsOpen => RecordsPanel.Open;
 
-        public void OpenRecords() => RecordsPanel.Show(app.LastRecord?.holeCount ?? 0);
+        public void OpenRecords() => RecordsPanel.Show(app.Settlement.LastRecord?.holeCount ?? 0);
 
         /// <summary>The discarding action of the settings card that is waiting for its confirmation.</summary>
         enum SettingsConfirm
@@ -311,13 +311,42 @@ namespace ArHunt
         /// <summary>Debug-only: the recognised floor colour and material just under the crosshair.</summary>
         public static void DrawCrosshairMaterial(HuntSession app, float w, float crosshairY)
         {
-            if (!app.boardView.DebugVisible || !app.TryCrosshairFloor(out var color, out var material))
+            if (!app.boardView.DebugVisible || !TryCrosshairFloor(app, out var color, out var material))
                 return;
             CozyGui.MaterialChip(
                 new Rect(w * .5f - 170, crosshairY + 40, 340, 56),
                 color,
                 $"{FloorMaterials.Korean(material)} · {FloorMaterials.Rgb(color)}"
             );
+        }
+
+        /// <summary>
+        /// Debug: what the floor under the crosshair was recognised as. While scanning this is the live camera
+        /// probe; once a board exists it is the stored cell the screen centre points at.
+        /// </summary>
+        static bool TryCrosshairFloor(HuntSession app, out Color color, out FloorMaterial material)
+        {
+            color = Color.clear;
+            material = FloorMaterial.Earth;
+            if (app.Platform.ScansFloor && app.Simulation == null && app.FloorScanner.HasProbe)
+            {
+                color = app.FloorScanner.ProbeColor;
+                material = app.FloorScanner.ProbeMaterial;
+                return true;
+            }
+            var grid = app.Grid;
+            if (grid == null)
+                return false;
+            var ray = app.Viewer.Camera.ViewportPointToRay(new Vector3(.5f, .5f, 0));
+            if (!new Plane(Vector3.up, app.boardRoot.position).Raycast(ray, out float distance))
+                return false;
+            var point = app.Frame.GroundPoint(ray.GetPoint(distance));
+            int index = grid.Index(point);
+            if (index < 0 || !grid[index].Observed)
+                return false;
+            color = grid[index].Color;
+            material = grid.MaterialAt(point);
+            return true;
         }
 
         // Three steps again (device test 2026-10-31: the merged "게임 준비" card was too much at once): scan → word → start.
@@ -695,7 +724,7 @@ namespace ArHunt
                     app.Rules.DebugToggleOffered
                     && CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline)
                 )
-                    app.ToggleDebug();
+                    app.boardView.ToggleDebug();
                 return;
             }
             if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, hitPadding: 4))
@@ -704,7 +733,7 @@ namespace ArHunt
                 app.Rules.DebugToggleOffered
                 && CozyGui.IconButton(bug, CozyIcon.Bug, debug ? CozyGui.Leaf : CozyGui.ToolFace, hitPadding: 4)
             )
-                app.ToggleDebug();
+                app.boardView.ToggleDebug();
         }
 
         void DrawScanStep(float w, float h)

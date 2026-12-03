@@ -524,14 +524,14 @@ namespace ArHunt.Editor
             );
             bool initialDebug = app.boardView.DebugVisible;
             int inputCount = app.Simulation.InputCount;
-            app.ToggleDebug();
+            app.boardView.ToggleDebug();
             await Task.Delay(150);
             Check(
                 app.boardView.DebugVisible != initialDebug && app.Simulation.InputCount == inputCount,
                 "Debug toggle does not alter input",
                 checks
             );
-            app.ToggleDebug();
+            app.boardView.ToggleDebug();
             return new
             {
                 passed = checks.Count,

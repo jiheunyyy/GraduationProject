@@ -92,7 +92,7 @@ public static class VerifyInstallationFlow
         Menu(true);
         await Paused("selection");
         Aim(point);
-        app.BeginInstallation(kind);
+        app.Tools.BeginPlacement(kind);
         app.Depth.RefreshPlacement(true);
         Check(
             !app.Depth.ChoosingInstallation && app.Depth.CorrectionArmed && app.Depth.PlacementValid,
@@ -134,7 +134,7 @@ public static class VerifyInstallationFlow
             await Task.Delay(180);
             Check(app.Simulation.Elapsed > before && !app.GameplayPaused, "closing selection resumes play");
             Menu(true);
-            app.BeginInstallation(InstallationKind.Sensor);
+            app.Tools.BeginPlacement(InstallationKind.Sensor);
             app.Depth.CancelPlacement();
             Check(!app.GameplayPaused, "canceling positioning resumes play");
             var ahead =
@@ -177,11 +177,11 @@ public static class VerifyInstallationFlow
             );
             Menu(true);
             Aim(ahead);
-            app.BeginInstallation(InstallationKind.Sensor);
+            app.Tools.BeginPlacement(InstallationKind.Sensor);
             app.Depth.RefreshPlacement(true);
             Check(!app.Depth.PlacementValid && !app.Depth.CorrectAtCentre(), "third sensor refused at limit");
             app.Depth.CancelPlacement();
-            Check(app.ReleaseSensor(first), "sensor removal accepted");
+            Check(app.Tools.ReleaseSensor(first), "sensor removal accepted");
             await Task.Delay(150);
             Check(
                 app.Round.Detection.Count == 1 && app.SensorView.Count == 1,
@@ -202,7 +202,7 @@ public static class VerifyInstallationFlow
                 app.Simulation.Navigation.Obstacles.Count == 1 && app.Round.Detection.Count == 1,
                 "obstacle and sensor registrations remain independent"
             );
-            Check(app.ReleaseObstacle(app.Simulation.Navigation.ObstacleIds[0]), "obstacle removal accepted");
+            Check(app.Tools.ReleaseObstacle(app.Simulation.Navigation.ObstacleIds[0]), "obstacle removal accepted");
             await Task.Delay(150);
             Check(app.Simulation.Navigation.Obstacles.Count == 0, "obstacle removal updates navigation");
             Menu(true);

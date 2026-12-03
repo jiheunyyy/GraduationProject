@@ -8,7 +8,7 @@ namespace ArHunt
     public sealed partial class HuntSession
     {
         void TickQuests() =>
-            settlement.Settle(
+            Settlement.Settle(
                 Round,
                 Quests,
                 settings,
@@ -18,7 +18,7 @@ namespace ArHunt
                 Time.unscaledTime
             );
 
-        void RetryRecordSave() => settlement.Retry(Records, Time.unscaledTime);
+        void RetryRecordSave() => Settlement.Retry(Records, Time.unscaledTime);
 
         /// <summary>Sensors: markers, continuous occupancy audio, and resync after a tracking gap or pause (decision 10).</summary>
         void TickSensors()
@@ -72,7 +72,7 @@ namespace ArHunt
         /// the settings screen never (the recogniser stops there and resumes when they close); otherwise enrolment,
         /// the preparation screen's voice test (not in touch-only) and the audible part of a running round.
         /// </summary>
-        public bool ShouldListen()
+        bool ShouldListen()
         {
             if (DiagnosticsOpen)
                 return true;
@@ -117,16 +117,16 @@ namespace ArHunt
                         BeginScanning();
                         break;
                     case DesktopCommand.ReleaseObstacle:
-                        ReleaseNearestObstacle();
+                        Tools.ReleaseNearestObstacle();
                         break;
                     case DesktopCommand.ReleaseSensor:
-                        ReleaseNearestSensor();
+                        Tools.ReleaseNearestSensor();
                         break;
                     case DesktopCommand.ToggleDiagnostics:
                         SetDiagnostics(!DiagnosticsOpen);
                         break;
                     case DesktopCommand.ToggleDebug:
-                        ToggleDebug();
+                        boardView.ToggleDebug();
                         break;
                     case DesktopCommand.Restart:
                         Restart();

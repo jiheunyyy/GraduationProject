@@ -131,7 +131,7 @@ public static class VerifyResultAndCombo
             hud.PhonePreview = true;
             int frame = Time.frameCount;
             await Task.Delay(1950);
-            Check(app.LastScore?.Quests.Length == longList.questsPerRound, $"Settlement produced {app.LastScore?.Quests.Length} result rows");
+            Check(app.Settlement.LastScore?.Quests.Length == longList.questsPerRound, $"Settlement produced {app.Settlement.LastScore?.Quests.Length} result rows");
             Check(Time.frameCount > frame && screen.Round == app.Round, "Finished round reaches the phone result screen");
             screen.SkipReveal();
             var view = new Rect(20, 350, 500, 250);

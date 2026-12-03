@@ -69,7 +69,7 @@ public static class VerifyDeviceControls
             if (!app.GameplayPaused || app.Simulation.Elapsed != pausedTime)
                 throw new Exception("Release menu did not pause movement");
             await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/release-crosshair.png");
-            if (!app.ReleaseSensor(id))
+            if (!app.Tools.ReleaseSensor(id))
                 throw new Exception("Release rejected");
             await Task.Delay(150);
             if (app.Round.Detection.Count != 0 || app.SensorView.Count != 0)

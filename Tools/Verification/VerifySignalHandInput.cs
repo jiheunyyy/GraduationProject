@@ -32,7 +32,7 @@ public static class VerifySignalHandInput
 
             var battle = app.Boss;
             var hand = app.HandForeground;
-            string key = app.PreferenceKey("ManualSigns");
+            string key = GameIdentity.KeyOf(app.gameIdentity, "ManualSigns");
             bool hadKey = PlayerPrefs.HasKey(key),
                 previousMode = front.ManualSigns;
             int previousPreference = PlayerPrefs.GetInt(key);

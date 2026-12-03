@@ -14,7 +14,7 @@ namespace SignalHunter
 
         public ManualSignSetting(HuntSession session) => this.session = session;
 
-        string Key => session.PreferenceKey("ManualSigns");
+        string Key => GameIdentity.KeyOf(session.gameIdentity, "ManualSigns");
 
         public bool On
         {

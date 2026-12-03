@@ -70,8 +70,8 @@ public static class VerifyGameSeparation
                 Check(ReferenceEquals(app.FrontEnd, front), "Separate front end registered");
                 var identity = AssetDatabase.LoadAssetAtPath<GameIdentity>(SignalHunterSetup.IdentityPath);
                 Check(identity && app.gameIdentity == identity, "Session uses the Signal Hunter identity asset");
-                Check(app.PreferenceKey("ScarePhrase") == "SignalHunter.ScarePhrase", "Voice preferences separated");
-                Check(app.StorageDirectory.EndsWith("SignalHunter"), "Product storage separated");
+                Check(GameIdentity.KeyOf(app.gameIdentity, "ScarePhrase") == "SignalHunter.ScarePhrase", "Voice preferences separated");
+                Check(GameIdentity.StorageOf(app.gameIdentity).EndsWith("SignalHunter"), "Product storage separated");
                 foreach (SignalHunterApp.Page page in Enum.GetValues(typeof(SignalHunterApp.Page)))
                 {
                     front.Navigate(page);
@@ -85,8 +85,8 @@ public static class VerifyGameSeparation
             else
             {
                 Check(app.FrontEnd == null && !app.gameIdentity, "Legacy front end unchanged");
-                Check(app.PreferenceKey("ScarePhrase") == "MoleHunt.ScarePhrase", "Legacy preference key unchanged");
-                Check(app.StorageDirectory == RecordStore.DefaultDirectory, "Legacy storage unchanged");
+                Check(GameIdentity.KeyOf(app.gameIdentity, "ScarePhrase") == "MoleHunt.ScarePhrase", "Legacy preference key unchanged");
+                Check(GameIdentity.StorageOf(app.gameIdentity) == RecordStore.DefaultDirectory, "Legacy storage unchanged");
                 app.FlowHud.StartGame();
             }
             Check(!app.Opening, "Exploration entry");

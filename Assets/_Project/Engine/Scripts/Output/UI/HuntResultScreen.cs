@@ -44,7 +44,7 @@ namespace ArHunt
         bool DrawCard(HuntSession app, float w, float h, HuntRound round)
         {
             var result = round.Result.Value;
-            var score = app.LastScore;
+            var score = app.Settlement.LastScore;
             // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
             float contentWidth = w - CozyGui.Margin * 2 - CozyGui.Padding * 2 - 24;
             float rowsH = 0;
@@ -190,13 +190,13 @@ namespace ArHunt
                 ly += 60;
                 if (shown >= items)
                 {
-                    int holes = app.LastRecord?.holeCount ?? 0;
+                    int holes = app.Settlement.LastRecord?.holeCount ?? 0;
                     string rank =
                         !result.Won ? app.Text.result.noRankOnFail
-                        : app.LastPersonalBest ? string.Format(app.Text.result.personalBest, holes)
-                        : app.LastRank > 0 ? string.Format(app.Text.result.rank, holes, app.LastRank)
+                        : app.Settlement.LastPersonalBest ? string.Format(app.Text.result.personalBest, holes)
+                        : app.Settlement.LastRank > 0 ? string.Format(app.Text.result.rank, holes, app.Settlement.LastRank)
                         : string.Format(app.Text.result.outOfRank, holes);
-                    bool best = app.LastPersonalBest && result.Won;
+                    bool best = app.Settlement.LastPersonalBest && result.Won;
                     CozyGui.Text(
                         new Rect(x, ly, cw, 52),
                         rank,

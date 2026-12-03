@@ -115,6 +115,14 @@ namespace ArHunt
             UpdateHudVisibility();
         }
 
+        public void TestHaptics(FloorMaterial material)
+        {
+            Pauses.Set(PauseReason.HapticTest, true);
+            DiscardInputs("진동 시험");
+            audioOutput.StopMovement();
+            Haptics.Test(material);
+        }
+
         public void UpdateHudVisibility()
         {
             hud.enabled = !BossActive && !Opening && !DiagnosticsOpen && (!Platform.ScansFloor || Simulation != null);

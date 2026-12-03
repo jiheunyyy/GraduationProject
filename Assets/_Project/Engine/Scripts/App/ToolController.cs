@@ -24,6 +24,9 @@ namespace ArHunt
         public readonly float Range,
             ObstacleRadius;
 
+        /// <summary>Where a button press of this device is said to come from.</summary>
+        public readonly HuntInputSource Source;
+
         public ToolContext(
             HuntRound round,
             PlayerPose pose,
@@ -31,9 +34,11 @@ namespace ArHunt
             BoardFrame frame,
             bool available,
             float range,
-            float obstacleRadius
+            float obstacleRadius,
+            HuntInputSource source
         )
         {
+            Source = source;
             Round = round;
             Pose = pose;
             Camera = camera;
@@ -51,6 +56,7 @@ namespace ArHunt
         readonly HuntInputQueue inputs;
         readonly Func<Vector2, Vector2[]> measureOutline;
         readonly Action<Vector2, Vector2[]> rememberOutline;
+        readonly Action<Vector2> forgetOutline;
         readonly Func<double> depthTimestamp;
         readonly Action<string> discard;
         readonly Func<UiText> text;
@@ -85,6 +91,7 @@ namespace ArHunt
             HuntInputQueue inputs,
             Func<Vector2, Vector2[]> measureOutline,
             Action<Vector2, Vector2[]> rememberOutline,
+            Action<Vector2> forgetOutline,
             Func<double> depthTimestamp,
             Action<string> discard,
             Func<UiText> text
@@ -95,6 +102,7 @@ namespace ArHunt
             this.inputs = inputs;
             this.measureOutline = measureOutline;
             this.rememberOutline = rememberOutline;
+            this.forgetOutline = forgetOutline;
             this.depthTimestamp = depthTimestamp;
             this.discard = discard;
         }
@@ -122,6 +130,75 @@ namespace ArHunt
                 return;
             Installation = kind;
             SetMode(ToolMode.Placement, true);
+        }
+
+        /// <summary>Removes a sensor by id (phone card / PC V key); handled by the round like any other input.</summary>
+        public bool ReleaseSensor(int id)
+        {
+            var current = context();
+            var sensor = current.Round?.Detection?.Find(id);
+            if (sensor == null || current.Round.Phase != RoundPhase.Playing)
+                return false;
+            forgetOutline(sensor.Position);
+            inputs.Submit(
+                HuntInput.ReleaseSensor(current.Source, id, current.Pose, Time.realtimeSinceStartupAsDouble)
+            );
+            return true;
+        }
+
+        /// <summary>PC: the sensor nearest the player (V key).</summary>
+        public bool ReleaseNearestSensor()
+        {
+            var current = context();
+            if (current.Round?.Detection == null)
+                return false;
+            int best = -1;
+            float bestDistance = float.PositiveInfinity;
+            foreach (var s in current.Round.Detection.Sensors)
+            {
+                float d = Vector2.Distance(s.Position, current.Pose.Ground);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = s.Id;
+                }
+            }
+            return best >= 0 && ReleaseSensor(best);
+        }
+
+        /// <summary>Asks the round to unregister an obstacle (stage 1); handled in the simulation like any other input.</summary>
+        public bool ReleaseObstacle(int installationId)
+        {
+            var current = context();
+            var obstacle = current.Round?.Simulation?.Navigation.ObstacleById(installationId);
+            if (obstacle == null || current.Round.Phase != RoundPhase.Playing)
+                return false;
+            forgetOutline(obstacle.Value.Position);
+            inputs.Submit(
+                HuntInput.Release(current.Source, installationId, current.Pose, Time.realtimeSinceStartupAsDouble)
+            );
+            return true;
+        }
+
+        /// <summary>PC: the obstacle nearest the player (X key).</summary>
+        public bool ReleaseNearestObstacle()
+        {
+            var current = context();
+            var nav = current.Round?.Simulation?.Navigation;
+            if (nav == null)
+                return false;
+            int best = -1;
+            float bestDistance = float.PositiveInfinity;
+            for (int i = 0; i < nav.Obstacles.Count; i++)
+            {
+                float d = Vector2.Distance(nav.Obstacles[i], current.Pose.Ground);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = nav.ObstacleIds[i];
+                }
+            }
+            return best >= 0 && ReleaseObstacle(best);
         }
 
         void Close()

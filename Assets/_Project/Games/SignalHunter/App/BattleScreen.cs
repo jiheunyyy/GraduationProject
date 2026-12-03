@@ -654,7 +654,7 @@ namespace SignalHunter
         public void DrawHuntResult(HuntRound round, float w, float h)
         {
             var result = round.Result.Value;
-            var score = session.LastScore;
+            var score = session.Settlement.LastScore;
             var fought = session.Boss.LastResult;
             bool foughtHere = fought != null && fought.sourceRoundId == round.RoundId;
             bool lostBattle = result.Won && foughtHere && fought.outcome != EncounterOutcome.Won;

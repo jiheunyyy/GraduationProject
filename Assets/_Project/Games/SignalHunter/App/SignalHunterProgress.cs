@@ -29,7 +29,7 @@ namespace SignalHunter
             foreach (var warning in catalog.ValidationWarnings())
                 Debug.LogWarning(warning, catalog);
             Progress = new ProgressStore(
-                session.StorageDirectory,
+                GameIdentity.StorageOf(session.gameIdentity),
                 catalog.levelThresholds,
                 catalog.baseHealth,
                 catalog.healthPerLevel,
@@ -42,7 +42,7 @@ namespace SignalHunter
             session.Rules = rules = new SignalHunterRules(this);
             session.BossRestarted += OnBossRestarted;
             session.HuntStarted += OnHuntStarted;
-            session.ExperienceRewardReady += OnRoundReward;
+            session.Settlement.ExperienceRewardReady += OnRoundReward;
             session.Capture.Unavailable += OnCapturedBattleUnavailable;
             session.Capture.Hold = fade.HoldCapture;
             session.HuntItemUsed += OnHuntItemUsed;
@@ -253,7 +253,7 @@ namespace SignalHunter
                 bool prepared = Progress.Player.Granted(RewardIds.TestInstall(testInstallId));
                 if (!Progress.PrepareTestInstall(testInstallId, catalog, Now))
                     return;
-                PlayerPrefs.SetString(session.PreferenceKey("TestUnlocked"), testInstallId);
+                PlayerPrefs.SetString(GameIdentity.KeyOf(session.gameIdentity, "TestUnlocked"), testInstallId);
                 PlayerPrefs.Save();
                 testUnlockComplete = true;
                 var data = Progress.Player.Data;
@@ -299,7 +299,7 @@ namespace SignalHunter
             if (session)
             {
                 session.HuntStarted -= OnHuntStarted;
-                session.ExperienceRewardReady -= OnRoundReward;
+                session.Settlement.ExperienceRewardReady -= OnRoundReward;
                 session.Capture.Unavailable -= OnCapturedBattleUnavailable;
                 session.Capture.Hold = null;
                 session.HuntItemUsed -= OnHuntItemUsed;

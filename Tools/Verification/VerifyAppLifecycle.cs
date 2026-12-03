@@ -72,8 +72,8 @@ public static class VerifyAppLifecycle
             {
                 rewards++;
             }
-            scope.Defer(() => app.ExperienceRewardReady -= OnReward);
-            app.ExperienceRewardReady += OnReward;
+            scope.Defer(() => app.Settlement.ExperienceRewardReady -= OnReward);
+            app.Settlement.ExperienceRewardReady += OnReward;
             try
             {
                 recordsProperty.SetValue(app, store);
@@ -161,7 +161,7 @@ public static class VerifyAppLifecycle
             {
                 if (app.BossActive)
                     app.Boss.Exit(false);
-                app.ExperienceRewardReady -= OnReward;
+                app.Settlement.ExperienceRewardReady -= OnReward;
                 app.Pauses.Set(PauseReason.Settings, false);
                 app.Pauses.Set(PauseReason.Manual, false);
                 app.SetDiagnostics(false);

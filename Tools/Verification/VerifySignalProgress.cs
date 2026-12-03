@@ -328,7 +328,7 @@ public static class VerifySignalProgress
                 await Until(() => app.Boss.Active && app.Boss.Captured, "Captured combat starts");
                 Check(app.Boss.Captured, "Captured combat");
                 Check(
-                    app.LastScore.Experience >= app.settings.questDatabase.captureExperience
+                    app.Settlement.LastScore.Experience >= app.settings.questDatabase.captureExperience
                         && app.settings.questDatabase.captureExperience > 0,
                     "Positive data driven capture XP"
                 );
@@ -348,7 +348,7 @@ public static class VerifySignalProgress
                 Check(app.Boss.LastResult != null, "Completion published");
                 Check(isolated.Player.Data.codex.Find(x => x.monsterId == monster).defeated == 1, "Defeated event");
                 Check(
-                    isolated.Results["round:" + round].Experience == app.LastScore.Experience
+                    isolated.Results["round:" + round].Experience == app.Settlement.LastScore.Experience
                         && isolated.Player.Data.codex.Find(x => x.monsterId == monster).captured == 1,
                     "Hunt reward and capture recorded with the won battle"
                 );

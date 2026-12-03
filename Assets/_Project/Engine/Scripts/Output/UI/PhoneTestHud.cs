@@ -225,7 +225,7 @@ namespace ArHunt
                         app.boardView.DebugVisible ? "굴·경로 표시 끄기" : "굴·경로 표시 켜기"
                     )
                 )
-                    app.ToggleDebug();
+                    app.boardView.ToggleDebug();
                 var round = app.Round;
                 if (round != null)
                 {

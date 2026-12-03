@@ -25,6 +25,14 @@ namespace ArHunt
         public string privacyPolicyUrl;
         public string StorageDirectory => Path.Combine(Application.persistentDataPath, storageFolder);
 
+        /// <summary>Where a scene's game keeps its files; a scene with no identity asset keeps the default folder.</summary>
+        public static string StorageOf(GameIdentity identity) =>
+            identity ? identity.StorageDirectory : DefaultStorageDirectory;
+
+        /// <summary>The name a scene's game saves a preference under; a scene with no identity asset keeps the default prefix.</summary>
+        public static string KeyOf(GameIdentity identity, string name) =>
+            (identity ? identity.preferencePrefix : DefaultName) + "." + name;
+
         public void Validate()
         {
             if (

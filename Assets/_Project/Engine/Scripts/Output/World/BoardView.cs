@@ -186,6 +186,8 @@ namespace ArHunt
             return go;
         }
 
+        public void ToggleDebug() => SetDebug(!DebugVisible);
+
         public void SetDebug(bool enabled)
         {
             DebugVisible = enabled;

@@ -249,7 +249,7 @@ namespace ArHunt
                     app.boardView.DebugVisible ? "디버그 끄기 [Q]" : "디버그 켜기 [Q]"
                 )
             )
-                app.ToggleDebug();
+                app.boardView.ToggleDebug();
             if (GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]"))
                 app.SubmitButton(HuntInputKind.Stomp);
             // Grey while unusable; lights up (gently pulsing yellow) only during the rescue window.

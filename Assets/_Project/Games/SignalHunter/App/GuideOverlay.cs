@@ -52,7 +52,7 @@ namespace SignalHunter
         string afterCraft;
 
         GuideBook Book => game.catalog.guides;
-        string GuidesKey => session.PreferenceKey("GuidesSeen");
+        string GuidesKey => GameIdentity.KeyOf(session.gameIdentity, "GuidesSeen");
         HashSet<string> SeenGuides =>
             seenGuides ??= new HashSet<string>(
                 PlayerPrefs.GetString(GuidesKey, "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)

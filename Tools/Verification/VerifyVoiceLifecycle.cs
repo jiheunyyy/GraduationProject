@@ -89,7 +89,7 @@ public static class VerifyVoiceLifecycle
     public static object Regression()
     {
         var app = Object.FindAnyObjectByType<HuntSession>();
-        string key = app.PreferenceKey("ScarePhrase");
+        string key = GameIdentity.KeyOf(app.gameIdentity, "ScarePhrase");
         bool had = PlayerPrefs.HasKey(key);
         string saved = PlayerPrefs.GetString(key);
         try

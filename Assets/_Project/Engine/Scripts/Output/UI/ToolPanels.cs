@@ -69,7 +69,7 @@ namespace ArHunt
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
             CozyGui.Title(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
-                app.PendingInstallation == InstallationKind.Sensor
+                app.Tools.Installation == InstallationKind.Sensor
                     ? app.Text.tools.placeSensorTitle
                     : app.Text.tools.placeObstacleTitle,
                 CozyGui.TitleSize,
@@ -229,7 +229,7 @@ namespace ArHunt
             )
             {
                 depth.SetMode(ToolMode.Menu, false);
-                app.BeginInstallation(InstallationKind.Obstacle);
+                app.Tools.BeginPlacement(InstallationKind.Obstacle);
             }
             if (
                 ToolChoice(
@@ -246,7 +246,7 @@ namespace ArHunt
             )
             {
                 depth.SetMode(ToolMode.Menu, false);
-                app.BeginInstallation(InstallationKind.Sensor);
+                app.Tools.BeginPlacement(InstallationKind.Sensor);
             }
             if (
                 CozyGui.Secondary(
@@ -312,7 +312,9 @@ namespace ArHunt
                 )
             )
             {
-                bool removed = releaseSensor ? app.ReleaseSensor(releaseTarget) : app.ReleaseObstacle(releaseTarget);
+                bool removed = releaseSensor
+                    ? app.Tools.ReleaseSensor(releaseTarget)
+                    : app.Tools.ReleaseObstacle(releaseTarget);
                 if (removed)
                 {
                     app.Tools.SetMode(ToolMode.Release, false);

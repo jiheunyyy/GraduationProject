@@ -119,7 +119,7 @@ namespace ArHunt
                 new Rect(x, 110, rightWidth, 80),
                 biomes == null
                     ? $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 배치 없음 (필드 확정 뒤 생성)"
-                    : $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 시드 {biomes.Seed} · 영역 {biomes.RegionCount}(후보 {biomes.CandidateRegionCount}) · 패치 {biomes.Patches.Count} (표시 {app.BiomeView.DrawnPatches})\n두더지 칸: {moleBiome} · 재생 슬롯: {slotName} · 속도 ×{(app.Simulation != null ? app.Simulation.ScaleAt(app.Simulation.Motion.Position) : 1):F2} = {(app.Simulation != null ? app.Simulation.Speed : 0):F2}m/s · 피치 {app.audioOutput.MovementPitch:F2} · 준비 프레임 {app.PreparerFrameMs:F1}ms (최대 {app.PreparerFrameMaxMs:F1} · 8ms 초과 {app.PreparerSlowFrames}/{app.PreparerFrames})\n{biomes.Summary}",
+                    : $"기능 {(app.BiomesEnabled ? "ON" : "OFF")} · 시드 {biomes.Seed} · 영역 {biomes.RegionCount}(후보 {biomes.CandidateRegionCount}) · 패치 {biomes.Patches.Count} (표시 {app.BiomeView.DrawnPatches})\n두더지 칸: {moleBiome} · 재생 슬롯: {slotName} · 속도 ×{(app.Simulation != null ? app.Simulation.ScaleAt(app.Simulation.Motion.Position) : 1):F2} = {(app.Simulation != null ? app.Simulation.Speed : 0):F2}m/s · 피치 {app.audioOutput.MovementPitch:F2} · 준비 프레임 {app.PreparationTiming.FrameMs:F1}ms (최대 {app.PreparationTiming.MaxFrameMs:F1} · 8ms 초과 {app.PreparationTiming.SlowFrames}/{app.PreparationTiming.Frames})\n{biomes.Summary}",
                 14
             );
             if (
@@ -191,7 +191,7 @@ namespace ArHunt
                     app.boardView.DebugVisible ? "디버그 격자 표시 끄기" : "디버그 격자 표시 켜기"
                 )
             )
-                app.ToggleDebug();
+                app.boardView.ToggleDebug();
 
             // Recorder: live from stage 0.
             ScaledGui.Label(new Rect(30, 460, width - 60, 30), "CSV 기록", 20, Color.yellow);
@@ -203,7 +203,7 @@ namespace ArHunt
                 if (Log.Recording)
                     Log.End();
                 else
-                    Log.Begin(app.StorageDirectory);
+                    Log.Begin(GameIdentity.StorageOf(app.gameIdentity));
             }
             if (GUI.Button(new Rect(x + rightWidth * .5f + 4, 494, rightWidth * .5f - 4, 40), "시험 행 쓰기"))
                 Log.Write(
@@ -232,7 +232,7 @@ namespace ArHunt
                 );
             string status = Log.Recording
                 ? $"기록 중 · {Log.Rows}행 · {Log.Path}"
-                : $"대기 · 저장 폴더 {app.StorageDirectory}";
+                : $"대기 · 저장 폴더 {GameIdentity.StorageOf(app.gameIdentity)}";
             if (!string.IsNullOrEmpty(Log.LastError))
                 status += "\n오류: " + Log.LastError;
             ScaledGui.Label(new Rect(30, 544, width - 60, 60), status, 15);

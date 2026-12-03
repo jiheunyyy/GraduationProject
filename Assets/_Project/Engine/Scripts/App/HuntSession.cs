@@ -8,8 +8,8 @@ namespace ArHunt
     /// The play session both games run on: it owns the AR and desktop inputs, the field, the round and the battle,
     /// and calls the game's front end at the points a game may decide. One class in several files:
     /// this file holds what the session keeps (scene references, hooks for the front end, state); the others hold
-    /// what it does - HuntSessionStartup, HuntSessionFrame, HuntSessionFlow, HuntSessionField, HuntSessionLayers
-    /// and HuntSessionTools.
+    /// what it does - HuntSessionStartup, HuntSessionFrame, HuntSessionFlow, HuntSessionField and
+    /// HuntSessionLayers.
     /// </summary>
     [DefaultExecutionOrder(-200)]
     public sealed partial class HuntSession : MonoBehaviour
@@ -42,11 +42,6 @@ namespace ArHunt
 
         /// <summary>The player gave the hunt up from settings (any time between leaving the opening screen and the result). Raised before the session returns to the opening screen.</summary>
         public event System.Action HuntAbandoned;
-
-        public string StorageDirectory => gameIdentity ? gameIdentity.StorageDirectory : RecordStore.DefaultDirectory;
-
-        public string PreferenceKey(string name) =>
-            (gameIdentity ? gameIdentity.preferencePrefix : GameIdentity.DefaultName) + "." + name;
 
         public Transform boardRoot;
         public GameObject desktopRig;
@@ -111,29 +106,21 @@ namespace ArHunt
         public InteractiveObjectView ObjectView { get; private set; }
         public TouchInputRouter Touch { get; private set; }
 
-        // Stage 4: which installation the phone placement flow registers next, the sensor markers, and resync bookkeeping.
+        /// <summary>The player's tools: what is being installed, placed or removed, and the bag.</summary>
         public ToolController Tools { get; private set; }
-        public InstallationKind PendingInstallation => Tools.Installation;
 
-        // Stage 5: the field's two quests (chosen once per applied field, kept on a retry), the biome visit tracker per round, the score at the end.
+        // Stage 5: the field's two quests (chosen once per applied field, kept on a retry).
         public QuestSet Quests { get; private set; }
-        public BiomeVisitTracker BiomeVisits => Round?.Visits;
-        public RoundScore LastScore => settlement.LastScore;
-
-        /// <summary>One settled result per round. A future level service can deduplicate by round ID.</summary>
-        public event System.Action<string, int> ExperienceRewardReady
-        {
-            add => settlement.ExperienceRewardReady += value;
-            remove => settlement.ExperienceRewardReady -= value;
-        }
 
         // Stage 6: the device's records; the finished round is saved the moment its score is fixed, before any reveal.
         public RecordStore Records { get; private set; }
-        public RoundRecord LastRecord => settlement.LastRecord;
-        public int LastRank => settlement.LastRank;
-        public bool LastPersonalBest => settlement.LastPersonalBest;
-        public string InputMethodName => "voice";
-        readonly RoundSettlement settlement = new RoundSettlement();
+        const string InputMethodName = "voice";
+
+        /// <summary>
+        /// The last round's settled result: its score, its record and rank, and the experience it is worth (one
+        /// result per round, so a level service can deduplicate by round ID).
+        /// </summary>
+        public RoundSettlement Settlement { get; } = new RoundSettlement();
 
         /// <summary>Live progress of the quests for the HUD; the final judgement is LastScore.</summary>
         public QuestProgress[] QuestProgress =>
@@ -147,8 +134,6 @@ namespace ArHunt
 
         bool roundTicked;
         public string LastObjectEvent => objectRuntime.LastObjectEvent;
-
-        public bool ObjectsUsable => objectRuntime.ObjectsUsable;
 
         /// <summary>The hunt starts only with a registered voice word (the touch-only mode was removed 2026-11-01).</summary>
         public bool InputReady => Sensors != null && Sensors.VoiceReady;
@@ -201,10 +186,8 @@ namespace ArHunt
         bool snapshotRequested;
         readonly FieldPreparationTiming preparationTiming = new FieldPreparationTiming();
 
-        public double PreparerFrameMs => preparationTiming.FrameMs;
-        public double PreparerFrameMaxMs => preparationTiming.MaxFrameMs;
-        public const double PreparerSlowFrameMs = FieldPreparationTiming.SlowFrameMs;
-        public int PreparerFrames => preparationTiming.Frames;
-        public int PreparerSlowFrames => preparationTiming.SlowFrames;
+
+        /// <summary>Debug: how long a frame's field preparation took.</summary>
+        internal FieldPreparationTiming PreparationTiming => preparationTiming;
     }
 }

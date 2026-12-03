@@ -58,7 +58,7 @@ namespace ArHunt
         {
             var store = app.Records;
             var text = app.Text;
-            string highlight = app.LastRecord?.roundId;
+            string highlight = app.Settlement.LastRecord?.roundId;
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
             float top = CozyGui.SafeTop;
             CozyGui.IconTitle(

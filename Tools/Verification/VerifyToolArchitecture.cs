@@ -159,7 +159,8 @@ public static class VerifyToolArchitecture
                         new BoardFrame(Vector3.zero, 0),
                         true,
                         10,
-                        .2f
+                        .2f,
+                        HuntInputSource.Desktop
                     ),
                 queue,
                 p =>
@@ -168,6 +169,7 @@ public static class VerifyToolArchitecture
                     return measured;
                 },
                 (p, o) => { },
+                p => { },
                 () => timestamp,
                 r => queue.Clear(r),
                 () => text

@@ -23,7 +23,11 @@ namespace ArHunt
             if (Layers.Shows(field))
                 return;
             Quests = settings.questsEnabled
-                ? QuestSet.Select(Capabilities(field), field.Seed ^ 0x9E57, database: settings.questDatabase)
+                ? QuestSet.Select(
+                    FieldQuestCapabilities.Of(field, settings, BiomesEnabled, ObjectsEnabled),
+                    field.Seed ^ 0x9E57,
+                    database: settings.questDatabase
+                )
                 : new QuestSet(System.Array.Empty<Quest>(), field.Seed);
             Debug.Log($"[Quest] {string.Join(" / ", (object[])Quests.Quests)}");
             Layers.Show(field);

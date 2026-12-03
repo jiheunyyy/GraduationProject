@@ -125,7 +125,7 @@ namespace ArHunt
         {
             Touch = gameObject.AddComponent<TouchInputRouter>();
             Touch.Initialize(this);
-            Records = new RecordStore(StorageDirectory);
+            Records = new RecordStore(GameIdentity.StorageOf(gameIdentity));
             Records.Load();
             if (Records.LastError != null)
                 Debug.LogWarning("[Record] " + Records.LastError);
@@ -150,11 +150,13 @@ namespace ArHunt
                         Frame,
                         !Opening && !BossActive && Viewer.Tracking && !Pauses.Suspended,
                         settings.obstacleScanRange,
-                        settings.obstacleRadius
+                        settings.obstacleRadius,
+                        Viewer.ButtonSource
                     ),
                 Inputs,
                 Depth.MeasureOutline,
                 Depth.RememberOutline,
+                Depth.ForgetOutline,
                 () => Depth.DepthTimestamp,
                 DiscardInputs,
                 () => Text
