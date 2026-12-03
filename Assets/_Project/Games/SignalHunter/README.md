@@ -20,12 +20,12 @@ English title: **Listen Up! AR Signal Hunter**.
 |---|---|
 | `SignalHunterApp.cs` | 제목, 홈, 하단 바와 탭, 헌팅 선택, 페이지 이동, 뒤로 가기와 종료 |
 | `SignalHunterProgress.cs` | 진행도 저장소와 세션 이벤트 연결, 보스 단계 입장, 테스트 해금 |
-| `SignalHunterHunter.cs`, `SignalHunterRules.cs` | 저장된 헌터와 검증용 헌터의 차이, 이 게임이 엔진에 주는 진행 규칙 |
 
 같은 폴더의 나머지 파일은 독립된 클래스다.
 
 | 파일 | 내용 |
 |---|---|
+| `Hunter.cs`, `SignalHunterRules.cs` | 저장된 헌터와 검증용 헌터(`IHunter`), 이 게임이 엔진에 주는 진행 규칙 |
 | `MenuState.cs` | 메뉴 페이지들이 함께 쓰는 상태: 선택된 탭, 목록 스크롤, 알림 문구 |
 | `InventoryPage.cs`, `HunterLoadout.cs` | 재료·아이템·장비 탭, 장착과 휴대의 실행과 저장 |
 | `CodexPage.cs` | 몬스터·보스·마법 도감 |

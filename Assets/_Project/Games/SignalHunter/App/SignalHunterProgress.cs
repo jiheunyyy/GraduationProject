@@ -17,7 +17,7 @@ namespace SignalHunter
 
         /// <summary>This game's screen text (the catalog names the asset).</summary>
         internal SignalText Words => catalog.text;
-        string StorageHint => Words.progress.storageBusy;
+        internal string StorageHint => Words.progress.storageBusy;
 
         internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
@@ -39,7 +39,7 @@ namespace SignalHunter
             var fallback = session.settings.huntTarget;
             FallbackMonster = fallback;
             // What the session asks of the game, it asks of these rules (see SignalHunterRules).
-            session.Rules = rules = new Rules(this);
+            session.Rules = rules = new SignalHunterRules(this);
             session.BossRestarted += OnBossRestarted;
             session.HuntStarted += OnHuntStarted;
             session.ExperienceRewardReady += OnRoundReward;
@@ -162,7 +162,7 @@ namespace SignalHunter
             return $"Lv.{Progress.Player.Level}, {d.gold:N0} G, 재료 {d.inventory.materials.Count}종, 제작 {crafted}회, 제작법 {d.knownRecipeIds.Count}개, 보스 {d.bossStagesCleared}단계, 도감 {d.codex.Count}종";
         }
 
-        string RewardText(string id)
+        internal string RewardText(string id)
         {
             if (!Progress.Results.TryGetValue(id, out var grant))
                 return "";
@@ -194,7 +194,7 @@ namespace SignalHunter
             return "\n" + string.Join("\n", lines);
         }
 
-        string ChargeHint(ActionCharges charges, string label)
+        internal string ChargeHint(ActionCharges charges, string label)
         {
             long seconds = Progress.SecondsToNextCharge(charges, Now);
             return string.Format(Words.progress.chargeShort, label, seconds / 60, seconds % 60);
@@ -202,11 +202,11 @@ namespace SignalHunter
 
         void TickProgress()
         {
-            if (Progress != null)
-                Hunter.Tick();
+            if (Progress != null && Hunter.Saves)
+                TickSavedProgress();
         }
 
-        // The saved hunter's part of a frame: the starting kit, and writes that are still owed to the disk.
+        // A frame of keeping the save up: the starting kit, and writes that are still owed to the disk.
         void TickSavedProgress()
         {
             EnsureStartingKit();
@@ -282,7 +282,7 @@ namespace SignalHunter
                 Hunter.Flush();
         }
 
-        Rules rules;
+        SignalHunterRules rules;
 
         void OnBossRestarted(string encounterId)
         {
@@ -314,12 +314,11 @@ namespace SignalHunter
             }
         }
 
-        void RecordProgress(ProgressEvent progressEvent) => Hunter.Record(progressEvent);
+        void RecordProgress(ProgressEvent progressEvent) =>
+            celebrations.NoteLevelUp(Hunter.Record(progressEvent));
 
         // A hunt given up ends as a battle given up does: with the jingle of a loss, back on the menu.
         void OnHuntAbandoned() => SignalAudio.Play("lose");
-
-        string floorTendency = "";
 
         void OnHuntStarted(HuntRound round)
         {

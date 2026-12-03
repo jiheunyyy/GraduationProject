@@ -40,6 +40,16 @@ namespace SignalHunter
 
         /// <summary>The hunt target asset the catalog falls back to; verification restores the session to it.</summary>
         public MonsterDefinition FallbackMonster { get; private set; }
+
+        /// <summary>The shared verifications set this: the session then runs on the open hunter.</summary>
+        public bool VerificationMode { get; set; }
+
+        IHunter saved;
+        static readonly IHunter open = new OpenHunter();
+
+        /// <summary>Who the game runs on (see IHunter); the one place that reads VerificationMode.</summary>
+        internal IHunter Hunter => VerificationMode ? open : saved ??= new SavedHunter(this);
+
         bool wasOpening;
 
         // Where returning to the opening lands: the stage list after a boss fight, otherwise home.
