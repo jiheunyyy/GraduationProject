@@ -137,6 +137,21 @@ namespace ArHunt.Core
             : Phase != RoundPhase.Playing ? "게임 진행 중에만 설치할 수 있어요"
             : Detection.PlacementIssue(point, grid);
 
+        /// <summary>
+        /// Why a spot cannot take a sensor now, or None when it can; <paramref name="number"/> is the limit when
+        /// there are too many.
+        /// </summary>
+        public InputReason SensorPlacementReason(Vector2 point, out int number)
+        {
+            number = 0;
+            if (Detection == null || Phase != RoundPhase.Playing)
+                return InputReason.NotPlaying;
+            var reason = Detection.PlacementReason(point, grid);
+            if (reason == InputReason.SensorLimit)
+                number = Detection.Rules.Limit;
+            return reason;
+        }
+
         /// <summary>After a tracking gap or pause: sensors adopt the mole's current side without an event.</summary>
         public void ResyncTrackers()
         {
@@ -288,8 +303,10 @@ namespace ArHunt.Core
                 && Mathf.Abs(viewport.y - .5f) <= rules.CentralViewport.y * .5f;
         }
 
-        bool HandleSensor(HuntInput input)
+        bool HandleSensor(HuntInput input, out InputReason reason, out int number)
         {
+            reason = InputReason.None;
+            number = 0;
             SensorInputs++;
             if (input.Kind == HuntInputKind.SensorRequested)
             {
@@ -299,6 +316,7 @@ namespace ArHunt.Core
             if (Phase != RoundPhase.Playing)
             {
                 LastSensorResult = "센서: 게임 진행 중에만";
+                reason = InputReason.NotPlaying;
                 return false;
             }
             if (input.Kind == HuntInputKind.SensorRequested)
@@ -307,6 +325,7 @@ namespace ArHunt.Core
                 if (issue != null)
                 {
                     LastSensorResult = issue;
+                    reason = SensorPlacementReason(input.GroundPosition, out number);
                     return false;
                 }
                 var sensor = Detection.Add(input.GroundPosition, Simulation.Motion.Position);
@@ -322,6 +341,8 @@ namespace ArHunt.Core
                 Detection.DetectInitialPresence(sensor, Simulation.Elapsed, Events);
                 LastSensorResult =
                     $"센서 {sensor.DisplayNumber} 설치" + (sensor.Inside ? " · 대상 감지" : " · 감지 대기");
+                reason = sensor.Inside ? InputReason.SensorDetecting : InputReason.SensorWaiting;
+                number = sensor.DisplayNumber;
             }
             else
             {
@@ -399,7 +420,7 @@ namespace ArHunt.Core
                 }
                 if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished)
                 {
-                    input.Complete(false, "현재 입력을 처리하는 단계가 아니에요");
+                    input.Complete(false, "현재 입력을 처리하는 단계가 아니에요", InputReason.NotTaken);
                     continue;
                 }
                 LastInput = input;
@@ -414,8 +435,8 @@ namespace ArHunt.Core
                     || input.Kind == HuntInputKind.SensorReleaseRequested
                 )
                 {
-                    bool accepted = HandleSensor(input);
-                    input.Complete(accepted, LastSensorResult);
+                    bool accepted = HandleSensor(input, out var reason, out int number);
+                    input.Complete(accepted, LastSensorResult, reason, number);
                 }
                 else if (input.Kind == HuntInputKind.Stomp)
                 {
@@ -423,12 +444,12 @@ namespace ArHunt.Core
                     if (Phase == RoundPhase.Playing)
                         movementInputs.Submit(input);
                     else
-                        input.Complete(false, "현재 몰이 시간이 아니에요");
+                        input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
                 }
                 else if (Phase == RoundPhase.Playing)
                     movementInputs.Submit(input);
                 else
-                    input.Complete(false, "현재 몰이 시간이 아니에요");
+                    input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
             }
             if (Simulation != null)
                 Simulation.Player = Player;

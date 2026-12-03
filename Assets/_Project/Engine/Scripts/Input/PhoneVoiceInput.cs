@@ -42,10 +42,11 @@ namespace ArHunt
             if (!this || generation != responseGeneration || round != app.Round)
                 return;
             GameResponseMilliseconds = (Time.realtimeSinceStartupAsDouble - result.Input.Timestamp) * 1000;
+            var words = app.Text.inputResult;
             ShowVoiceFeedback(
-                result.Accepted ? app.ActiveHuntMonster.displayName + "가 놀랐어요."
-                : result.Outcome == InputOutcome.Cancelled ? "단어를 인식했어요. 입력이 취소됐어요."
-                : "단어를 인식했어요. " + result.Message
+                result.Accepted
+                    ? string.Format(words.scared, app.ActiveHuntMonster.displayName)
+                    : string.Format(words.heardBut, words.Reason(result.Reason, result.Number))
             );
             Debug.Log(
                 $"[Voice] request #{result.RequestId} {result.Outcome} {GameResponseMilliseconds:F0}ms · {result.Message}"
@@ -408,10 +409,12 @@ namespace ArHunt
                 else
                 {
                     Delivery = "인식 · 시험 정지/추적 상태/게임 상태로 전달 보류";
+                    var words = app.Text.inputResult;
                     ShowVoiceFeedback(
-                        app.Round?.Phase != RoundPhase.Playing
-                            ? "단어를 인식했어요. 현재 몰이 시간이 아니에요."
-                            : "단어를 인식했어요. 게임이 일시 정지 상태예요."
+                        string.Format(
+                            words.heardBut,
+                            app.Round?.Phase != RoundPhase.Playing ? words.notPlaying : words.voicePaused
+                        )
                     );
                 }
                 Debug.Log($"[Voice] accepted #{Accepted} → {Delivery}");

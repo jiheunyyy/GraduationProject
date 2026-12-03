@@ -53,7 +53,7 @@ namespace ArHunt
         readonly Action<Vector2, Vector2[]> rememberOutline;
         readonly Func<double> depthTimestamp;
         readonly Action<string> discard;
-        readonly Func<ItemNote, string> wordItemNote;
+        readonly Func<UiText> text;
         readonly List<string> log = new List<string>();
         long pendingRequest;
         int generation;
@@ -87,10 +87,10 @@ namespace ArHunt
             Action<Vector2, Vector2[]> rememberOutline,
             Func<double> depthTimestamp,
             Action<string> discard,
-            Func<ItemNote, string> wordItemNote = null
+            Func<UiText> text
         )
         {
-            this.wordItemNote = wordItemNote;
+            this.text = text;
             this.context = context;
             this.inputs = inputs;
             this.measureOutline = measureOutline;
@@ -163,7 +163,7 @@ namespace ArHunt
                 return false;
             Close();
             // Spent with nothing to show for it (a lure no monster heard): said once the bag has closed.
-            string note = wordItemNote?.Invoke(round.Inventory.LastNote);
+            string note = text().inventory.Note(round.Inventory.LastNote);
             if (note != null)
             {
                 Feedback = note;
@@ -199,7 +199,7 @@ namespace ArHunt
             var plane = new Plane(Vector3.up, current.Frame.Origin);
             if (!plane.Raycast(ray, out float distance) || distance > current.Range)
             {
-                PlacementHint = $"+ 를 {current.Range:F0}m 안 바닥에 맞춰 주세요";
+                PlacementHint = string.Format(text().tools.aimWithin, current.Range);
                 return;
             }
             PlacementPoint = current.Frame.GroundPoint(ray.GetPoint(distance));
@@ -218,18 +218,20 @@ namespace ArHunt
             }
             string issue = Issue(current.Round, PlacementPoint);
             PlacementValid = issue == null;
-            PlacementHint = issue
-                ?? (
-                    PlacementOutline != null
-                        ? "테두리를 확인한 뒤 등록 버튼을 눌러 주세요."
-                        : "윤곽을 확인하고 있어요. 물체를 위에서 내려다보듯 비춰 주세요."
-                );
+            PlacementHint =
+                issue ?? (PlacementOutline != null ? text().tools.confirmOutline : text().tools.checkingOutline);
         }
 
-        string Issue(HuntRound round, Vector2 point) =>
-            Installation == InstallationKind.Sensor
-                ? round.SensorPlacementIssue(point)
-                : round.Simulation.ObstaclePlacementIssue(point);
+        // The sentence for why the spot cannot take what is being installed, or null when it can.
+        string Issue(HuntRound round, Vector2 point)
+        {
+            int number = 0;
+            var reason =
+                Installation == InstallationKind.Sensor
+                    ? round.SensorPlacementReason(point, out number)
+                    : round.Simulation.ObstaclePlacementReason(point);
+            return reason == InputReason.None ? null : text().inputResult.Reason(reason, number);
+        }
 
         public bool CorrectAtCentre()
         {
@@ -275,14 +277,14 @@ namespace ArHunt
                         Close();
                     }
                     string message =
-                        result.Outcome == InputOutcome.Cancelled ? "등록 요청이 취소됐어요. 다시 등록해 주세요."
-                        : result.Accepted && outline == null ? "등록했어요. 물체 윤곽은 확인되지 않았어요."
-                        : result.Message;
+                        result.Outcome == InputOutcome.Cancelled ? text().tools.registrationCancelled
+                        : result.Accepted && outline == null ? text().tools.registeredNoOutline
+                        : text().inputResult.Reason(result.Reason, result.Number);
                     Manual(message, $"요청 #{result.RequestId}: {result.Outcome} · {result.Message}");
                 }
             );
             Requests++;
-            Manual("등록 확인 중…", $"요청 #{pendingRequest} ({point.x:F2}, {point.y:F2})");
+            Manual(text().tools.confirming, $"요청 #{pendingRequest} ({point.x:F2}, {point.y:F2})");
             return true;
         }
 

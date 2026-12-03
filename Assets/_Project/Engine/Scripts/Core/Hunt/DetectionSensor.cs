@@ -131,17 +131,28 @@ namespace ArHunt.Core
             Rules = rules;
         }
 
-        public string PlacementIssue(Vector2 point, FloorGrid grid)
+        /// <summary>Why a spot cannot take a sensor, or None when it can.</summary>
+        public InputReason PlacementReason(Vector2 point, FloorGrid grid)
         {
             if (!HuntNavigation.Finite(point) || grid != null && !grid.IsWalkable(point))
-                return "센서 설치 불가 · 게임판 밖";
+                return InputReason.SensorOutsideBoard;
             if (sensors.Count >= Rules.Limit)
-                return $"센서 설치 불가 · 동시 {Rules.Limit}개까지";
+                return InputReason.SensorLimit;
             foreach (var s in sensors)
                 if (Vector2.Distance(s.Position, point) < Rules.MinimumSpacing)
-                    return "이미 센서가 있는 자리";
-            return null;
+                    return InputReason.SensorOccupied;
+            return InputReason.None;
         }
+
+        /// <summary>The trace line for PlacementReason, or null when the spot can take a sensor.</summary>
+        public string PlacementIssue(Vector2 point, FloorGrid grid) =>
+            PlacementReason(point, grid) switch
+            {
+                InputReason.SensorOutsideBoard => "센서 설치 불가 · 게임판 밖",
+                InputReason.SensorLimit => $"센서 설치 불가 · 동시 {Rules.Limit}개까지",
+                InputReason.SensorOccupied => "이미 센서가 있는 자리",
+                _ => null,
+            };
 
         public DetectionSensor Add(Vector2 point, Vector2 molePosition)
         {

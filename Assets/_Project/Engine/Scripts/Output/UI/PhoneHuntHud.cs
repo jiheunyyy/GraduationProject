@@ -386,7 +386,7 @@ namespace ArHunt
             if (depth.Mode == ToolMode.Placement)
                 return null;
             if (obstacleNotice.Showing)
-                return sim.ObstacleFeedback;
+                return app.Text.inputResult.Reason(sim.LastObstacleReason);
             return null;
         }
 

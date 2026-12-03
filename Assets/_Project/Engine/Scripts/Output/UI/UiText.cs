@@ -39,6 +39,9 @@ namespace ArHunt
         [Header("설치와 철거")]
         public Tools tools = new Tools();
 
+        [Header("입력 결과")]
+        public InputResult inputResult = new InputResult();
+
         [Header("인벤토리")]
         public Inventory inventory = new Inventory();
 
@@ -261,6 +264,84 @@ namespace ArHunt
 
             [Tooltip("{0}은 설치한 수, {1}은 설치할 수 있는 수입니다.")]
             public string installed;
+
+            [Tooltip("{0}은 조준이 닿는 거리(m)입니다.")]
+            public string aimWithin;
+            public string confirmOutline;
+            public string checkingOutline;
+            public string confirming;
+            public string registrationCancelled;
+            public string registeredNoOutline;
+        }
+
+        /// <summary>
+        /// What became of something the player did: the sentence for each reason the rules give (see InputReason).
+        /// </summary>
+        [Serializable]
+        public sealed class InputResult
+        {
+            [Tooltip("음성이 통했을 때입니다. {0}은 몬스터 이름입니다.")]
+            public string scared;
+
+            [Tooltip("음성은 들었지만 통하지 않았을 때입니다. {0}은 아래 이유 가운데 하나입니다.")]
+            public string heardBut;
+            public string voicePaused;
+
+            [Header("이유")]
+            public string notTaken;
+            public string notPlaying;
+            public string invalidPosition;
+            public string cancelled;
+            public string surfaced;
+            public string exhausted;
+            public string startled;
+            public string tooFar;
+
+            [Header("장애물")]
+            public string obstacleRegistered;
+            public string obstacleOutsideBoard;
+            public string obstacleLimit;
+            public string obstacleNearHole;
+            public string obstacleOccupied;
+            public string obstacleIsolating;
+
+            [Header("센서")]
+            [Tooltip("{0}은 센서 번호입니다.")]
+            public string sensorDetecting;
+
+            [Tooltip("{0}은 센서 번호입니다.")]
+            public string sensorWaiting;
+            public string sensorOutsideBoard;
+
+            [Tooltip("{0}은 함께 둘 수 있는 센서 수입니다.")]
+            public string sensorLimit;
+            public string sensorOccupied;
+
+            /// <summary>The sentence for a reason, with its number filled in; null when there is nothing to say.</summary>
+            public string Reason(InputReason reason, int number = 0) =>
+                reason switch
+                {
+                    InputReason.NotTaken => notTaken,
+                    InputReason.NotPlaying => notPlaying,
+                    InputReason.InvalidPosition => invalidPosition,
+                    InputReason.Cancelled => cancelled,
+                    InputReason.Surfaced => surfaced,
+                    InputReason.Exhausted => exhausted,
+                    InputReason.Startled => startled,
+                    InputReason.TooFar => tooFar,
+                    InputReason.ObstacleRegistered => obstacleRegistered,
+                    InputReason.ObstacleOutsideBoard => obstacleOutsideBoard,
+                    InputReason.ObstacleLimit => obstacleLimit,
+                    InputReason.ObstacleNearHole => obstacleNearHole,
+                    InputReason.ObstacleOccupied => obstacleOccupied,
+                    InputReason.ObstacleIsolating => obstacleIsolating,
+                    InputReason.SensorDetecting => string.Format(sensorDetecting, number),
+                    InputReason.SensorWaiting => string.Format(sensorWaiting, number),
+                    InputReason.SensorOutsideBoard => sensorOutsideBoard,
+                    InputReason.SensorLimit => string.Format(sensorLimit, number),
+                    InputReason.SensorOccupied => sensorOccupied,
+                    _ => null,
+                };
         }
 
         /// <summary>The items carried into a hunt.</summary>

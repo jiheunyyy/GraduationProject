@@ -114,7 +114,13 @@ namespace ArHunt.Core
 
         // Debug-only: why the last stomp/object sound did or did not startle the mole (names the distance).
         public string LastSoundResult { get; private set; }
+
+        // Why the last scare did nothing (None when it scared); goes out with the input's result.
+        InputReason soundReason;
         public string ObstacleFeedback { get; private set; }
+
+        /// <summary>What the last obstacle request came to, for the screen to word (ObstacleFeedback is its trace).</summary>
+        public InputReason LastObstacleReason { get; private set; }
         public string ObstacleDecision { get; private set; }
         public int ObstacleDecisions { get; private set; }
         public bool LastObstacleAccepted { get; private set; }
@@ -573,24 +579,28 @@ namespace ArHunt.Core
             if (Surfaced)
             {
                 LastSoundResult = "소리 무시: 굴 밖으로 나온 뒤";
+                soundReason = InputReason.Surfaced;
                 Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Surfaced);
                 return false;
             }
             if (State == TargetState.Exhausted)
             {
                 LastSoundResult = "소리 무시: 숨이 부족해 굴로 올라가는 중";
+                soundReason = InputReason.Exhausted;
                 Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Exhausted);
                 return false;
             }
             if (State == TargetState.Startled)
             {
                 LastSoundResult = "소리 무시: 이미 놀라 멈춘 중";
+                soundReason = InputReason.Startled;
                 Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Startled);
                 return false;
             }
             if (distance > range)
             {
                 LastSoundResult = $"소리 무시: 거리 {distance:F2}m > {range:F1}m";
+                soundReason = InputReason.TooFar;
                 Events.Record(Elapsed, RoundEventKind.ScareIgnored, source, -1, sound, RoundEventReason.Distance);
                 return false;
             }
@@ -602,6 +612,7 @@ namespace ArHunt.Core
             if (previous > rules.Threshold && Breath <= rules.Threshold)
                 crossingCause = ExhaustionCause.Scare;
             LastSoundResult = $"소리 인정: 거리 {distance:F2}m";
+            soundReason = InputReason.None;
             State = TargetState.Startled;
             ScareCount++;
             pauseRemaining = rules.PauseSeconds;
@@ -746,10 +757,11 @@ namespace ArHunt.Core
         }
 
         // Player-facing wording never names the mole, its route or a hole number; LastDecision stays debug-only.
-        bool RejectObstacle(string decision, string feedback)
+        bool RejectObstacle(string decision, ObstacleIssue issue)
         {
             LastDecision = ObstacleDecision = decision;
-            ObstacleFeedback = feedback;
+            ObstacleFeedback = IssueText(issue);
+            LastObstacleReason = Reason(issue);
             return false;
         }
 
@@ -762,7 +774,7 @@ namespace ArHunt.Core
             if (issue != ObstacleIssue.None)
                 return RejectObstacle(
                     "장애물 거부: " + (issue == ObstacleIssue.NearHole ? "굴 보호 범위와 겹침" : IssueText(issue)),
-                    IssueText(issue)
+                    issue
                 );
             int id = Navigation.AddObstacle(point);
             ObstaclesRegistered++;
@@ -802,8 +814,22 @@ namespace ArHunt.Core
             return true;
         }
 
-        /// <summary>The sentence for why a spot cannot take an obstacle, or null when it can.</summary>
+        /// <summary>The trace line for why a spot cannot take an obstacle, or null when it can.</summary>
         public string ObstaclePlacementIssue(Vector2 point) => IssueText(ObstacleIssueAt(point));
+
+        /// <summary>Why a spot cannot take an obstacle, for the screen to word; None when it can.</summary>
+        public InputReason ObstaclePlacementReason(Vector2 point) => Reason(ObstacleIssueAt(point));
+
+        static InputReason Reason(ObstacleIssue issue) =>
+            issue switch
+            {
+                ObstacleIssue.OutsideBoard => InputReason.ObstacleOutsideBoard,
+                ObstacleIssue.LimitReached => InputReason.ObstacleLimit,
+                ObstacleIssue.NearHole => InputReason.ObstacleNearHole,
+                ObstacleIssue.AlreadyRegistered => InputReason.ObstacleOccupied,
+                ObstacleIssue.Isolating => InputReason.ObstacleIsolating,
+                _ => InputReason.None,
+            };
 
         static string IssueText(ObstacleIssue issue) =>
             issue switch
@@ -854,6 +880,7 @@ namespace ArHunt.Core
                 routeBefore.Add(Motion.Route[i]);
             LastDecision = ObstacleDecision = "장애물 승인: 현재 위치에서 경로 재계산";
             ObstacleFeedback = "물건 등록됨";
+            LastObstacleReason = InputReason.ObstacleRegistered;
             if (State == TargetState.Startled)
             {
                 // Keep the instant-of-scare destination; update only its route after topology changes.
@@ -1050,7 +1077,8 @@ namespace ArHunt.Core
                         EffectiveStomps++;
                     input.Complete(
                         accepted,
-                        HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치"
+                        HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치",
+                        HuntNavigation.Finite(input.GroundPosition) ? soundReason : InputReason.InvalidPosition
                     );
                 }
                 else if (input.Kind == HuntInputKind.ScareAt)
@@ -1061,7 +1089,8 @@ namespace ArHunt.Core
                         && Scare(input.GroundPosition, input.Radius, false, RoundEventSource.Object);
                     input.Complete(
                         accepted,
-                        HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치"
+                        HuntNavigation.Finite(input.GroundPosition) ? LastSoundResult : "유효하지 않은 위치",
+                        HuntNavigation.Finite(input.GroundPosition) ? soundReason : InputReason.InvalidPosition
                     );
                 }
                 else if (input.Kind == HuntInputKind.LureAt)
@@ -1070,7 +1099,7 @@ namespace ArHunt.Core
                 {
                     ObstacleInputs++;
                     bool accepted = RegisterObstacle(input.GroundPosition);
-                    input.Complete(accepted, ObstacleFeedback);
+                    input.Complete(accepted, ObstacleFeedback, LastObstacleReason);
                 }
                 else if (input.Kind == HuntInputKind.ObstacleReleaseRequested)
                 {

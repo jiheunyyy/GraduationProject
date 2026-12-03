@@ -163,7 +163,7 @@ namespace ArHunt
                 Depth.RememberOutline,
                 () => Depth.DepthTimestamp,
                 DiscardInputs,
-                note => Text.inventory.Note(note)
+                () => Text
             );
             Tools.ItemUsed = (round, id) => HuntItemUsed?.Invoke(round, id);
             boardView.ObstacleOutline = Depth.OutlineAt;

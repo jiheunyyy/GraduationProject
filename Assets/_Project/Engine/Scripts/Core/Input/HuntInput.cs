@@ -68,13 +68,24 @@ namespace ArHunt.Core
                 response
             );
 
-        internal void Complete(bool accepted, string message) =>
+        internal void Complete(
+            bool accepted,
+            string message,
+            InputReason reason = InputReason.None,
+            int number = 0
+        ) =>
             Response?.Complete(
-                new HuntInputResult(this, accepted ? InputOutcome.Accepted : InputOutcome.Rejected, message)
+                new HuntInputResult(
+                    this,
+                    accepted ? InputOutcome.Accepted : InputOutcome.Rejected,
+                    message,
+                    reason,
+                    number
+                )
             );
 
         internal void Cancel(string reason) =>
-            Response?.Complete(new HuntInputResult(this, InputOutcome.Cancelled, reason));
+            Response?.Complete(new HuntInputResult(this, InputOutcome.Cancelled, reason, InputReason.Cancelled));
 
         public readonly HuntInputKind Kind;
         public readonly HuntInputSource Source;

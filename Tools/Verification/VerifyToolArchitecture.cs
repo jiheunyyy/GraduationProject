@@ -63,7 +63,30 @@ public static class VerifyToolArchitecture
                 && !results[1].Accepted,
             "First scare accepted, second correctly rejected while already startled"
         );
-        Check(results[1].Message.Contains("이미 놀라"), "Each result preserves its own rejection reason");
+        Check(
+            results[1].Message.Contains("이미 놀라") && results[1].Reason == InputReason.Startled,
+            "Each result preserves its own rejection reason, as a trace and as a code"
+        );
+        Check(results[0].Reason == InputReason.None, "An accepted scare has nothing more to tell");
+        // Core gives codes and the screens word them: every code needs its sentence in every product's text.
+        UiText text = null;
+        foreach (string guid in AssetDatabase.FindAssets("t:UiText"))
+        {
+            text = AssetDatabase.LoadAssetAtPath<UiText>(AssetDatabase.GUIDToAssetPath(guid));
+            foreach (InputReason reason in Enum.GetValues(typeof(InputReason)))
+                Check(
+                    reason == InputReason.None
+                        ? text.inputResult.Reason(reason) == null
+                        : !string.IsNullOrWhiteSpace(text.inputResult.Reason(reason, 2)),
+                    $"{text.name} words the input reason {reason}"
+                );
+            Check(
+                text.inputResult.Reason(InputReason.SensorLimit, 2).Contains("2")
+                    && text.inputResult.Reason(InputReason.SensorDetecting, 2).Contains("2"),
+                $"{text.name} says the number a sensor reason speaks of"
+            );
+        }
+        Check(text, "A product text asset exists");
         results.Clear();
         queue.SubmitTracked(input, results.Add);
         queue.SubmitTracked(input, results.Add);
@@ -124,7 +147,8 @@ public static class VerifyToolArchitecture
                 },
                 (p, o) => { },
                 () => timestamp,
-                r => queue.Clear(r)
+                r => queue.Clear(r),
+                () => text
             );
             tools.BeginPlacement(InstallationKind.Obstacle);
             Check(tools.PlacementOutline == measured && measurements == 1, "Initial placement measures outline");
