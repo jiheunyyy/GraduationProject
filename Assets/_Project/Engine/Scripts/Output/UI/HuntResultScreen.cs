@@ -48,7 +48,7 @@ namespace ArHunt
             // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
             float contentWidth = w - CozyGui.Margin * 2 - CozyGui.Padding * 2 - 24;
             float rowsH = 0;
-            string progressText = app.HuntResultText?.Invoke(round.RoundId);
+            string progressText = app.Rules.HuntResultText(round.RoundId);
             if (score != null)
             {
                 rowsH = 26;
@@ -225,10 +225,10 @@ namespace ArHunt
             float half = (cw - 12) * .5f,
                 second = layout.FooterY,
                 first = layout.RetryY;
-            bool retryAllowed = app.CanStartHunt?.Invoke(app.Round) ?? true;
+            bool retryAllowed = app.Rules.CanStartHunt(app.Round);
             string retryText = retryAllowed
-                ? (app.HuntRetryText?.Invoke() ?? app.Text.common.retry)
-                : (app.HuntRetryHint?.Invoke() ?? app.Text.common.cannotStart);
+                ? (app.Rules.HuntRetryText ?? app.Text.common.retry)
+                : (app.Rules.HuntRetryHint ?? app.Text.common.cannotStart);
             if (CozyGui.Primary(new Rect(x, first, cw, CozyGui.Action), retryText, retryAllowed, CozyIcon.Refresh))
             {
                 app.Restart();

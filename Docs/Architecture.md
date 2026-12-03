@@ -55,7 +55,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 ## 엔진의 나머지: 입력, 출력, 세션
 
-- **Input**은 기기에서 오는 것을 Core가 이해하는 형태로 바꿉니다. `ArFloorScanner`는 카메라 영상과 깊이를 바닥 관측으로, `ArHandForeground`는 MediaPipe의 손 인식 결과를 가위·바위·보 표본으로, `PhoneVoiceInput`은 Android 음성 인식 결과를 "주문이 들렸다"는 입력으로 바꿉니다. PC에서는 `DesktopInputAdapter`와 `DesktopFloorProvider`가 같은 자리를 채워서, 에디터에서 카메라 없이 같은 규칙을 돌립니다.
+- **Input**은 기기에서 오는 것을 Core가 이해하는 형태로 바꿉니다. `ArFloorScanner`는 카메라 영상과 깊이를 바닥 관측으로, `ArHandForeground`는 MediaPipe의 손 인식 결과를 가위·바위·보 표본으로, `PhoneVoiceInput`은 Android 음성 인식 결과를 "주문이 들렸다"는 입력으로 바꿉니다. PC에서는 `DesktopInputAdapter`와 `DesktopFloorProvider`가 같은 자리를 채워서, 에디터에서 카메라 없이 같은 규칙을 돌립니다. PC와 폰의 어댑터는 `IInputAdapter`를 함께 구현하므로, 세션은 플레이어의 자세·카메라·추적 여부·버튼 입력을 어느 기기인지 묻지 않고 읽습니다.
 - **Output**은 규칙의 상태를 사람에게 보여 줍니다. `BoardView`가 굴과 몬스터를, `HuntHud`와 `FlowHud`가 화면을, `AudioOutput`과 `HapticOutput`이 소리와 진동을 냅니다. 출력은 상태를 읽기만 하고 규칙을 바꾸지 않습니다.
 - **Combat**에는 몬스터·마법의 데이터 형식과, 일반 몬스터와 보스가 함께 쓰는 전투 진행(`BossBattleController`)이 있습니다.
 
@@ -99,15 +99,18 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 **2. 정책을 묻는 연결점**
 
-`HuntSession`에는 게임이 값을 넣어 두는 대리자와 이벤트가 스무 개쯤 있습니다. 엔진은 결정이 필요한 순간에 이것을 부릅니다.
+게임이 내리는 결정은 `IGameRules` 인터페이스 하나에 모여 있습니다. 엔진은 결정이 필요한 순간에 `HuntSession.Rules`에 묻습니다.
 
 - 어떤 몬스터가 나올지: `SelectMonster`
 - 지금 탐험이나 보스 재도전을 시작해도 되는지: `CanStartHunt`, `CanRetryBoss`
 - 전투에 적용할 장비 능력치, 드랍, 속성: `PlayerRules`, `BattleDrops`, `BattleElementRules`
 - 어떤 마법을 쓸 수 있는지: `SpellAvailable`
-- 일이 일어났음을 알림: `HuntStarted`, `ExperienceRewardReady`, `HuntItemUsed`, `HuntAbandoned`
 
-시그널 헌터는 시작할 때 이 연결점에 자기 규칙을 등록합니다(`SignalHunterProgress.cs`의 `InitializeProgress`). 예를 들어 "AP가 남아 있을 때만 탐험 시작"은 엔진이 아니라 게임이 답합니다.
+게임이 없는 씬은 엔진의 기본 규칙(`GameRules`)으로 돌아갑니다. 모든 것을 허용하고 아무것도 더하지 않는 답이며, 두더지 몰이가 이 기본 규칙을 씁니다. 그래서 `Rules`는 비어 있는 일이 없고, 엔진은 게임이 있는지 확인하지 않습니다.
+
+일이 일어났음을 알리는 쪽은 `HuntSession`의 이벤트입니다: `HuntStarted`, `ExperienceRewardReady`, `HuntItemUsed`, `HuntAbandoned`, `BossRestarted`.
+
+시그널 헌터는 시작할 때 자기 규칙 객체 하나를 세션에 넘기고 이벤트를 구독합니다(`SignalHunterRules.cs`, `SignalHunterProgress.cs`의 `InitializeProgress`). 예를 들어 "AP가 남아 있을 때만 탐험 시작"은 엔진이 아니라 게임이 답합니다. 검증은 `GameRulesOverride`로 결정 하나만 고정하고 나머지는 실제 게임 규칙에 그대로 묻습니다.
 
 게임마다 다른 값은 데이터에도 있습니다. `GameIdentity` 에셋이 게임 이름, 저장 폴더, 설정 키, Android 패키지를 갖고, 각 게임의 `Settings/GameSettings.asset`이 밸런스 데이터의 출발점입니다.
 
@@ -115,7 +118,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 1. **스캔**: `ArFloorScanner`가 카메라와 깊이로 바닥을 관측해 `FloorGrid`를 채웁니다. 바닥 색으로 풀·모래·돌 같은 종류를 나눕니다.
 2. **필드 준비**: `FieldPreparer`가 굴 위치를 찾고 바이옴과 오브젝트를 배치합니다. 한 프레임을 오래 붙잡지 않도록 여러 프레임에 나눠 계산합니다.
-3. **확정**: 플레이어가 화면에서 본 배치만 `PreparationFlow`가 승인합니다. 게임은 이때 `SelectMonster`로 몬스터를 고릅니다.
+3. **확정**: 플레이어가 화면에서 본 배치만 `PreparationFlow`가 승인합니다. 게임은 이때 `IGameRules.SelectMonster`로 몬스터를 고릅니다.
 4. **몰이**: `HuntRound`와 `HuntSimulation`이 시간에 따라 몬스터를 움직입니다. 음성 주문, 오브젝트 터치, 장애물과 센서가 `HuntInputQueue`를 거쳐 들어오고, 각 요청은 승인이나 거절을 요청한 쪽에 직접 돌려받습니다.
 5. **포획과 전투**: 몬스터가 덫 굴로 나오면 `BossBattleController`가 전투를 엽니다. 손동작이 `HandGestureInput`에서 가위·바위·보로 확정되고, 그 조합이 마법이 됩니다.
 6. **정산**: `RoundSettlement`가 점수와 기록을 확정하고 경험치 이벤트를 알립니다. 시그널 헌터는 그 이벤트를 받아 `ProgressStore`에 보상을 저장합니다.
@@ -166,7 +169,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 숨기지 않고 적어 둡니다.
 
-- **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 관리하며, 게임별 규칙을 연결하는 공개 대리자가 많습니다.
+- **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 한 클래스가 관리합니다. AR 세션 켜기, 바닥 스캔, 기준점 배치처럼 한 플랫폼에만 있는 흐름은 `Desktop` 분기로 남아 있습니다.
 - **메뉴 간 공유 상태가 남아 있습니다.** `SignalHunterApp`에서 현재 페이지, 선택한 탭, 알림 문구를 여러 화면이 함께 씁니다.
 - **검증 스크립트 일부가 비공개 멤버를 이름으로 찾습니다.** 이름을 바꾸면 컴파일러가 아니라 검증이 알려 줍니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.

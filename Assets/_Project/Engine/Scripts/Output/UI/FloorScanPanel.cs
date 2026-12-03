@@ -79,7 +79,7 @@ namespace ArHunt
             GUI.enabled = true;
             ScaledGui.Label(new Rect(26, 384, 410, 58), app.SetupMessage ?? "", 17, Color.yellow);
             GUI.enabled =
-                app.Round?.Phase == RoundPhase.Ready && app.Round.CanStart && (app.Desktop || app.arInput.Tracking);
+                app.Round?.Phase == RoundPhase.Ready && app.Round.CanStart && app.Viewer.Tracking;
             if (GUI.Button(new Rect(26, 448, 198, 42), "게임 시작 / 범위 고정"))
             {
                 trial.Stop();

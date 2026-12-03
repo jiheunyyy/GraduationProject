@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace ArHunt
 {
-    public sealed class DesktopInputAdapter : MonoBehaviour
+    public sealed class DesktopInputAdapter : MonoBehaviour, IInputAdapter
     {
         public Camera playerCamera;
         GameSettings settings;
@@ -12,6 +12,9 @@ namespace ArHunt
             pitch;
         bool looking;
         public PlayerPose Pose { get; private set; }
+        public Camera Camera => playerCamera;
+        public bool Tracking => true;
+        public HuntInputSource ButtonSource => HuntInputSource.Desktop;
         public string PlacementHint { get; private set; }
 
         public void Initialize(GameSettings configuration, BoardFrame frame)
@@ -102,6 +105,15 @@ namespace ArHunt
                     RequestSensorAtCentre(frame, sink);
                     break;
             }
+        }
+
+        /// <summary>A button of the shared screens: an obstacle is aimed at the screen centre, the rest act where the player stands.</summary>
+        public bool Submit(HuntInputKind kind, BoardFrame frame, IHuntInputSink sink)
+        {
+            if (kind == HuntInputKind.ObstacleRequested)
+                return RequestObstacleAtCentre(frame, sink);
+            Emit(kind, Pose.Ground, sink);
+            return true;
         }
 
         /// <summary>Right button held: the view turns with the mouse and clicks aim at the screen centre.</summary>

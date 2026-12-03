@@ -75,7 +75,7 @@ namespace ArHunt
             Lighting.BeginScanMeasurement();
             // A new scan may bring a new monster. PC has no confirmation step, so its prepared field is rebuilt here.
             targetSelection.BeginScan();
-            if (Desktop && SelectMonster != null && Round != null && Round.Phase == RoundPhase.Ready)
+            if (Desktop && Rules.ChoosesMonster && Round != null && Round.Phase == RoundPhase.Ready)
                 Restart();
             Opening = false;
             DiscardInputs("스캔 시작");
@@ -217,7 +217,7 @@ namespace ArHunt
 
         public bool StartRound()
         {
-            if (Round != null && Round.Phase == RoundPhase.Ready && CanStartHunt != null && !CanStartHunt(Round))
+            if (Round != null && Round.Phase == RoundPhase.Ready && !Rules.CanStartHunt(Round))
                 return false;
             if (
                 Opening

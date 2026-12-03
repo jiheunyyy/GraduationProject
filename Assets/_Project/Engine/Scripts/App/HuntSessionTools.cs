@@ -20,7 +20,7 @@ namespace ArHunt
             var pose = ViewerPose;
             Inputs.Submit(
                 HuntInput.ReleaseSensor(
-                    Desktop ? HuntInputSource.Desktop : HuntInputSource.PhoneButton,
+                    Viewer.ButtonSource,
                     id,
                     pose,
                     Time.realtimeSinceStartupAsDouble
@@ -59,7 +59,7 @@ namespace ArHunt
             var pose = ViewerPose;
             Inputs.Submit(
                 HuntInput.Release(
-                    Desktop ? HuntInputSource.Desktop : HuntInputSource.PhoneButton,
+                    Viewer.ButtonSource,
                     installationId,
                     pose,
                     Time.realtimeSinceStartupAsDouble

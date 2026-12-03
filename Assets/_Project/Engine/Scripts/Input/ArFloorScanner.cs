@@ -56,7 +56,7 @@ namespace ArHunt
                     return builder.LastFreezeIssue;
                 if (app.Round == null || !app.Round.CanStart)
                     return "빈 바닥을 이어서 넓게 비춰 주세요";
-                var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+                var camera = app.Viewer.Camera;
                 var local = camera.transform.InverseTransformPoint(app.Frame.ToWorld(MissingGround));
                 if (local.z < 0)
                     return "뒤쪽 바닥을 돌아서 비춰 주세요";
@@ -301,7 +301,7 @@ namespace ArHunt
 
         void Update()
         {
-            if (app && !app.Desktop && !app.arInput.Tracking)
+            if (app && !app.Viewer.Tracking)
                 lastTrackedFrame = double.NegativeInfinity;
             if (app == null || app.Desktop || app.Opening || Frozen || Time.unscaledTime < nextDiagnostic)
                 return;

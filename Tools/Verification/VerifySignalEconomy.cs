@@ -213,7 +213,7 @@ public static class VerifySignalEconomy
                 throw new Exception("Signal Hunter scene required");
             var previous = front.Progress;
             var previousCatalog = front.catalog;
-            var choose = app.SelectMonster;
+            var ruleOverride = scope.OverrideRules();
             var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.Combine("Temp", "EconomyRuntime", Guid.NewGuid().ToString("N"));
             scope.Defer(() =>
@@ -230,7 +230,7 @@ public static class VerifySignalEconomy
             {
                 front.catalog = previousCatalog;
                 property.SetValue(front, previous);
-                app.SelectMonster = choose;
+                ruleOverride.Monster = null;
             });
             front.catalog = catalog;
             property.SetValue(front, store);
@@ -240,7 +240,7 @@ public static class VerifySignalEconomy
                 app.Boss.SendMessage("OnApplicationFocus", true);
                 app.Boss.SendMessage("OnApplicationPause", false);
                 app.hud.PhonePreview = true;
-                app.SelectMonster = (grid, seed) => monster;
+                ruleOverride.Monster = monster;
                 app.BeginScanning();
                 app.Restart();
                 Check(store.Player.Data.explorationCharges.current == 5, "Preparation spends no AP");
@@ -323,7 +323,7 @@ public static class VerifySignalEconomy
                 store.Player.Data.bossCharges.current = 0;
                 store.Player.Data.bossCharges.lastRefillUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 Check(
-                    !front.BeginStage(1) && app.BossRetryHint().StartsWith("BP"),
+                    !front.BeginStage(1) && app.Rules.BossRetryHint.StartsWith("BP"),
                     "BP-empty entry blocked with BP hint"
                 );
                 store.Player.Data.explorationCharges.current = 0;
@@ -331,7 +331,7 @@ public static class VerifySignalEconomy
                 app.BeginScanning();
                 app.Restart();
                 Check(
-                    !app.StartRound() && app.HuntRetryHint().StartsWith("AP"),
+                    !app.StartRound() && app.Rules.HuntRetryHint.StartsWith("AP"),
                     "AP-empty retry cannot start a free game"
                 );
                 app.ReturnToOpening();

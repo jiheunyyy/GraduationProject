@@ -38,7 +38,7 @@ namespace ArHunt
             settings.ValidateFoundation();
             settings.ValidateDataAssets();
             settings = settings.CreateHuntSessionCopy();
-            settings.inventorySource = () => HuntInventorySource?.Invoke();
+            settings.inventorySource = () => Rules.HuntSupplies();
             Pauses = new GamePauseState(() => Tools?.Paused ?? false);
             Pauses.Set(PauseReason.Manual, true);
             Preparation = new PreparationFlow(this);
@@ -60,7 +60,7 @@ namespace ArHunt
             Inputs = new HuntInputQueue();
             fields = new FieldLifecycle(settings, Inputs);
             fields.BeforeReplace = (grid, seed, confirming) =>
-                targetSelection.SelectForField(grid, seed, confirming, SelectMonster);
+                targetSelection.SelectForField(grid, seed, confirming, Rules);
         }
 
         // The floor grid (a made-up one on a PC) and the board view that draws the burrows and the hunt target on it.
@@ -154,7 +154,7 @@ namespace ArHunt
                         ViewerPose,
                         ViewerCamera,
                         Frame,
-                        !Opening && !BossActive && (Desktop || arInput.Tracking) && !Pauses.Suspended,
+                        !Opening && !BossActive && Viewer.Tracking && !Pauses.Suspended,
                         settings.obstacleScanRange,
                         settings.obstacleRadius
                     ),

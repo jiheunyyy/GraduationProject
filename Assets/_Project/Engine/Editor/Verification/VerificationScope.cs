@@ -60,6 +60,17 @@ namespace ArHunt.Editor
             return copy;
         }
 
+        /// <summary>Puts an override in front of the game's rules until the scope ends (see GameRulesOverride).</summary>
+        public GameRulesOverride OverrideRules()
+        {
+            var app = App;
+            var previous = app.Rules;
+            var fixedRules = new GameRulesOverride(previous);
+            app.Rules = fixedRules;
+            Defer(() => app.Rules = previous);
+            return fixedRules;
+        }
+
         /// <summary>Test-only hook: runs inside Runtime() after restoration is registered, before the fixture is normalised.</summary>
         public static Action<VerificationScope> SetupProbe;
 

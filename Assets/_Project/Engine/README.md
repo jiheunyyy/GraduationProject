@@ -23,22 +23,24 @@
 
 `Scripts/Core`는 `ArHunt.Core` 어셈블리로 따로 컴파일합니다. 규칙만 두는 곳이라 씬에 붙는 컴포넌트(MonoBehaviour)는 넣지 않으며, 어셈블리 경계 때문에 Core의 코드는 그 바깥의 입력·출력·세션 코드를 참조할 수 없습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
 
-큰 클래스 두 개는 한 클래스를 여러 파일로 나눠 두었습니다.
+큰 클래스 두 개(`HuntSession`, `HuntHud`)는 한 클래스를 여러 파일로 나눠 두었습니다.
 
 | 클래스 | 파일 | 담은 것 |
 |---|---|---|
-| `HuntSession` | `HuntSession.cs` | 세션이 갖고 있는 것: 씬 연결, 게임이 끼워 넣는 연결점, 상태 |
+| `HuntSession` | `HuntSession.cs` | 세션이 갖고 있는 것: 씬 연결, 게임의 규칙(`IGameRules`)과 이벤트, 상태 |
 | | `HuntSessionStartup.cs` | 시작할 때 부품을 의존 순서대로 조립하고, 끝날 때 정리 |
 | | `HuntSessionFrame.cs` | 한 프레임: 입력 확인, 명령 처리, 라운드 진행, 화면 반영 |
 | | `HuntSessionFlow.cs` | 다음에 갈 곳: 첫 화면, 스캔, 라운드, 포획·보스 전투, 진단 |
 | | `HuntSessionField.cs` | 스캔한 바닥을 플레이할 필드로 준비하고 확정 |
 | | `HuntSessionLayers.cs` | 바이옴·오브젝트·퀘스트를 바깥에서 부르는 창구 |
 | | `HuntSessionTools.cs` | 설치 도구(센서, 장애물)와 개발자용 점검 |
-| `HuntHud` | `HuntHud.cs` | 상태와 진입점 `OnGUI` |
-| | `HuntHudDesktop.cs` | PC 개발자 화면과 디버그 글 |
+| `HuntHud` | `HuntHud.cs` | 진입점 `OnGUI`: 폰 화면은 직접 그리고, PC 화면은 `DesktopHuntHud`에 넘김 |
 | | `HuntHudPhone.cs` | 폰 플레이 화면의 뼈대 |
 | | `HuntHudTools.cs` | 도구 막대, 가방, 설치 메뉴, 배치·철거 카드 |
 | | `HuntHudQuests.cs` | 퀘스트 토글과 목록 |
+| `DesktopHuntHud` | `DesktopHuntHud.cs` | PC 개발자 화면 |
+| `HuntDebugReport` | `HuntDebugReport.cs` | PC 화면과 폰 디버그 띠가 함께 보여 주는 디버그 글 |
+| `ObstacleNotice` | `ObstacleNotice.cs` | 물건 등록 결과 알림을 띄워 둘 시간 |
 | `HuntResultScreen` | `HuntResultScreen.cs` | 라운드별 결과 표시 지연, 공개 순서, 터치 스크롤과 화면 이동 |
 | `CapturedEncounter` | `CapturedEncounter.cs` | 몰이 시작 시점의 몬스터 복사본과 포획 전투 시작·정리 |
 
@@ -76,7 +78,7 @@
 - `HuntSimulation`: 놀람 종료와 굴 도착/포획 전환을 공통 메서드에서 처리한다. 경로와 도망 여부를 함께 갱신하며, 유인 상태는 없음·이동·머무름 중 하나만 갖는다. 시간 경계 분할·난수 선택 순서·이벤트 순서는 유지한다.
 - `BossBattleController`: 일반몹과 보스의 공통 전투 진행 연결. 전투 규칙·기술 목록은 런타임 복사본을 만들기 전에 원본으로 검증하며, 검증 실패는 복사본을 남기지 않는다. 포획 전투 진입은 라운드당 한 번만 시도하고, 실패하면 예외를 한 번 기록한 뒤 일반 몰이 결과 화면으로 진행한다. 일시정지·포커스·추적 복귀 직후의 큰 프레임 간격은 전투 틱에서 0.1초로 제한해 예고 시간이 한 번에 소진되지 않는다.
 - `QuestConditions`: 조건별 선정 가능 여부·선정 매개변수·이벤트 판정을 한 구현으로 묶는다. `QuestSet`은 추첨, `QuestJudge`는 포획 필요 여부 적용, `RoundScore`는 보상 합산을 맡는다. 새 조건은 enum과 등록표에 구현을 함께 추가하며, 미지원 조건은 에셋 검증과 실행 시 거부한다.
-- `DesktopCommands`: PC 행동 키와 화면/일시정지별 허용 조건을 해석한다. `HuntSession`은 명령 실행만 담당하고, `DesktopInputAdapter`는 카메라 이동·조준점 계산·게임 입력 전달을 맡는다. 진단/정지 중 행동 입력과 재시작 단축키를 차단하며, 시작 화면의 Enter와 진단 화면을 닫는 F8은 허용한다. 재시작·셔플·화면 전환 키가 눌린 프레임에는 이전 판의 행동 입력을 보내지 않는다.
+- `DesktopCommands`: PC 행동 키와 화면/일시정지별 허용 조건을 해석한다. `HuntSession`은 명령 실행만 담당하고, `DesktopInputAdapter`는 카메라 이동·조준점 계산·게임 입력 전달을 맡는다. PC와 폰의 어댑터는 `IInputAdapter`(자세·카메라·추적 여부·버튼 입력)를 함께 구현하고, 세션은 `Viewer`로 읽는다. 진단/정지 중 행동 입력과 재시작 단축키를 차단하며, 시작 화면의 Enter와 진단 화면을 닫는 F8은 허용한다. 재시작·셔플·화면 전환 키가 눌린 프레임에는 이전 판의 행동 입력을 보내지 않는다.
 - `ArHandForeground`: 카메라 영상 유효성과 콤보 입력 세대를 별도로 관리한다. 공격·콤보 초기화는 현재 손 가림을 유지하고, 초기화 전 촬영 결과의 제스처만 무시한다. 추적 중단·화면 변경·영상 만료는 손 가림도 무효화한다.
 - 전투 앵커: 기기에서 `BossBattleController`는 `ARAnchor → Battle root → BossModelView → 모델` 계층을 만든다. 보스는 월드 자세로 즉시 나타나고 같은 자세로 `ARAnchorManager.TryAddAnchorAsync`(자유 앵커, 바닥 평면 불필요)를 요청해 성공하면 Battle root를 앵커 아래로 옮긴다. 30cm 미만의 앵커 보정은 Battle root의 로컬 위치로 흡수해 0.3초에 걸쳐 되돌리고, 그 이상은 즉시 따라간다(추적 상실과 함께 오며 그동안 보스는 숨겨진다). 보정은 부착 시점의 기준 로컬 오프셋 위에 더하며 회전은 흡수하지 않는다. 앵커 요청은 스폰당 최대 3회(최초 요청·실패/5초 무응답 뒤 재시도·추적 상실 교체 모두 포함)이고 5초 간격이며, 새 전투·재도전의 Spawn마다 초기화한다. 세대 번호 증가는 요청을 취소하지 않으므로 늦게 도착한 앵커는 파괴한다. 세션은 추적 중인데 앵커만 2초 넘게 추적을 잃으면 교체를 요청한다. 앵커 매니저가 없으면 바로 포기하고, 서브시스템이 아직 실행 전이면 시도 횟수를 쓰지 않고 1초 간격으로 최대 15초 재확인한 뒤 포기한다. 앵커 생성 실패·미지원이면 월드 배치 그대로 진행한다. 에디터와 포획 전투도 같은 계층을 쓰며 에디터는 앵커 없이 동작한다.
 - `MonsterModelMotion`의 절차형 움직임은 보스 뷰의 **로컬** 위치·회전을 흔든다. 부모(Battle root)가 앵커 보정으로 움직여도 모델 움직임과 충돌하지 않는다.

@@ -670,8 +670,8 @@ namespace SignalHunter
                 bx = x + pad,
                 bw = width - pad * 2;
             bool none = scoreRows.Count == 0;
-            bool allowed = session.CanStartHunt?.Invoke(round) ?? true;
-            string blocked = allowed ? null : session.HuntRetryHint?.Invoke();
+            bool allowed = session.Rules.CanStartHunt(round);
+            string blocked = allowed ? null : session.Rules.HuntRetryHint;
             bool hint = !string.IsNullOrEmpty(blocked);
             float height =
                 pad

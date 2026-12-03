@@ -230,10 +230,10 @@ public static class VerifySignalProgress
                     product.CurrentPage == SignalHunterApp.Page.Home && !product.HuntMenuOpen,
                     "Closing the hunt choice stays on home"
                 );
-                var choose = app.SelectMonster;
+                var ruleOverride = scope.OverrideRules();
                 try
                 {
-                    app.SelectMonster = (grid, seed) => product.catalog.monsters[1].monster;
+                    ruleOverride.Monster = product.catalog.monsters[1].monster;
                     var oldSurface = Surface(app);
                     var oldShadow = Hidden<GameObject>(oldSurface.GetComponent<ContactShadow>(), "shadow");
                     var oldMesh = oldShadow.GetComponent<MeshFilter>().sharedMesh;
@@ -272,7 +272,7 @@ public static class VerifySignalProgress
                     changed.hunt.modelEuler = new Vector3(0, 33, 0);
                     changed.hunt.clipToBurrow = false;
                     changed.hunt.contactShadowDiameter = .31f;
-                    app.SelectMonster = (grid, seed) => changed;
+                    ruleOverride.Monster = changed;
                     app.BeginScanning();
                     app.Restart();
                     var rebound = Surface(app);
@@ -293,7 +293,7 @@ public static class VerifySignalProgress
                     {
                         var before = app.ActiveHuntMonster;
                         var visual = Surface(app);
-                        app.SelectMonster = (grid, seed) => invalid;
+                        ruleOverride.Monster = invalid;
                         app.BeginScanning();
                         app.Restart();
                         Check(
@@ -308,7 +308,7 @@ public static class VerifySignalProgress
                 }
                 finally
                 {
-                    app.SelectMonster = choose;
+                    ruleOverride.Monster = null;
                 }
                 app.BeginScanning();
                 app.Restart();
@@ -495,7 +495,7 @@ public static class VerifySignalProgress
                     app.BeginScanning();
                     app.Restart();
                     Check(
-                        !app.StartRound() && app.HuntRetryHint().Contains("저장 복구"),
+                        !app.StartRound() && app.Rules.HuntRetryHint.Contains("저장 복구"),
                         "Hunt start is locked while the save cannot be written"
                     );
                     Check(!product.BeginStage(1), "Boss entry is locked while the save cannot be written");

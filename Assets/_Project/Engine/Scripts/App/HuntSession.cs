@@ -20,34 +20,25 @@ namespace ArHunt
         public UiText Text => settings.text;
         public ArHunt.GameIdentity gameIdentity;
         public ArHunt.IGameFrontEnd FrontEnd { get; set; }
-        public System.Func<FloorGrid, int, MonsterDefinition> SelectMonster;
-        public System.Func<HuntRound, bool> CanStartHunt;
+        IGameRules rules = GameRules.Default;
+
+        /// <summary>
+        /// The game's decisions (see IGameRules). Never null: a scene without a game, or one whose game has left,
+        /// runs on the engine's own answers.
+        /// </summary>
+        public IGameRules Rules
+        {
+            get => rules;
+            set => rules = value ?? GameRules.Default;
+        }
+
         public event System.Action<HuntRound> HuntStarted;
-        public System.Func<PlayerBattleSettings, PlayerBattleSettings> PlayerRules;
-        public System.Func<MonsterDefinition, int, LootTable> BattleDrops;
-        public System.Func<MonsterDefinition, int, BattleElements> BattleElementRules;
-        public System.Func<AttackSpellDefinition, bool> SpellAvailable;
-
-        /// <summary>Whether camera gestures may feed battle combos. Null allows them; button input and hand rendering are independent.</summary>
-        public System.Func<bool> CameraSignsAllowed;
-        public System.Func<string, string> BattleResultText;
-        public System.Func<string, string> HuntResultText;
-        public System.Func<bool> CanRetryBoss;
-        public System.Func<string> BossRetryHint;
-        public System.Func<string> HuntRetryHint,
-            HuntRetryText,
-            BossRetryText;
-        public System.Action<string> BossRestarted;
-
-        /// <summary>Items a round starts with (owned stock in a product). Null or a null result keeps the fixed loadout.</summary>
-        public System.Func<HuntInventory> HuntInventorySource;
-
-        /// <summary>A line or two a product shows while the player checks the field before the hunt (what the floor is, what that means).</summary>
-        public System.Func<string> FieldNote;
-
-        /// <summary>Whether the tool column offers the debug toggle, which shows the hidden monster and its route. A product turns it off in the build its players get.</summary>
-        public bool DebugToggleOffered { get; set; } = true;
         public event System.Action<HuntRound, string> HuntItemUsed;
+
+        /// <summary>A boss fight was started over (the retry button), with the encounter's ID.</summary>
+        public event System.Action<string> BossRestarted;
+
+        internal void NotifyBossRestarted(string encounterId) => BossRestarted?.Invoke(encounterId);
 
         /// <summary>The player gave the hunt up from settings (any time between leaving the opening screen and the result). Raised before the session returns to the opening screen.</summary>
         public event System.Action HuntAbandoned;
@@ -77,13 +68,19 @@ namespace ArHunt
         }
         public bool Desktop { get; private set; }
 
-        /// <summary>Where the player stands and looks: the PC rig's pose or the phone's in AR.</summary>
-        PlayerPose ViewerPose => Desktop ? desktopInput.Pose : arInput.Pose;
+        /// <summary>
+        /// The player's device as both platforms offer it (see IInputAdapter): the PC rig or the phone in AR. What only
+        /// one platform has (the AR anchor, the mouse look) is still asked of desktopInput or arInput directly.
+        /// </summary>
+        public IInputAdapter Viewer => Desktop ? desktopInput : arInput;
 
-        /// <summary>The camera the player sees through: the PC rig's or the AR camera.</summary>
-        Camera ViewerCamera => Desktop ? desktopInput.playerCamera : arInput.playerCamera;
+        /// <summary>Where the player stands and looks.</summary>
+        PlayerPose ViewerPose => Viewer.Pose;
 
-        public bool Ready => Simulation != null && (Desktop || arInput.Tracking);
+        /// <summary>The camera the player sees through.</summary>
+        Camera ViewerCamera => Viewer.Camera;
+
+        public bool Ready => Simulation != null && Viewer.Tracking;
         public string SetupMessage => fields?.Message;
 
         /// <summary>The guaranteed layout (expansion stage 2) and its HolePlacementResult view for older readers.</summary>

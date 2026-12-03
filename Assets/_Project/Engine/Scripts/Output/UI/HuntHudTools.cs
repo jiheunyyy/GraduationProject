@@ -216,7 +216,7 @@ namespace ArHunt
         void DrawReleaseCard(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-            bool tracked = app.Desktop || app.arInput.Tracking;
+            bool tracked = app.Viewer.Tracking;
             if (GUIUtility.hotControl == 0)
                 releaseTarget = FindReleaseTarget(app, out releaseSensor, out releaseName);
             var panel = ReleasePanel(w, bottom, sim, round);

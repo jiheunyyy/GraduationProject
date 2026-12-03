@@ -282,7 +282,7 @@ public static class VerifySignalElements
                 throw new Exception("Signal Hunter required");
             var previous = front.Progress;
             var oldCatalog = front.catalog;
-            var oldSelect = app.SelectMonster;
+            var ruleOverride = scope.OverrideRules();
             var oldSpells = app.settings.attackSpells;
             var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.GetFullPath(Path.Combine("Temp", "ElementRuntime", Guid.NewGuid().ToString("N")));
@@ -388,7 +388,7 @@ public static class VerifySignalElements
                     app.Boss.Exit();
                 front.catalog = oldCatalog;
                 property.SetValue(front, previous);
-                app.SelectMonster = oldSelect;
+                ruleOverride.Monster = null;
                 app.settings.attackSpells = oldSpells;
             });
             var seed = new PlayerProgressData();
@@ -400,7 +400,7 @@ public static class VerifySignalElements
             property.SetValue(front, store);
             front.VerificationMode = false;
             app.settings.attackSpells = spells;
-            app.SelectMonster = (grid, rng) => target;
+            ruleOverride.Monster = target;
             var validation = scope.Own(Object.Instantiate(app.settings));
             validation.huntTarget = target;
             catalog.Validate(validation);

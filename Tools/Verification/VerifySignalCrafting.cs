@@ -328,7 +328,7 @@ public static class VerifySignalCrafting
             front.SelectTab(1);
             front.Workbench.Select(equipment);
             Check(
-                front.CraftAvailability(equipment.id) == CraftStatus.Ready && !app.SpellAvailable(spell),
+                front.CraftAvailability(equipment.id) == CraftStatus.Ready && !app.Rules.SpellAvailable(spell),
                 "Workbench ready, uncrafted spell locked"
             );
             await VerificationScope.Capture("Temp/SignalCrafting/before.png");
@@ -348,7 +348,7 @@ public static class VerifySignalCrafting
                 "Consumable output uses same transaction"
             );
             Check(
-                front.Craft(spellRecipe.id, "spell") == CraftStatus.Completed && app.SpellAvailable(spell),
+                front.Craft(spellRecipe.id, "spell") == CraftStatus.Completed && app.Rules.SpellAvailable(spell),
                 "Craft unlocks live spell filter immediately"
             );
             Check(
@@ -365,7 +365,7 @@ public static class VerifySignalCrafting
             );
             progressProperty.SetValue(front, saved);
             store = saved;
-            Check(app.SpellAvailable(spell), "Reloaded ownership still unlocks spell");
+            Check(app.Rules.SpellAvailable(spell), "Reloaded ownership still unlocks spell");
             front.Navigate(SignalHunterApp.Page.Inventory);
             front.SelectTab(2);
             await VerificationScope.Capture("Temp/SignalCrafting/inventory.png");

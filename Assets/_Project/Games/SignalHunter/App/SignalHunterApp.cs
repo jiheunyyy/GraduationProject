@@ -47,7 +47,7 @@ namespace SignalHunter
         public bool Fading => fade != null && fade.Fading;
         public float FadeAlpha => fade?.Alpha ?? 0;
         bool SkipFade => !Hunter.Fades && !FadeInVerification;
-        bool CameraSees => session.Desktop || session.arInput.Tracking;
+        bool CameraSees => session.Viewer.Tracking;
 
         void FadeThrough(System.Action change, System.Func<bool> ready = null)
         {
@@ -76,8 +76,6 @@ namespace SignalHunter
             // guide and the fade must be drawn over every other screen.
             fade = new SignalHunterFade(() => session.Boss.Active);
             session.FrontEnd = this;
-            session.DebugToggleOffered = DeveloperTools;
-            session.CameraSignsAllowed = () => !ManualSigns;
             gameObject.AddComponent<SignalAudio>().Initialize(catalog.presentation);
             SignalSkin.Apply(catalog.presentation);
             InitializeProgress();
@@ -145,10 +143,7 @@ namespace SignalHunter
             SignalSkin.Remove();
             StopProgress();
             if (session && ReferenceEquals(session.FrontEnd, this))
-            {
-                session.CameraSignsAllowed = null;
                 session.FrontEnd = null;
-            }
         }
 
         public void Navigate(Page page)

@@ -88,7 +88,7 @@ namespace ArHunt
                 LastTap = "월드 탭 조건 아님";
                 return;
             }
-            var camera = app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+            var camera = app.Viewer.Camera;
             if (!camera)
                 return;
             // PC look mode (right button held) aims with the screen centre, as the obstacle click did before.

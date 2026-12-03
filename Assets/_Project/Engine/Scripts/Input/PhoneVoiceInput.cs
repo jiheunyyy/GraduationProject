@@ -393,7 +393,7 @@ namespace ArHunt
             for (int i = 0; i < count; i++)
             {
                 Accepted++;
-                PlayerPose pose = app.Desktop ? app.desktopInput.Pose : app.arInput.Pose;
+                PlayerPose pose = app.Viewer.Pose;
                 if (app.Round != null && app.Round.Phase == RoundPhase.Playing && pose.Tracked && !app.GameplayPaused)
                 {
                     var round = app.Round;

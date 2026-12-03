@@ -68,34 +68,13 @@ namespace SignalHunter
             Rewards = new EncounterRewards(RecordProgress);
             var fallback = session.settings.huntTarget;
             FallbackMonster = fallback;
-            // What the session asks of the game, it asks of the hunter the game runs on (see SignalHunterHunter).
-            session.SelectMonster = (grid, seed) => Hunter.SelectMonster(grid, seed);
-            // Shown once the field is confirmed: what the floor is, and whom it favours (the choice itself stays a draw).
-            session.FieldNote = () => Hunter.FieldNote;
-            session.PlayerRules = EquippedPlayerRules;
-            session.BattleDrops = (monster, stage) => Hunter.Drops(monster, stage);
-            session.BattleElementRules = (monster, stage) => Hunter.Elements(monster, stage);
-            session.SpellAvailable = spell => Hunter.Knows(spell);
-            session.BattleResultText = id => RewardText(RewardIds.Battle(id));
-            session.HuntResultText = id => RewardText(RewardIds.Round(id));
-            session.CanRetryBoss = () => Hunter.CanRetryBoss;
-            session.BossRetryHint = () =>
-                !Progress.CanSpend ? StorageHint : ChargeHint(Progress.BossCharges(Now), "BP");
-            session.HuntRetryHint = () =>
-                !Progress.CanSpend ? StorageHint : ChargeHint(Progress.ExplorationCharges(Now), "AP");
-            session.HuntRetryText = () => Words.common.retry;
-            session.BossRetryText = () => Words.common.retry;
-            session.BossRestarted = id =>
-            {
-                if (catalog.chargesEnabled)
-                    RecordProgress(new ProgressEvent(RewardIds.BossSpend(id), ProgressEventKind.BossSpend, 0, Now));
-            };
-            session.CanStartHunt = round => Hunter.CanStartHunt;
+            // What the session asks of the game, it asks of these rules (see SignalHunterRules).
+            session.Rules = rules = new Rules(this);
+            session.BossRestarted += OnBossRestarted;
             session.HuntStarted += OnHuntStarted;
             session.ExperienceRewardReady += OnRoundReward;
             session.Capture.Unavailable += OnCapturedBattleUnavailable;
             session.Capture.Hold = HoldCapturedBattle;
-            session.HuntInventorySource = () => Hunter.Supplies();
             session.HuntItemUsed += OnHuntItemUsed;
             session.HuntAbandoned += OnHuntAbandoned;
             EnsureStartingKit();
@@ -333,6 +312,16 @@ namespace SignalHunter
                 Hunter.Flush();
         }
 
+        Rules rules;
+
+        void OnBossRestarted(string encounterId)
+        {
+            if (catalog.chargesEnabled)
+                RecordProgress(
+                    new ProgressEvent(RewardIds.BossSpend(encounterId), ProgressEventKind.BossSpend, 0, Now)
+                );
+        }
+
         void StopProgress()
         {
             ClearPreviews();
@@ -345,20 +334,11 @@ namespace SignalHunter
                 session.Capture.Hold = null;
                 session.HuntItemUsed -= OnHuntItemUsed;
                 session.HuntAbandoned -= OnHuntAbandoned;
-                // Every hook InitializeProgress gave the session goes back with the game: a session that outlives
-                // this component must not keep calling into it.
-                session.SelectMonster = null;
-                session.FieldNote = null;
-                session.PlayerRules = null;
-                session.BattleDrops = null;
-                session.BattleElementRules = null;
-                session.SpellAvailable = null;
-                session.BattleResultText = session.HuntResultText = null;
-                session.CanRetryBoss = null;
-                session.BossRetryHint = session.HuntRetryHint = session.HuntRetryText = session.BossRetryText = null;
-                session.BossRestarted = null;
-                session.CanStartHunt = null;
-                session.HuntInventorySource = null;
+                session.BossRestarted -= OnBossRestarted;
+                // The rules go back with the game: a session that outlives this component must not keep calling
+                // into it, and answers with the engine's own rules from here on.
+                if (ReferenceEquals(session.Rules, rules))
+                    session.Rules = null;
                 if (session.Boss)
                     session.Boss.Completed -= OnBattleCompleted;
             }

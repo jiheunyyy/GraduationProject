@@ -70,7 +70,7 @@ namespace ArHunt
             Battle == null ? "" : string.Join(" → ", Battle.Combo.Select(AttackSpellCatalog.SignName));
         public bool Active { get; private set; }
         public BossBattle Battle { get; private set; }
-        public Camera Camera => app.Desktop ? app.desktopInput.playerCamera : app.arInput.playerCamera;
+        public Camera Camera => app.Viewer.Camera;
         public bool Tracking => app.Desktop || ARSession.state == ARSessionState.SessionTracking;
         public bool Available =>
             Active && boss && Tracking && !paused && focused && !app.Pauses.SuspendedExcept(PauseReason.Battle);
@@ -90,7 +90,7 @@ namespace ArHunt
 
         void OnGesture(HandSign sign)
         {
-            bool cameraAllowed = app.CameraSignsAllowed?.Invoke() ?? true;
+            bool cameraAllowed = app.Rules.CameraSignsAllowed;
             bool ready = Available && Battle.Phase == BattlePhase.PlayerTurn;
             bool added = cameraAllowed && ready && Battle.Add(sign);
             if (Active && app.HandForeground.DiagnosticsEnabled)
@@ -134,11 +134,10 @@ namespace ArHunt
             bool captured = mode == EncounterMode.Captured;
             // Validate the source asset and the catalog before any runtime copy exists, so a rejected
             // configuration allocates nothing. The copy below only re-snapshots the already validated values.
-            var player =
-                app.PlayerRules == null ? app.settings.playerBattle : app.PlayerRules(app.settings.playerBattle);
+            var player = app.Rules.PlayerRules(app.settings.playerBattle);
             definition.BuildRules(player, captured);
-            var catalog = app.settings.attackSpells.BuildCatalog(player.maximumCombo, app.SpellAvailable);
-            var elements = app.BattleElementRules?.Invoke(definition, stage) ?? BattleElements.Neutral;
+            var catalog = app.settings.attackSpells.BuildCatalog(player.maximumCombo, app.Rules.SpellAvailable);
+            var elements = app.Rules.BattleElementRules(definition, stage) ?? BattleElements.Neutral;
             var next = new MonsterEncounter(
                 definition,
                 mode,
@@ -146,7 +145,7 @@ namespace ArHunt
                 stage,
                 experience,
                 gold,
-                drops ?? app.BattleDrops?.Invoke(definition, stage)
+                drops ?? app.Rules.BattleDrops(definition, stage)
             );
             BossBattle battle;
             try
@@ -498,7 +497,7 @@ namespace ArHunt
                         Encounter.Drops
                     )
                     : CreateBattle(app.settings.testBoss, EncounterMode.Boss);
-            app.BossRestarted?.Invoke(Encounter.Id);
+            app.NotifyBossRestarted(Encounter.Id);
             DestroyBoss();
             effects.Clear();
             trackedCameraFrame = false;
@@ -717,7 +716,7 @@ namespace ArHunt
         }
 
         public string RewardText =>
-            LastResult == null ? "" : app.BattleResultText?.Invoke(LastResult.encounterId) ?? "";
+            LastResult == null ? "" : app.Rules.BattleResultText(LastResult.encounterId) ?? "";
 
         /// <summary>Retry exists for a lost or unfinished boss fight; a won stage is cleared and the player returns to the stage list.</summary>
         public bool CanRetry =>
@@ -725,7 +724,7 @@ namespace ArHunt
             && !Captured
             && Battle != null
             && Battle.Phase != BattlePhase.Won
-            && (app.CanRetryBoss?.Invoke() ?? true);
+            && app.Rules.CanRetryBoss;
 
         /// <summary>Element effectiveness of the last spell hit, for the HUD: >1 strong, <1 weak, 1 neutral.</summary>
         public static string EffectivenessText(double multiplier) =>
@@ -733,7 +732,7 @@ namespace ArHunt
             : multiplier < 1 ? ", 효과 약함"
             : "";
 
-        public string RetryHint => app.BossRetryHint?.Invoke() ?? "";
-        public string RetryText => app.BossRetryText?.Invoke() ?? "다시 도전";
+        public string RetryHint => app.Rules.BossRetryHint ?? "";
+        public string RetryText => app.Rules.BossRetryText ?? "다시 도전";
     }
 }

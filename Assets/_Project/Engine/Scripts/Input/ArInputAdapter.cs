@@ -6,7 +6,7 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace ArHunt
 {
-    public sealed class ArInputAdapter : MonoBehaviour
+    public sealed class ArInputAdapter : MonoBehaviour, IInputAdapter
     {
         public Camera playerCamera;
         public ARRaycastManager raycasts;
@@ -30,6 +30,8 @@ namespace ArHunt
             && anchor.trackingState == TrackingState.Tracking;
         public string Status { get; private set; } = "카메라를 준비하는 중이에요";
         public PlayerPose Pose { get; private set; }
+        public Camera Camera => playerCamera;
+        public HuntInputSource ButtonSource => HuntInputSource.PhoneButton;
 
         public void Poll()
         {
@@ -544,7 +546,7 @@ namespace ArHunt
             }
         }
 
-        public bool Submit(HuntInputKind kind, IHuntInputSink sink)
+        public bool Submit(HuntInputKind kind, BoardFrame frame, IHuntInputSink sink)
         {
             if (!Tracking)
                 return false;
@@ -553,11 +555,9 @@ namespace ArHunt
             {
                 if (!HasSurface)
                     return false;
-                point = new BoardFrame(boardRoot.position, boardRoot.eulerAngles.y).GroundPoint(surface.position);
+                point = frame.GroundPoint(surface.position);
             }
-            sink.Submit(
-                new HuntInput(kind, HuntInputSource.PhoneButton, point, Pose, Time.realtimeSinceStartupAsDouble)
-            );
+            sink.Submit(new HuntInput(kind, ButtonSource, point, Pose, Time.realtimeSinceStartupAsDouble));
             return true;
         }
 

@@ -24,7 +24,7 @@ namespace ArHunt
         void TickSensors()
         {
             var field = Round?.Detection;
-            bool tracking = Desktop || arInput.Tracking,
+            bool tracking = Viewer.Tracking,
                 paused = GameplayPaused;
             if (Simulation != null && ((tracking && !wasTracking) || (!paused && wasPaused)))
                 Round.ResyncTrackers();
@@ -252,7 +252,7 @@ namespace ArHunt
         {
             // Do not deliver stale sensor events after a tracking pause.
             roundTicked = false;
-            if (!Desktop && !arInput.Tracking)
+            if (!Viewer.Tracking)
                 DiscardInputs("AR 추적 끊김");
             else if (!MaterialTrial.Running && !Pauses.Suspended)
             {
@@ -344,21 +344,11 @@ namespace ArHunt
         {
             if (!Ready)
                 return;
-            if (!Desktop)
-            {
-                arInput.Submit(kind, Inputs);
+            // A PC obstacle is aimed and placed in the same step, so it waits for play here; the round judges the phone's.
+            bool placing = Desktop && kind == HuntInputKind.ObstacleRequested;
+            if (placing && (Round.Phase != RoundPhase.Playing || Pauses.Suspended))
                 return;
-            }
-            if (kind == HuntInputKind.ObstacleRequested)
-            {
-                if (Round.Phase == RoundPhase.Playing && !Pauses.Suspended)
-                    desktopInput.RequestObstacleAtCentre(Frame, Inputs);
-                return;
-            }
-            var pose = desktopInput.Pose;
-            Inputs.Submit(
-                new HuntInput(kind, HuntInputSource.Desktop, pose.Ground, pose, Time.realtimeSinceStartupAsDouble)
-            );
+            Viewer.Submit(kind, Frame, Inputs);
         }
     }
 }

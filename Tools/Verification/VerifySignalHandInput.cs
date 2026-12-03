@@ -79,16 +79,16 @@ public static class VerifySignalHandInput
                 "Camera input resumes after disabling button mode"
             );
             battle.ResetCombo();
-            var policy = app.CameraSignsAllowed;
+            var policy = app.Rules;
             try
             {
-                app.CameraSignsAllowed = null;
+                app.Rules = null;
                 CameraSign(HandSign.Rock);
                 Check(battle.Battle.Combo.Count == 1, "Shared games without a policy retain camera input");
             }
             finally
             {
-                app.CameraSignsAllowed = policy;
+                app.Rules = policy;
             }
 
             // Desktop recognition is disabled. Simulate failure bookkeeping without running native tasks;

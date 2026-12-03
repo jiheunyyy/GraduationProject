@@ -368,7 +368,7 @@ namespace ArHunt
 
         public bool StartFromScan()
         {
-            if (app.Opening || app.DiagnosticsOpen || (!app.Desktop && !app.arInput.Tracking))
+            if (app.Opening || app.DiagnosticsOpen || !app.Viewer.Tracking)
                 return false;
             app.Sensors.CancelPractice();
             if (!app.Desktop)
@@ -610,7 +610,7 @@ namespace ArHunt
                 DrawReadyStep(w, h);
             // The monster is chosen the moment the scan is confirmed, so what the product has to say about this
             // field (its floor, what lives on it) goes up then, under the steps, and stays until the hunt starts.
-            string note = step == 0 ? null : app.FieldNote?.Invoke();
+            string note = step == 0 ? null : app.Rules.FieldNote;
             if (!string.IsNullOrEmpty(note))
             {
                 float width = w - CozyGui.Margin * 2,
@@ -692,7 +692,7 @@ namespace ArHunt
                 if (CozyGui.BareIconButton(gear, CozyIcon.Gear, true, 4, icon, outline))
                     openSettings();
                 if (
-                    app.DebugToggleOffered
+                    app.Rules.DebugToggleOffered
                     && CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline)
                 )
                     app.ToggleDebug();
@@ -701,7 +701,7 @@ namespace ArHunt
             if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, hitPadding: 4))
                 openSettings();
             if (
-                app.DebugToggleOffered
+                app.Rules.DebugToggleOffered
                 && CozyGui.IconButton(bug, CozyIcon.Bug, debug ? CozyGui.Leaf : CozyGui.ToolFace, hitPadding: 4)
             )
                 app.ToggleDebug();
@@ -972,16 +972,16 @@ namespace ArHunt
             var preparer = app.Preparer;
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
             string blocked =
-                !app.Desktop && !app.arInput.Tracking ? T.common.trackingLost
+                !app.Viewer.Tracking ? T.common.trackingLost
                 : preparer.Searching ? T.start.checking
                 : null;
             string help = blocked
                 ?? (sensors.PracticeSucceeded ? T.voice.tryAgain : sensors.PracticeMessage)
                 ?? string.Format(T.voice.tryForSeconds, PhoneVoiceInput.PracticeSeconds);
-            bool pointsAvailable = app.CanStartHunt?.Invoke(app.Round) ?? true;
+            bool pointsAvailable = app.Rules.CanStartHunt(app.Round);
             if (!pointsAvailable)
             {
-                blocked = app.HuntRetryHint?.Invoke() ?? T.common.cannotStart;
+                blocked = app.Rules.HuntRetryHint ?? T.common.cannotStart;
                 help = blocked;
             }
             float helpHeight = Mathf.Max(
@@ -1047,7 +1047,7 @@ namespace ArHunt
                 pointsAvailable
                 && app.Round != null
                 && app.Round.CanStart
-                && (app.Desktop || app.arInput.Tracking)
+                && app.Viewer.Tracking
                 && app.InputReady
                 && !preparer.Searching;
             if (Main(ActionRight(card), T.start.title, CozyIcon.Play, canStart))

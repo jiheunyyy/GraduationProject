@@ -271,7 +271,7 @@ public static class VerifySignalLootEquipment
                 throw new Exception("Signal Hunter required");
             var previous = front.Progress;
             var oldCatalog = front.catalog;
-            var oldSelect = app.SelectMonster;
+            var ruleOverride = scope.OverrideRules();
             var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.GetFullPath(Path.Combine("Temp", "LootEquipmentRuntime", Guid.NewGuid().ToString("N")));
             scope.Defer(() =>
@@ -363,7 +363,7 @@ public static class VerifySignalLootEquipment
                     app.Boss.Exit();
                 front.catalog = oldCatalog;
                 property.SetValue(front, previous);
-                app.SelectMonster = oldSelect;
+                ruleOverride.Monster = null;
             });
             var seed = new PlayerProgressData();
             seed.inventory.items.Add(new OwnedQuantity { id = hat.id, quantity = 1 });
@@ -373,7 +373,7 @@ public static class VerifySignalLootEquipment
             property.SetValue(front, store);
             front.catalog = catalog;
             front.VerificationMode = false;
-            app.SelectMonster = (grid, rng) => target;
+            ruleOverride.Monster = target;
             var validation = scope.Own(Object.Instantiate(app.settings));
             validation.huntTarget = catalog.monsters[0].monster;
             catalog.Validate(validation);
@@ -432,15 +432,15 @@ public static class VerifySignalLootEquipment
                 "Consumables cannot be equipped"
             );
             int baseHp = store.Player.Health;
-            var rules = app.PlayerRules(app.settings.playerBattle);
+            var rules = app.Rules.PlayerRules(app.settings.playerBattle);
             Check(
                 rules.health == baseHp + 40 && rules.damageReductionPercent == 25,
                 "Equipped health and reduction applied"
             );
             Check(
                 front.Equip(head.id, hat.id) == EquipStatus.Completed
-                    && app.PlayerRules(app.settings.playerBattle).damageReductionPercent == 100
-                    && app.PlayerRules(app.settings.playerBattle).health == baseHp + 50,
+                    && app.Rules.PlayerRules(app.settings.playerBattle).damageReductionPercent == 100
+                    && app.Rules.PlayerRules(app.settings.playerBattle).health == baseHp + 50,
                 "Multiple slots sum health and clamp reduction"
             );
             Check(front.Equip(head.id, null) == EquipStatus.Completed, "Slot can be cleared");
@@ -454,7 +454,7 @@ public static class VerifySignalLootEquipment
             }
             Check(
                 front.Equip(chest.id, alternate.id) == EquipStatus.Completed
-                    && app.PlayerRules(app.settings.playerBattle).health == baseHp + 15,
+                    && app.Rules.PlayerRules(app.settings.playerBattle).health == baseHp + 15,
                 "Replace updates one slot without stacking bonuses"
             );
             front.Equip(chest.id, vest.id);
@@ -463,7 +463,7 @@ public static class VerifySignalLootEquipment
             store = reload;
             Check(
                 store.Player.Data.inventory.equipped.Single().itemId == vest.id
-                    && app.PlayerRules(app.settings.playerBattle).health == baseHp + 40,
+                    && app.Rules.PlayerRules(app.settings.playerBattle).health == baseHp + 40,
                 "Equipment survives reload"
             );
             await VerificationScope.Capture("Temp/SignalLootEquipment/equipment.png");
@@ -512,7 +512,7 @@ public static class VerifySignalLootEquipment
             front.Navigate(SignalHunterApp.Page.Inventory);
             Check(
                 front.Equip(chest.id, null) == EquipStatus.Completed
-                    && app.PlayerRules(app.settings.playerBattle).health == store.Player.Health,
+                    && app.Rules.PlayerRules(app.settings.playerBattle).health == store.Player.Health,
                 "Unequip restores base stats"
             );
             front.VerificationMode = true;

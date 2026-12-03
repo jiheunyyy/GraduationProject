@@ -219,23 +219,26 @@ public static class VerifyToolArchitecture
                     app.Tools.Mode == ToolMode.Inventory && app.GameplayPaused,
                     "Stopping depth acquisition cannot alter tool mode"
                 );
-                var feedbackField = typeof(HuntHud).GetField(
-                    "feedbackSimulation",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                );
+                var notice = (ObstacleNotice)
+                    typeof(HuntHud)
+                        .GetField(
+                            "obstacleNotice",
+                            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+                        )
+                        .GetValue(app.hud);
                 int startFrame = Time.frameCount;
                 for (
                     int wait = 0;
                     wait < 100
                         && (
-                            !ReferenceEquals(feedbackField.GetValue(app.hud), app.Simulation)
+                            !ReferenceEquals(notice.Simulation, app.Simulation)
                             || Time.frameCount <= startFrame + 2
                         );
                     wait++
                 )
                     await Task.Delay(20);
                 Check(
-                    ReferenceEquals(feedbackField.GetValue(app.hud), app.Simulation)
+                    ReferenceEquals(notice.Simulation, app.Simulation)
                         && Time.frameCount > startFrame + 2,
                     "New round phone HUD actually repaints while frames advance"
                 );

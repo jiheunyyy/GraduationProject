@@ -29,14 +29,14 @@ namespace ArHunt
             FloorGrid grid,
             int seed,
             bool confirmed,
-            Func<FloorGrid, int, MonsterDefinition> choose
+            IGameRules rules
         )
         {
-            if (!confirmed || !needsSelection || choose == null)
+            if (!confirmed || !needsSelection || !rules.ChoosesMonster)
                 return;
             try
             {
-                var selected = choose(grid, seed);
+                var selected = rules.SelectMonster(grid, seed);
                 if (!selected)
                     return;
                 settings.ReplaceHuntTarget(selected);

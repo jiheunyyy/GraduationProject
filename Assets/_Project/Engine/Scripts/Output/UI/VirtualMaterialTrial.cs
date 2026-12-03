@@ -49,7 +49,7 @@ namespace ArHunt
         {
             if (!Running)
                 return;
-            if (!app.Desktop && !app.arInput.Tracking)
+            if (!app.Viewer.Tracking)
             {
                 Stop();
                 return;

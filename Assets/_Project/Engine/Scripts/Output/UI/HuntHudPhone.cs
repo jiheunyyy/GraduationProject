@@ -61,7 +61,7 @@ namespace ArHunt
             else if (round.Finished)
             {
                 if (ResultScreen.Draw(app, w, h, round))
-                    refreshAt = 0;
+                    debugReport.Invalidate();
             }
             else
                 DrawPhonePlay(app, w, h, sim, round);
@@ -268,21 +268,13 @@ namespace ArHunt
         // Notices a new round, a new obstacle decision and a new pass over the trap, and times their notes.
         void TrackRoundFeedback(HuntSimulation sim)
         {
-            if (feedbackSimulation != sim)
+            if (obstacleNotice.Observe(sim))
             {
                 // Drawing a new round resets visual feedback only. ToolController owns tool lifetime;
                 // the first repaint can occur after a tool was opened and must not resume gameplay.
-                feedbackSimulation = sim;
-                feedbackDecision = 0;
-                feedbackUntil = 0;
                 trapPasses = 0;
                 trapNoteUntil = 0;
                 questsExpanded = false;
-            }
-            if (feedbackDecision != sim.ObstacleDecisions)
-            {
-                feedbackDecision = sim.ObstacleDecisions;
-                feedbackUntil = Time.unscaledTime + 3;
             }
             // The mole crossed the trap with too much breath: teach the rule once, right when it happens.
             if (trapPasses != sim.TrapPasses)
@@ -329,11 +321,7 @@ namespace ArHunt
         // The debug text in a scrolling strip. Returns the line everything at the bottom must now stay above.
         float DrawDebugStrip(HuntSession app, HuntSimulation sim, Rect debugPanel)
         {
-            if (Time.unscaledTime >= refreshAt || debugText == null)
-            {
-                RefreshDebug(sim);
-                refreshAt = Time.unscaledTime + Mathf.Max(.05f, app.settings.debugRefreshSeconds);
-            }
+            string debugText = debugReport.Text(app, sim);
             var panel = debugPanel;
             CozyGui.Glass(panel);
             var view = new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20);
@@ -456,7 +444,7 @@ namespace ArHunt
         )
         {
             accent = CozyGui.Sky;
-            if (!app.Desktop && !app.arInput.Tracking)
+            if (!app.Viewer.Tracking)
                 return app.Text.common.trackingLost;
             if (aiming)
             {
@@ -480,7 +468,7 @@ namespace ArHunt
                 return depth.Feedback;
             if ((depth.Mode == ToolMode.Placement))
                 return null;
-            if (Time.unscaledTime < feedbackUntil)
+            if (obstacleNotice.Showing)
                 return sim.ObstacleFeedback;
             return null;
         }

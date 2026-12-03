@@ -1,118 +1,105 @@
-using System.Collections.Generic;
-using System.Text;
-using ArHunt;
 using ArHunt.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace ArHunt
 {
-    /// <summary>The developer overlay on a PC: status, debug text and the buttons with their keys, in the 1000x700 space of ScaledGui.</summary>
-    public sealed partial class HuntHud
+    /// <summary>
+    /// The developer overlay on a PC: status, debug text and the buttons with their keys, in the 1000x700 space of
+    /// ScaledGui. HuntHud draws it when the session runs on a PC without the phone screens.
+    /// </summary>
+    public sealed class DesktopHuntHud
     {
-        static string Hole(int h) => h < 0 ? "없음" : (h + 1).ToString();
+        readonly HuntDebugReport report;
+        readonly ObstacleNotice obstacleNotice;
+        readonly ReactionFeedbackState reactionFeedback;
+
+        /// <summary>The report and the two notices belong to the hunt screen: both views of a round read the same ones.</summary>
+        public DesktopHuntHud(
+            HuntDebugReport report,
+            ObstacleNotice obstacleNotice,
+            ReactionFeedbackState reactionFeedback
+        )
+        {
+            this.report = report;
+            this.obstacleNotice = obstacleNotice;
+            this.reactionFeedback = reactionFeedback;
+        }
+
+        static float Scale => Mathf.Max(.1f, ScaledGui.Scale);
+        static float Width => Screen.width / Scale;
+        static float Height => Screen.height / Scale;
+        static Rect TopPanel => new Rect(16, 12, Width - 32, 112);
+        static Rect BottomPanel => new Rect(16, Height - 142, Width - 32, 130);
+        static Rect DebugPanel => new Rect(16, 134, 365, 410);
+
+        /// <summary>Whether the mouse (screen pixels, origin at the bottom left) is over one of the overlay's panels.</summary>
+        public static bool Covers(Vector2 mouse, bool debugVisible)
+        {
+            var point = new Vector2(mouse.x / Scale, (Screen.height - mouse.y) / Scale);
+            return TopPanel.Contains(point)
+                || BottomPanel.Contains(point)
+                || debugVisible && DebugPanel.Contains(point);
+        }
+
+        public void Draw(HuntSession app)
+        {
+            ScaledGui.Begin();
+            ScaledGui.Panel(TopPanel);
+            var sim = app.Simulation;
+            var round = app.Round;
+            ScaledGui.Label(
+                new Rect(28, 18, 670, 30),
+                $"소리로 찾는 {app.ActiveHuntMonster.displayName} · 한 판 플레이",
+                23,
+                new Color(.3f, .95f, .8f)
+            );
+            if (sim == null)
+            {
+                DrawWaiting(app, round);
+                ScaledGui.End();
+                return;
+            }
+            if (round.Phase == RoundPhase.Confirming)
+            {
+                DrawCountdown(sim, round);
+                ScaledGui.End();
+                return;
+            }
+            if (round.Finished)
+            {
+                DrawResult(app, round);
+                ScaledGui.End();
+                return;
+            }
+            bool debug = app.boardView.DebugVisible;
+            obstacleNotice.Observe(sim);
+            DrawStatus(app, sim, round, debug);
+            if (debug)
+                DrawDebugPanel(app, sim);
+            DrawControls(app, sim, round, debug);
+            if (round.Phase == RoundPhase.AwaitingLight)
+                DrawAimBox(app, sim, round);
+            if (app.Torch.ScreenAlpha > 0)
+            {
+                Color saved = GUI.color;
+                GUI.color = new Color(1, 1, .8f, app.Torch.ScreenAlpha);
+                GUI.DrawTexture(new Rect(0, 0, Width, Height), Texture2D.whiteTexture);
+                GUI.color = saved;
+            }
+            ScaledGui.Label(new Rect(Width * .5f - 8, Height * .5f - 17, 30, 35), "+", 24);
+            ScaledGui.End();
+        }
 
         static string State(TargetState state) =>
             state == TargetState.Normal ? "평소"
             : state == TargetState.Startled ? "놀람·정지"
             : "숨 찬 상태";
 
-        static string Cause(ExhaustionCause cause) =>
-            cause == ExhaustionCause.None ? "없음"
-            : cause == ExhaustionCause.Natural ? "자연 감소"
-            : "놀람";
-
-        void RefreshDebug(HuntSimulation sim)
-        {
-            var paths = sim.DebugPaths();
-            var text = new StringBuilder();
-            var p = sim.Motion.Position;
-            int cellIndex = bootstrap.Grid.Index(p);
-            string rgb =
-                cellIndex >= 0 && bootstrap.Grid[cellIndex].Observed
-                    ? FloorMaterials.Rgb(bootstrap.Grid[cellIndex].Color)
-                    : "미관측";
-            text.AppendLine($"위치 ({p.x:F2}, {p.y:F2})m · 재질 {bootstrap.Grid.MaterialAt(p)} · 칸 {rgb}");
-            string materialSource =
-                cellIndex < 0 ? "미관측 · 소리용 기본 재질"
-                : bootstrap.Grid[cellIndex].Source == MaterialSource.Unknown ? "색 미확정 · 소리용 기본 재질"
-                : bootstrap.Grid[cellIndex].Source == MaterialSource.Interpolated ? "주변 칸에서 보간"
-                : "직접 색 판정";
-            text.AppendLine($"재질 근거: {materialSource}");
-            // Why scanned cells have no colour: counted over the scan this field was made from.
-            var collected = bootstrap.FloorScanner ? bootstrap.FloorScanner.Collected : null;
-            if (collected != null)
-            {
-                var votes = collected.VoteSummary();
-                int all = 0;
-                foreach (int n in votes)
-                    all += n;
-                if (all > 0)
-                    text.AppendLine(
-                        $"바닥 색: 확정 {votes[(int)VoteOutcome.Decided]}/{all}칸 · 유보 = 못 읽음 {votes[(int)VoteOutcome.NoVote]}, 표 부족 {votes[(int)VoteOutcome.FewVotes]}, 확신 부족 {votes[(int)VoteOutcome.Weak]}, 엇갈림 {votes[(int)VoteOutcome.Split]}"
-                    );
-            }
-            text.AppendLine(
-                $"목적지 {Hole(sim.Destination)} · 현재/직전 {Hole(sim.CurrentHole)}/{Hole(sim.PreviousHole)}"
-            );
-            text.AppendLine($"숨 참 원인: {Cause(sim.Cause)}");
-            text.AppendLine(
-                $"거리 {Vector2.Distance(sim.Player.Ground, p):F2}m / 놀래키기 {bootstrap.settings.stompRange:F1}m"
-            );
-            text.AppendLine(
-                $"공간화 DSP {(bootstrap.audioOutput.SpatializerAttached ? "연결" : "대기/미연결")} · 거리 음량 {bootstrap.audioOutput.DistanceGain:P0}"
-            );
-            text.AppendLine($"진동 {bootstrap.Haptics.CurrentStrength:P0} (거리 음량 기준)");
-            text.AppendLine(
-                $"등록용 Raw: {bootstrap.Depth.RawDepthStatus} · 유효 {bootstrap.Depth.Reliable}/{bootstrap.Depth.Sampled}"
-            );
-            text.AppendLine($"가림용 깊이: {bootstrap.Depth.OcclusionDepthStatus}");
-            if (bootstrap.HandForeground)
-                text.AppendLine($"손 전경: {bootstrap.HandForeground.Status}");
-            text.AppendLine(
-                $"음성 시작→인식 {bootstrap.Sensors.RecognitionSeconds:F2}s · 인식 전달→게임 {bootstrap.Sensors.GameResponseMilliseconds:F0}ms (-1: 측정 없음)"
-            );
-            // Stomps after surfacing never reach the simulation, so the round phase explains them.
-            string sound =
-                bootstrap.Round.Phase != RoundPhase.Playing && bootstrap.Round.Stomps > 0
-                    ? "놀래키기 무시: 몰이 대상이 굴 밖에 있음"
-                    : sim.LastSoundResult ?? "아직 소리 없음";
-            text.AppendLine(sound);
-            text.AppendLine("각 굴까지 경로 거리 (정상 회피 기준)");
-            for (int i = 0; i < sim.Navigation.Holes.Count; i++)
-            {
-                HuntPath path = null;
-                foreach (var candidate in paths)
-                    if (candidate.Hole == i)
-                        path = candidate;
-                text.AppendLine(
-                    $"  굴 {i + 1}{(i == sim.TrapHole ? " [덫]" : "")} : {(path == null ? "막힘" : path.Length.ToString("F2") + "m")}"
-                );
-            }
-            text.AppendLine($"지금 놀라면 → 굴 {Hole(sim.PreviewScare(sim.Player.Ground)?.Hole ?? -1)}");
-            text.AppendLine(
-                $"지금 숨 참 → 자연 {Hole(sim.PreviewExhausted(false)?.Hole ?? -1)} / 놀람 {Hole(sim.PreviewExhausted(true)?.Hole ?? -1)}"
-            );
-            bool trapPath = false;
-            foreach (var path in paths)
-                if (path.Hole == sim.TrapHole)
-                    trapPath = true;
-            text.AppendLine($"덫 경로: {(trapPath ? "연결" : "없음")} · 안전장치 {sim.RecoveryCount}회");
-            text.AppendLine($"현재 경로 회피: {sim.ActiveSafety}");
-            if (sim.RecoveryLog.Count > 0)
-                text.AppendLine(sim.RecoveryLog[sim.RecoveryLog.Count - 1]);
-            text.AppendLine($"게임판 {bootstrap.Grid.PlayableCellCount}칸 / 이동 {bootstrap.Grid.WalkableCount}칸");
-            text.Append(
-                "테두리: 초록 관측 / 파랑 이동만 / 회색 제외\n칸 중심: 파랑 물 / 주황갈색 나무 / 초록 풀\n진갈색 흙 / 노랑 모래 / 회색 돌\n진한 중심: 실측 / 연한 중심: 보간 / 빈 중심: 미확정"
-            );
-            debugText = text.ToString();
-        }
-
         // Before a round exists: what the setup is waiting for, and the start button.
-        void DrawDesktopWaiting(HuntSession app, HuntRound round)
+        void DrawWaiting(HuntSession app, HuntRound round)
         {
             ScaledGui.Label(new Rect(28, 54, Width - 56, 60), app.SetupMessage ?? "준비 중", 18);
-            GUI.enabled = round != null && round.CanStart && (app.CanStartHunt?.Invoke(round) ?? true);
+            GUI.enabled = round != null && round.CanStart && app.Rules.CanStartHunt(round);
             if (GUI.Button(new Rect(Width * .5f - 110, Height - 135, 220, 48), "게임 시작 [Enter]"))
                 app.StartRound();
             GUI.enabled = true;
@@ -123,7 +110,7 @@ namespace ArHunt
             );
         }
 
-        void DrawDesktopCountdown(HuntSimulation sim, HuntRound round)
+        void DrawCountdown(HuntSimulation sim, HuntRound round)
         {
             ScaledGui.Label(
                 new Rect(28, 54, Width - 56, 40),
@@ -139,10 +126,10 @@ namespace ArHunt
             ScaledGui.Label(new Rect(Width * .5f - 125, 258, 250, 30), "이 동안 소리와 숨은 멈춰 있어요", 15);
         }
 
-        void DrawDesktopResult(HuntSession app, HuntRound round)
+        void DrawResult(HuntSession app, HuntRound round)
         {
             var result = round.Result.Value;
-            string progress = bootstrap.HuntResultText?.Invoke(round.RoundId);
+            string progress = app.Rules.HuntResultText(round.RoundId);
             if (!string.IsNullOrEmpty(progress))
                 ScaledGui.Label(new Rect(Width * .5f - 230, 100, 460, 45), progress, 20);
             ScaledGui.Label(new Rect(28, 54, Width - 56, 42), round.Message, 22);
@@ -158,37 +145,22 @@ namespace ArHunt
                 $"걸린 시간  {result.Seconds:F1}초\n놀래키기  {result.Stomps}회\n놓은 물건  {result.Objects}개\n사용한 빛  {result.Lights}회",
                 23
             );
-            GUI.enabled = app.CanStartHunt?.Invoke(round) ?? true;
+            GUI.enabled = app.Rules.CanStartHunt(round);
             string retryLabel = GUI.enabled
-                ? (app.HuntRetryText?.Invoke() ?? "새 판 준비 [R]")
-                : (app.HuntRetryHint?.Invoke() ?? "지금은 시작할 수 없어요");
+                ? (app.Rules.HuntRetryText ?? "새 판 준비 [R]")
+                : (app.Rules.HuntRetryHint ?? "지금은 시작할 수 없어요");
             if (GUI.Button(new Rect(Width * .5f - 200, 425, 400, 45), retryLabel))
             {
                 app.Restart();
-                refreshAt = 0;
+                report.Invalidate();
             }
             GUI.enabled = true;
         }
 
-        void TrackObstacleFeedback(HuntSimulation sim)
-        {
-            if (feedbackSimulation != sim)
-            {
-                feedbackSimulation = sim;
-                feedbackDecision = 0;
-                feedbackUntil = 0;
-            }
-            if (feedbackDecision != sim.ObstacleDecisions)
-            {
-                feedbackDecision = sim.ObstacleDecisions;
-                feedbackUntil = Time.unscaledTime + 3;
-            }
-        }
-
         // The obstacle notice, the status line, the breath bar, the round's message, the "!" of a reaction and the safety note.
-        void DrawDesktopStatus(HuntSession app, HuntSimulation sim, HuntRound round, bool debug)
+        void DrawStatus(HuntSession app, HuntSimulation sim, HuntRound round, bool debug)
         {
-            if (Time.unscaledTime < feedbackUntil)
+            if (obstacleNotice.Showing)
             {
                 var notice = new Rect(Width * .5f - 245, 195, 490, 70);
                 ScaledGui.Panel(notice);
@@ -240,15 +212,10 @@ namespace ArHunt
                 );
         }
 
-        void DrawDesktopDebugPanel(HuntSession app, HuntSimulation sim)
+        void DrawDebugPanel(HuntSession app, HuntSimulation sim)
         {
-            if (Time.unscaledTime >= refreshAt || debugText == null)
-            {
-                RefreshDebug(sim);
-                refreshAt = Time.unscaledTime + Mathf.Max(.05f, app.settings.debugRefreshSeconds);
-            }
             ScaledGui.Panel(DebugPanel);
-            ScaledGui.Label(new Rect(28, 142, 345, 398), debugText, 15);
+            ScaledGui.Label(new Rect(28, 142, 345, 398), report.Text(app, sim), 15);
             for (int i = 0; i < sim.Navigation.Holes.Count; i++)
             {
                 var cam = app.desktopInput.playerCamera;
@@ -264,7 +231,7 @@ namespace ArHunt
         }
 
         // The bottom panel: the last input, the counters and the buttons with their keys.
-        void DrawDesktopControls(HuntSession app, HuntSimulation sim, HuntRound round, bool debug)
+        void DrawControls(HuntSession app, HuntSimulation sim, HuntRound round, bool debug)
         {
             float top = BottomPanel.y;
             ScaledGui.Panel(BottomPanel);
@@ -334,7 +301,7 @@ namespace ArHunt
         }
 
         // While the target waits for the light: the box to aim into and how far the burrow is.
-        void DrawDesktopAimBox(HuntSession app, HuntSimulation sim, HuntRound round)
+        void DrawAimBox(HuntSession app, HuntSimulation sim, HuntRound round)
         {
             Vector2 size = app.settings.flashCentralViewportSize;
             var box = new Rect(
@@ -367,7 +334,7 @@ namespace ArHunt
         /// PC test shown with the phone screens: a phone prepares a hunt by scanning the floor, which a PC has no
         /// camera for. This card stands in for those steps: it starts the round on the test floor.
         /// </summary>
-        void DrawDesktopStart(HuntSession app)
+        public static void DrawStart(HuntSession app)
         {
             if (app.Simulation != null || app.Opening || app.BossActive)
                 return;
@@ -390,7 +357,7 @@ namespace ArHunt
                 CozyGui.HintSize,
                 CozyGui.InkSoft
             );
-            bool ready = round != null && round.CanStart && (app.CanStartHunt?.Invoke(round) ?? true);
+            bool ready = round != null && round.CanStart && app.Rules.CanStartHunt(round);
             if (
                 CozyGui.Primary(
                     new Rect(x, card.yMax - CozyGui.Padding - CozyGui.Action, cw, CozyGui.Action),
