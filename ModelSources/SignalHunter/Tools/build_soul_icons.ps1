@@ -6,51 +6,19 @@ $iconsOut = Join-Path $Resources "SignalIcons"
 # ---- Icons: 7Soul1's 496 RPG icons (CC0), one 34x34 file each ----
 # game id = the pack's file, then a colour or nothing, then how the colour goes on: multiplied into the picture's
 # own colours (the default), or "tone" = the picture redone in that one colour by its light and dark.
-# Not here: the lock, the lure bell and the three hand signs, which the pack has no picture for. Those are drawn
-# in build_pixel_art.py.
+# Only the thirteen icons that Shikashi's sheet has as one picture in several colours: the elements, the tunics
+# and the wands. Every other icon is cut from that sheet in build_images.ps1 or drawn in build_pixel_art.py.
 $source = Join-Path $Packs "oga_7soul1-496-rpg-icons"
 $icons = [ordered]@{
-  # Menu and buttons. Home is a camp fire, the inventory a chest.
-  menu_home = @("S_Fire02", ""); menu_inventory = @("I_Chest01", ""); menu_codex = @("I_Book", "")
-  menu_crafting = @("W_Gold_Mace", ""); menu_hunting = @("S_Magic08", ""); menu_quest = @("I_Scroll", "")
-  action_explore = @("I_Map", ""); action_boss = @("W_Gold_Sword", ""); action_craft = @("W_Mace003", "")
-  # Rewards, the level-up crest, gold.
-  reward_exp = @("S_Light02", ""); reward_level = @("S_Magic04", ""); reward_health = @("S_Holy01", "")
-  level_trophy = @("S_Holy08", ""); gold = @("I_GoldCoin", "")
-  # Action charges: the pack's one round orb, redone in gold, in red and (spent) in grey.
-  charge_ap = @("S_Water07", "FFC83C", "tone"); charge_bp = @("S_Water07", "F05050", "tone")
-  charge_empty = @("S_Water07", "B4B4B4", "tone")
   # Elements: one sign each.
   element_fire = @("S_Fire03", ""); element_ice = @("S_Ice02", ""); element_lightning = @("S_Thunder01", "")
   element_wind = @("S_Wind03", ""); element_earth = @("S_Earth01", ""); element_none = @("S_Light01", "")
-  # Materials: from the hunt monsters and the bosses. The lightning feather is the pale feather in yellow, the
-  # fossil the snail shell in stone colour; the ember bud is the pack's red berry on its stem; the goblin's horn is
-  # the fang (the claw) in gold.
-  fur = @("I_WolfFur", ""); claw = @("I_Fang", ""); mushroom_cap = @("I_C_Mushroom", "")
-  frost_crystal = @("S_Ice01", ""); spark_feather = @("I_Feather01", "FFE070"); ember_bud = @("I_C_Cherry", "")
-  fossil = @("I_SnailShell", "D8C8A8"); old_skull = @("I_Bone", ""); ancient_branch = @("W_Mace001", "")
-  oni_horn = @("I_Fang", "FFC850"); golem_ore = @("I_Rock03", "")
-  # Items used in the hunt.
-  freeze = @("I_Clock", ""); reveal = @("I_Telescope", "")
-  # Body armour. The pack has no cape and no mushroom tunic: the lightning cape is its gold plate, the mushroom
-  # tunic its shirt in green. The frost coat and the golem armour are one plate in two colours.
-  leather_vest = @("A_Armour01", ""); leaf_tunic = @("A_Clothing01", "7FD060"); ember_tunic = @("A_Armor05", "")
-  frost_coat = @("A_Armor04", "A8DCFF"); spark_cape = @("A_Armour03", ""); skull_armor = @("E_Bones02", "")
-  golem_armor = @("A_Armor04", "9AA6D8")
-  # Weapons. The fire staff is the pack's burning torch.
-  wood_staff = @("W_Staff02", ""); leaf_wand = @("W_Staff04", ""); ember_wand = @("I_Torch02", "")
-  frost_wand = @("W_Staff06", ""); spark_wand = @("W_Staff03", ""); oni_club = @("W_Mace16", "")
-  # Empty equipment slots: a plate and a sword, dimmed.
-  slot_body = @("A_Armour02", "A8A8B8"); slot_weapon = @("W_Sword012", "A8A8B8")
-  # Attack spells (spell_<id>): wind, lightning, earth, fire, ice, then the blows without an element.
-  "spell_ATK-001" = @("S_Wind05", ""); "spell_ATK-002" = @("S_Wind01", ""); "spell_ATK-003" = @("S_Sword03", "")
-  "spell_ATK-011" = @("S_Magic02", "")
-  "spell_ATK-004" = @("S_Thunder05", ""); "spell_ATK-012" = @("S_Thunder06", "")
-  "spell_ATK-005" = @("S_Earth04", ""); "spell_ATK-006" = @("S_Earth03", ""); "spell_ATK-008" = @("S_Earth07", "")
-  "spell_ATK-007" = @("S_Fire05", ""); "spell_ATK-009" = @("S_Ice09", ""); "spell_ATK-010" = @("S_Ice05", "")
-  "spell_ATK-013" = @("S_Physic02", ""); "spell_ATK-014" = @("S_Dagger02", ""); "spell_ATK-015" = @("S_Physic01", "")
-  "spell_ATK-016" = @("S_Magic10", ""); "spell_ATK-017" = @("S_Wind02", ""); "spell_ATK-018" = @("W_Fist003", "")
-  "spell_ATK-019" = @("S_Dagger03", ""); "spell_ATK-020" = @("E_Wood02", ""); "spell_ATK-021" = @("S_Shadow03", "")
+  # Tunics: the leaf tunic is the pack's shirt in green, the frost coat its plate in pale blue, the ember tunic
+  # its red plate as it is.
+  leaf_tunic = @("A_Clothing01", "7FD060"); ember_tunic = @("A_Armor05", ""); frost_coat = @("A_Armor04", "A8DCFF")
+  # Wands. The fire wand is the pack's burning torch.
+  leaf_wand = @("W_Staff04", ""); ember_wand = @("I_Torch02", ""); frost_wand = @("W_Staff06", "")
+  spark_wand = @("W_Staff03", "")
 }
 # No two icons may be the same picture in the same colour: every icon stands for one thing only.
 $seen = @{}
