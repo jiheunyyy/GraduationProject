@@ -46,7 +46,13 @@ namespace SignalHunter
         /// What just happened, on two lines: who did what, then how it went, larger and in its own colour (gold for
         /// what went the player's way, red for damage taken). A third, smaller line adds the element's effect.
         /// </summary>
-        internal static void DrawOutcome(BossBattleController battle, BossBattle fight, float w, float h)
+        internal static void DrawOutcome(
+            SignalText words,
+            BossBattleController battle,
+            BossBattle fight,
+            float w,
+            float h
+        )
         {
             string what,
                 result,
@@ -56,28 +62,34 @@ namespace SignalHunter
             {
                 bool miss = fight.LastHitPart == BossPart.Miss;
                 what = fight.LastSpell;
-                result = miss ? "빗나갔어요" : $"{fight.LastDamage} 피해";
+                result = miss ? words.battle.missed : string.Format(words.battle.damage, fight.LastDamage);
                 tone = miss ? Faint : SignalSkin.Gold;
                 if (fight.Interrupted)
-                    note = "다음 공격을 막았어요!";
+                    note = words.battle.blockedNext;
                 else if (fight.InterruptRefused)
-                    note = "보스가 버텨서 막지 못했어요";
+                    note = words.battle.notBlocked;
                 else if (!miss)
                     note =
-                        fight.LastAttackElementMultiplier > 1 ? "효과적!"
-                        : fight.LastAttackElementMultiplier < 1 ? "효과가 약해요"
+                        fight.LastAttackElementMultiplier > 1 ? words.battle.effective
+                        : fight.LastAttackElementMultiplier < 1 ? words.battle.weak
                         : null;
             }
             else if (fight.Interrupted)
             {
-                what = $"{battle.MonsterName}의 공격";
-                result = "차단 성공!";
+                what = string.Format(words.battle.attackOf, battle.MonsterName);
+                result = words.battle.blockSucceeded;
                 tone = SignalSkin.Gold;
             }
             else
             {
-                what = $"{battle.MonsterName}의 {AttackSpellCatalog.DirectionName(fight.BossDirection)} 공격";
-                result = fight.LastDodged ? "회피 성공!" : $"{fight.LastReceivedDamage} 피해";
+                what = string.Format(
+                    words.battle.directedAttackOf,
+                    battle.MonsterName,
+                    AttackSpellCatalog.DirectionName(fight.BossDirection)
+                );
+                result = fight.LastDodged
+                    ? words.battle.dodged
+                    : string.Format(words.battle.damage, fight.LastReceivedDamage);
                 tone = fight.LastDodged ? SignalSkin.Gold : Hurt;
             }
             Say(w, h * .5f - 132, what, 22);

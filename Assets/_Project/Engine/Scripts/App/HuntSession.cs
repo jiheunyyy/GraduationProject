@@ -15,6 +15,9 @@ namespace ArHunt
     public sealed partial class HuntSession : MonoBehaviour
     {
         public GameSettings settings;
+
+        /// <summary>The running product's screen text (its settings name the asset).</summary>
+        public UiText Text => settings.text;
         public ArHunt.GameIdentity gameIdentity;
         public ArHunt.IGameFrontEnd FrontEnd { get; set; }
         public System.Func<FloorGrid, int, MonsterDefinition> SelectMonster;
@@ -38,15 +41,6 @@ namespace ArHunt
 
         /// <summary>Items a round starts with (owned stock in a product). Null or a null result keeps the fixed loadout.</summary>
         public System.Func<HuntInventory> HuntInventorySource;
-
-        /// <summary>Optional product wording for shared prompts, keyed by the default text. Null result keeps the default.</summary>
-        public System.Func<string, string> Wording;
-
-        /// <summary>Credit lines for assets only this product uses; appended to the shared credits in settings.</summary>
-        public string ExtraCredits;
-
-        /// <summary>A product's complete credits, shown instead of the shared text plus ExtraCredits (a product with its own font and art lists what it really ships).</summary>
-        public string ProductCredits;
 
         /// <summary>A line or two a product shows while the player checks the field before the hunt (what the floor is, what that means).</summary>
         public System.Func<string> FieldNote;

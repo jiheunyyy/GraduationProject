@@ -153,7 +153,7 @@ namespace SignalHunter
                     return true;
                 if (!Progress.CanSpend)
                 {
-                    why = StorageHint;
+                    why = app.StorageHint;
                     return true;
                 }
                 var charges = Progress.BossCharges(Now);

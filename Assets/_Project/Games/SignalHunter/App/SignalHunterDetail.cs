@@ -74,7 +74,7 @@ namespace SignalHunter
                 DetailHeader(a, name);
                 var frame = Frame(a, a.y + 6, 112);
                 SignalSkin.DrawIcon(Inset(frame, 16), icon ? icon.texture : SignalSkin.Icon(id));
-                float bottom = Chips(a, frame.yMax + 14, ("보유 " + count + "개", null));
+                float bottom = Chips(a, frame.yMax + 14, (string.Format(Words.detail.owned, count), null));
                 Paragraph(a, bottom, text, TextAnchor.UpperCenter);
             };
 
@@ -96,8 +96,8 @@ namespace SignalHunter
                 float bottom = Chips(
                     a,
                     frame.yMax + 14,
-                    ("보유 " + count + "개", null),
-                    (taken ? "장착 중" : null, SignalSkin.Gold)
+                    (string.Format(Words.detail.owned, count), null),
+                    (taken ? Words.equipment.carrying : null, SignalSkin.Gold)
                 );
                 Paragraph(
                     a,
@@ -111,7 +111,7 @@ namespace SignalHunter
                 var button = DetailButton(a);
                 if (taken)
                 {
-                    if (SignalSkin.Button(button, "해제", SignalSkin.Tone.Wood, canChange))
+                    if (SignalSkin.Button(button, Words.equipment.unequip, SignalSkin.Tone.Wood, canChange))
                     {
                         Carry(item.id, false);
                         detail = null;
@@ -120,7 +120,7 @@ namespace SignalHunter
                 else if (
                     SignalSkin.Button(
                         button,
-                        room > 0 ? "장착" : "장착 칸이 가득 찼어요",
+                        room > 0 ? Words.equipment.carry : Words.detail.slotsFull,
                         SignalSkin.Tone.Gold,
                         canChange && room > 0
                     )
@@ -144,16 +144,25 @@ namespace SignalHunter
                     ElementChip(m.element),
                     (
                         m.preferredFloors.Length > 0
-                            ? string.Join(", ", m.preferredFloors.Select(FloorMaterials.Korean)) + " 바닥"
+                            ? string.Format(
+                                Words.detail.floors,
+                                string.Join(", ", m.preferredFloors.Select(FloorMaterials.Korean))
+                            )
                             : null,
                         null
                     )
                 );
-                bottom = Counts(a, bottom, ("발견", entry.seen), ("포획", entry.captured), ("토벌", entry.defeated));
+                bottom = Counts(
+                    a,
+                    bottom,
+                    (Words.detail.seen, entry.seen),
+                    (Words.detail.captured, entry.captured),
+                    (Words.detail.defeated, entry.defeated)
+                );
                 bottom = Paragraph(a, bottom, m.description);
                 if (m.drops.Length + m.recipeDrops.Length > 0)
                 {
-                    bottom = Caption(a, bottom, "떨어뜨리는 것");
+                    bottom = Caption(a, bottom, Words.detail.drops);
                     bottom = Gifts(a, bottom, DropGifts(m.drops, m.recipeDrops));
                 }
             };
@@ -171,22 +180,22 @@ namespace SignalHunter
                 float bottom = Chips(
                     a,
                     frame.yMax + 14,
-                    (b.stage + "단계", null),
+                    (string.Format(Words.common.stage, b.stage), null),
                     cleared ? ElementChip(b.element) : default,
-                    (cleared ? "클리어" : "도전 가능", cleared ? SignalSkin.Gold : (Color?)null)
+                    (cleared ? Words.common.cleared : Words.detail.open, cleared ? SignalSkin.Gold : (Color?)null)
                 );
                 bottom = Stats(
                     a,
                     bottom,
-                    (SignalSkin.Icon("reward_exp"), "경험치", b.experienceReward.ToString()),
-                    (SignalSkin.Icon("gold"), "골드", b.goldReward.ToString("N0"))
+                    (SignalSkin.Icon("reward_exp"), Words.common.experience, b.experienceReward.ToString()),
+                    (SignalSkin.Icon("gold"), Words.common.gold, b.goldReward.ToString("N0"))
                 );
                 if (cleared)
                 {
                     bottom = Paragraph(a, bottom, b.description);
                     if (b.drops.Length + b.recipeDrops.Length > 0)
                     {
-                        bottom = Caption(a, bottom, "떨어뜨리는 것");
+                        bottom = Caption(a, bottom, Words.detail.drops);
                         bottom = Gifts(a, bottom, DropGifts(b.drops, b.recipeDrops));
                     }
                 }
@@ -211,8 +220,13 @@ namespace SignalHunter
                     SignalSkin.DrawIcon(Inset(picture, 18), s.icon ? s.icon.texture : SignalSkin.Icon("spell_" + s.id));
                     if (effect)
                         DrawEffect(Inset(Frame(a, a.y + 6, 116, 66), 6), s.presentation);
-                    float bottom = Chips(a, picture.yMax + 14, ElementChip(element), ("기본 피해 " + s.damage, null));
-                    bottom = Caption(a, bottom, "손동작");
+                    float bottom = Chips(
+                        a,
+                        picture.yMax + 14,
+                        ElementChip(element),
+                        (string.Format(Words.detail.baseDamageOf, s.damage), null)
+                    );
+                    bottom = Caption(a, bottom, Words.detail.signs);
                     var signs = new Rect(a.x, bottom, a.width, 52);
                     SignalSkin.Slot(signs);
                     DrawSigns(
@@ -230,15 +244,21 @@ namespace SignalHunter
                     float bottom = Chips(
                         a,
                         picture.yMax + 14,
-                        (s.acquisitionMode == SpellAcquisition.Level ? "Lv." + s.unlockLevel : "제작", null)
+                        (
+                            s.acquisitionMode == SpellAcquisition.Level
+                                ? string.Format(Words.codex.atLevel, s.unlockLevel)
+                                : Words.codex.byCrafting,
+                            null
+                        )
                     );
                     Paragraph(
                         a,
                         bottom,
-                        s.acquisitionMode == SpellAcquisition.Level ? $"레벨 {s.unlockLevel}이 되면 자동으로 배워요."
+                        s.acquisitionMode == SpellAcquisition.Level
+                                ? string.Format(Words.detail.learnAtLevel, s.unlockLevel)
                             : recipe && data.knownRecipeIds.Contains(recipe.id)
-                                ? "제작법을 갖고 있어요.\n제작대에서 만들면 영구히 배워요."
-                            : RecipeSource(recipe) + "\n제작대에서 만들면 영구히 배워요.",
+                                ? Words.detail.haveRecipe
+                            : RecipeSource(recipe) + "\n" + Words.detail.learnByCrafting,
                         TextAnchor.UpperCenter
                     );
                 }

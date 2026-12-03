@@ -23,6 +23,10 @@ namespace ArHunt
     [CreateAssetMenu(menuName = "AR Hunt/Game Settings")]
     public sealed class GameSettings : ScriptableObject
     {
+        [Header("화면 문구")]
+        [Tooltip("이 게임의 화면에 나오는 문구입니다. 코드는 여기 적힌 문구만 보여 줍니다.")]
+        public UiText text;
+
         [Header("보스전 시스템 테스트")]
         public MonsterDefinition testBoss;
         public MonsterDefinition huntTarget;
@@ -102,6 +106,8 @@ namespace ArHunt
                 throw new InvalidOperationException("GameSettings: Item Loadout을 지정하세요.");
             if (!handRecognition)
                 throw new InvalidOperationException("GameSettings: Hand Recognition 설정을 지정하세요.");
+            if (!text)
+                throw new InvalidOperationException("GameSettings: UI Text를 지정하세요.");
             if (questsEnabled && !questDatabase)
                 throw new InvalidOperationException("GameSettings: Quest Database를 지정하세요.");
             var errors = attackSpells.ValidationErrors(playerBattle.maximumCombo);

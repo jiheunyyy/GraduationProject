@@ -53,7 +53,7 @@ namespace ArHunt
             {
                 rowsH = 26;
                 foreach (var q in score.Quests)
-                    rowsH += QuestResultHeight(q, contentWidth - 90);
+                    rowsH += QuestResultHeight(app.Text, q, contentWidth - 90);
                 rowsH += 60 + 52 + (app.Records.LastError != null ? 26 : 0);
             }
             if (!string.IsNullOrEmpty(progressText))
@@ -84,13 +84,13 @@ namespace ArHunt
             CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
             CozyGui.Title(
                 new Rect(x, card.y + 228, cw, 48),
-                result.Won ? "포획 성공" : "몰이 종료",
+                result.Won ? app.Text.result.won : app.Text.result.ended,
                 40,
                 result.Won ? CozyGui.LeafDark : CozyGui.PeachDark,
                 TextAnchor.MiddleCenter,
                 true
             );
-            string reason = result.Won ? "몰이 대상을 잡았어요" : "몰이 대상이 탈출했어요";
+            string reason = result.Won ? app.Text.result.caught : app.Text.result.escaped;
             CozyGui.Text(
                 new Rect(x, card.y + 278, cw, 36),
                 reason,
@@ -118,7 +118,7 @@ namespace ArHunt
                 {
                     CozyGui.Text(
                         new Rect(x, ly, cw - 90, 26),
-                        result.Won ? "기본 포획 점수" : "포획 실패",
+                        result.Won ? app.Text.result.captureScore : app.Text.result.captureFailed,
                         CozyGui.SmallSize,
                         CozyGui.Ink,
                         TextAnchor.MiddleLeft
@@ -136,12 +136,12 @@ namespace ArHunt
                 ly += 26;
                 foreach (var q in score.Quests)
                 {
-                    float rowHeight = QuestResultHeight(q, cw - 90);
+                    float rowHeight = QuestResultHeight(app.Text, q, cw - 90);
                     if (shown > item++)
                     {
                         CozyGui.Text(
                             new Rect(x, ly, cw - 90, rowHeight - 6),
-                            QuestResultText(q),
+                            QuestResultText(app.Text, q),
                             CozyGui.SmallSize,
                             q.Achieved ? CozyGui.LeafDark : CozyGui.InkSoft,
                             TextAnchor.UpperLeft
@@ -168,7 +168,11 @@ namespace ArHunt
                     int counted = Mathf.RoundToInt(Mathf.Lerp(Mathf.Max(0, running - lastGain), running, t));
                     CozyGui.Text(
                         new Rect(x, ly, cw - 120, 56),
-                        $"총점\n{(result.Won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(result.Seconds)}",
+                        string.Format(
+                            app.Text.result.total,
+                            result.Won ? app.Text.result.captureTime : app.Text.result.playTime,
+                            RoundRecord.Clock(result.Seconds)
+                        ),
                         CozyGui.BodySize,
                         CozyGui.Ink,
                         TextAnchor.MiddleLeft,
@@ -176,7 +180,7 @@ namespace ArHunt
                     );
                     CozyGui.Numbers(
                         new Rect(cw - 120, ly, 120, 30),
-                        $"{counted}점",
+                        string.Format(app.Text.result.points, counted),
                         CozyGui.TitleSize,
                         CozyGui.LeafDark,
                         TextAnchor.MiddleRight,
@@ -188,10 +192,10 @@ namespace ArHunt
                 {
                     int holes = app.LastRecord?.holeCount ?? 0;
                     string rank =
-                        !result.Won ? "실패한 판은 랭킹에 오르지 않아요"
-                        : app.LastPersonalBest ? $"개인 최고 기록!\n굴 {holes}개 랭킹 1위"
-                        : app.LastRank > 0 ? $"굴 {holes}개 랭킹 {app.LastRank}위"
-                        : $"굴 {holes}개 랭킹 10위 밖";
+                        !result.Won ? app.Text.result.noRankOnFail
+                        : app.LastPersonalBest ? string.Format(app.Text.result.personalBest, holes)
+                        : app.LastRank > 0 ? string.Format(app.Text.result.rank, holes, app.LastRank)
+                        : string.Format(app.Text.result.outOfRank, holes);
                     bool best = app.LastPersonalBest && result.Won;
                     CozyGui.Text(
                         new Rect(x, ly, cw, 52),
@@ -223,19 +227,26 @@ namespace ArHunt
                 first = layout.RetryY;
             bool retryAllowed = app.CanStartHunt?.Invoke(app.Round) ?? true;
             string retryText = retryAllowed
-                ? (app.HuntRetryText?.Invoke() ?? "다시 도전")
-                : (app.HuntRetryHint?.Invoke() ?? "지금은 시작할 수 없어요");
+                ? (app.HuntRetryText?.Invoke() ?? app.Text.common.retry)
+                : (app.HuntRetryHint?.Invoke() ?? app.Text.common.cannotStart);
             if (CozyGui.Primary(new Rect(x, first, cw, CozyGui.Action), retryText, retryAllowed, CozyIcon.Refresh))
             {
                 app.Restart();
                 navigated = true;
             }
-            if (CozyGui.Secondary(new Rect(x, second, half, CozyGui.Touch), "내 기록", true, CozyIcon.Clock))
+            if (
+                CozyGui.Secondary(
+                    new Rect(x, second, half, CozyGui.Touch),
+                    app.Text.common.records,
+                    true,
+                    CozyIcon.Clock
+                )
+            )
                 app.FlowHud.OpenRecords();
             if (
                 CozyGui.Button(
                     new Rect(x + half + 12, second, half, CozyGui.Touch),
-                    "처음으로",
+                    app.Text.common.home,
                     CozyGui.AlertRed,
                     true,
                     CozyIcon.Back
@@ -266,11 +277,11 @@ namespace ArHunt
             resultScroll.y = Mathf.Clamp(resultScroll.y, 0, Mathf.Max(0, contentHeight - viewport.height));
         }
 
-        static string QuestResultText(QuestProgress q) =>
-            $"{q.Quest.Name} {(q.Achieved ? "달성" : "미달성")}"
+        static string QuestResultText(UiText text, QuestProgress q) =>
+            q.Quest.Name + " " + (q.Achieved ? text.result.achieved : text.result.notAchieved)
             + (q.Quest.Kind == QuestKind.AllAsPlanned ? "\n" + q.Detail : "");
 
-        static float QuestResultHeight(QuestProgress q, float width) =>
-            Mathf.Max(26, CozyGui.TextHeight(QuestResultText(q), width, CozyGui.SmallSize) + 6);
+        static float QuestResultHeight(UiText text, QuestProgress q, float width) =>
+            Mathf.Max(26, CozyGui.TextHeight(QuestResultText(text, q), width, CozyGui.SmallSize) + 6);
     }
 }

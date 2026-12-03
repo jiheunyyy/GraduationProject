@@ -105,6 +105,9 @@ namespace SignalHunter
         [Tooltip("처음 한 번 보여 주는 길잡이와 설명서의 문구.")]
         public GuideBook guides;
 
+        [Tooltip("이 게임의 화면에 나오는 문구. 코드는 여기 적힌 문구만 보여 줍니다.")]
+        public SignalText text;
+
         [Min(0), Tooltip("새 계정이 처음에 한 번 받는 골드.")]
         public int startingGold;
 

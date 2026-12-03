@@ -231,6 +231,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5d2e8f3b0c4a4f6e9b7d1c2f3a4b5e6d, type: 2}
   - {fileID: 11400000, guid: cdbdce6e0af601e4fb9fc4c84451f48c, type: 2}
   guides: {fileID: 11400000, guid: b254ba66e20ec5e49a394bcc3d9fa54b, type: 2}
+  text: {fileID: 11400000, guid: 5acb6ae08e3b895409d834947b15c3b7, type: 2}
   startingGold: 100
   startingItems:
   - item: {fileID: 11400000, guid: 790b2d0001077b24ead54e32ad23b1dc, type: 2}

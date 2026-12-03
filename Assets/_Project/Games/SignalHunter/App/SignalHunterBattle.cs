@@ -119,7 +119,7 @@ namespace SignalHunter
                 return;
             SignalSkin.Outlined(
                 new Rect(0, h * .29f, w, 66),
-                battle.Captured ? "잡았다!" : battle.MonsterName,
+                battle.Captured ? Words.battle.caught : battle.MonsterName,
                 48,
                 SignalSkin.Light,
                 SignalSkin.TitleOutline,
@@ -127,7 +127,7 @@ namespace SignalHunter
             );
             SignalSkin.Outlined(
                 new Rect(0, h * .29f + 64, w, 34),
-                battle.Captured ? "토벌 시작" : "등장!",
+                battle.Captured ? Words.battle.captureIntro : Words.battle.bossIntro,
                 24,
                 SignalSkin.Gold,
                 SignalSkin.TitleOutline,
@@ -208,7 +208,7 @@ namespace SignalHunter
                     && Time.unscaledTime - heldSince > 1.5f
                     && Time.unscaledTime - introAt > IntroBanner
                 )
-                    Say(w, h * .5f - 70, "몬스터 위치를 다시 찾는 중이에요", 20);
+                    Say(w, h * .5f - 70, Words.battle.finding, 20);
                 return;
             }
             heldSince = -1;
@@ -221,7 +221,7 @@ namespace SignalHunter
                 DrawBossTell(battle, fight, w, h);
             }
             else
-                DrawOutcome(battle, fight, w, h);
+                DrawOutcome(Words, battle, fight, w, h);
         }
 
         // The panel at the top: the opponent's name, the turn, the gear, and both health bars.
@@ -246,7 +246,7 @@ namespace SignalHunter
             CozyGui.Box(new Rect(plateX, head.y + 13, plate, 24), SignalSkin.Track, 0);
             CozyGui.Text(
                 new Rect(plateX, head.y + 13, plate, 24),
-                $"{fight.Turn}턴",
+                string.Format(Words.battle.turn, fight.Turn),
                 15,
                 SignalSkin.Light,
                 TextAnchor.MiddleCenter,
@@ -258,13 +258,18 @@ namespace SignalHunter
                 new Rect(head.x + 18, head.y + 46, width - 36, 26),
                 fight.BossHealth / (float)Mathf.Max(1, fight.MaximumBossHealth),
                 BossBar,
-                $"{(battle.Captured ? "몬스터" : "보스")}  {fight.BossHealth} / {fight.MaximumBossHealth}"
+                string.Format(
+                    Words.battle.health,
+                    battle.Captured ? Words.battle.monster : Words.battle.boss,
+                    fight.BossHealth,
+                    fight.MaximumBossHealth
+                )
             );
             SignalSkin.Bar(
                 new Rect(head.x + 18, head.y + 78, width - 36, 26),
                 fight.PlayerHealth / (float)Mathf.Max(1, fight.MaximumPlayerHealth),
                 PlayerBar,
-                $"나  {fight.PlayerHealth} / {fight.MaximumPlayerHealth}"
+                string.Format(Words.battle.health, Words.battle.me, fight.PlayerHealth, fight.MaximumPlayerHealth)
             );
         }
 
@@ -296,7 +301,7 @@ namespace SignalHunter
                 float signY = bottom - tall - gap - signTall,
                     signWide = (width - gap * 2) / 3;
                 if (!ManualSigns && !session.Desktop)
-                    Say(w, signY - 34, "손 인식이 잠시 멈췄어요. 버튼으로 입력하세요", 16);
+                    Say(w, signY - 34, Words.battle.handPaused, 16);
                 for (int i = 0; i < ManualOrder.Length; i++)
                     if (
                         SignalSkin.IconButton(
@@ -311,7 +316,14 @@ namespace SignalHunter
                         battle.Recognize(ManualOrder[i]);
             }
             // Starting over is the quieter of the two: an icon and a word on the scene, no box.
-            if (BareAction(new Rect(x, bottom - tall, small, tall), "다시", CozyIcon.Refresh, fight.Combo.Count > 0))
+            if (
+                BareAction(
+                    new Rect(x, bottom - tall, small, tall),
+                    Words.battle.again,
+                    CozyIcon.Refresh,
+                    fight.Combo.Count > 0
+                )
+            )
                 battle.ResetCombo();
             session.Marks.Set(
                 SignalGuides.MarkCast,
@@ -322,7 +334,7 @@ namespace SignalHunter
             if (
                 ActionButton(
                     new Rect(x + small + gap, bottom - tall, width - small - gap, tall),
-                    fight.CanAttack ? "발동!" : "손동작을 보여 주세요",
+                    fight.CanAttack ? Words.battle.cast : Words.battle.showSign,
                     icon,
                     SignalSkin.Tone.Gold,
                     fight.CanAttack,
@@ -342,13 +354,13 @@ namespace SignalHunter
             DrawSides(w, py, (int)battle.PlayerDirection, SignalSkin.Gold);
             SignalSkin.Outlined(
                 new Rect(0, py - 40, w, 32),
-                "피하려면 참참참!",
+                Words.battle.dodge,
                 22,
                 SignalSkin.Gold,
                 SignalSkin.TitleOutline,
                 2
             );
-            Say(w, py + 48, "타이머가 0이 될 때 보스가 치는 쪽을 보고 있으면 맞아요", 15);
+            Say(w, py + 48, Words.battle.dodgeHint, 15);
         }
 
         static readonly HandSign[] ManualOrder = { HandSign.Scissors, HandSign.Rock, HandSign.Paper };
@@ -409,14 +421,14 @@ namespace SignalHunter
                 else
                     SignalSkin.Text(
                         new Rect(tx, rect.y + 8, tw, 32),
-                        "손동작으로 마법을 만들어요",
+                        Words.battle.makeSpell,
                         18,
                         true,
                         TextAnchor.MiddleLeft
                     );
                 SignalSkin.Text(
                     new Rect(tx, rect.y + 40, tw, 24),
-                    started ? "이 조합의 마법이 없어요" :"가위, 바위, 보를 조합해서 보여 주세요",
+                    started ? Words.battle.noSpell :Words.battle.combineSigns,
                     15,
                     true,
                     TextAnchor.MiddleLeft
@@ -435,16 +447,16 @@ namespace SignalHunter
                 return;
             if (!grant.Changed)
             {
-                rows.Add(new ResultRow(null, "이미 받은 보상이에요", ""));
+                rows.Add(new ResultRow(null, Words.result.alreadyGranted, ""));
                 return;
             }
             if (grant.Experience > 0)
-                rows.Add(new ResultRow(SignalSkin.Icon("reward_exp"), "경험치", "+" + grant.Experience));
+                rows.Add(new ResultRow(SignalSkin.Icon("reward_exp"), Words.common.experience, "+" + grant.Experience));
             if (grant.LeveledUp)
                 rows.Add(
                     new ResultRow(
                         SignalSkin.Icon("reward_level"),
-                        "레벨 업!",
+                        Words.common.levelUp,
                         $"Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}",
                         true
                     )
@@ -455,7 +467,7 @@ namespace SignalHunter
         void AppendLoot(List<ResultRow> rows, ExperienceGrant grant)
         {
             if (grant.Gold > 0)
-                rows.Add(new ResultRow(SignalSkin.Icon("gold"), "골드", "+" + grant.Gold.ToString("N0")));
+                rows.Add(new ResultRow(SignalSkin.Icon("gold"), Words.common.gold, "+" + grant.Gold.ToString("N0")));
             foreach (var stack in grant.Loot.Materials)
             {
                 var material = System.Array.Find(catalog.materials, m => m && m.id == stack.Id);
@@ -478,8 +490,8 @@ namespace SignalHunter
                 rows.Add(
                     new ResultRow(
                         recipe && recipe.icon ? recipe.icon.texture : null,
-                        made + " 제작법",
-                        "새로 배움",
+                        string.Format(Words.result.recipe, made),
+                        Words.result.newlyLearned,
                         true
                     )
                 );
@@ -580,16 +592,16 @@ namespace SignalHunter
             float buttons = retry ? RetryHeight : SignalSkin.MainHeight;
             float height = pad + list + message + (hint ? 34 : 0) + buttons + pad + 6;
             var panel = new Rect(x, Mathf.Max(CozyGui.SafeTop + 230, (h - height) * .5f + 40), width, height);
-            ResultTitle(w, panel.y - 76, won ? "클리어!" : "전투 패배", won);
+            ResultTitle(w, panel.y - 76, won ? Words.result.cleared : Words.result.defeated, won);
             SignalSkin.Panel(panel);
             float y = panel.y + pad;
             if (rewardRows.Count > 0)
-                y = DrawList(bx, y, bw, "보상", rewardRows, 6, ref rewardScroll);
+                y = DrawList(bx, y, bw, Words.result.rewards, rewardRows, 6, ref rewardScroll);
             else
             {
                 SignalSkin.Text(
                     new Rect(bx, y, bw, 36),
-                    won ? "받은 보상이 없어요" : "보스에게 쓰러졌어요",
+                    won ? Words.result.noRewards : Words.result.fellToBoss,
                     18,
                     true,
                     TextAnchor.MiddleCenter
@@ -603,7 +615,7 @@ namespace SignalHunter
             }
             if (won)
             {
-                if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), "토벌 종료"))
+                if (SignalSkin.Main(new Rect(bx, y, bw, SignalSkin.MainHeight), Words.result.endBoss))
                     FadeThrough(() => battle.Exit());
             }
             else
@@ -616,7 +628,7 @@ namespace SignalHunter
                         "BP",
                         "charge_bp",
                         Progress.BossCharges(Now),
-                        "다시 도전",
+                        Words.common.retry,
                         battle.CanRetry
                     )
                 )
@@ -624,7 +636,7 @@ namespace SignalHunter
                     FadeThrough(battle.Retry);
                     return;
                 }
-                if (DrawLeave(bx, y, bw, "토벌 종료"))
+                if (DrawLeave(bx, y, bw, Words.result.endBoss))
                     FadeThrough(() => battle.Exit());
             }
         }
@@ -670,17 +682,17 @@ namespace SignalHunter
                 + pad
                 + 6;
             var panel = new Rect(x, Mathf.Max(CozyGui.SafeTop + 96, (h - height) * .5f + 30), width, height);
-            ResultTitle(w, panel.y - 76, success ? "탐험 성공!" : "탐험 실패", success);
+            ResultTitle(w, panel.y - 76, success ? Words.result.exploreWon : Words.result.exploreLost, success);
             SignalSkin.Panel(panel);
             float y = panel.y + pad;
-            y = DrawList(bx, y, bw, "탐험 보상", scoreRows, 7, ref scoreScroll);
+            y = DrawList(bx, y, bw, Words.result.exploreRewards, scoreRows, 7, ref scoreScroll);
             if (none)
             {
                 SignalSkin.Text(
                     new Rect(bx, y, bw, 36),
-                    !result.Won ? "몬스터가 달아났어요"
-                        : lostBattle ? "전투에서 져서 몬스터를 놓쳤어요"
-                        : "받은 보상이 없어요",
+                    !result.Won ? Words.result.monsterFled
+                        : lostBattle ? Words.result.lostBattle
+                        : Words.result.noRewards,
                     18,
                     true,
                     TextAnchor.MiddleCenter
@@ -692,12 +704,12 @@ namespace SignalHunter
                 SignalSkin.Text(new Rect(bx, y, bw, 28), blocked, 16, true, TextAnchor.MiddleCenter);
                 y += 34;
             }
-            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.ExplorationCharges(Now), "다시 도전", allowed))
+            if (DrawRetry(bx, y, bw, "AP", "charge_ap", Progress.ExplorationCharges(Now), Words.common.retry, allowed))
             {
                 FadeThrough(session.Restart);
                 return;
             }
-            if (DrawLeave(bx, y, bw, "탐험 종료"))
+            if (DrawLeave(bx, y, bw, Words.result.endExplore))
                 FadeThrough(session.ReturnToOpening);
         }
 
@@ -723,13 +735,15 @@ namespace SignalHunter
                 int quests = 0;
                 foreach (var quest in score.Quests)
                     quests += quest.Experience;
-                scoreRows.Add(new ResultRow(null, "포획", "+" + (score.Experience - quests), mark: CozyIcon.Check));
+                scoreRows.Add(
+                    new ResultRow(null, Words.result.capture, "+" + (score.Experience - quests), mark: CozyIcon.Check)
+                );
                 foreach (var quest in score.Quests)
                     scoreRows.Add(
                         new ResultRow(
                             null,
                             quest.Quest.Name,
-                            quest.Achieved ? "+" + quest.Experience : "미달성",
+                            quest.Achieved ? "+" + quest.Experience : Words.result.notAchieved,
                             mark: CozyIcon.Check,
                             soft: !quest.Achieved
                         )
@@ -740,13 +754,18 @@ namespace SignalHunter
                     Progress.Results.TryGetValue(RewardIds.Battle(fought.encounterId), out combatGrant);
                 if (combatGrant.Experience > 0)
                     scoreRows.Add(
-                        new ResultRow(null, "몬스터 처치", "+" + combatGrant.Experience, mark: CozyIcon.Check)
+                        new ResultRow(
+                            null,
+                            Words.result.monsterDefeated,
+                            "+" + combatGrant.Experience,
+                            mark: CozyIcon.Check
+                        )
                     );
                 int huntXp = huntGrant.Changed ? huntGrant.Experience : score.Experience;
                 scoreRows.Add(
                     new ResultRow(
                         SignalSkin.Icon("reward_exp"),
-                        "받은 경험치",
+                        Words.result.experienceGained,
                         "+" + (huntXp + combatGrant.Experience),
                         true
                     )
@@ -755,7 +774,7 @@ namespace SignalHunter
                     scoreRows.Add(
                         new ResultRow(
                             SignalSkin.Icon("reward_level"),
-                            "레벨 업!",
+                            Words.common.levelUp,
                             $"Lv.{(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → Lv.{(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}",
                             true
                         )
@@ -765,7 +784,7 @@ namespace SignalHunter
                 scoreRows.Add(
                     new ResultRow(
                         null,
-                        "포획 시간",
+                        Words.result.captureTime,
                         RoundRecord.Clock(result.Seconds),
                         mark: CozyIcon.Clock,
                         soft: true

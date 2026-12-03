@@ -295,7 +295,7 @@ namespace SignalHunter
             if (titleLeft < 0 && age > TitleDrop && Mathf.Repeat(now, 1.1f) < .75f)
                 SignalSkin.Outlined(
                     new Rect(0, bottom - 54, w, 40),
-                    "화면을 터치하면 시작해요",
+                    Words.home.tapToStart,
                     24,
                     SignalSkin.Light,
                     SignalSkin.TitleOutline,
@@ -429,7 +429,7 @@ namespace SignalHunter
             SignalSkin.Popup(panel);
             CozyGui.Title(
                 new Rect(panel.x + 20, panel.y + 26, panel.width - 40, 70),
-                "게임을 종료하시겠습니까?",
+                Words.common.quitConfirm,
                 22,
                 SignalSkin.Ink,
                 TextAnchor.MiddleCenter,
@@ -440,7 +440,7 @@ namespace SignalHunter
             if (
                 SignalSkin.Button(
                     new Rect(panel.x + 20, by, half, SignalSkin.ControlHeight + 6),
-                    "취소",
+                    Words.common.cancel,
                     SignalSkin.Tone.Wood,
                     true,
                     20
@@ -453,7 +453,7 @@ namespace SignalHunter
             if (
                 SignalSkin.Button(
                     new Rect(panel.x + 32 + half, by, half, SignalSkin.ControlHeight + 6),
-                    "종료",
+                    Words.home.quit,
                     SignalSkin.Tone.Red,
                     true,
                     20
@@ -544,7 +544,7 @@ namespace SignalHunter
                 else if (
                     SignalSkin.IconButton(
                         new Rect(x, bottom - SignalSkin.MainHeight, width, SignalSkin.MainHeight),
-                        "헌팅",
+                        Words.home.hunt,
                         "menu_hunting",
                         SignalSkin.Tone.Gold,
                         true,
@@ -556,10 +556,10 @@ namespace SignalHunter
             }
             CozyGui.Inert = inert;
             string title =
-                CurrentPage == Page.Inventory ? "인벤토리"
-                : CurrentPage == Page.Codex ? "도감"
-                : CurrentPage == Page.Crafting ? "제작대"
-                : "토벌";
+                CurrentPage == Page.Inventory ? Words.home.inventory
+                : CurrentPage == Page.Codex ? Words.home.codex
+                : CurrentPage == Page.Crafting ? Words.home.crafting
+                : Words.home.boss;
             // The title ribbon is a label, not the loudest thing on the page: one control tall, no wider than it needs.
             const float bar = SignalSkin.ControlHeight;
             if (place >= 0)
@@ -592,8 +592,8 @@ namespace SignalHunter
         }
 
         static readonly Page[] BarPages = { Page.Home, Page.Inventory, Page.Codex, Page.Crafting };
-        static readonly string[] BarLabels =  { "홈", "인벤토리", "도감", "제작대" },
-            BarIcons =  { "menu_home", "menu_inventory", "menu_codex", "menu_crafting" };
+        static readonly string[] BarIcons = { "menu_home", "menu_inventory", "menu_codex", "menu_crafting" };
+        string[] BarLabels => Words.home.bar;
         const float BarHeight = 88,
             ChargeLine = 40;
 
@@ -613,9 +613,9 @@ namespace SignalHunter
             Spells,
         }
 
-        static readonly string[] InventoryTabs = { "재료", "아이템", "장비" },
-            CodexTabs = { "몬스터", "보스", "마법" },
-            CraftTabs = { "아이템", "장비", "마법" };
+        string[] InventoryTabs => Words.inventory.tabs;
+        string[] CodexTabs => Words.codex.tabs;
+        string[] CraftTabs => Words.crafting.tabs;
 
         string[] PageTabs =>
             CurrentPage == Page.Inventory ? InventoryTabs
@@ -715,7 +715,7 @@ namespace SignalHunter
                     tw = card.xMax - 14 - button - 10 - tx;
                 SignalSkin.Text(
                     new Rect(tx, card.y + 10, tw, 24),
-                    $"{stage.stage}단계",
+                    string.Format(Words.common.stage, stage.stage),
                     15,
                     true,
                     TextAnchor.MiddleLeft
@@ -730,9 +730,9 @@ namespace SignalHunter
                 );
                 // Under the name: only where the stage stands (cleared, or what opens it). What it pays is not listed.
                 string state =
-                    stage.stage <= cleared ? "클리어"
+                    stage.stage <= cleared ? Words.common.cleared
                     : open ? ""
-                    : $"{stage.stage - 1}단계를 클리어하면 열려요";
+                    : string.Format(Words.home.unlockAfter, stage.stage - 1);
                 SignalSkin.Text(new Rect(tx, card.y + 62, tw, 34), state, 15, true, TextAnchor.UpperLeft);
                 // At the card's right edge, written on it rather than boxed: what a tap does, and what it takes (one BP orb).
                 float bx = card.xMax - 14 - button;
@@ -740,7 +740,7 @@ namespace SignalHunter
                 {
                     CozyGui.Title(
                         new Rect(bx, card.y + 22, button - 24, 32),
-                        "도전",
+                        Words.home.challenge,
                         22,
                         SignalSkin.Ink,
                         TextAnchor.MiddleRight,
@@ -835,7 +835,9 @@ namespace SignalHunter
                 new Rect(barX, rowY + 8, barW, row - 16),
                 p.AtMaxLevel ? 1 : p.ExperienceIntoLevel / (float)Mathf.Max(1, p.ExperienceToNextLevel),
                 SignalSkin.Experience,
-                p.AtMaxLevel ? "최대 레벨" : $"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}"
+                p.AtMaxLevel
+                    ? Words.home.maxLevel
+                    : string.Format(Words.home.experience, p.ExperienceIntoLevel, p.ExperienceToNextLevel)
             );
             // Settings is the gear itself, not a button with a gear on it.
             if (SignalSkin.BareIcon(new Rect(right - gear + 8, rowY + 7, 30, 30), CozyIcon.Gear, SignalSkin.Light))
@@ -882,7 +884,7 @@ namespace SignalHunter
             if (Progress.HasUnsaved || !Progress.CanWrite)
                 SignalSkin.Outlined(
                     new Rect(x, y + StatusHeight + 4, width, 24),
-                    "저장 대기 중",
+                    Words.home.saving,
                     15,
                     SignalSkin.Light,
                     SignalSkin.TitleOutline,
@@ -907,7 +909,7 @@ namespace SignalHunter
             SignalSkin.Panel(panel);
             SignalSkin.Text(
                 new Rect(panel.x + pad, panel.y + pad, panel.width - pad * 2, head),
-                "어디로 갈까요?",
+                Words.home.whereTo,
                 22,
                 false,
                 TextAnchor.MiddleLeft,
@@ -935,12 +937,12 @@ namespace SignalHunter
                     Cost(new Rect(rect.x, rect.y + 108, rect.width, 22), orb, ink);
                 return clicked;
             }
-            if (Choice(panel.x + pad, "탐험", "action_explore", "charge_ap", SignalSkin.Tone.Gold))
+            if (Choice(panel.x + pad, Words.home.explore, "action_explore", "charge_ap", SignalSkin.Tone.Gold))
             {
                 EnterExploration();
                 return;
             }
-            if (Choice(panel.x + pad + half + 12, "토벌", "action_boss", "charge_bp", SignalSkin.Tone.Red))
+            if (Choice(panel.x + pad + half + 12, Words.home.boss, "action_boss", "charge_bp", SignalSkin.Tone.Red))
             {
                 Navigate(Page.BossStages);
                 return;

@@ -14,16 +14,16 @@ namespace SignalHunter
             Hunter.BattleRules(original);
 
         // What the menu says after an equip or a carry: the same words for both, but for what was not owned.
-        static string EquipNotice(EquipStatus result, bool put, string notOwned) =>
+        string EquipNotice(EquipStatus result, bool put, string notOwned) =>
             result switch
             {
-                EquipStatus.Completed => put ? "장착 완료" : "장착 해제",
-                EquipStatus.NoChange => "이미 적용된 상태예요",
+                EquipStatus.Completed => put ? Words.equipment.equipped : Words.equipment.unequipped,
+                EquipStatus.NoChange => Words.equipment.noChange,
                 EquipStatus.NotOwned => notOwned,
-                EquipStatus.Full => $"아이템은 {PlayerInventoryData.CarriedLimit}개까지 장착할 수 있어요",
-                EquipStatus.StorageUnavailable => "저장 복구 대기 중",
-                EquipStatus.SaveFailed => "저장하지 못해 장착 상태는 바뀌지 않았어요",
-                _ => "장착할 수 없어요",
+                EquipStatus.Full => string.Format(Words.equipment.full, PlayerInventoryData.CarriedLimit),
+                EquipStatus.StorageUnavailable => Words.common.storageWaiting,
+                EquipStatus.SaveFailed => Words.equipment.saveFailed,
+                _ => Words.equipment.cannotEquip,
             };
 
         public EquipStatus Equip(string slotId, string itemId)
@@ -49,7 +49,7 @@ namespace SignalHunter
             }
             var result = Progress.TryEquip(slotId, itemId);
             SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
-            notice = EquipNotice(result, itemId != null, "소지하지 않은 장비예요");
+            notice = EquipNotice(result, itemId != null, Words.equipment.gearNotOwned);
             return result;
         }
 
@@ -69,7 +69,7 @@ namespace SignalHunter
                 return EquipStatus.InvalidItem;
             var result = Progress.TryCarry(itemId, carry);
             SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
-            notice = EquipNotice(result, carry, "소지하지 않은 아이템이에요");
+            notice = EquipNotice(result, carry, Words.equipment.itemNotOwned);
             return result;
         }
 
@@ -118,14 +118,14 @@ namespace SignalHunter
             const float gap = CellGap,
                 listTop = 26 + ItemCell + 38;
             string message =
-                !canChange ? "저장 복구 대기 중에는 아이템을 바꿀 수 없어요"
+                !canChange ? Words.equipment.itemsLocked
                 : !string.IsNullOrEmpty(notice) ? notice
-                : owned.Length == 0 ? "아직 아이템이 없어요. 제작대에서 만들 수 있어요."
+                : owned.Length == 0 ? Words.equipment.noItems
                 : "";
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
             int cells = FillCells(owned.Length, height - listTop - messageRoom, ItemCell);
             float cell = CellWidth(width, height - listTop - messageRoom, cells, ItemCell);
-            SignalSkin.Text(new Rect(x, y, width, 24), "장착 중", 15, true, TextAnchor.MiddleLeft);
+            SignalSkin.Text(new Rect(x, y, width, 24), Words.equipment.carrying, 15, true, TextAnchor.MiddleLeft);
             SignalSkin.Text(
                 new Rect(x, y, width, 24),
                 $"{carried.Length} / {PlayerInventoryData.CarriedLimit}",
@@ -156,7 +156,13 @@ namespace SignalHunter
                 )
                     detail = ItemDetail(item);
             }
-            SignalSkin.Text(new Rect(x, y + listTop - 26, width, 24), "가진 아이템", 15, true, TextAnchor.MiddleLeft);
+            SignalSkin.Text(
+                new Rect(x, y + listTop - 26, width, 24),
+                Words.equipment.ownedItems,
+                15,
+                true,
+                TextAnchor.MiddleLeft
+            );
             float below = Grid(x, y + listTop, width, height - listTop - messageRoom, cells, ItemCell, (i, r) =>
             {
                 if (i >= owned.Length)
@@ -175,7 +181,7 @@ namespace SignalHunter
                         glyph: Glyph(item.displayName),
                         glyphColor: new Color(.7f, .85f, .98f),
                         badge: "×" + Count(item),
-                        mark: taken ? "장착" : null,
+                        mark: taken ? Words.equipment.carry : null,
                         selected: taken
                     )
                 )
@@ -206,11 +212,11 @@ namespace SignalHunter
                 wornTop = 26,
                 listTop = wornTop + ItemCell + 38;
             // The line under the grid is only there while it has something to say.
-            string message = canChange ? notice : "저장 복구 대기 중에는 장비를 바꿀 수 없어요";
+            string message = canChange ? notice : Words.equipment.gearLocked;
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
             int cells = FillCells(owned.Length, height - listTop - messageRoom, ItemCell);
             float cell = CellWidth(width, height - listTop - messageRoom, cells, ItemCell);
-            SignalSkin.Text(new Rect(x, y, width, 24), "착용 중", 15, true, TextAnchor.MiddleLeft);
+            SignalSkin.Text(new Rect(x, y, width, 24), Words.equipment.wearing, 15, true, TextAnchor.MiddleLeft);
             // Beside the worn slots (the game has two, so half the row is free): the hunter's totals, one under the
             // other, the name against the left edge and the number against the right.
             int shown = Mathf.Min(slots.Length, Columns);
@@ -220,8 +226,8 @@ namespace SignalHunter
             var attack = AttackStat(rules);
             var stats = new (string name, string value)[]
             {
-                ("체력", rules.health.ToString()),
-                ("받는 피해", $"-{rules.damageReductionPercent:0.#}%"),
+                (Words.equipment.health, rules.health.ToString()),
+                (Words.equipment.damageTaken, $"-{rules.damageReductionPercent:0.#}%"),
                 attack,
             };
             for (int i = 0; i < stats.Length && statsWidth >= 120; i++)
@@ -253,7 +259,13 @@ namespace SignalHunter
                 )
                     detail = a => GearDetail(a, item, equipped.itemId, slot, true);
             }
-            SignalSkin.Text(new Rect(x, y + listTop - 26, width, 24), "가진 장비", 15, true, TextAnchor.MiddleLeft);
+            SignalSkin.Text(
+                new Rect(x, y + listTop - 26, width, 24),
+                Words.equipment.ownedGear,
+                15,
+                true,
+                TextAnchor.MiddleLeft
+            );
             float below = Grid(x, y + listTop, width, height - listTop - messageRoom, cells, ItemCell, (i, r) =>
             {
                 if (i >= owned.Length)
@@ -271,7 +283,7 @@ namespace SignalHunter
                         iconId: item.id,
                         glyph: Glyph(item.displayName),
                         glyphColor: new Color(.82f, .86f, .95f),
-                        badge: worn ? "착용" : "×" + data.inventory.Count(item.id),
+                        badge: worn ? Words.equipment.worn : "×" + data.inventory.Count(item.id),
                         selected: worn
                     )
                 )
@@ -289,16 +301,17 @@ namespace SignalHunter
                 : catalog.elements.FirstOrDefault(e => e && e.id == rules.elementAttackBonusId);
             if (element && rules.elementAttackBonusPercent > 0)
                 return (
-                    element.displayName + " 마법 피해",
+                    string.Format(Words.equipment.elementDamage, element.displayName),
                     $"+{rules.attackBonusPercent + rules.elementAttackBonusPercent:0.#}%"
                 );
-            return ("마법 피해", $"+{rules.attackBonusPercent:0.#}%");
+            return (Words.equipment.spellDamage, $"+{rules.attackBonusPercent:0.#}%");
         }
 
         void GearDetail(Rect a, ItemDefinition item, string itemId, string slotId, bool worn)
         {
             bool canChange = Progress.CanWrite && !Progress.HasUnsaved;
-            string slotName = catalog.equipmentSlots.FirstOrDefault(s => s.id == slotId)?.displayName ?? "슬롯 없음";
+            string slotName =
+                catalog.equipmentSlots.FirstOrDefault(s => s.id == slotId)?.displayName ?? Words.equipment.noSlot;
             DetailHeader(a, item ? item.displayName : itemId);
             var frame = Frame(a, a.y + 6, 112);
             float bottom = frame.yMax + 14;
@@ -310,7 +323,7 @@ namespace SignalHunter
                     bottom,
                     (slotName, null),
                     ElementChip(item.element),
-                    (worn ? "착용 중" : null, SignalSkin.Gold)
+                    (worn ? Words.equipment.wearing : null, SignalSkin.Gold)
                 );
                 // A weapon says what it adds to spells; armour, what it takes off a blow and adds to health.
                 bottom =
@@ -320,15 +333,21 @@ namespace SignalHunter
                             bottom,
                             (
                                 SignalSkin.Icon("action_boss"),
-                                item.element ? item.element.displayName + " 마법 피해" : "모든 마법 피해",
+                                item.element
+                                    ? string.Format(Words.equipment.elementDamage, item.element.displayName)
+                                    : Words.equipment.allSpellDamage,
                                 $"+{item.attackBonusPercent:0.#}%"
                             )
                         )
                         : Stats(
                             a,
                             bottom,
-                            (SignalSkin.Icon("slot_body"), "받는 피해", $"-{item.damageReductionPercent:0.#}%"),
-                            (SignalSkin.Icon("reward_health"), "최대 체력", "+" + item.bonusHealth)
+                            (
+                                SignalSkin.Icon("slot_body"),
+                                Words.equipment.damageTaken,
+                                $"-{item.damageReductionPercent:0.#}%"
+                            ),
+                            (SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + item.bonusHealth)
                         );
                 bottom = Paragraph(a, bottom, item.description);
             }
@@ -336,7 +355,7 @@ namespace SignalHunter
             var button = DetailButton(a);
             if (worn)
             {
-                if (SignalSkin.Button(button, "해제", SignalSkin.Tone.Wood, canChange))
+                if (SignalSkin.Button(button, Words.equipment.unequip, SignalSkin.Tone.Wood, canChange))
                 {
                     Equip(slotId, null);
                     detail = null;
@@ -345,7 +364,7 @@ namespace SignalHunter
             else if (
                 SignalSkin.Button(
                     button,
-                    wearable ? "장착" : "장착할 수 없어요",
+                    wearable ? Words.equipment.carry : Words.equipment.cannotEquip,
                     SignalSkin.Tone.Gold,
                     canChange && wearable
                 )

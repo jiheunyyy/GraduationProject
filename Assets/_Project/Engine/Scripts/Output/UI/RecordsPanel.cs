@@ -57,12 +57,13 @@ namespace ArHunt
         public void Draw(HuntSession app, float w, float h)
         {
             var store = app.Records;
+            var text = app.Text;
             string highlight = app.LastRecord?.roundId;
             CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
             float top = CozyGui.SafeTop;
             CozyGui.IconTitle(
                 new Rect(CozyGui.Margin, top, w - CozyGui.Margin * 2 - 48, 56),
-                "내 기록",
+                app.Text.common.records,
                 CozyIcon.Clock
             );
             if (
@@ -83,6 +84,7 @@ namespace ArHunt
             if (selected != null)
             {
                 DrawDetail(
+                    text,
                     selected,
                     w,
                     h,
@@ -120,7 +122,7 @@ namespace ArHunt
             for (int i = 0; i < counts.Count; i++)
             {
                 int count = counts[i];
-                string label = count == 0 ? "최근" : $"굴 {count}";
+                string label = count == 0 ? app.Text.records.recent : string.Format(app.Text.records.holeTab, count);
                 if (
                     CozyGui.Button(
                         new Rect(i * (tabW + CozyGui.Gap), 0, tabW, CozyGui.TouchSmall),
@@ -146,7 +148,7 @@ namespace ArHunt
             {
                 CozyGui.Text(
                     new Rect(CozyGui.Margin, y + 20, w - CozyGui.Margin * 2, 40),
-                    tab == 0 ? "아직 플레이 기록이 없어요." : "이 굴 개수로 성공한 기록이 없어요.",
+                    tab == 0 ? app.Text.records.empty : app.Text.records.emptyForCount,
                     CozyGui.BodySize,
                     CozyGui.InkSoft,
                     TextAnchor.MiddleCenter
@@ -186,7 +188,10 @@ namespace ArHunt
                         continue;
                     bool mine = r.roundId == highlight;
                     CozyGui.Box(row, mine ? new Color32(226, 243, 214, 255) : Color.white);
-                    string rank = tab == 0 ? (r.won ? "성공" : "실패") : $"{i + 1}위";
+                    string rank =
+                        tab == 0
+                            ? (r.won ? text.records.success : text.records.failure)
+                            : string.Format(text.records.rank, i + 1);
                     // Line 1: outcome / rank, score and time. Line 2: when, burrow count, "방금" for the round just played.
                     CozyGui.Text(
                         new Rect(row.x + CozyGui.Padding, row.y + CozyGui.Padding, 80, 36),
@@ -198,7 +203,12 @@ namespace ArHunt
                     );
                     CozyGui.Text(
                         new Rect(row.x + 98, row.y + CozyGui.Padding, row.width - 116, 64),
-                        $"{r.total}점\n{(r.won ? "포획 " : "플레이 ")}{RoundRecord.Clock(r.playSeconds)}",
+                        string.Format(
+                            text.records.rowScore,
+                            r.total,
+                            r.won ? text.records.capture : text.records.play,
+                            RoundRecord.Clock(r.playSeconds)
+                        ),
                         CozyGui.BodySize,
                         CozyGui.Ink,
                         TextAnchor.MiddleLeft,
@@ -211,7 +221,10 @@ namespace ArHunt
                             row.width - CozyGui.Padding * 2,
                             64
                         ),
-                        r.EndedText + $"\n굴 {r.holeCount}개" + (mine ? " (방금)" : ""),
+                        r.EndedText
+                            + "\n"
+                            + string.Format(text.records.holes, r.holeCount)
+                            + (mine ? " " + text.records.justNow : ""),
                         CozyGui.HintSize,
                         CozyGui.InkSoft,
                         TextAnchor.MiddleLeft
@@ -239,7 +252,7 @@ namespace ArHunt
             }
             CozyGui.Text(
                 new Rect(CozyGui.Margin, h - CozyGui.SafeBottom - 88, w - CozyGui.Margin * 2, 64),
-                "기록은 이 기기에만 저장돼요.\n앱을 삭제하거나 데이터를 초기화하면 사라질 수 있어요.",
+                app.Text.records.storageNote,
                 CozyGui.SmallSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleCenter
@@ -255,6 +268,7 @@ namespace ArHunt
         }
 
         void DrawDetail(
+            UiText text,
             RoundRecord r,
             float w,
             float h,
@@ -277,7 +291,7 @@ namespace ArHunt
             detailScroll = GUI.BeginScrollView(viewport, detailScroll, new Rect(0, 0, cw, detailHeight));
             CozyGui.Title(
                 new Rect(x, y, cw, 40),
-                r.won ? "포획 성공" : "몰이 종료",
+                r.won ? text.result.won : text.result.ended,
                 CozyGui.TitleSize,
                 r.won ? CozyGui.LeafDark : CozyGui.PeachDark,
                 TextAnchor.MiddleLeft,
@@ -286,29 +300,40 @@ namespace ArHunt
             y += 40 + CozyGui.Gap;
             CozyGui.Text(
                 new Rect(x, y, cw, 80),
-                $"{r.EndedDetailText}\n굴 {r.holeCount}개\n{(r.inputMethod == "touch" ? "터치 전용" : "음성")}",
+                r.EndedDetailText
+                    + "\n"
+                    + string.Format(text.records.holes, r.holeCount)
+                    + "\n"
+                    + (r.inputMethod == "touch" ? text.records.touchOnly : text.records.voice),
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft
             );
             y += 80 + CozyGui.Gap;
-            Line(x, ref y, cw, r.won ? "기본 포획 점수" : "포획 실패", $"+{r.capture}", CozyGui.Ink);
+            Line(
+                x,
+                ref y,
+                cw,
+                r.won ? text.result.captureScore : text.result.captureFailed,
+                $"+{r.capture}",
+                CozyGui.Ink
+            );
             foreach (var q in r.quests)
             {
                 string name = System.Enum.TryParse(q.kind, out QuestKind kind)
                     ? quests
                         ? quests.NameOf(q.id, kind)
-                        : "알 수 없는 퀘스트"
-                    : "알 수 없는 퀘스트";
+                        : text.records.unknownQuest
+                    : text.records.unknownQuest;
                 string extra =
                     q.biomeIds != null && q.biomeIds.Length > 0
-                        ? "\n방문할 지역: " + QuestCatalog.BiomeNames(q.biomeIds, biomes)
+                        ? "\n" + string.Format(text.records.visitAreas, QuestCatalog.BiomeNames(q.biomeIds, biomes))
                         : "";
                 Line(
                     x,
                     ref y,
                     cw,
-                    $"{name} {(q.achieved ? "달성" : "미달성")}{extra}",
+                    name + " " + (q.achieved ? text.result.achieved : text.result.notAchieved) + extra,
                     $"+{q.points}",
                     q.achieved ? CozyGui.LeafDark : CozyGui.InkSoft
                 );
@@ -318,8 +343,12 @@ namespace ArHunt
                 x,
                 ref y,
                 cw,
-                $"총점\n{(r.won ? "포획 시간" : "플레이 시간")} {RoundRecord.Clock(r.playSeconds)}",
-                $"{r.total}점",
+                string.Format(
+                    text.result.total,
+                    r.won ? text.result.captureTime : text.result.playTime,
+                    RoundRecord.Clock(r.playSeconds)
+                ),
+                string.Format(text.result.points, r.total),
                 CozyGui.Ink,
                 24
             );
@@ -327,7 +356,7 @@ namespace ArHunt
             // The stats wrap to two lines on a phone: each gets a two-line box.
             CozyGui.Text(
                 new Rect(x, y, cw, 112),
-                $"손전등 {r.lights}회\n음성 {r.voiceScares}회\n물건 효과 {r.objectScares + r.lures}회\n자극 합계 {r.stimuli}회",
+                string.Format(text.records.stimuli, r.lights, r.voiceScares, r.objectScares + r.lures, r.stimuli),
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.UpperLeft
@@ -335,14 +364,14 @@ namespace ArHunt
             y += 112 + CozyGui.Gap;
             CozyGui.Text(
                 new Rect(x, y, cw * .5f, 88),
-                $"장애물\n설치 {r.obstaclesRegistered}회 / 해제 {r.obstaclesRemoved}회\n길 변경 {r.routeChanges}회",
+                string.Format(text.records.obstacles, r.obstaclesRegistered, r.obstaclesRemoved, r.routeChanges),
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.UpperLeft
             );
             CozyGui.Text(
                 new Rect(x + cw * .5f, y, cw * .5f, 88),
-                $"센서\n설치 {r.sensorsPlaced}회 / 해제 {r.sensorsRemoved}회\n감지 {r.detections}회",
+                string.Format(text.records.sensors, r.sensorsPlaced, r.sensorsRemoved, r.detections),
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.UpperLeft
@@ -350,7 +379,7 @@ namespace ArHunt
             y += 88 + CozyGui.Gap;
             CozyGui.Text(
                 new Rect(x, y, cw, 72),
-                $"배치 시드 {r.layoutSeed}\n형식 v{r.formatVersion}\n점수 규칙 v{r.scoreRuleVersion}",
+                string.Format(text.records.technical, r.layoutSeed, r.formatVersion, r.scoreRuleVersion),
                 CozyGui.SmallSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft

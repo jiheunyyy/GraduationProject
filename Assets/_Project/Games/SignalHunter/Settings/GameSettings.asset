@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb5aa7fd7b1831b4dae46de37a07b03a, type: 3}
   m_Name: GameSettings
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.GameSettings
+  text: {fileID: 11400000, guid: 2d4cc4be1cb2fab45b5b6ed6274d8bc7, type: 2}
   testBoss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
   huntTarget: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
   playerBattle:
@@ -19,6 +20,9 @@ MonoBehaviour:
     damageReductionPercent: 0
     maximumCombo: 5
     attackSeconds: 0.65
+    attackBonusPercent: 0
+    elementAttackBonusPercent: 0
+    elementAttackBonusId: 
   attackSpells: {fileID: 11400000, guid: ae669f2010326a64cbcfeee08ff1f316, type: 2}
   itemLoadout: {fileID: 11400000, guid: 93969fc417b882a4b8dc50680f502148, type: 2}
   questDatabase: {fileID: 11400000, guid: 92159bbdfcabad94eb654ff3bfd68a5c, type: 2}
@@ -77,6 +81,11 @@ MonoBehaviour:
   handForeground: 1
   handImageLongEdge: 448
   handFrameInterval: 0.05
+  handIdleFrameInterval: 0.15
+  handForearm: 1
+  handMotionPrediction: 1
+  handEdgeRefine: 1
+  handEdgeSlack: 3
   handMaskMaximumAge: 0.3
   holeOcclusionLift: 0.015
   arOcclusionDepthMode: 2

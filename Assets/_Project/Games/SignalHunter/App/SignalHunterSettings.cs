@@ -20,7 +20,7 @@ namespace SignalHunter
         // The tabs of the settings popup, in the order they are drawn.
         const int GeneralTab = 0,
             CreditsTab = 1;
-        static readonly string[] SettingsTabs = { "일반", "출처" };
+        string[] SettingsTabs => Words.settings.tabs;
 
         public void OnSettingsOpened()
         {
@@ -44,7 +44,7 @@ namespace SignalHunter
             }
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             SignalSkin.Popup(panel);
-            if (PopupHead(panel, "설정", CozyIcon.Gear))
+            if (PopupHead(panel, Words.settings.title, CozyIcon.Gear))
             {
                 hud.CloseSettings();
                 return;
@@ -60,11 +60,11 @@ namespace SignalHunter
                 DrawCredits(hud, a, y);
                 return;
             }
-            bool sound = Switch(a, ref y, "소리", hud.SoundOn, CozyIcon.Sound),
-                haptics = Switch(a, ref y, "진동", hud.HapticsOn, CozyIcon.Vibration);
+            bool sound = Switch(a, ref y, Words.settings.sound, hud.SoundOn, CozyIcon.Sound),
+                haptics = Switch(a, ref y, Words.settings.haptics, hud.HapticsOn, CozyIcon.Vibration);
             hud.SetOutput(sound, haptics);
             // For a place where the camera cannot read a hand (poor light, a hand that is busy): the signs as buttons in a battle.
-            ManualSigns = Switch(a, ref y, "버튼으로 손동작 입력", ManualSigns, CozyIcon.Target);
+            ManualSigns = Switch(a, ref y, Words.settings.manualSigns, ManualSigns, CozyIcon.Target);
 
             DrawLeaveAction(hud, a);
         }
@@ -100,7 +100,7 @@ namespace SignalHunter
             if (!string.IsNullOrWhiteSpace(policy))
             {
                 var button = DetailButton(a);
-                if (SignalSkin.Button(button, "개인정보처리방침", SignalSkin.Tone.Wood, true, 20))
+                if (SignalSkin.Button(button, Words.settings.privacy, SignalSkin.Tone.Wood, true, 20))
                     Application.OpenURL(policy);
                 bottom = button.y - 12;
             }
@@ -125,11 +125,11 @@ namespace SignalHunter
             if (fighting && (battle.Battle == null || battle.Battle.Finished))
                 return; // a decided battle is left from its result card
             bool hunting = !fighting && !session.Opening;
-            string action = fighting || hunting ? "포기하기" : "게임 종료";
+            string action = fighting || hunting ? Words.settings.giveUp : Words.settings.quit;
             string question =
-                fighting ? "전투를 포기하고 나갈까요?\n보상은 받지 못해요."
-                : hunting ? "탐험을 포기하고 나갈까요?\n보상은 받지 못해요."
-                : "게임을 종료하시겠습니까?";
+                fighting ? Words.settings.giveUpBattle
+                : hunting ? Words.settings.giveUpHunt
+                : Words.common.quitConfirm;
             var button = DetailButton(a);
             if (!settingsAsked)
             {
@@ -158,7 +158,7 @@ namespace SignalHunter
             if (
                 SignalSkin.Button(
                     new Rect(button.x, button.y, half, button.height),
-                    "취소",
+                    Words.common.cancel,
                     SignalSkin.Tone.Wood,
                     true,
                     20
@@ -189,7 +189,7 @@ namespace SignalHunter
         }
 
         /// <summary>One row of settings: a line icon, what it is, and a switch against the right edge. The whole row takes the tap.</summary>
-        static bool Switch(Rect a, ref float y, string label, bool on, CozyIcon icon)
+        bool Switch(Rect a, ref float y, string label, bool on, CozyIcon icon)
         {
             const float row = 56;
             bool clicked = CozyGui.Clickable(new Rect(a.x, y, a.width, row), true, out _);
@@ -197,7 +197,13 @@ namespace SignalHunter
             SignalSkin.Text(new Rect(a.x + 34, y, a.width - 180, row), label, 20, false, TextAnchor.MiddleLeft, true);
             var track = new Rect(a.xMax - 62, y + (row - 26) * .5f, 62, 26);
             float knob = on ? track.xMax - 30 : track.x;
-            SignalSkin.Text(new Rect(track.x - 82, y, 70, row), on ? "켜짐" : "꺼짐", 18, true, TextAnchor.MiddleRight);
+            SignalSkin.Text(
+                new Rect(track.x - 82, y, 70, row),
+                on ? Words.settings.on : Words.settings.off,
+                18,
+                true,
+                TextAnchor.MiddleRight
+            );
             CozyGui.Box(track, SignalSkin.Ink, 0);
             CozyGui.Box(
                 new Rect(track.x + 3, track.y + 3, track.width - 6, track.height - 6),

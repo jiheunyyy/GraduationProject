@@ -113,7 +113,7 @@ namespace ArHunt
             CozyGui.Card(card, radius: CozyGui.ModalRadius);
             float x = card.x + CardPad,
                 cw = card.width - CardPad * 2;
-            CozyGui.IconTitle(new Rect(x, card.y + CardPad, cw - 48, 40), "설정", CozyIcon.Gear);
+            CozyGui.IconTitle(new Rect(x, card.y + CardPad, cw - 48, 40), T.settings.title, CozyIcon.Gear);
             if (CozyGui.IconButton(CozyGui.CloseRect(card), CozyIcon.Close, CozyGui.Sky))
                 CloseSettings();
             float y = card.y + CardPad + 40 + CozyGui.Gap;
@@ -129,15 +129,15 @@ namespace ArHunt
                 );
                 bool clicked = CozyGui.Button(
                     new Rect(x + cw - 128, y, 128, CozyGui.Touch),
-                    on ? "켜짐" : "꺼짐",
+                    on ? T.settings.on : T.settings.off,
                     on ? CozyGui.Leaf : CozyGui.Sky,
                     true
                 );
                 y += CozyGui.Touch + CozyGui.Gap;
                 return clicked ? !on : on;
             }
-            bool sound = Toggle("소리", SoundOn, CozyIcon.Sound),
-                haptics = Toggle("진동", HapticsOn, CozyIcon.Vibration);
+            bool sound = Toggle(T.settings.sound, SoundOn, CozyIcon.Sound),
+                haptics = Toggle(T.settings.haptics, HapticsOn, CozyIcon.Vibration);
             SetOutput(sound, haptics);
             // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.
             float half = (cw - CozyGui.Gap) * .5f;
@@ -146,7 +146,7 @@ namespace ArHunt
                 productHome = app.Opening && app.FrontEnd != null && !battle;
             float creditsWidth = cw - 20;
             float creditsHeight = CozyGui.TextHeight(CreditsText, creditsWidth, CozyGui.SmallSize);
-            CozyGui.Title(new Rect(x, y, cw, 24), "모델과 소리 출처", CozyGui.BodySize, CozyGui.Ink);
+            CozyGui.Title(new Rect(x, y, cw, 24), T.settings.creditsTitle, CozyGui.BodySize, CozyGui.Ink);
             var creditView = new Rect(
                 x,
                 y + 24 + CozyGui.Gap,
@@ -166,17 +166,24 @@ namespace ArHunt
                 {
                     CozyGui.Text(
                         new Rect(x, buttons - 48, cw, 40),
-                        "전투를 포기하고 나갈까요? 보상은 받지 못해요.",
+                        T.settings.giveUpBattle,
                         CozyGui.HintSize,
                         CozyGui.PeachDark,
                         TextAnchor.MiddleLeft
                     );
-                    if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back))
+                    if (
+                        CozyGui.Secondary(
+                            new Rect(x, buttons, half, CozyGui.Action),
+                            T.common.cancel,
+                            true,
+                            CozyIcon.Back
+                        )
+                    )
                         settingsConfirm = SettingsConfirm.None;
                     if (
                         CozyGui.Button(
                             new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
-                            "포기하기",
+                            T.settings.giveUp,
                             CozyGui.AlertRed,
                             true,
                             CozyIcon.Check
@@ -190,7 +197,7 @@ namespace ArHunt
                 else if (
                     CozyGui.Button(
                         new Rect(x, buttons, cw, CozyGui.Action),
-                        "포기하기",
+                        T.settings.giveUp,
                         CozyGui.AlertRed,
                         true,
                         CozyIcon.Back
@@ -204,7 +211,7 @@ namespace ArHunt
                 return;
             if (app.Opening)
             {
-                if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), "내 기록", true, CozyIcon.Clock))
+                if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), T.common.records, true, CozyIcon.Clock))
                 {
                     CloseSettings();
                     OpenRecords();
@@ -216,10 +223,10 @@ namespace ArHunt
                     settingsConfirm == SettingsConfirm.Retry
                         ? (
                             inRound
-                                ? "지금 판을 버리고 같은 배치로 다시 시작할까요?"
-                                : "스캔한 바닥을 버리고 처음부터 다시 스캔할까요?"
+                                ? T.settings.retryRound
+                                : T.settings.retryScan
                         )
-                        : "진행 중인 내용을 버리고 첫 화면으로 갈까요?";
+                        : T.settings.goHome;
                 CozyGui.Text(
                     new Rect(x, buttons - 48, cw, 40),
                     question,
@@ -227,12 +234,12 @@ namespace ArHunt
                     CozyGui.PeachDark,
                     TextAnchor.MiddleLeft
                 );
-                if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), "취소", true, CozyIcon.Back))
+                if (CozyGui.Secondary(new Rect(x, buttons, half, CozyGui.Action), T.common.cancel, true, CozyIcon.Back))
                     settingsConfirm = SettingsConfirm.None;
                 if (
                     CozyGui.Button(
                         new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
-                        settingsConfirm == SettingsConfirm.Retry ? "재시도" : "처음으로",
+                        settingsConfirm == SettingsConfirm.Retry ? T.settings.retry : T.common.home,
                         CozyGui.AlertRed,
                         true,
                         CozyIcon.Check
@@ -254,7 +261,7 @@ namespace ArHunt
                 if (
                     CozyGui.Button(
                         new Rect(x, buttons, half, CozyGui.Action),
-                        "재시도",
+                        T.settings.retry,
                         CozyGui.Sky,
                         true,
                         CozyIcon.Refresh
@@ -264,7 +271,7 @@ namespace ArHunt
                 if (
                     CozyGui.Button(
                         new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
-                        "처음으로",
+                        T.common.home,
                         CozyGui.AlertRed,
                         true,
                         CozyIcon.Back
@@ -277,7 +284,7 @@ namespace ArHunt
                 !app.Opening
                 && CozyGui.Button(
                     new Rect(x, card.yMax - CardPad - CozyGui.TouchSmall, cw, CozyGui.TouchSmall),
-                    "개발자 시험 화면",
+                    T.settings.developerScreen,
                     CozyGui.Cream,
                     true
                 )
@@ -314,17 +321,11 @@ namespace ArHunt
         }
 
         // Three steps again (device test 2026-10-31: the merged "게임 준비" card was too much at once): scan → word → start.
-        static readonly string[] StepNames = { "필드 스캔", "음성 등록", "몰이 시작" };
-        public string GameTitle => app.ActiveHuntMonster.displayName + " 몰이";
+        string[] StepNames => T.flow.steps;
+        public string GameTitle => string.Format(T.home.title, app.ActiveHuntMonster.displayName);
 
         /// <summary>How to play, one line per numbered step on the opening screen.</summary>
-        public static readonly string[] HowToPlay =
-        {
-            "바닥을 스캔하고 놀래킬 말을 등록해요.",
-            "소리가 들리는 방향으로 몰이 대상을 찾아요.",
-            "목소리와 주변 물건으로 몰이 대상을 덫 굴로 몰아요.",
-            "다른 굴로 나오면 가까이 가서 손전등을 비춰요.",
-        };
+        string[] HowToPlay => T.home.howToPlay;
 
         void Update()
         {
@@ -353,8 +354,8 @@ namespace ArHunt
         }
 
         /// <summary>Opening button: the player's current spot becomes the board centre.</summary>
-        /// <summary>Product wording: a front end may rename shared prompts (the text itself is the key).</summary>
-        string W(string text) => app.Wording?.Invoke(text) ?? text;
+        /// <summary>The running product's screen text.</summary>
+        UiText T => app.Text;
 
         public void StartGame()
         {
@@ -491,31 +492,8 @@ namespace ArHunt
 
         float quitArmedUntil = -10;
 
-        /// <summary>Shared credits plus the running product's own (assets only that product ships).</summary>
-        /// <summary>The credits the settings card shows: the product's own when it gives them, else the shared lines.</summary>
-        public string CreditsText =>
-            !string.IsNullOrEmpty(app.ProductCredits) ? app.ProductCredits
-            : string.IsNullOrEmpty(app.ExtraCredits) ? ModelCredits
-            : ModelCredits + "\n" + app.ExtraCredits;
-        /// <summary>What Google asks an ARCore app to tell its users, somewhere easy to reach.</summary>
-        public const string ArCoreNotice =
-            "이 앱은 Google Play Services for AR(ARCore)에서 실행됩니다. ARCore는 Google이 제공하며 Google 개인정보처리방침(policies.google.com/privacy)이 적용됩니다.";
-
-        /// <summary>The fonts every product ships (they are in the shared Resources folder).</summary>
-        public const string FontCredits =
-            "넥슨 메이플스토리체 (넥슨 글꼴 라이선스), Noto Sans CJK KR (Google, SIL OFL 1.1)";
-
-        /// <summary>What every product ships besides fonts: the field's models and sounds, and the libraries.</summary>
-        public const string SharedCredits =
-            "오브젝트 모델: Kenney - Nature Kit, Food Kit (CC0), Quaternius - Bucket, BlenderVoyage - Fruit Crate (CC0), Poly by Google - Scarecrow, Pine Cone, Acorn, Daisuke Takeoka - Beehive, Sean Morris - Snowman, madtrollstudio - Frog (CC BY 3.0, 형식 변환, 애니메이션 제거), SunnyBuns - Bell (CC BY 4.0, 기본 색 텍스처만 사용)\n"
-            + "두더지 모델: gabrielmendesm, hugoolisanti - Whack-A-Mole Animations (CC BY 4.0, 색 변경)\n"
-            + "굴 모델: ajay123499210 - Dirt_ Hole (CC BY 4.0, 조각으로 분리, 형식 변환)\n"
-            + "덫 모델: Nerreya - Low poly asset of ancient survival (CC BY 4.0, 덫 하나만 사용)\n"
-            + "CC BY 모델은 Sketchfab과 poly.pizza에 공개된 작품입니다\n"
-            + "소리: rubberduck, TinyWorlds, IgnasD, qubodup, EZduzziteh, Kenney (CC0), IMadeIt - Single Bee Sound (CC BY 3.0, 편집), Universfield - New Notification 010 (Pixabay)\n"
-            + "라이브러리: Steam Audio (Valve, Apache 2.0), MediaPipe (Google, Apache 2.0), MediaPipeUnityPlugin (homuler, MIT), 손 영역 분리 방식 (itap-robotica-medica, MIT)\n"
-            + "음성 인식: Android 기기 내 한국어 음성 인식\n음성은 서버로 전송하거나 파일로 저장하지 않습니다";
-        public const string ModelCredits = ArCoreNotice + "\n글꼴: " + FontCredits + "\n" + SharedCredits;
+        /// <summary>The credits the settings card shows: the running product's own, from its text asset.</summary>
+        public string CreditsText => T.credits;
 
         void DrawOpening(float w, float h)
         {
@@ -548,8 +526,7 @@ namespace ArHunt
                 );
                 y += rowHeight + CozyGui.Padding;
             }
-            const string extra =
-                "센서로 위치를 감지하고, 장애물로 길을 바꿀 수 있어요.\n퀘스트를 달성하면 추가 점수를 받아요.";
+            string extra = T.home.extra;
             float extraHeight = CozyGui.TextHeight(extra, w - 80, CozyGui.HintSize);
             CozyGui.Text(
                 new Rect(40, y + 6, w - 80, extraHeight),
@@ -558,7 +535,7 @@ namespace ArHunt
                 CozyGui.InkSoft,
                 TextAnchor.MiddleCenter
             );
-            const string safety = "이어폰을 끼면 더 잘 들려요\n발밑을 조심해 주세요";
+            string safety = T.home.safety;
             float safetyHeight = CozyGui.TextHeight(safety, w - 60, CozyGui.HintSize);
             var footer = new Rect(30, h - CozyGui.SafeBottom - safetyHeight, w - 60, safetyHeight);
             CozyGui.Text(footer, safety, CozyGui.HintSize, CozyGui.InkSoft, TextAnchor.MiddleCenter);
@@ -574,13 +551,13 @@ namespace ArHunt
             var normalStart = new Rect(start.x, start.y, (start.width - 8) * .5f, start.height);
             var bossStart = new Rect(normalStart.xMax + 8, start.y, normalStart.width, start.height);
             if (
-                CozyGui.Primary(normalStart, "게임 시작", true, CozyIcon.Play)
+                CozyGui.Primary(normalStart, T.home.start, true, CozyIcon.Play)
                 || app.Desktop && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return
             )
                 StartGame();
-            if (CozyGui.Secondary(bossStart, "보스전"))
+            if (CozyGui.Secondary(bossStart, T.home.boss))
                 app.Boss.Begin();
-            if (CozyGui.Secondary(records, "내 기록", true, CozyIcon.Clock))
+            if (CozyGui.Secondary(records, T.common.records, true, CozyIcon.Clock))
                 OpenRecords();
             // Quiet power button in the top-left corner: leaves the app (Android) on a second tap within two seconds.
             bool quitArmed = Time.unscaledTime < quitArmedUntil;
@@ -600,7 +577,7 @@ namespace ArHunt
             if (quitArmed)
                 CozyGui.Text(
                     new Rect(20 + CozyGui.Touch + 12, CozyGui.SafeTop + 16, w - 200, CozyGui.Touch),
-                    "한 번 더 누르면 종료해요",
+                    T.home.exitAgain,
                     CozyGui.HintSize,
                     CozyGui.PeachDark,
                     TextAnchor.MiddleLeft
@@ -749,15 +726,15 @@ namespace ArHunt
                 CozyGui.Card(confirm, radius: CozyGui.ModalRadius);
                 CozyGui.Text(
                     new Rect(x, confirm.y + 20, cw, 90),
-                    "스캔한 바닥을 모두 지우고\n처음부터 다시 스캔할까요?",
+                    T.scan.resetConfirm,
                     CozyGui.TitleSize,
                     CozyGui.Ink,
                     TextAnchor.MiddleLeft
                 );
                 float half = (cw - 32) * .5f;
-                if (CozyGui.Secondary(new Rect(x, confirm.y + 140, half, 84), "취소"))
+                if (CozyGui.Secondary(new Rect(x, confirm.y + 140, half, 84), T.common.cancel))
                     resetScanRequested = false;
-                if (CozyGui.Primary(new Rect(x + half + 32, confirm.y + 140, half, 84), "지우고 다시 스캔"))
+                if (CozyGui.Primary(new Rect(x + half + 32, confirm.y + 140, half, 84), T.scan.reset))
                     app.NewScan();
                 return;
             }
@@ -771,9 +748,9 @@ namespace ArHunt
             lastPreparedCount = prepared;
             string hint =
                 !app.arInput.BoardPlaced ? app.arInput.Status
-                : !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요"
-                : scan.DarkWarning != null ? "조명을 켜고 바닥을 비춰 주세요"
-                : scan.TooFast ? "휴대폰을 천천히 움직여 주세요."
+                : !app.arInput.Tracking ? T.common.trackingLost
+                : scan.DarkWarning != null ? T.scan.dark
+                : scan.TooFast ? T.scan.tooFast
                 : prepared > 0 && !scan.PlayAreaReady ? scan.CoverageHint
                 : ScanReadiness.Hint(
                     scan.Area,
@@ -793,7 +770,7 @@ namespace ArHunt
                 56 + hintHeight + CozyGui.Gap + AreaBarHeight + CozyGui.Gap + ActionHeight + CardPad
             );
             var card = PrepCard(w, h, cardHeight);
-            PrepTitle(card, "필드 스캔", CozyIcon.Floor);
+            PrepTitle(card, T.scan.title, CozyIcon.Floor);
             if (TopRight(card, CozyIcon.Refresh))
                 resetScanRequested = true;
             float y = card.y + 56;
@@ -807,7 +784,7 @@ namespace ArHunt
                 card.width - CardPad * 2,
                 ActionHeight
             );
-            if (Main(action, "스캔 완료", CozyIcon.Check, app.Preparation.ShownReady && app.arInput.Tracking))
+            if (Main(action, T.scan.done, CozyIcon.Check, app.Preparation.ShownReady && app.arInput.Tracking))
                 ConfirmScan();
             if (Event.current.type == EventType.Repaint)
             {
@@ -833,12 +810,13 @@ namespace ArHunt
                 max = s.maximumScanArea > 0 ? s.maximumScanArea : s.recommendedScanArea;
             int prepared = preparer.PreparedCount,
                 target = preparer.TargetCount;
-            string right = prepared > 0 ? $"{area:F1}㎡\n굴 {prepared}개" : $"{area:F1}㎡";
+            string right =
+                prepared > 0 ? string.Format(T.scan.areaWithHoles, area, prepared) : string.Format(T.scan.area, area);
             if (preparer.Searching)
-                right += "\n확인 중";
+                right += "\n" + T.scan.checking;
             CozyGui.Text(
                 new Rect(rect.x, rect.y, rect.width * .4f, 76),
-                scan.AreaLocked ? "스캔한 바닥\n최대" : "스캔한 바닥",
+                scan.AreaLocked ? T.scan.scannedMax : T.scan.scanned,
                 CozyGui.BodySize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft
@@ -904,10 +882,10 @@ namespace ArHunt
             CozyIcons.Draw(new Rect(pill.x + 12, pill.center.y - s * .5f, s, s), CozyIcon.Mic, ink);
             CozyGui.Text(
                 new Rect(pill.x + 12 + s + 10, pill.y, pill.width - s - 30, pill.height),
-                heard ? "들렸어요!"
-                    : listening ? W(HuntText.SayIt)
+                heard ? T.voice.heard
+                    : listening ? T.voice.sayIt
                     : has ? $"‘{Short(First(word))}’"
-                    : "미등록",
+                    : T.voice.unregistered,
                 CozyGui.BodySize,
                 ink,
                 TextAnchor.MiddleLeft,
@@ -931,14 +909,14 @@ namespace ArHunt
                 return;
             if (sensors.Enrolling && string.IsNullOrEmpty(sensors.Candidate))
             {
-                PrepTitle(card, W(HuntText.Listening), CozyIcon.Mic);
+                PrepTitle(card, T.voice.listening, CozyIcon.Mic);
                 if (TopRight(card, CozyIcon.Close))
                     sensors.CancelEnrollment();
                 bool missed = !sensors.SpeechActive && sensors.RecentlyMissed;
                 string say =
-                    sensors.SpeechActive ? "말소리를 듣고 있어요"
-                    : missed ? W(HuntText.NotHeard)
-                    : W(HuntText.SayTheWord);
+                    sensors.SpeechActive ? T.voice.hearingSpeech
+                    : missed ? T.voice.notHeard
+                    : T.voice.sayTheWord;
                 CozyGui.Text(
                     new Rect(x, content, cw, 56),
                     say,
@@ -958,12 +936,12 @@ namespace ArHunt
                 CozyIcons.Draw(new Rect(centre.x - 26, centre.y - 26, 52, 52), CozyIcon.Mic, CozyGui.Ink);
                 return;
             }
-            PrepTitle(card, "음성 등록", CozyIcon.Mic);
+            PrepTitle(card, T.voice.title, CozyIcon.Mic);
             if (TopRight(card, CozyIcon.Back))
                 StepBack(1);
             CozyGui.Text(
                 new Rect(x, content, cw, 26),
-                W(HuntText.RegisterWord),
+                T.voice.registerWord,
                 CozyGui.BodySize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft
@@ -971,12 +949,12 @@ namespace ArHunt
             // The word heard last (or saved earlier), confirmed with 결정.
             string candidate = sensors.Candidate;
             WordPill(new Rect(x, content + 32, cw, 44), candidate);
-            if (Secondary(ActionLeft(card), "말하기", CozyIcon.Mic))
+            if (Secondary(ActionLeft(card), T.voice.speak, CozyIcon.Mic))
             {
                 app.Sensors.CancelPractice();
                 sensors.BeginEnrollment();
             }
-            if (Main(ActionRight(card), "결정", CozyIcon.Check, !string.IsNullOrEmpty(candidate)))
+            if (Main(ActionRight(card), T.voice.confirm, CozyIcon.Check, !string.IsNullOrEmpty(candidate)))
             {
                 app.Preparation.ConfirmVoice();
             }
@@ -994,16 +972,16 @@ namespace ArHunt
             var preparer = app.Preparer;
             // The burrows, biomes and objects appear only now, on the start card (device test 2026-10-31).
             string blocked =
-                !app.Desktop && !app.arInput.Tracking ? "방금 비추던 바닥을 천천히 다시 비춰 주세요"
-                : preparer.Searching ? "배치를 확인하는 중이에요"
+                !app.Desktop && !app.arInput.Tracking ? T.common.trackingLost
+                : preparer.Searching ? T.start.checking
                 : null;
             string help = blocked
-                ?? (sensors.PracticeSucceeded ? W(HuntText.TryAgain) : sensors.PracticeMessage)
-                ?? W(HuntText.TryForSeconds);
+                ?? (sensors.PracticeSucceeded ? T.voice.tryAgain : sensors.PracticeMessage)
+                ?? string.Format(T.voice.tryForSeconds, PhoneVoiceInput.PracticeSeconds);
             bool pointsAvailable = app.CanStartHunt?.Invoke(app.Round) ?? true;
             if (!pointsAvailable)
             {
-                blocked = app.HuntRetryHint?.Invoke() ?? "지금은 시작할 수 없어요";
+                blocked = app.HuntRetryHint?.Invoke() ?? T.common.cannotStart;
                 help = blocked;
             }
             float helpHeight = Mathf.Max(
@@ -1018,18 +996,18 @@ namespace ArHunt
                 content = card.y + 56;
             if (DrawVoiceProblem(card, sensors))
                 return;
-            PrepTitle(card, "몰이 시작", CozyIcon.Play);
+            PrepTitle(card, T.start.title, CozyIcon.Play);
             if (TopRight(card, CozyIcon.Back))
                 StepBack(2);
             int biomes = app.BiomesEnabled && field?.Biomes != null ? field.Biomes.Patches.Count : 0;
             string layout =
                 field == null
-                    ? "배치 없음"
-                    : $"굴 {field.HoleCount}개"
-                        + (biomes > 0 ? $"\n바이옴 {biomes}곳" : "")
+                    ? T.start.noLayout
+                    : string.Format(T.start.holes, field.HoleCount)
+                        + (biomes > 0 ? "\n" + string.Format(T.start.biomes, biomes) : "")
                         + (
-                            preparer.Searching ? "\n다시 배치 중"
-                            : preparer.LastFailureKind == PreparationFailure.SameLayout ? "\n같은 배치 유지"
+                            preparer.Searching ? "\n" + T.start.rearranging
+                            : preparer.LastFailureKind == PreparationFailure.SameLayout ? "\n" + T.start.sameLayout
                             : ""
                         );
             CozyGui.Text(
@@ -1062,7 +1040,7 @@ namespace ArHunt
                 blocked != null ? CozyGui.PeachDark : CozyGui.InkSoft,
                 TextAnchor.UpperLeft
             );
-            if (Secondary(ActionLeft(card), "다시 배치", CozyIcon.Dice, field != null && !preparer.Searching))
+            if (Secondary(ActionLeft(card), T.start.rearrange, CozyIcon.Dice, field != null && !preparer.Searching))
                 app.ShuffleLayout();
             // Not while a reshuffle is still searching: a round started then would get the new layout on its retry, not this one.
             bool canStart =
@@ -1072,7 +1050,7 @@ namespace ArHunt
                 && (app.Desktop || app.arInput.Tracking)
                 && app.InputReady
                 && !preparer.Searching;
-            if (Main(ActionRight(card), "몰이 시작", CozyIcon.Play, canStart))
+            if (Main(ActionRight(card), T.start.title, CozyIcon.Play, canStart))
             {
                 app.Sensors.CancelPractice();
                 StartFromScan();
@@ -1083,7 +1061,7 @@ namespace ArHunt
         {
             if (sensors.VoiceGuidance == null)
                 return false;
-            PrepTitle(card, "음성 입력 확인", CozyIcon.Mic);
+            PrepTitle(card, T.voice.checkTitle, CozyIcon.Mic);
             if (TopRight(card, CozyIcon.Back))
             {
                 sensors.CancelEnrollment();
@@ -1096,9 +1074,9 @@ namespace ArHunt
                 CozyGui.InkSoft,
                 TextAnchor.UpperLeft
             );
-            if (sensors.CanOpenVoiceSettings && Secondary(ActionLeft(card), "설정 열기", CozyIcon.Gear))
+            if (sensors.CanOpenVoiceSettings && Secondary(ActionLeft(card), T.voice.openSettings, CozyIcon.Gear))
                 sensors.OpenVoiceSettings();
-            if (Main(ActionRight(card), "다시 시도", CozyIcon.Mic))
+            if (Main(ActionRight(card), T.voice.retry, CozyIcon.Mic))
             {
                 if (sensors.VoiceReady)
                     sensors.BeginPractice();

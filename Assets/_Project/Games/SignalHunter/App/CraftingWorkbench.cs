@@ -45,10 +45,16 @@ namespace SignalHunter
         }
 
         // On the workbench: what the chosen recipe makes, and each material and the gold it needs against what is owned.
-        public void DrawRecipeNeeds(Rect bench, PlayerProgressData data, float needLine, float needRoom)
+        public void DrawRecipeNeeds(
+            SignalText words,
+            Rect bench,
+            PlayerProgressData data,
+            float needLine,
+            float needRoom
+        )
         {
             string result = Selected.resultSpell
-                ? $"{Selected.resultSpell.displayName} 영구 습득"
+                ? string.Format(words.crafting.learnForever, Selected.resultSpell.displayName)
                 : $"{Selected.resultItem.displayName} ×{Selected.resultAmount}";
             SignalSkin.Text(
                 new Rect(bench.x + 24, bench.y + 16, bench.width - 48, 34),
@@ -76,7 +82,7 @@ namespace SignalHunter
                 SignalSkin.Text(new Rect(32, line, inner - 32, needLine), name, 17, !enough, TextAnchor.MiddleLeft);
                 SignalSkin.Text(
                     new Rect(0, line, inner, needLine),
-                    amount + (enough ? "" : " 부족"),
+                    amount + (enough ? "" : " " + words.crafting.lacking),
                     17,
                     !enough,
                     TextAnchor.MiddleRight
@@ -99,7 +105,7 @@ namespace SignalHunter
             Need(
                 lines - 1,
                 SignalSkin.Icon("gold"),
-                "골드",
+                words.common.gold,
                 $"{data.gold:N0} / {Selected.goldCost:N0}",
                 Selected.CanAffordGold(data.gold)
             );

@@ -41,10 +41,15 @@ namespace ArHunt
                 var toggle = new Rect(CozyGui.Margin, notesTop, width, CozyGui.Skin != null ? 50 : 40);
                 if (
                     CozyGui.Skin != null
-                        ? PlateToggle(toggle, $"퀘스트 {achieved}/{progress.Length}", CozyIcon.Notebook, interactive)
+                        ? PlateToggle(
+                            toggle,
+                            string.Format(app.Text.hunt.quests, achieved, progress.Length),
+                            CozyIcon.Notebook,
+                            interactive
+                        )
                         : CozyGui.Button(
                             toggle,
-                            $"퀘스트 {achieved}/{progress.Length}",
+                            string.Format(app.Text.hunt.quests, achieved, progress.Length),
                             CozyGui.Cream,
                             interactive,
                             CozyIcon.Notebook

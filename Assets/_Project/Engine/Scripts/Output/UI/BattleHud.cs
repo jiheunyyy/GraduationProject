@@ -37,6 +37,7 @@ namespace ArHunt
         {
             if (!controller.Active)
                 return;
+            var text = controller.Text;
             GUI.depth = -110;
             CozyGui.Begin();
             float w = CozyGui.Width,
@@ -46,7 +47,7 @@ namespace ArHunt
             CozyGui.Card(top);
             CozyGui.Title(
                 new Rect(32, top.y + 10, w - 112, 28),
-                $"{controller.MonsterName}  {controller.Battle.Turn}턴",
+                string.Format(text.battle.turnTitle, controller.MonsterName, controller.Battle.Turn),
                 22
             );
             if (CozyGui.IconButton(new Rect(w - 64, top.y + 6, 36, 36), CozyIcon.Back, CozyGui.Sky, hitPadding: 6))
@@ -57,14 +58,14 @@ namespace ArHunt
             }
             Bar(
                 new Rect(32, top.y + 46, w - 64, 22),
-                controller.Captured ? "몬스터" : "보스",
+                controller.Captured ? text.battle.monster : text.battle.boss,
                 controller.Battle.BossHealth,
                 controller.Battle.MaximumBossHealth,
                 CozyGui.AlertRed
             );
             Bar(
                 new Rect(32, top.y + 76, w - 64, 22),
-                "나",
+                text.battle.me,
                 controller.Battle.PlayerHealth,
                 controller.Battle.MaximumPlayerHealth,
                 CozyGui.Leaf
@@ -77,9 +78,9 @@ namespace ArHunt
                 AimText(
                     w,
                     h * .5f - 80,
-                    won ? (controller.Captured ? "토벌 성공" : "클리어!")
-                        : controller.Captured ? "토벌 실패, 보상 없음"
-                        : "전투 패배",
+                    won ? (controller.Captured ? text.battle.captureWon : text.battle.won)
+                        : controller.Captured ? text.battle.captureLost
+                        : text.battle.lost,
                     24
                 );
                 if (rewardId != controller.LastResult?.encounterId)
@@ -104,13 +105,23 @@ namespace ArHunt
                 }
                 if (controller.Captured)
                 {
-                    if (CozyGui.Primary(new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56), "몰이 결과"))
+                    if (
+                        CozyGui.Primary(
+                            new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56),
+                            text.battle.toHuntResult
+                        )
+                    )
                         controller.Exit(false);
                 }
                 else if (won)
                 {
                     // A cleared stage is not replayed from here; the stage list decides what opens next.
-                    if (CozyGui.Primary(new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56), "돌아가기"))
+                    if (
+                        CozyGui.Primary(
+                            new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56),
+                            text.battle.back
+                        )
+                    )
                         controller.Exit();
                 }
                 else
@@ -126,12 +137,17 @@ namespace ArHunt
                         )
                     )
                         controller.Retry();
-                    if (CozyGui.Secondary(new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 144, 280, 48), "돌아가기"))
+                    if (
+                        CozyGui.Secondary(
+                            new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 144, 280, 48),
+                            text.battle.back
+                        )
+                    )
                         controller.Exit();
                 }
             }
             else if (!controller.Available)
-                AimText(w, h * .5f - 60, "추적 대기", 18);
+                AimText(w, h * .5f - 60, text.battle.waitingTracking, 18);
             else if (controller.Battle.Phase == BattlePhase.PlayerTurn)
             {
                 if (controller.Battle.Combo.Count > 0)
@@ -172,7 +188,7 @@ namespace ArHunt
             {
                 string result =
                     controller.Battle.Phase == BattlePhase.PlayerAttack ? AttackResultText(controller.Battle)
-                    : controller.Battle.Interrupted ? "공격 차단"
+                    : controller.Battle.Interrupted ? text.battle.blocked
                     : controller.Battle.Message;
                 AimText(w, h * .5f - 60, result, 18);
             }

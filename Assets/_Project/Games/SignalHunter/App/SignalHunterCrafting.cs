@@ -46,34 +46,34 @@ namespace SignalHunter
             return result;
         }
 
-        static string CraftStatusText(CraftStatus status)
+        string CraftStatusText(CraftStatus status)
         {
             switch (status)
             {
                 case CraftStatus.Ready:
-                    return "제작";
+                    return Words.crafting.craft;
                 case CraftStatus.Completed:
-                    return "제작 완료";
+                    return Words.crafting.crafted;
                 case CraftStatus.Duplicate:
-                    return "이미 처리한 제작 요청";
+                    return Words.crafting.duplicate;
                 case CraftStatus.RecipeNotOwned:
-                    return "제작법을 아직 몰라요";
+                    return Words.crafting.unknownRecipe;
                 case CraftStatus.AlreadyLearned:
-                    return "이미 습득한 마법";
+                    return Words.crafting.alreadyLearned;
                 case CraftStatus.InsufficientMaterials:
-                    return "재료 부족";
+                    return Words.crafting.noMaterials;
                 case CraftStatus.InsufficientGold:
-                    return "골드 부족";
+                    return Words.crafting.noGold;
                 case CraftStatus.InventoryFull:
-                    return "보유 수량 한도";
+                    return Words.crafting.ownedLimit;
                 case CraftStatus.StorageUnavailable:
-                    return "저장 복구 대기 중";
+                    return Words.common.storageWaiting;
                 case CraftStatus.SaveFailed:
-                    return "저장하지 못해 차감되지 않았어요. 다시 시도하세요";
+                    return Words.crafting.saveFailed;
                 case CraftStatus.WorkbenchUnavailable:
-                    return "제작대에서 제작할 수 있어요";
+                    return Words.crafting.canCraft;
                 default:
-                    return "제작법을 선택하세요";
+                    return Words.crafting.chooseRecipe;
             }
         }
 
@@ -92,14 +92,14 @@ namespace SignalHunter
             SignalSkin.Panel(bench);
             if (Workbench.Selected)
             {
-                Workbench.DrawRecipeNeeds(bench, data, needLine, needRoom);
+                Workbench.DrawRecipeNeeds(Words, bench, data, needLine, needRoom);
             }
             else
                 SignalSkin.Text(
                     new Rect(bench.x + 24, bench.y + 16, bench.width - 48, bench.height - 104),
                     available.Length > 0
-                        ? "아래에서 만들 것을 고르세요.\n필요한 재료와 골드가 여기에 표시돼요."
-                        : "이 종류의 제작법이 아직 없어요.",
+                        ? Words.crafting.choose
+                        : Words.crafting.noRecipes,
                     18,
                     true,
                     TextAnchor.MiddleCenter

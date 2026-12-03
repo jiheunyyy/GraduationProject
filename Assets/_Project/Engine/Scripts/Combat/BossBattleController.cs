@@ -11,6 +11,9 @@ namespace ArHunt
         readonly System.Collections.Generic.HashSet<string> capturedRounds =
             new System.Collections.Generic.HashSet<string>();
         HuntSession app;
+
+        /// <summary>The running product's screen text, for the battle screens.</summary>
+        public UiText Text => app.Text;
         BossModelView boss;
 
         // Hierarchy: ARAnchor (device only, when one could be created) → battle root → boss view → model.

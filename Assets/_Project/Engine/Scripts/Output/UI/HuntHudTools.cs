@@ -20,7 +20,9 @@ namespace ArHunt
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
             CozyGui.Title(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
-                app.PendingInstallation == InstallationKind.Sensor ? "감지 센서 위치 지정" : "장애물 위치 지정",
+                app.PendingInstallation == InstallationKind.Sensor
+                    ? app.Text.tools.placeSensorTitle
+                    : app.Text.tools.placeObstacleTitle,
                 CozyGui.TitleSize,
                 CozyGui.Ink,
                 TextAnchor.MiddleLeft,
@@ -28,14 +30,14 @@ namespace ArHunt
             );
             CozyGui.Text(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28),
-                "일시정지 중",
+                app.Text.common.paused,
                 CozyGui.HintSize,
                 CozyGui.InkSoft
             );
             string instruction =
-                depth.RegistrationPending ? "등록 결과를 확인하고 있어요."
-                : !depth.CanDeliver ? "게임 진행 중에 등록할 수 있어요."
-                : depth.PlacementHint ?? "화면 중앙을 물체 밑부분에 맞춰 주세요.";
+                depth.RegistrationPending ? app.Text.tools.checkingResult
+                : !depth.CanDeliver ? app.Text.tools.onlyWhilePlaying
+                : depth.PlacementHint ?? app.Text.tools.aimAtBase;
             CozyGui.Text(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64),
                 instruction.Replace(" · ", "\n"),
@@ -46,7 +48,7 @@ namespace ArHunt
             if (
                 CozyGui.Secondary(
                     new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64),
-                    "취소",
+                    app.Text.common.cancel,
                     !depth.RegistrationPending,
                     CozyIcon.Back
                 )
@@ -55,7 +57,7 @@ namespace ArHunt
             if (
                 CozyGui.Primary(
                     new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64),
-                    depth.RegistrationPending ? "등록 중" : "이 위치에 등록",
+                    depth.RegistrationPending ? app.Text.tools.registering : app.Text.tools.registerHere,
                     depth.CanDeliver && depth.PlacementValid && !depth.RegistrationPending,
                     CozyIcon.Check
                 )
@@ -71,16 +73,20 @@ namespace ArHunt
             CozyGui.Scrim(w, h, SheetScrim);
             var panel = new Rect(CozyGui.Margin, bottom - 320, w - CozyGui.Margin * 2, 320);
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
-            CozyGui.IconTitle(new Rect(panel.x + 16, panel.y + 16, panel.width - 80, 40), "인벤토리", CozyIcon.Bag);
+            CozyGui.IconTitle(
+                new Rect(panel.x + 16, panel.y + 16, panel.width - 80, 40),
+                app.Text.inventory.title,
+                CozyIcon.Bag
+            );
             if (CozyGui.IconButton(CozyGui.CloseRect(panel), CozyIcon.Close, CozyGui.Cream))
                 InventoryOpen = false;
             // An empty inventory says so (a product that grants nothing up front starts every hunt like this).
-            const string empty = HuntText.NoItems;
+            string empty = app.Text.inventory.empty;
             CozyGui.Text(
                 new Rect(panel.x + 16, panel.y + 58, panel.width - 32, round.Inventory.Items.Count == 0 ? 60 : 28),
                 round.Inventory.Items.Count == 0
-                    ? (bootstrap.Wording?.Invoke(empty) ?? empty)
-                    : "일시정지 중이에요. 아이템을 누르면 사용해요",
+                    ? empty
+                    : app.Text.inventory.pausedHint,
                 CozyGui.HintSize
             );
             var viewport = new Rect(panel.x + 16, panel.y + 96, panel.width - 32, 208);
@@ -96,7 +102,7 @@ namespace ArHunt
                 float remaining = round.Inventory.Remaining(item, sim);
                 string label = $"{item.Name} ×{round.Inventory.Count(item.Id)}\n{item.Description}";
                 if (remaining > 0)
-                    label += $" ({remaining:0.0}초 남음)";
+                    label += " " + string.Format(app.Text.inventory.remaining, remaining);
                 if (
                     CozyGui.Secondary(
                         new Rect(0, index++ * 100, rowWidth, 92),
@@ -128,7 +134,7 @@ namespace ArHunt
             float tiles = panel.y + 96;
             if (CozyGui.Skin != null)
             {
-                if (SheetHeader(panel, "설치", CozyIcon.Hammer))
+                if (SheetHeader(panel, app.Text.tools.install, CozyIcon.Hammer))
                     installationMenuOpen = false;
                 tiles = panel.y + SheetPad + SheetHead;
             }
@@ -141,7 +147,7 @@ namespace ArHunt
                         panel.width - CozyGui.Padding * 2 - 48,
                         40
                     ),
-                    "설치 / 철거",
+                    app.Text.tools.installOrRemove,
                     CozyIcon.Hammer,
                     iconSize: 32
                 );
@@ -149,7 +155,7 @@ namespace ArHunt
                     installationMenuOpen = false;
                 CozyGui.Text(
                     new Rect(panel.x + CozyGui.Padding, panel.y + 58, panel.width - CozyGui.Padding * 2, 28),
-                    "일시정지 중",
+                    app.Text.common.paused,
                     CozyGui.HintSize,
                     CozyGui.InkSoft
                 );
@@ -161,9 +167,10 @@ namespace ArHunt
             float tileWidth = (panel.width - CozyGui.Padding * 2 - CozyGui.Gap) * .5f;
             if (
                 ToolChoice(
+                    app.Text,
                     new Rect(panel.x + CozyGui.Padding, tiles, tileWidth, 144),
-                    "장애물",
-                    "이동 경로를 막아요",
+                    app.Text.tools.obstacle,
+                    app.Text.tools.obstacleHint,
                     CozyIcon.Obstacle,
                     sim.Navigation.Obstacles.Count,
                     obstacleLimit,
@@ -177,9 +184,10 @@ namespace ArHunt
             }
             if (
                 ToolChoice(
+                    app.Text,
                     new Rect(panel.x + CozyGui.Padding + CozyGui.Gap + tileWidth, tiles, tileWidth, 144),
-                    "센서",
-                    "주변 움직임을 알려줘요",
+                    app.Text.tools.sensor,
+                    app.Text.tools.sensorHint,
                     CozyIcon.Sensor,
                     sensorCount,
                     sensorLimit,
@@ -194,7 +202,7 @@ namespace ArHunt
             if (
                 CozyGui.Secondary(
                     new Rect(panel.x + CozyGui.Padding, tiles + 156, panel.width - CozyGui.Padding * 2, 56),
-                    "철거",
+                    app.Text.tools.remove,
                     sim.Navigation.Obstacles.Count > 0 || sensorCount > 0,
                     CozyIcon.Close
                 )
@@ -215,7 +223,7 @@ namespace ArHunt
             CozyGui.Card(panel, radius: CozyGui.ModalRadius);
             CozyGui.Title(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 14, panel.width - CozyGui.Padding * 2, 32),
-                "철거할 도구를 조준하세요",
+                app.Text.tools.aimToRemove,
                 CozyGui.TitleSize,
                 CozyGui.Ink,
                 TextAnchor.MiddleLeft,
@@ -223,13 +231,13 @@ namespace ArHunt
             );
             CozyGui.Text(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 50, panel.width - CozyGui.Padding * 2, 28),
-                "일시정지 중",
+                app.Text.common.paused,
                 CozyGui.HintSize
             );
             string hint =
-                !tracked ? "바닥을 비춰 추적을 회복해 주세요."
-                : releaseTarget < 0 ? "십자선을 설치한 센서나 장애물 밑부분에 맞춰 주세요."
-                : releaseName + (releaseSensor ? "\n철거할 수 있어요." : "\n실제 물건을 치운 뒤 철거해 주세요.");
+                !tracked ? app.Text.tools.recoverTracking
+                : releaseTarget < 0 ? app.Text.tools.aimAtInstalled
+                : releaseName + "\n" + (releaseSensor ? app.Text.tools.canRemove : app.Text.tools.clearThenRemove);
             CozyGui.Text(
                 new Rect(panel.x + CozyGui.Padding, panel.y + 92, panel.width - CozyGui.Padding * 2, 64),
                 hint,
@@ -240,7 +248,7 @@ namespace ArHunt
             if (
                 CozyGui.Secondary(
                     new Rect(panel.x + CozyGui.Padding, panel.yMax - 84, 150, 64),
-                    "취소",
+                    app.Text.common.cancel,
                     true,
                     CozyIcon.Back
                 )
@@ -249,7 +257,7 @@ namespace ArHunt
             if (
                 CozyGui.Primary(
                     new Rect(panel.x + 182, panel.yMax - 84, panel.width - 202, 64),
-                    "이 도구 철거",
+                    app.Text.tools.removeThis,
                     tracked && releaseTarget >= 0,
                     CozyIcon.Check
                 )
@@ -286,7 +294,7 @@ namespace ArHunt
                 if (
                     PlankTool(
                         new Rect(plank.x + 12, plank.y + 8, half, plank.height - 22),
-                        bootstrap.Wording?.Invoke(HuntText.Inventory) ?? HuntText.Inventory,
+                        app.Text.inventory.title,
                         CozyIcon.Bag,
                         depth.CanDeliver
                     )
@@ -298,7 +306,7 @@ namespace ArHunt
                 if (
                     PlankTool(
                         new Rect(plank.x + 12 + half, plank.y + 8, half, plank.height - 22),
-                        "설치",
+                        app.Text.tools.install,
                         CozyIcon.Hammer,
                         depth.CanDeliver
                     )
@@ -359,7 +367,7 @@ namespace ArHunt
         /// quiet note that the hunt is paused right after the title, and the X against the right edge. The same
         /// place on every sheet. Returns true when the X is tapped.
         /// </summary>
-        static bool SheetHeader(Rect panel, string title, CozyIcon icon)
+        bool SheetHeader(Rect panel, string title, CozyIcon icon)
         {
             float x = panel.x + SheetPad,
                 y = panel.y + SheetPad;
@@ -370,7 +378,7 @@ namespace ArHunt
                 .x;
             CozyGui.Text(
                 new Rect(x + 28 + CozyGui.Gap + words + 14, y + 3, 160, 40),
-                "일시정지 중",
+                bootstrap.Text.common.paused,
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft
@@ -426,7 +434,7 @@ namespace ArHunt
             float x = panel.x + pad,
                 cw = panel.width - pad * 2,
                 y = panel.y + pad;
-            if (SheetHeader(panel, bootstrap.Wording?.Invoke(HuntText.Inventory) ?? HuntText.Inventory, CozyIcon.Bag))
+            if (SheetHeader(panel, app.Text.inventory.title, CozyIcon.Bag))
             {
                 InventoryOpen = false;
                 return;
@@ -483,7 +491,7 @@ namespace ArHunt
                 );
             GUI.EndScrollView();
             y += listHeight + 4;
-            const string empty = HuntText.NoItems;
+            string empty = app.Text.inventory.empty;
             float remaining = chosen != null ? round.Inventory.Remaining(chosen, sim) : 0;
             // Why the item could not be used just now takes the description's place until another is chosen.
             if (chosen != null && itemNote != null)
@@ -498,7 +506,8 @@ namespace ArHunt
             else if (chosen != null)
                 CozyGui.Text(
                     new Rect(x, y, cw, note),
-                    chosen.Description + (remaining > 0 ? $"\n사용 중 ({remaining:0.0}초 남음)" : ""),
+                    chosen.Description
+                        + (remaining > 0 ? "\n" + string.Format(app.Text.inventory.inUse, remaining) : ""),
                     CozyGui.SmallSize,
                     CozyGui.Ink,
                     TextAnchor.MiddleCenter
@@ -506,7 +515,7 @@ namespace ArHunt
             else
                 CozyGui.Text(
                     new Rect(x, y, cw, note),
-                    count == 0 ? bootstrap.Wording?.Invoke(empty) ?? empty : "아이템을 누르면 설명이 나와요",
+                    count == 0 ? empty : app.Text.inventory.tapForDetail,
                     CozyGui.SmallSize,
                     CozyGui.InkSoft,
                     TextAnchor.MiddleCenter
@@ -514,7 +523,7 @@ namespace ArHunt
             if (
                 CozyGui.Primary(
                     new Rect(x, y + note + 6, cw, CozyGui.Action),
-                    "사용",
+                    app.Text.inventory.use,
                     chosen != null && app.Ready && !app.Sensors.FreezeGame && remaining <= 0
                 )
                 && chosen != null
@@ -589,6 +598,7 @@ namespace ArHunt
         }
 
         static bool ToolChoice(
+            UiText text,
             Rect rect,
             string name,
             string description,
@@ -624,7 +634,7 @@ namespace ArHunt
             );
             CozyGui.Text(
                 new Rect(rect.x + 8, rect.y + 112, rect.width - 16, 24),
-                $"설치 {count}/{limit}",
+                string.Format(text.tools.installed, count, limit),
                 CozyGui.SmallSize,
                 detail,
                 TextAnchor.MiddleCenter

@@ -90,7 +90,7 @@ namespace ArHunt
             );
             CozyGui.Text(
                 new Rect(card.x + 112, card.y + 78, 200, 28),
-                "덫과 시작 굴 확인",
+                app.Text.hunt.confirmTitle,
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleCenter
@@ -364,7 +364,7 @@ namespace ArHunt
             if (
                 CozyGui.Button(
                     button,
-                    bootstrap.Wording?.Invoke(HuntText.Shine) ?? HuntText.Shine,
+                    bootstrap.Text.hunt.shine,
                     CozyGui.Leaf,
                     aimed,
                     icon: CozyIcon.Flashlight
@@ -440,7 +440,6 @@ namespace ArHunt
 
         int trapPasses;
         float trapNoteUntil;
-        const string TrapNote = "아직 숨이 남아 덫을 빠져나갔어요";
 
         /// <summary>
         /// The one note under the status bar, by priority: tracking lost → flashlight aim → the trap lesson → the
@@ -458,7 +457,7 @@ namespace ArHunt
         {
             accent = CozyGui.Sky;
             if (!app.Desktop && !app.arInput.Tracking)
-                return "방금 비추던 바닥을 천천히 다시 비춰 주세요";
+                return app.Text.common.trackingLost;
             if (aiming)
             {
                 string aim = AimHint(app, sim, round, out bool hit);
@@ -468,12 +467,12 @@ namespace ArHunt
             if (sim.State == TargetState.Exhausted && !sim.Surfaced && sim.Moving)
             {
                 accent = CozyGui.Sun;
-                return "몰이 대상이 숨이 부족해 위로 올라오려고 해요";
+                return app.Text.hunt.exhausted;
             }
             if (Time.unscaledTime < trapNoteUntil)
             {
                 accent = CozyGui.Sun;
-                return TrapNote;
+                return app.Text.hunt.trapEscaped;
             }
             if ((depth.Mode == ToolMode.Placement))
                 accent = CozyGui.Leaf;
@@ -503,9 +502,9 @@ namespace ArHunt
         static string AimHint(HuntSession app, HuntSimulation sim, HuntRound round, out bool hit)
         {
             hit = round.CanHitLight(round.Player);
-            return hit ? "지금! 손전등을 비춰 주세요"
-                : !round.IsLightInRange(round.Player) ? $"몰이 대상에게 가까이 가세요\n{round.LightRange:0.#}m 이내"
-                : "몰이 대상이 나온 굴을 화면 가운데로 맞춰 주세요";
+            return hit ? app.Text.hunt.shineNow
+                : !round.IsLightInRange(round.Player) ? string.Format(app.Text.hunt.comeCloser, round.LightRange)
+                : app.Text.hunt.aimAtHole;
         }
     }
 }

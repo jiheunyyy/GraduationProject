@@ -17,32 +17,10 @@ namespace SignalHunter
 
         public EncounterRewards Rewards { get; private set; }
 
-        // In this game the word that startles a monster is a spell the hunter shouts.
-        static readonly Dictionary<string, string> wording = new Dictionary<string, string>
-        {
-            { HuntText.SayIt, "주문을 외쳐 보세요" },
-            { HuntText.Listening, "주문을 듣고 있어요" },
-            { HuntText.NotHeard, "주문이 잘 안 들렸어요. 다시 외쳐 주세요." },
-            { HuntText.SayTheWord, "몬스터를 놀라게 할 주문을 외쳐 주세요." },
-            { HuntText.RegisterWord, "몬스터를 놀라게 할 주문을 만들어요." },
-            { HuntText.TryAgain, "주문 칸을 누르면 다시 시험해요" },
-            { HuntText.TryForSeconds, $"주문 칸을 누르면 {PhoneVoiceInput.PracticeSeconds}초 동안 시험해요" },
-            { HuntText.Inventory, "가방" },
-            { HuntText.NoItems, "가방이 비어 있어요.\n인벤토리에서 아이템을 장착하면 가져올 수 있어요." },
-        };
-        const string StorageHint = "저장 복구 중이에요. 잠시 후 다시 시도해 주세요";
+        /// <summary>This game's screen text (the catalog names the asset).</summary>
+        SignalText Words => catalog.text;
+        string StorageHint => Words.progress.storageBusy;
 
-        // Credits for what only this game ships. Sources and what was changed are recorded per file in
-        // ModelSources/SignalHunter/README.md.
-        const string OwnCredits =
-            "배경, 앱 아이콘: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치, 아이콘은 일부를 잘라 사용)\n"
-            + "UI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 잘라 내기, 색 변경, 확대)\n"
-            + "아이콘: Henrique Lazarini (7Soul1) - 496 Pixel Art Icons for Medieval/Fantasy RPG (CC0)\n"
-            + "효과음: Juhani Junkala - 512 Sound Effects (8-bit style) (CC0), Little Robot Sound Factory - 8-Bit Sound Effects Library (CC BY 3.0, 편집), FrogPog - Chiptune SFX Pack (CC0), Kenney - Interface Sounds (CC0)\n"
-            + "음악: Zane Little Music - Apple Cider, Juhani Junkala - Chiptune Adventures, Spring Spring - Great Boss, HydroGene - 8-bit Danger!! Strong Boss (CC0)\n"
-            + "마법 이펙트: nerijs - PVFX Foundry (CC0), ansimuz - Gothicvania Magic Pack 9 (CC0), CodeManu - Free Pixel Effects Pack (CC0)\n"
-            + "몬스터 모델: Moped - Crazy Critter Crate: Madcap, Swinecone, Deadweight, Rosehips (CC BY 4.0, 전시용 바닥 제거)\n"
-            + "보스 모델: xJiyu - Tree Monster, tranb95 - Oni Yokai, Golem Yokai (CC BY 4.0)";
         readonly Dictionary<string, MonsterPortrait> previews = new Dictionary<string, MonsterPortrait>();
 
         void ClearPreviews()
@@ -105,8 +83,8 @@ namespace SignalHunter
                 !Progress.CanSpend ? StorageHint : ChargeHint(Progress.BossCharges(Now), "BP");
             session.HuntRetryHint = () =>
                 !Progress.CanSpend ? StorageHint : ChargeHint(Progress.ExplorationCharges(Now), "AP");
-            session.HuntRetryText = () => "다시 도전";
-            session.BossRetryText = () => "다시 도전";
+            session.HuntRetryText = () => Words.common.retry;
+            session.BossRetryText = () => Words.common.retry;
             session.BossRestarted = id =>
             {
                 if (catalog.chargesEnabled)
@@ -120,17 +98,6 @@ namespace SignalHunter
             session.HuntInventorySource = () => Hunter.Supplies();
             session.HuntItemUsed += OnHuntItemUsed;
             session.HuntAbandoned += OnHuntAbandoned;
-            // This game's whole credits: the ARCore notice, its own lines (its font goes first on the font line), then
-            // the shared lines for what it also ships (objects, the mole, hunt sounds, libraries, voice recognition).
-            session.ProductCredits =
-                FlowHud.ArCoreNotice
-                + "\n글꼴: Mushsooni - 물마루 (SIL OFL 1.1), "
-                + FlowHud.FontCredits
-                + "\n"
-                + OwnCredits
-                + "\n"
-                + FlowHud.SharedCredits;
-            session.Wording = text => wording.TryGetValue(text, out var replaced) ? replaced : null;
             EnsureStartingKit();
         }
 
@@ -251,10 +218,14 @@ namespace SignalHunter
             if (!Progress.Results.TryGetValue(id, out var grant))
                 return "";
             if (!grant.Changed)
-                return "이미 지급된 보상";
-            return $"경험치 +{grant.Experience}"
-                + (grant.LeveledUp ? $"\n레벨 업! Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}" : "")
-                + (RewardIds.IsBattle(id) ? $"\n골드 +{grant.Gold:N0} G" : "")
+                return Words.progress.alreadyGranted;
+            return string.Format(Words.progress.experience, grant.Experience)
+                + (
+                    grant.LeveledUp
+                        ? "\n" + string.Format(Words.progress.levelUp, grant.LevelBefore, grant.LevelAfter)
+                        : ""
+                )
+                + (RewardIds.IsBattle(id) ? "\n" + string.Format(Words.progress.gold, grant.Gold) : "")
                 + LootText(grant.Loot);
         }
 
@@ -268,7 +239,7 @@ namespace SignalHunter
                 )
                 .Concat(
                     loot.Recipes.Select(id =>
-                        (catalog.Recipe(id)?.displayName ?? id) + " 획득"
+                        string.Format(Words.progress.recipeGained, catalog.Recipe(id)?.displayName ?? id)
                     )
                 );
             return "\n" + string.Join("\n", lines);
@@ -277,7 +248,7 @@ namespace SignalHunter
         string ChargeHint(ActionCharges charges, string label)
         {
             long seconds = Progress.SecondsToNextCharge(charges, Now);
-            return $"{label}가 부족해요. {seconds / 60:00}:{seconds % 60:00} 뒤에 하나 충전돼요";
+            return string.Format(Words.progress.chargeShort, label, seconds / 60, seconds % 60);
         }
 
         void TickProgress()
@@ -388,8 +359,6 @@ namespace SignalHunter
                 session.BossRestarted = null;
                 session.CanStartHunt = null;
                 session.HuntInventorySource = null;
-                session.Wording = null;
-                session.ProductCredits = null;
                 if (session.Boss)
                     session.Boss.Completed -= OnBattleCompleted;
             }
@@ -584,8 +553,11 @@ namespace SignalHunter
         static string Glyph(string name) => string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
 
         /// <summary>An element as a chip of the detail card: its name on its colour (grey for none).</summary>
-        static (string text, Color? color) ElementChip(ElementDefinition element) =>
-            (element ? element.displayName : "무속성", element ? element.color : new Color(.86f, .84f, .8f));
+        (string text, Color? color) ElementChip(ElementDefinition element) =>
+            (
+                element ? element.displayName : Words.common.noElement,
+                element ? element.color : new Color(.86f, .84f, .8f)
+            );
 
         void DrawCatalogPage(float x, float y, float width, float height)
         {
@@ -669,7 +641,7 @@ namespace SignalHunter
             {
                 SignalSkin.Text(
                     new Rect(x, below + 8, width, 40),
-                    "아직 재료가 없어요. 몬스터를 토벌하면 얻어요.",
+                    Words.inventory.noMaterials,
                     16,
                     true,
                     TextAnchor.MiddleCenter
@@ -684,7 +656,7 @@ namespace SignalHunter
             int found = monsters.Count(m => data.codex.Any(c => c.monsterId == m.monster.id));
             SignalSkin.Text(
                 new Rect(x, y, width, 26),
-                $"발견 {found} / {monsters.Length}",
+                string.Format(Words.codex.found, found, monsters.Length),
                 16,
                 true,
                 TextAnchor.MiddleLeft
@@ -717,7 +689,11 @@ namespace SignalHunter
             // tap opens nothing. That its stage has opened does not show it here (the list of stages does that).
             SignalSkin.Text(
                 new Rect(x, y, width, 26),
-                $"발견 {catalog.bosses.Count(b => b.stage <= data.bossStagesCleared)} / {catalog.bosses.Length}",
+                string.Format(
+                    Words.codex.found,
+                    catalog.bosses.Count(b => b.stage <= data.bossStagesCleared),
+                    catalog.bosses.Length
+                ),
                 16,
                 true,
                 TextAnchor.MiddleLeft
@@ -732,7 +708,7 @@ namespace SignalHunter
                         cleared ? b.displayName : "???",
                         Preview(b.boss),
                         !cleared,
-                        badge: b.stage + "단계",
+                        badge: string.Format(Words.common.stage, b.stage),
                         stripe: cleared && b.element ? b.element.color : (Color?)null,
                         dim: !cleared,
                         clickable: cleared
@@ -752,7 +728,7 @@ namespace SignalHunter
             int usable = spells.Count(s => s.Available(Progress.Player.Level, data.craftedSpellIds));
             SignalSkin.Text(
                 new Rect(x, y, width, 26),
-                $"습득 {usable} / {spells.Length}",
+                string.Format(Words.codex.learned, usable, spells.Length),
                 16,
                 true,
                 TextAnchor.MiddleLeft
@@ -763,7 +739,10 @@ namespace SignalHunter
                 bool available = s.Available(Progress.Player.Level, data.craftedSpellIds);
                 var element = catalog.elements.FirstOrDefault(e => e.id == s.elementId);
                 var recipe = catalog.RecipeFor(s);
-                string locked = s.acquisitionMode == SpellAcquisition.Level ? "Lv." + s.unlockLevel : "제작";
+                string locked =
+                    s.acquisitionMode == SpellAcquisition.Level
+                        ? string.Format(Words.codex.atLevel, s.unlockLevel)
+                        : Words.codex.byCrafting;
                 // A spell shows its own picture; the stripe keeps its element readable at a glance.
                 if (
                     Tile(
@@ -787,17 +766,17 @@ namespace SignalHunter
         {
             var stage = recipe ? catalog.bosses.FirstOrDefault(b => b.recipeDrops.Any(d => d.recipe == recipe)) : null;
             if (stage != null)
-                return $"제작법은 토벌 {stage.stage}단계에서 얻어요.";
+                return string.Format(Words.codex.recipeFromStage, stage.stage);
             var entry = recipe
                 ? catalog.monsters.FirstOrDefault(m => m.recipeDrops.Any(d => d.recipe == recipe))
                 : null;
             return entry != null
-                ? $"제작법은 {entry.monster.displayName} 토벌에서 얻어요."
-                : "제작법은 몬스터 토벌에서 얻어요.";
+                ? string.Format(Words.codex.recipeFromMonster, entry.monster.displayName)
+                : Words.codex.recipeFromMonsters;
         }
 
         public string CraftGoldText(RecipeDefinition recipe) =>
-            $"골드 {Progress.Player.Data.gold:N0} / {recipe.goldCost:N0} G"
-            + (recipe.CanAffordGold(Progress.Player.Data.gold) ? "" : " 부족");
+            string.Format(Words.crafting.goldCost, Progress.Player.Data.gold, recipe.goldCost)
+            + (recipe.CanAffordGold(Progress.Player.Data.gold) ? "" : " " + Words.crafting.lacking);
     }
 }

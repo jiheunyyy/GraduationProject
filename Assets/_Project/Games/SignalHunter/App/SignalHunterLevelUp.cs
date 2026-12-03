@@ -137,7 +137,7 @@ namespace SignalHunter
             if (age > .6f && Mathf.Repeat(age, 1.1f) < .75f)
                 SignalSkin.Outlined(
                     new Rect(0, hint, w, 34),
-                    "화면을 터치하면 닫혀요",
+                    Words.levelUp.tapToClose,
                     20,
                     SignalSkin.Light,
                     SignalSkin.TitleOutline,
@@ -161,7 +161,9 @@ namespace SignalHunter
                 levelUpRows.Clear();
                 int health = catalog.healthPerLevel * (levelUpTo - levelUpFrom);
                 if (health > 0)
-                    levelUpRows.Add(new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + health));
+                    levelUpRows.Add(
+                        new ResultRow(SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + health)
+                    );
                 foreach (
                     var spell in session
                         .settings.attackSpells.spells.Where(s =>
@@ -176,7 +178,7 @@ namespace SignalHunter
                         new ResultRow(
                             spell.icon ? spell.icon.texture : SignalSkin.Icon("spell_" + spell.id),
                             spell.displayName,
-                            "해금!",
+                            Words.levelUp.unlocked,
                             true
                         )
                     );
@@ -188,9 +190,9 @@ namespace SignalHunter
                     h,
                     Time.unscaledTime - levelUpAt,
                     picture,
-                    "레벨 업!",
+                    Words.common.levelUp,
                     $"Lv.{levelUpFrom}  →  Lv.{levelUpTo}",
-                    "새로 얻은 것",
+                    Words.levelUp.gained,
                     levelUpRows,
                     ref levelUpScroll
                 )
@@ -239,7 +241,7 @@ namespace SignalHunter
             var card = new Rect(48, (h - height) * .5f + (age < .22f ? (1 - age / .22f) * -18 : 0), w - 96, height);
             SignalSkin.Popup(card);
             var area = new Rect(card.x + pad, card.y + pad, card.width - pad * 2, height - pad * 2);
-            string news = spell ? "마법 습득!" : "제작 완료!";
+            string news = spell ? Words.levelUp.spellLearned : Words.levelUp.crafted;
             CozyGui.Title(
                 new Rect(area.x, area.y, area.width, 40),
                 news,
@@ -261,7 +263,7 @@ namespace SignalHunter
             if (age > .6f)
                 SignalSkin.Text(
                     new Rect(area.x, y, area.width, 30),
-                    "화면을 터치하면 닫혀요",
+                    Words.levelUp.tapToClose,
                     15,
                     true,
                     TextAnchor.MiddleCenter
@@ -283,32 +285,46 @@ namespace SignalHunter
                 craftedRows.Add(
                     new ResultRow(
                         SignalSkin.Icon("element_" + (element ? element.id : "none")),
-                        "속성",
-                        element ? element.displayName : "무속성"
+                        Words.levelUp.element,
+                        element ? element.displayName : Words.common.noElement
                     )
                 );
-                craftedRows.Add(new ResultRow(SignalSkin.Icon("action_boss"), "기본 피해", spell.damage.ToString()));
+                craftedRows.Add(
+                    new ResultRow(SignalSkin.Icon("action_boss"), Words.detail.baseDamage, spell.damage.ToString())
+                );
             }
             else if (item)
             {
                 int owned = Progress.Player.Data.inventory.Count(item.id);
-                craftedRows.Add(new ResultRow(icon, "가진 수", owned + "개"));
+                craftedRows.Add(
+                    new ResultRow(icon, Words.levelUp.ownedCount, string.Format(Words.levelUp.count, owned))
+                );
                 if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
                     craftedRows.Add(
                         new ResultRow(
                             SignalSkin.Icon("action_boss"),
-                            item.element ? item.element.displayName + " 마법 피해" : "모든 마법 피해",
+                            item.element
+                                ? string.Format(Words.equipment.elementDamage, item.element.displayName)
+                                : Words.equipment.allSpellDamage,
                             $"+{item.attackBonusPercent:0.#}%"
                         )
                     );
                 else if (item.kind == ItemKind.Equipment)
                 {
                     craftedRows.Add(
-                        new ResultRow(SignalSkin.Icon("slot_body"), "받는 피해", $"-{item.damageReductionPercent:0.#}%")
+                        new ResultRow(
+                            SignalSkin.Icon("slot_body"),
+                            Words.equipment.damageTaken,
+                            $"-{item.damageReductionPercent:0.#}%"
+                        )
                     );
                     if (item.bonusHealth > 0)
                         craftedRows.Add(
-                            new ResultRow(SignalSkin.Icon("reward_health"), "최대 체력", "+" + item.bonusHealth)
+                            new ResultRow(
+                                SignalSkin.Icon("reward_health"),
+                                Words.equipment.maxHealth,
+                                "+" + item.bonusHealth
+                            )
                         );
                 }
             }

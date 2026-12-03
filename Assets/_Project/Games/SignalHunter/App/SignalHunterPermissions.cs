@@ -8,7 +8,7 @@ namespace SignalHunter
     // there shows the way to the app's settings instead of an AR view that never comes up.
     public sealed partial class SignalHunterApp
     {
-        const string CameraSettingsFailed = "설정을 열지 못했어요.\n휴대폰 설정에서 이 앱의 카메라 권한을 허용해 주세요.";
+        string CameraSettingsFailed => Words.permissions.settingsFailed;
 
         // What to enter once the camera is allowed; null when nothing waits for an answer.
         System.Action cameraEntry;
@@ -69,7 +69,7 @@ namespace SignalHunter
             SignalSkin.Popup(panel);
             CozyGui.Title(
                 new Rect(panel.x + 20, panel.y + 24, panel.width - 40, 36),
-                "카메라 권한이 필요해요",
+                Words.permissions.title,
                 22,
                 SignalSkin.Ink,
                 TextAnchor.MiddleCenter,
@@ -77,7 +77,7 @@ namespace SignalHunter
             );
             SignalSkin.Text(
                 new Rect(panel.x + 24, panel.y + 70, panel.width - 48, 110),
-                cameraNote ?? "AR 화면은 카메라로 보여 줘요.\n설정의 권한에서 카메라를 허용한 뒤 다시 시작해 주세요.",
+                cameraNote ?? Words.permissions.explain,
                 18,
                 true,
                 TextAnchor.UpperCenter
@@ -87,7 +87,7 @@ namespace SignalHunter
             if (
                 SignalSkin.Button(
                     new Rect(panel.x + 20, by, half, SignalSkin.ControlHeight + 6),
-                    "닫기",
+                    Words.common.close,
                     SignalSkin.Tone.Wood,
                     true,
                     20
@@ -100,7 +100,7 @@ namespace SignalHunter
             if (
                 SignalSkin.Button(
                     new Rect(panel.x + 32 + half, by, half, SignalSkin.ControlHeight + 6),
-                    "설정 열기",
+                    Words.permissions.openSettings,
                     SignalSkin.Tone.Gold,
                     true,
                     20

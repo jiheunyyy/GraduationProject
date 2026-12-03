@@ -117,7 +117,7 @@ namespace ArHunt
             practiceMatcher.SetKeyword(Keyword.Keyword);
             Practicing = true;
             PracticeSucceeded = false;
-            PracticeMessage = HuntText.SayIt;
+            PracticeMessage = app.Text.voice.sayIt;
             practiceUntil = Time.realtimeSinceStartupAsDouble + PracticeSeconds;
             speech.Stop();
             StartSensors();
