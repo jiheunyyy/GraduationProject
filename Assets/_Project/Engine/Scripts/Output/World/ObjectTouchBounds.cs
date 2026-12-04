@@ -30,7 +30,7 @@ namespace ArHunt
                     || definition.touchSize.y <= 0
                     || definition.touchSize.z <= 0
                 )
-                    throw new ArgumentException(definition.name + ": 터치 중심·크기를 확인하세요.");
+                    throw new ArgumentException(definition.name + ": check the touch centre and size.");
                 return new Bounds(definition.touchCenter, definition.touchSize);
             }
             if (
@@ -38,7 +38,7 @@ namespace ArHunt
                 || float.IsInfinity(definition.touchPadding)
                 || definition.touchPadding < 0
             )
-                throw new ArgumentException(definition.name + ": 터치 여유는 유한한 0 이상의 값이어야 합니다.");
+                throw new ArgumentException(definition.name + ": the touch margin must be finite and 0 or more.");
             var bounds = ModelBounds(root, model);
             bounds.Expand(definition.touchPadding * 2);
             bounds.size = Vector3.Max(bounds.size, Vector3.one * .001f);
@@ -74,7 +74,7 @@ namespace ArHunt
                 }
             }
             if (!any)
-                throw new ArgumentException(model.name + ": 영역 산정에 사용할 Renderer가 없습니다.");
+                throw new ArgumentException(model.name + ": no Renderer to work the bounds out from.");
             return bounds;
         }
 

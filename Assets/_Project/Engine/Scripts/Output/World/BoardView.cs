@@ -26,7 +26,7 @@ namespace ArHunt
                 || !(target.hunt.modelReferenceDiameter > 0)
                 || !(target.hunt.modelScaleMultiplier > 0)
             )
-                throw new InvalidOperationException("몰이 대상 모델과 크기 설정을 확인하세요.");
+                throw new InvalidOperationException("Check the hunt target's model and size settings.");
             // A new round may select a different species or a fresh snapshot of the same species.
             // Rebind the instantiated rig as well as the prefab reference.
             if (surface)

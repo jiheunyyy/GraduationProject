@@ -111,7 +111,7 @@ namespace ArHunt
                 || definition.decorationsPerSquareMetre < 0
                 || definition.maximumDecorations < 0
             )
-                throw new ArgumentException("바이옴 장식 밀도·최대 개수를 확인하세요.");
+                throw new ArgumentException("Check the density and the maximum count of the biome's decorations.");
             if (definition.decorations == null || definition.decorations.Length == 0)
                 return;
             var random = new System.Random(seed * 31 + biome);

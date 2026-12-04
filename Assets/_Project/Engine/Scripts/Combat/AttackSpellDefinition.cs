@@ -32,24 +32,24 @@ namespace ArHunt
         {
             var errors = new List<string>();
             if (!System.Enum.IsDefined(typeof(SpellAcquisition), acquisitionMode))
-                errors.Add("잘못된 마법 획득 방식입니다.");
+                errors.Add("The way the spell is obtained is not valid.");
             if (acquisitionMode == SpellAcquisition.Level && unlockLevel < 1)
-                errors.Add("해금 레벨은 1 이상이어야 합니다.");
+                errors.Add("The unlock level must be 1 or more.");
             if (string.IsNullOrWhiteSpace(id))
-                errors.Add("ID를 입력해 주세요.");
+                errors.Add("Enter an ID.");
             if (string.IsNullOrWhiteSpace(displayName))
-                errors.Add("기술명을 입력해 주세요.");
+                errors.Add("Enter the spell's name.");
             if (
                 presentation == null
                 || presentation.seconds < 0
                 || presentation.startWidth < 0
                 || presentation.endWidth < 0
             )
-                errors.Add("마법 연출 값을 확인하세요.");
+                errors.Add("Check the values of the spell's effect.");
             if (damage < 1)
-                errors.Add("피해량은 1 이상이어야 합니다.");
+                errors.Add("The damage must be 1 or more.");
             if (sequence == null || sequence.Length == 0)
-                errors.Add("입력 조합을 1개 이상 등록해 주세요.");
+                errors.Add("Register at least one pose in the input sequence.");
             else
                 for (int i = 0; i < sequence.Length; i++)
                 {
@@ -58,9 +58,9 @@ namespace ArHunt
                         && sequence[i] != HandSign.Scissors
                         && sequence[i] != HandSign.Paper
                     )
-                        errors.Add($"{i + 1}번째 동작은 주먹·가위·보 중 하나여야 합니다.");
+                        errors.Add($"Pose {i + 1} must be rock, scissors or paper.");
                     if (i > 0 && sequence[i] == sequence[i - 1])
-                        errors.Add($"{i + 1}번째 동작이 직전과 같습니다.");
+                        errors.Add($"Pose {i + 1} repeats the one before it.");
                 }
             return errors;
         }

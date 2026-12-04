@@ -31,7 +31,7 @@ namespace ArHunt
             if (!customFraming)
                 return;
             if (!prefab || !string.IsNullOrEmpty(anchorPath) && !prefab.transform.Find(anchorPath))
-                throw new ArgumentException("초상화 anchorPath를 확인하세요: " + anchorPath);
+                throw new ArgumentException("Check the portrait's anchorPath: " + anchorPath);
             if (
                 !Finite(localOffset)
                 || !Finite(cameraEuler)
@@ -40,7 +40,7 @@ namespace ArHunt
                 || !float.IsFinite(distance)
                 || distance < .02f
             )
-                throw new ArgumentException("초상화 localOffset/cameraEuler/halfHeight/distance를 확인하세요.");
+                throw new ArgumentException("Check the portrait's localOffset/cameraEuler/halfHeight/distance.");
         }
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);

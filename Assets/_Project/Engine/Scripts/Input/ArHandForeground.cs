@@ -290,7 +290,7 @@ namespace ArHunt
             app = owner;
             gestures = app.settings.handRecognition
                 ? app.settings.handRecognition.CreateInput()
-                : throw new InvalidOperationException("Hand Recognition 설정이 필요합니다.");
+                : throw new InvalidOperationException("The Hand Recognition settings are required.");
             if (!app.Platform.HasArCamera)
             {
                 enabled = false;

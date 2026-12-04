@@ -45,7 +45,7 @@ namespace ArHunt
                 throw new ArgumentNullException(nameof(definition));
             var errors = new System.Collections.Generic.List<string>(definition.ValidationErrors());
             if (!definition.huntProfile)
-                errors.Add("몰이 프로필이 필요합니다.");
+                errors.Add("A hunt profile is required.");
             if (
                 definition.hunt == null
                 || !float.IsFinite(definition.hunt.modelReferenceDiameter)
@@ -53,7 +53,7 @@ namespace ArHunt
                 || !float.IsFinite(definition.hunt.modelScaleMultiplier)
                 || definition.hunt.modelScaleMultiplier <= 0
             )
-                errors.Add("몰이 모델 크기 설정을 확인하세요.");
+                errors.Add("Check the size settings of the hunt model.");
             if (errors.Count > 0)
                 throw new InvalidOperationException(string.Join("\n", errors));
             definition.portrait?.Validate(definition.Portrait);
@@ -88,28 +88,28 @@ namespace ArHunt
             HuntTarget
                 ? HuntTarget.hunt
                     ?? throw new InvalidOperationException(
-                        $"Hunt Target '{HuntTarget.name}'에 Hunt Profile이 없습니다."
+                        $"Hunt Target '{HuntTarget.name}' has no Hunt Profile."
                     )
-                : throw new InvalidOperationException("Hunt Target을 지정하세요.");
+                : throw new InvalidOperationException("Assign a Hunt Target.");
 
         /// <summary>Data assets the opening screen, hunt and battles need. Checked once at startup so a missing
         /// reference fails before play instead of at the first capture or boss button.</summary>
         public void ValidateDataAssets()
         {
             if (!huntTarget)
-                throw new InvalidOperationException("GameSettings: Hunt Target을 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign a Hunt Target.");
             if (!testBoss)
-                throw new InvalidOperationException("GameSettings: Test Boss를 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign a Test Boss.");
             if (!attackSpells)
-                throw new InvalidOperationException("GameSettings: Attack Spell Database를 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign an Attack Spell Database.");
             if (!itemLoadout)
-                throw new InvalidOperationException("GameSettings: Item Loadout을 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign an Item Loadout.");
             if (!handRecognition)
-                throw new InvalidOperationException("GameSettings: Hand Recognition 설정을 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign the Hand Recognition settings.");
             if (!text)
-                throw new InvalidOperationException("GameSettings: UI Text를 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign a UI Text.");
             if (questsEnabled && !questDatabase)
-                throw new InvalidOperationException("GameSettings: Quest Database를 지정하세요.");
+                throw new InvalidOperationException("GameSettings: assign a Quest Database.");
             var errors = attackSpells.ValidationErrors(playerBattle.maximumCombo);
             if (errors.Count > 0)
                 throw new InvalidOperationException(
@@ -1082,7 +1082,7 @@ namespace ArHunt
                 CentralViewport = flashCentralViewportSize,
                 InventoryFactory = itemLoadout
                     ? CreateHuntInventory
-                    : throw new InvalidOperationException("Item Loadout을 지정하세요."),
+                    : throw new InvalidOperationException("Assign an Item Loadout."),
                 Sensors = new SensorRules
                 {
                     Limit = sensorsEnabled ? sensorLimit : 0,

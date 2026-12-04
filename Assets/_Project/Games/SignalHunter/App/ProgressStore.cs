@@ -72,21 +72,21 @@ namespace SignalHunter
                     );
                     while (reader.Read())
                         if (reader.TokenType != JsonToken.Comment)
-                            throw new FormatException("진행도 JSON 뒤에 추가 값이 있습니다.");
+                            throw new FormatException("The progress JSON is followed by another value.");
                 }
             }
             catch (JsonException e)
             {
-                throw new FormatException("진행도 JSON 형식 오류", e);
+                throw new FormatException("The progress JSON is malformed.", e);
             }
             var version = document["formatVersion"];
             if (version == null || version.Type != JTokenType.Integer)
-                throw new FormatException("진행도 버전 없음");
+                throw new FormatException("The progress has no version.");
             // Future schemas may rename or change every field other than their version header.
             if (version.Value<long>() > PlayerProgressData.CurrentVersion)
-                throw new NotSupportedException("더 새로운 버전의 진행도입니다.");
+                throw new NotSupportedException("The progress is of a newer version.");
             if (version.Value<long>() < 1)
-                throw new FormatException("지원하지 않는 진행도 버전입니다.");
+                throw new FormatException("The progress version is not supported.");
             ValidateInteger(document, "totalExperience", int.MaxValue, required: true);
             ValidateInteger(document, "gold", long.MaxValue, required: version.Value<long>() >= 4);
             // JsonUtility silently falls back to defaults on a type mismatch, which would then be saved over the
@@ -99,7 +99,7 @@ namespace SignalHunter
         }
 
         static FormatException InvalidField(JToken token, string name = null) =>
-            new FormatException("진행도 필드 형식 오류: " + (name ?? token?.Path));
+            new FormatException("Malformed progress field: " + (name ?? token?.Path));
 
         static JToken Field(JObject owner, string name, JTokenType type, bool nullable = false)
         {

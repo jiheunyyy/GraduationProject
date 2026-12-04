@@ -35,7 +35,7 @@ namespace ArHunt
                 || !float.IsFinite(bounds.center.x)
                 || !float.IsFinite(bounds.center.z)
             )
-                throw new System.ArgumentException("접지 그림자 크기·중심·배율을 확인하세요.");
+                throw new System.ArgumentException("Check the contact shadow's size, centre and scale.");
             return new Bounds(new Vector3(bounds.center.x, 0, bounds.center.z), new Vector3(size.x, 0, size.y));
         }
 

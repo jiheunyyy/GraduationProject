@@ -34,7 +34,7 @@ namespace ArHunt
                 || float.IsInfinity(releaseSeconds)
                 || float.IsInfinity(maximumSampleGap)
             )
-                throw new InvalidOperationException("손 인식 기준을 확인하세요.");
+                throw new InvalidOperationException("Check the hand recognition thresholds.");
             return new HandGestureInput(
                 minimumConfidence,
                 holdSeconds,

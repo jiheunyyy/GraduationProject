@@ -26,10 +26,10 @@ namespace ArHunt
             foreach (var supply in supplies)
             {
                 if (supply == null || !supply.item || supply.count < 0)
-                    throw new InvalidOperationException(name + ": 지급 목록을 확인하세요.");
+                    throw new InvalidOperationException(name + ": check the list of items handed out.");
                 var item = supply.item.Snapshot();
                 if (!ids.Add(item.Id))
-                    throw new InvalidOperationException("중복 아이템 ID: " + item.Id);
+                    throw new InvalidOperationException("Duplicate item ID: " + item.Id);
                 definitions.Add(item);
             }
             var inventory = new HuntInventory(definitions);

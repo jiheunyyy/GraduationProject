@@ -90,10 +90,10 @@ public static class VerifyAttackSpellAssets
                 "New length needs no changes to combat logic"
             );
             future.id = source.spells[0].id;
-            Check(database.ValidationErrors().Any(e => e.Contains("중복 기술 ID")), "Duplicate IDs rejected");
+            Check(database.ValidationErrors().Any(e => e.Contains("Duplicate spell ID")), "Duplicate IDs rejected");
             future.id = "test-four";
             future.sequence = (HandSign[])source.spells[0].sequence.Clone();
-            Check(database.ValidationErrors().Any(e => e.Contains("중복 입력 조합")), "Duplicate sequences rejected");
+            Check(database.ValidationErrors().Any(e => e.Contains("Duplicate input sequence")), "Duplicate sequences rejected");
             future.sequence = new[] { HandSign.Rock, HandSign.Rock };
             Check(future.ValidationErrors().Count > 0, "Repeated adjacent pose rejected");
             future.sequence = new[] { HandSign.None };

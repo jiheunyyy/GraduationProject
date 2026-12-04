@@ -27,18 +27,18 @@ namespace ArHunt
         public IEnumerable<string> ValidationErrors()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName))
-                yield return "몬스터 ID와 이름이 필요합니다.";
+                yield return "A monster ID and a name are required.";
             if (!prefab)
-                yield return "기본 모델이 필요합니다.";
+                yield return "A base model is required.";
             if (!combatProfile)
-                yield return "전투 설정이 필요합니다.";
+                yield return "A combat profile is required.";
             else
                 foreach (var error in combatProfile.ValidationErrors())
                     yield return error;
             if (experienceReward < 0)
-                yield return "경험치는 0 이상이어야 합니다.";
+                yield return "The experience must be 0 or more.";
             if (goldReward < 0)
-                yield return "골드 보상은 0 이상이어야 합니다.";
+                yield return "The gold reward must be 0 or more.";
         }
 
         public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured = false)

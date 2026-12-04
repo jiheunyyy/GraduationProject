@@ -130,7 +130,7 @@ namespace ArHunt
         )
         {
             if (!app.settings.attackSpells)
-                throw new System.InvalidOperationException("Attack Spell Database를 지정하세요.");
+                throw new System.InvalidOperationException("Assign an Attack Spell Database.");
             bool captured = mode == EncounterMode.Captured;
             // Validate the source asset and the catalog before any runtime copy exists, so a rejected
             // configuration allocates nothing. The copy below only re-snapshots the already validated values.

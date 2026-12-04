@@ -146,11 +146,11 @@ namespace ArHunt
         public IEnumerable<string> ValidationErrors()
         {
             if (!prefab)
-                yield return "모델 프리팹이 필요합니다.";
+                yield return "A model prefab is required.";
             if (health < 1 || height <= 0 || spawnDistance <= 0 || cameraHeightOffset < 0)
-                yield return "체력과 배치 값을 확인하세요.";
+                yield return "Check the health and placement values.";
             if (!BossBattleRules.ValidDuration(interruptedSeconds, BossBattleRules.MinimumResultSeconds))
-                yield return "공격 차단 결과 시간의 최소값을 확인하세요.";
+                yield return "Check the minimum time of a blocked attack's result.";
             var seen = new HashSet<BossPart>();
             foreach (var p in parts ?? Array.Empty<MonsterPartRule>())
                 if (
@@ -162,33 +162,33 @@ namespace ArHunt
                     || float.IsInfinity(p.multiplier)
                     || p.multiplier < 0
                 )
-                    yield return "부위 설정이 중복되거나 올바르지 않습니다.";
+                    yield return "A body part setting is duplicated or not valid.";
             if (seen.Count == 0)
-                yield return "피해를 판정할 부위 설정이 필요합니다.";
+                yield return "Body part settings are required to judge damage.";
             if (counterattacks && (attacks == null || attacks.Length == 0))
-                yield return "반격 패턴이 필요합니다.";
+                yield return "A counterattack pattern is required.";
             var attackIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var a in attacks ?? Array.Empty<MonsterAttackRule>())
             {
                 if (a == null)
                 {
-                    yield return "빈 공격 패턴입니다.";
+                    yield return "An attack pattern is empty.";
                     continue;
                 }
                 if (a.id != null && a.id.Length > 0 && (string.IsNullOrWhiteSpace(a.id) || !attackIds.Add(a.id)))
-                    yield return "공격 패턴 ID가 비어 있거나 중복됩니다.";
-                string label = "공격 패턴 '" + a.name + "': ";
+                    yield return "An attack pattern ID is empty or duplicated.";
+                string label = "Attack pattern '" + a.name + "': ";
                 if (a.kind != MonsterAttackKind.CameraDirection || string.IsNullOrWhiteSpace(a.name) || a.damage < 1)
-                    yield return label + "kind/name/damage를 확인하세요.";
+                    yield return label + "check kind/name/damage.";
                 if (
                     !BossBattleRules.ValidDuration(a.tellSeconds, BossBattleRules.MinimumTellSeconds)
                     || !BossBattleRules.ValidDuration(a.resultSeconds, BossBattleRules.MinimumResultSeconds)
                 )
-                    yield return label + "tellSeconds/resultSeconds를 확인하세요.";
+                    yield return label + "check tellSeconds/resultSeconds.";
                 if (!float.IsFinite(a.dodgeAngle) || a.dodgeAngle < 1 || a.dodgeAngle >= 180)
-                    yield return label + "dodgeAngle은 유한한 1 이상 180 미만 값이어야 합니다.";
+                    yield return label + "dodgeAngle must be finite, 1 or more and under 180.";
                 if (!float.IsFinite(a.weight) || a.weight <= 0)
-                    yield return label + "weight는 유한한 양수여야 합니다.";
+                    yield return label + "weight must be finite and positive.";
                 if (
                     !float.IsFinite(a.leftWeight)
                     || !float.IsFinite(a.centreWeight)
@@ -199,7 +199,7 @@ namespace ArHunt
                     || (double)a.leftWeight + a.centreWeight + a.rightWeight <= 0
                 )
                     yield return label
-                        + "leftWeight/centreWeight/rightWeight는 유한한 음이 아닌 값이며 합계가 양수여야 합니다.";
+                        + "leftWeight/centreWeight/rightWeight must be finite and not negative, with a positive sum.";
             }
             var presentationIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var visual in attackPresentations ?? Array.Empty<MonsterAttackPresentation>())
@@ -209,19 +209,19 @@ namespace ArHunt
                     || !attackIds.Contains(visual.attackId)
                     || !presentationIds.Add(visual.attackId)
                 )
-                    yield return "공격 연출은 등록된 공격 ID를 한 번씩만 참조해야 합니다.";
+                    yield return "Each attack presentation must refer to a registered attack ID, once.";
             if (movement == null)
-                yield return "movement 설정이 필요합니다.";
+                yield return "The movement settings are required.";
             else
             {
                 if (!Enum.IsDefined(typeof(MonsterModelAnimation), movement.animation))
-                    yield return "movement.animation이 올바르지 않습니다.";
+                    yield return "movement.animation is not valid.";
                 if (
                     movement.animation == MonsterModelAnimation.PrefabAnimator
                     && !string.IsNullOrEmpty(movement.pinPath)
                     && (!prefab || !prefab.transform.Find(movement.pinPath))
                 )
-                    yield return "movement.pinPath를 찾을 수 없습니다: " + movement.pinPath;
+                    yield return "movement.pinPath was not found: " + movement.pinPath;
                 if (movement.animation != MonsterModelAnimation.PrefabAnimator)
                 {
                     if (
@@ -232,36 +232,36 @@ namespace ArHunt
                         || !Finite(movement.armRotation)
                         || !Finite(movement.armSpeed)
                     )
-                        yield return "movement의 위치·회전·속도는 유한한 값이어야 합니다.";
+                        yield return "The positions, rotations and speeds of movement must be finite.";
                     if (
                         !string.IsNullOrEmpty(movement.leftArmPath)
                         && (!prefab || !prefab.transform.Find(movement.leftArmPath))
                     )
-                        yield return "movement.leftArmPath를 찾을 수 없습니다: " + movement.leftArmPath;
+                        yield return "movement.leftArmPath was not found: " + movement.leftArmPath;
                     if (
                         !string.IsNullOrEmpty(movement.rightArmPath)
                         && (!prefab || !prefab.transform.Find(movement.rightArmPath))
                     )
-                        yield return "movement.rightArmPath를 찾을 수 없습니다: " + movement.rightArmPath;
+                        yield return "movement.rightArmPath was not found: " + movement.rightArmPath;
                 }
             }
             var paths = new HashSet<string>();
             if (surfaces == null || surfaces.Length == 0)
-                yield return "피격 표면 설정이 필요합니다.";
+                yield return "Hit surface settings are required.";
             foreach (var s in surfaces ?? Array.Empty<MonsterSurface>())
             {
                 if (s == null)
                 {
-                    yield return "빈 표면 설정입니다.";
+                    yield return "A surface setting is empty.";
                     continue;
                 }
                 var t = prefab
                     ? (string.IsNullOrEmpty(s.rendererPath) ? prefab.transform : prefab.transform.Find(s.rendererPath))
                     : null;
                 if (!paths.Add(s.rendererPath ?? "") || !t || !t.GetComponent<Renderer>() || !seen.Contains(s.part))
-                    yield return "표면 경로 또는 부위를 확인하세요: " + s.rendererPath;
+                    yield return "Check the surface's path or body part: " + s.rendererPath;
                 if (s.splitHead && !seen.Contains(BossPart.Head))
-                    yield return "머리 분할 표면에는 머리 피해 설정이 필요합니다: " + s.rendererPath;
+                    yield return "A surface that splits off the head requires head damage settings: " + s.rendererPath;
                 var skin = t ? t.GetComponent<SkinnedMeshRenderer>() : null;
                 foreach (var b in s.boneParts ?? Array.Empty<MonsterBonePart>())
                     if (
@@ -271,23 +271,23 @@ namespace ArHunt
                         || !skin
                         || !Array.Exists(skin.bones, bone => bone && bone.name == b.bone)
                     )
-                        yield return "뼈 부위 설정을 확인하세요: " + s.rendererPath + " / " + b?.bone;
+                        yield return "Check the bone part settings: " + s.rendererPath + " / " + b?.bone;
                 // The triangles' bone weights are read on the device too, which an import without Read/Write refuses.
                 if (s.boneParts != null && s.boneParts.Length > 0 && skin && (!skin.sharedMesh || !skin.sharedMesh.isReadable))
-                    yield return "뼈로 부위를 나누는 모델은 임포트 설정의 Read/Write가 켜져 있어야 합니다: " + s.rendererPath;
+                    yield return "A model whose parts are told apart by bone must be imported with Read/Write on: " + s.rendererPath;
             }
             if (prefab)
                 foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
                 {
                     string path = RelativePath(r.transform, prefab.transform);
                     if (!paths.Contains(path))
-                        yield return "부위가 지정되지 않은 Renderer: " + path;
+                        yield return "Renderer with no body part: " + path;
                     var mesh =
                         r is SkinnedMeshRenderer skin ? skin.sharedMesh
                         : r is MeshRenderer ? r.GetComponent<MeshFilter>()?.sharedMesh
                         : null;
                     if (!HasHitTriangles(mesh))
-                        yield return "피격 표면에 삼각형 메시가 필요합니다: "
+                        yield return "A hit surface requires a triangle mesh: "
                             + (string.IsNullOrEmpty(path) ? "<root>" : path);
                 }
         }
@@ -310,7 +310,7 @@ namespace ArHunt
                 player == null
                 || !BossBattleRules.ValidDuration(player.attackSeconds, BossBattleRules.MinimumAttackSeconds)
             )
-                throw new ArgumentException("플레이어 공격 시간의 최소값을 확인하세요.");
+                throw new ArgumentException("Check the minimum time of the player's attack.");
             if (
                 !float.IsFinite(player.damageReductionPercent)
                 || player.damageReductionPercent < 0

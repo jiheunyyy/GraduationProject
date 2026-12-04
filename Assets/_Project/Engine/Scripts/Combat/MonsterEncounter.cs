@@ -48,7 +48,7 @@ namespace ArHunt
             if (!definition)
                 throw new ArgumentNullException(nameof(definition));
             if (mode == EncounterMode.Captured && string.IsNullOrEmpty(sourceRoundId))
-                throw new ArgumentException("포획한 라운드 ID가 필요합니다.");
+                throw new ArgumentException("The ID of the round that made the catch is required.");
             if (experienceReward < 0 || goldReward < 0)
                 throw new ArgumentException("Rewards cannot be negative.");
             Id = Guid.NewGuid().ToString("N");

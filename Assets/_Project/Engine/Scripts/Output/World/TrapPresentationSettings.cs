@@ -20,7 +20,7 @@ namespace ArHunt
                 || !Finite(localOffset)
                 || !Finite(eulerOffset)
             )
-                throw new ArgumentException("덫 모델 기준 크기·위치·회전을 확인하세요.");
+                throw new ArgumentException("Check the trap model's reference size, position and rotation.");
         }
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);

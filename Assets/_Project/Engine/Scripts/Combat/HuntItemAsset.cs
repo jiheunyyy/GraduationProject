@@ -31,7 +31,7 @@ namespace ArHunt
                 || !Enum.IsDefined(typeof(HuntItemEffect), effect)
                 || (effect == HuntItemEffect.Lure && (!(range > 0) || float.IsInfinity(range)))
             )
-                throw new InvalidOperationException(name + ": 아이템 ID·이름·효과·시간·거리를 확인하세요.");
+                throw new InvalidOperationException(name + ": check the item's ID, name, effect, duration and range.");
             var culture = System.Globalization.CultureInfo.InvariantCulture;
             return new HuntItemDefinition(
                 id,

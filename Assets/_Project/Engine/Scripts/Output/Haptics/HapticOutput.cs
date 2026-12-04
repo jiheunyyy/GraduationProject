@@ -117,7 +117,7 @@ namespace ArHunt
             {
                 var feedback = settings.Feedback(material);
                 if (feedback == null)
-                    throw new ArgumentException("재질 패턴 없음");
+                    throw new ArgumentException("No pattern for the material");
                 var pattern = new HapticPattern(
                     feedback.vibrationMilliseconds,
                     feedback.vibrationAmplitudes,
