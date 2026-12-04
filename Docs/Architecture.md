@@ -62,12 +62,14 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 땅속 몬스터의 움직임(`HuntSimulation`)은 상태 기계 하나라서 클래스는 하나로 두고, 파일을 나눴습니다: 상태와 시간 진행, 놀람과 유인(`HuntSimulation.Stimuli.cs`), 장애물(`HuntSimulation.Obstacles.cs`). 어느 굴로 갈 수 있는지 고르는 일(`HuntRouteChoice`)과 장애물을 그 자리에 놓을 수 있는지 판정하는 일(`ObstaclePlacement`)은 상태를 바꾸지 않는 질의여서 별도 클래스로 뺐습니다.
 
+판정에 쓰는 수치는 쓰는 자리에 숫자로 두지 않고, 클래스 위쪽에 이름과 단위를 붙인 상수로 모았습니다. 바닥 색 분류(`FloorColorAnalysis`, `FloorMaterials`), 조명 보정(`FieldLightingState`), 바닥 높이 추정(`FloorHeightEstimator`), 굴 후보 채점(`HoleCandidateSearch`)이 그렇습니다. 값의 근거는 상수 옆 주석에 적었습니다. 밝기 가중치(Rec. 601)처럼 출처가 있는 것을 빼면 개발 중에 맞춘 값이고, 따로 남긴 측정 기록은 없습니다.
+
 규칙을 이렇게 떼어 둔 덕분에 카메라도 씬도 없이 편집 모드에서 검증할 수 있습니다. 몰이 한 판을 시간만 흘려 돌려 보거나, 저장 파일을 일부러 깨뜨려 복구를 확인하는 검사가 그렇게 돕니다.
 
 ## 엔진의 나머지: 입력, 출력, 세션
 
 - **Input**은 기기에서 오는 것을 Core가 이해하는 형태로 바꿉니다. `ArFloorScanner`는 카메라 영상과 깊이를 바닥 관측으로, `ArHandForeground`는 MediaPipe의 손 인식 결과를 가위·바위·보 표본으로, `PhoneVoiceInput`은 Android 음성 인식 결과를 "주문이 들렸다"는 입력으로 바꿉니다. PC에서는 `DesktopInputAdapter`와 `DesktopFloorProvider`가 같은 자리를 채워서, 에디터에서 카메라 없이 같은 규칙을 돌립니다. PC와 폰의 어댑터는 `IInputAdapter`를 함께 구현하므로, 세션은 플레이어의 자세·카메라·추적 여부·버튼 입력을 어느 기기인지 묻지 않고 읽습니다. 기기에 따라 있거나 없는 것은 `HuntPlatform`이 답합니다. `DesktopPlatform`과 `PhonePlatform`이 각자의 장비를 켜고, 화면을 맞추고, 입력을 읽습니다. 나머지 코드는 PC인지 묻지 않고 필요한 능력이 있는지를 묻습니다(`ScansFloor`, `HasArCamera`, `HearsVoice`, `HasPointer`, `Handheld`).
-- **Output**은 규칙의 상태를 사람에게 보여 줍니다. `BoardView`가 굴과 몬스터를, `HuntHud`와 `FlowHud`가 화면을, `AudioOutput`과 `HapticOutput`이 소리와 진동을 냅니다. 출력은 상태를 읽기만 하고 규칙을 바꾸지 않습니다.
+- **Output**은 규칙의 상태를 사람에게 보여 줍니다. `BoardView`가 굴과 몬스터를, `HuntHud`와 `FlowHud`가 화면을, `AudioOutput`과 `HapticOutput`이 소리와 진동을 냅니다. 출력은 상태를 읽기만 하고 규칙을 바꾸지 않습니다. 화면을 그리는 공용 도우미 `CozyGui`는 정적 클래스이고, 바뀌는 값(스킨, 글꼴, 배율, 터치를 막는 영역, 이번 프레임에 그릴 초상화 목록)은 `CozyGui.State` 객체 하나에 모여 있습니다. 어두운 바탕이나 입력 잠금 같은 그리기 모드는 `using (CozyGui.InertScope(true))`처럼 범위로 켜고, 범위를 나가면 이전 값으로 돌아갑니다. 몬스터 초상화(`MonsterPortrait`)는 전역 인스턴스 없이 `HuntSession.Portrait`가 들고 있고, 화면이 그 참조를 넘겨 그립니다. 팔레트에 없는 색은 `CozyGui.Shades`나 그 색을 쓰는 화면의 이름 붙은 상수에 있습니다.
 - **Combat**에는 몬스터·마법의 데이터 형식과, 일반 몬스터와 보스가 함께 쓰는 전투 진행(`BossBattleController`)이 있습니다.
 
 ### 플레이 세션 `HuntSession`
@@ -190,6 +192,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
 - **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다. 저장 폴더와 설정 키는 엔진 코드가 아니라 두더지 몰이의 `MoleHuntIdentity` 에셋에 적혀 있습니다.
 - **`HuntSimulation`과 `FlowHud`는 파일을 나눴지만 클래스는 여전히 하나씩입니다.** 경로 선택(`HuntRouteChoice`), 장애물 배치 판정(`ObstaclePlacement`), 기본 설정 팝업(`SettingsCard`)만 별도 클래스로 뺐습니다. 나머지는 같은 상태를 함께 읽고 쓰는 코드라 파일 단위로만 나눴습니다.
+- **`CozyGui`의 상태는 여전히 전역 하나입니다.** 바뀌는 값을 `State` 객체로 모으고 그리기 모드를 범위로 바꿨지만, 그 객체는 정적 필드 하나입니다. Unity의 즉시 모드 GUI도 `GUI.color`, `GUI.matrix` 같은 전역 상태로 그리기 때문에 같은 방식을 따랐습니다.
+- **화면 좌표는 대부분 그리는 자리에 숫자로 적혀 있습니다.** 즉시 모드 GUI라서 사각형마다 위치와 크기를 적습니다. 공통 여백과 버튼 높이는 `CozyGui`와 `SignalSkin`의 상수이고, 한 화면에서 되풀이되는 값은 그 화면의 상수나 지역 변수로 옮겼습니다. 한 번만 쓰는 좌표는 그대로여서, 숫자가 든 사각형이 약 630곳(플레이어가 보는 화면에 약 440곳) 있습니다.
 - **개발자 시험 화면의 그리기 메서드는 길게 남아 있습니다.** 조명·깊이·진동 시험 패널(`LightingDebugPanel`, `DepthTestPanel`, `HapticTestPanel`)과 바닥 스캔 시험 패널(`FloorScanPanel`)은 값 하나에 조절 막대 하나를 차례로 그리는 코드라 100~230줄짜리 `Draw` 그대로입니다. 플레이어가 보는 화면 가운데 기록, 전투, 결과, 설정 팝업은 구역별 메서드로 나눴고, 도구 팝업(`ToolPanels.DrawInventoryPopup`), 결과 카드의 점수 행(`HuntResultScreen.DrawScoreRows`), 기록 상세(`RecordsPanel.DrawDetail`)는 120~140줄로 남아 있습니다.
 - **코드에 한글 문자열이 남아 있습니다.** 플레이어가 보는 화면의 문구는 `UiText`와 `SignalText` 에셋에 있지만, 규칙 쪽의 추적 줄과 입력 취소 사유(약 150개), 엔진의 개발자 시험 패널, 진단 보고, PC용 HUD의 문구(약 450개)는 코드에 적혀 있습니다. 개발 중에 읽는 글이라 옮기지 않았습니다.
 
