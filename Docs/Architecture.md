@@ -38,11 +38,11 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 | 위치 | 파일 수 | 줄 수 | 내용 |
 |---|---|---|---|
-| `Engine/Scripts/Core` | 77 | 약 13,100 | 규칙 |
+| `Engine/Scripts/Core` | 75 | 약 13,000 | 규칙 |
 | `Engine/Scripts/App` | 28 | 약 4,600 | 플레이 세션 |
 | `Engine/Scripts/Input` | 19 | 약 5,000 | 입력 |
-| `Engine/Scripts/Output` | 55 | 약 13,500 | 출력 |
-| `Engine/Scripts/Combat` | 14 | 약 1,800 | 전투 데이터와 진행 |
+| `Engine/Scripts/Output` | 60 | 약 13,800 | 출력 |
+| `Engine/Scripts/Combat` | 16 | 약 1,900 | 전투 데이터와 진행 |
 | `Games/SignalHunter/App` | 42 | 약 9,200 | 시그널 헌터 |
 
 줄 수는 서식을 정리한 뒤의 값입니다(한 줄에 한 문장, 줄 폭 120자).
@@ -50,6 +50,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 ## Core: 규칙
 
 씬에 붙는 컴포넌트(MonoBehaviour)가 하나도 없는 순수한 클래스들입니다. 좌표와 색 같은 Unity의 값 타입은 쓰고, 편집용 데이터 형식 네 가지(바이옴, 터치 오브젝트, 퀘스트 정의와 목록)만 ScriptableObject입니다.
+
+Core의 정의에는 규칙이 읽는 값만 있습니다. 바이옴은 이름·배치 가중치·속도 배율, 터치 오브젝트는 효과·반경·횟수·놓일 수 있는 바닥·차지하는 자리입니다. 모델, 소리, 텍스처처럼 보여 주는 데만 쓰는 값은 엔진의 하위 클래스 `BiomeAsset`, `InteractiveObjectAsset`에 있고, 게임의 에셋은 이 타입으로 저장됩니다. 규칙은 상위 타입만 받으므로 무엇으로 그려지는지 모릅니다. 오브젝트가 차지하는 자리처럼 모델 크기가 필요한 계산은 식을 Core의 정의에 두고, 모델을 재는 일만 엔진 쪽이 재정의합니다(`PrefabFootprint`). 주문도 같습니다. 전투 규칙의 `AttackSpell`에는 손동작과 피해량만 있고, 연출(`SpellPresentation`)은 엔진의 `PresentedSpell`이 덧붙입니다. Core의 어떤 타입도 씬 오브젝트나 에셋 타입(`GameObject`, `AudioClip`, `Texture2D`, `Material` 등)을 필드·매개변수·지역 변수로 쓰지 않으며, 검증 `VerifyCoreLayering`이 이를 확인합니다.
 
 | 폴더 | 맡은 일 | 대표 클래스 |
 |---|---|---|
@@ -163,7 +165,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | 위치 | 성격 |
 |---|---|
 | `Assets/_Project/Engine/Editor/Verification` (25개) | 프로젝트와 함께 컴파일되는 검증 기반과 규칙 검사. `VerificationScope`가 임시 저장소를 만들고 끝나면 상태를 되돌립니다 |
-| `Assets/_Project/Tests` (검증 47개와 테스트 클래스 6개) | 에디터 전용 테스트 어셈블리 `ArHunt.Tests`. 검증 진입점 하나를 테스트 하나로 감쌉니다. 게임 빌드에 들어가지 않습니다 |
+| `Assets/_Project/Tests` (검증 48개와 테스트 클래스 6개) | 에디터 전용 테스트 어셈블리 `ArHunt.Tests`. 검증 진입점 하나를 테스트 하나로 감쌉니다. 게임 빌드에 들어가지 않습니다 |
 
 테스트는 에디터의 Test Runner 창에서 실행하거나, 명령줄에서 묶음으로 실행합니다(`Tools/Verification/RunVerification.ps1`). 묶음 하나가 테스트 클래스 하나입니다. Play가 필요한 묶음도 에디터 기능(검증 범위, 에셋 조회)을 쓰기 때문에 에디터 테스트이고, 스스로 씬을 열어 Play에 들어갔다가 끝나면 멈춥니다.
 
@@ -171,7 +173,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 | 묶음 | 진입점 수 | 실행 조건 | 검사하는 것 |
 |---|---|---|---|
-| `Core` | 6 | 편집 모드 | 엔진의 규칙과 데이터 연결 |
+| `Core` | 7 | 편집 모드 | 엔진의 규칙과 데이터 연결, 규칙 계층에 표현 타입이 없는지 |
 | `SignalCore` | 8 | 편집 모드 | 시그널 헌터의 진행도, 경제, 제작, 드랍과 장비, 속성, 아이템, 저장 복구 |
 | `Runtime` | 7 | 시그널 헌터 씬 Play | 몰이 모델, 전투, 센서 출력, 앱 수명 주기, 필드 분리 |
 | `SignalRuntime` | 10 | 시그널 헌터 씬 Play | 실제 탐험과 보스전을 거친 보상, 충전 횟수, 메뉴 화면, 보스의 부위 판정 |

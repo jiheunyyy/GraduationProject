@@ -54,6 +54,9 @@ namespace ArHunt.Tests
 
         [Test, Order(6)]
         public void ToolArchitecture() => VerifyToolArchitecture.Core();
+
+        [Test, Order(7)]
+        public void CoreLayering() => VerifyCoreLayering.Core();
     }
 
     /// <summary>Signal Hunter's rules and data.</summary>

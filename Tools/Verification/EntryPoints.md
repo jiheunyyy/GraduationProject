@@ -21,6 +21,7 @@
 | [VerifyBiomeDataConnections.cs](../../Assets/_Project/Tests/Verification/VerifyBiomeDataConnections.cs) | `VerifyBiomeDataConnections.Run`, `VerifyBiomeDataConnections.Regression` |
 | [VerifyBiomeRetry.cs](../../Assets/_Project/Tests/Verification/VerifyBiomeRetry.cs) | `VerifyBiomeRetry.Run` |
 | [VerifyBossBattle.cs](../../Assets/_Project/Tests/Verification/VerifyBossBattle.cs) | `VerifyBossBattle.MovingUi`, `VerifyBossBattle.Review`, `VerifyBossBattle.Core`, `VerifyBossBattle.Runtime` |
+| [VerifyCoreLayering.cs](../../Assets/_Project/Tests/Verification/VerifyCoreLayering.cs) | `VerifyCoreLayering.Core` (Core 어셈블리에 씬·에셋 타입이 없는지, 게임의 바이옴·오브젝트 에셋이 엔진의 에셋 타입인지) |
 | [VerifyCoreRegression.cs](../../Assets/_Project/Tests/Verification/VerifyCoreRegression.cs) | `VerifyCoreRegression.Run` |
 | [VerifyDeviceControls.cs](../../Assets/_Project/Tests/Verification/VerifyDeviceControls.cs) | `VerifyDeviceControls.Run` |
 | [VerifyFieldIsolation.cs](../../Assets/_Project/Tests/Verification/VerifyFieldIsolation.cs) | `VerifyFieldIsolation.Runtime` |
