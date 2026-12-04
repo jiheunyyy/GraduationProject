@@ -5,6 +5,38 @@ using UnityEngine;
 namespace SignalHunter
 {
     /// <summary>
+    /// What one grid tile shows. The picture is the first of these that is there: the texture, the sprite set on the
+    /// content's own asset, the icon file named by iconId (which also names the fixed pictures: lock, empty slot),
+    /// and last the glyph on a disc of glyphColor.
+    /// </summary>
+    internal struct TileContent
+    {
+        public string caption;
+        public Texture picture;
+
+        /// <summary>Draws the texture as a black shape: something not met yet.</summary>
+        public bool silhouette;
+        public Sprite sprite;
+        public string iconId;
+        public string glyph;
+        public Color? glyphColor;
+
+        /// <summary>The count or stage at the top right corner.</summary>
+        public string badge;
+
+        /// <summary>What the tile is in use for, at the top left corner.</summary>
+        public string mark;
+
+        /// <summary>The element's colour as a band over the picture.</summary>
+        public Color? stripe;
+        public bool selected;
+        public bool dim;
+
+        /// <summary>A tile that does not answer a tap.</summary>
+        public bool locked;
+    }
+
+    /// <summary>
     /// The grid every menu list is drawn with (the bag, the codex, the recipes): four columns of tiles that scroll
     /// only when they are taller than their room. Stateless: the scroll position is the caller's.
     /// </summary>
@@ -60,54 +92,39 @@ namespace SignalHunter
 
         /// <summary>One grid tile: picture area on top, caption below, optional corner badge. Returns true when tapped.</summary>
         // The icon is the sprite set on the content's own asset; iconId (a file of Presentation/SignalIcons) is the fallback and names the fixed pictures (lock, empty slot).
-        internal static bool Tile(
-            Rect r,
-            string caption,
-            Texture picture = null,
-            bool silhouette = false,
-            Sprite sprite = null,
-            string iconId = null,
-            string glyph = null,
-            Color? glyphColor = null,
-            string badge = null,
-            string mark = null,
-            Color? stripe = null,
-            bool selected = false,
-            bool dim = false,
-            bool clickable = true
-        )
+        internal static bool Tile(Rect r, in TileContent tile)
         {
-            bool clicked = SignalSkin.Card(r, selected, clickable);
+            bool clicked = SignalSkin.Card(r, tile.selected, !tile.locked);
             // Picture on top, caption under it, both clear of the card's bottom lip.
             // With an element stripe on top, the picture starts below it with a little air between the two.
-            var art = stripe.HasValue
+            var art = tile.stripe.HasValue
                 ? new Rect(r.x + 8, r.y + 20, r.width - 16, r.height - 58)
                 : new Rect(r.x + 6, r.y + 6, r.width - 12, r.height - 44);
-            if (stripe.HasValue)
-                CozyGui.Box(new Rect(r.x + 8, r.y + 8, r.width - 16, 6), stripe.Value, 3);
-            if (picture)
+            if (tile.stripe.HasValue)
+                CozyGui.Box(new Rect(r.x + 8, r.y + 8, r.width - 16, 6), tile.stripe.Value, 3);
+            if (tile.picture)
             {
                 var color = GUI.color;
-                GUI.color = silhouette ? Color.black : Color.white;
-                GUI.DrawTexture(art, picture, ScaleMode.ScaleToFit, true);
+                GUI.color = tile.silhouette ? Color.black : Color.white;
+                GUI.DrawTexture(art, tile.picture, ScaleMode.ScaleToFit, true);
                 GUI.color = color;
             }
-            else if (glyph != null)
+            else if (tile.glyph != null)
             {
                 float s = Mathf.Min(art.width, art.height);
                 var circle = new Rect(art.center.x - s / 2, art.center.y - s / 2, s, s);
                 // Colour pixel icons stand on the card by themselves; the tinted disc only backs the letter fallback.
-                var icon = sprite ? sprite.texture : SignalSkin.Icon(iconId);
+                var icon = tile.sprite ? tile.sprite.texture : SignalSkin.Icon(tile.iconId);
                 if (icon)
-                    SignalSkin.DrawIcon(circle, icon, dim);
+                    SignalSkin.DrawIcon(circle, icon, tile.dim);
                 else
                 {
-                    CozyGui.Circle(circle, dim ? new Color(.82f, .78f, .7f) : glyphColor ?? SignalSkin.Gold);
+                    CozyGui.Circle(circle, tile.dim ? new Color(.82f, .78f, .7f) : tile.glyphColor ?? SignalSkin.Gold);
                     CozyGui.Title(
                         circle,
-                        glyph,
+                        tile.glyph,
                         22,
-                        dim ? SignalSkin.InkSoft : SignalSkin.Ink,
+                        tile.dim ? SignalSkin.InkSoft : SignalSkin.Ink,
                         TextAnchor.MiddleCenter,
                         true
                     );
@@ -115,24 +132,24 @@ namespace SignalHunter
             }
             SignalSkin.Text(
                 new Rect(r.x + 4, r.yMax - 38, r.width - 8, 26),
-                caption,
+                tile.caption,
                 14,
-                dim,
+                tile.dim,
                 TextAnchor.MiddleCenter,
-                !dim
+                !tile.dim
             );
-            if (!string.IsNullOrEmpty(badge))
+            if (!string.IsNullOrEmpty(tile.badge))
             {
                 var b = new Rect(r.xMax - 44, r.y + 6, 38, 22);
                 CozyGui.Box(b, SignalSkin.Track, 8);
-                CozyGui.Text(b, badge, 14, SignalSkin.Light, TextAnchor.MiddleCenter, true);
+                CozyGui.Text(b, tile.badge, 14, SignalSkin.Light, TextAnchor.MiddleCenter, true);
             }
-            if (!string.IsNullOrEmpty(mark))
+            if (!string.IsNullOrEmpty(tile.mark))
             {
                 // What the tile is in use for (taken along), at the corner opposite the count so that both are read.
                 var m = new Rect(r.x + 6, r.y + 6, 38, 22);
                 CozyGui.Box(m, SignalSkin.Gold, 8);
-                CozyGui.Text(m, mark, 14, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
+                CozyGui.Text(m, tile.mark, 14, SignalSkin.Ink, TextAnchor.MiddleCenter, true);
             }
             return clicked;
         }

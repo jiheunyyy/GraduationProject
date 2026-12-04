@@ -105,13 +105,16 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        item.displayName,
-                        sprite: item.icon,
-                        iconId: item.id,
-                        glyph: Glyph(item.displayName),
-                        glyphColor: new Color(.7f, .85f, .98f),
-                        badge: "×" + Count(item),
-                        selected: true
+                        new TileContent
+                        {
+                            caption = item.displayName,
+                            sprite = item.icon,
+                            iconId = item.id,
+                            glyph = Glyph(item.displayName),
+                            glyphColor = new Color(.7f, .85f, .98f),
+                            badge = "×" + Count(item),
+                            selected = true,
+                        }
                     )
                 )
                     details.ShowItem(item);
@@ -135,14 +138,17 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        item.displayName,
-                        sprite: item.icon,
-                        iconId: item.id,
-                        glyph: Glyph(item.displayName),
-                        glyphColor: new Color(.7f, .85f, .98f),
-                        badge: "×" + Count(item),
-                        mark: taken ? Words.equipment.carry : null,
-                        selected: taken
+                        new TileContent
+                        {
+                            caption = item.displayName,
+                            sprite = item.icon,
+                            iconId = item.id,
+                            glyph = Glyph(item.displayName),
+                            glyphColor = new Color(.7f, .85f, .98f),
+                            badge = "×" + Count(item),
+                            mark = taken ? Words.equipment.carry : null,
+                            selected = taken,
+                        }
                     )
                 )
                     details.ShowItem(item);
@@ -206,15 +212,18 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        item ? item.displayName : label,
-                        sprite: item ? item.icon : Catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.icon,
-                        iconId: item ? item.id : SignalIconId.Slot(slot),
-                        glyph: item ? Glyph(item.displayName) : "+",
-                        glyphColor: new Color(.82f, .86f, .95f),
-                        badge: item ? label : null,
-                        selected: item,
-                        dim: !item,
-                        clickable: equipped != null
+                        new TileContent
+                        {
+                            caption = item ? item.displayName : label,
+                            sprite = item ? item.icon : Catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.icon,
+                            iconId = item ? item.id : SignalIconId.Slot(slot),
+                            glyph = item ? Glyph(item.displayName) : "+",
+                            glyphColor = new Color(.82f, .86f, .95f),
+                            badge = item ? label : null,
+                            selected = item,
+                            dim = !item,
+                            locked = equipped == null,
+                        }
                     )
                 )
                     details.ShowGear(item, equipped.itemId, slot, true);
@@ -238,13 +247,16 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        item.displayName,
-                        sprite: item.icon,
-                        iconId: item.id,
-                        glyph: Glyph(item.displayName),
-                        glyphColor: new Color(.82f, .86f, .95f),
-                        badge: worn ? Words.equipment.worn : "×" + data.inventory.Count(item.id),
-                        selected: worn
+                        new TileContent
+                        {
+                            caption = item.displayName,
+                            sprite = item.icon,
+                            iconId = item.id,
+                            glyph = Glyph(item.displayName),
+                            glyphColor = new Color(.82f, .86f, .95f),
+                            badge = worn ? Words.equipment.worn : "×" + data.inventory.Count(item.id),
+                            selected = worn,
+                        }
                     )
                 )
                     details.ShowGear(item, item.id, item.equipmentSlot ? item.equipmentSlot.id : null, worn);
@@ -296,12 +308,15 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        o.name,
-                        sprite: o.icon,
-                        iconId: o.id,
-                        glyph: Glyph(o.name),
-                        glyphColor: o.color,
-                        badge: "×" + o.count
+                        new TileContent
+                        {
+                            caption = o.name,
+                            sprite = o.icon,
+                            iconId = o.id,
+                            glyph = Glyph(o.name),
+                            glyphColor = o.color,
+                            badge = "×" + o.count,
+                        }
                     )
                 )
                     details.ShowStack(o.id, o.icon, o.name, o.count, o.text);

@@ -518,17 +518,15 @@ namespace ArHunt
                     Color color = FloorObservationProcessor.Sample(data, width, ix, iy, out float spread);
                     // Shape and colour are judged separately: floor with an unusable colour is still floor.
                     var sample = FloorSampleFilter.Evaluate(
-                        c.data[ci],
-                        s.floorDepthConfidence,
-                        distance,
-                        .25f,
-                        s.floorScanRange,
-                        point,
-                        local.magnitude,
-                        s.mergeHeightTolerance,
-                        s.floorScanExtent,
-                        spread,
-                        s.floorColorSpread
+                        new FloorSample(c.data[ci], distance, point, local.magnitude, spread),
+                        new FloorSampleLimits(
+                            s.floorDepthConfidence,
+                            .25f,
+                            s.floorScanRange,
+                            s.mergeHeightTolerance,
+                            s.floorScanExtent,
+                            s.floorColorSpread
+                        )
                     );
                     if (!sample.Shape)
                         continue;

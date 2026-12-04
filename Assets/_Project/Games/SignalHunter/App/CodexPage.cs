@@ -75,14 +75,17 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        entry == null ? "???" : m.monster.displayName,
-                        portraits.Of(m.monster),
-                        entry == null,
-                        stripe: entry == null ? (Color?)null
-                            : m.element ? m.element.color
-                            : (Color?)null,
-                        dim: entry == null,
-                        clickable: entry != null
+                        new TileContent
+                        {
+                            caption = entry == null ? "???" : m.monster.displayName,
+                            picture = portraits.Of(m.monster),
+                            silhouette = entry == null,
+                            stripe = entry == null ? (Color?)null
+                                : m.element ? m.element.color
+                                : (Color?)null,
+                            dim = entry == null,
+                            locked = entry == null,
+                        }
                     )
                 )
                     details.ShowMonster(m, entry);
@@ -112,13 +115,16 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        cleared ? b.displayName : "???",
-                        portraits.Of(b.boss),
-                        !cleared,
-                        badge: string.Format(Words.common.stage, b.stage),
-                        stripe: cleared && b.element ? b.element.color : (Color?)null,
-                        dim: !cleared,
-                        clickable: cleared
+                        new TileContent
+                        {
+                            caption = cleared ? b.displayName : "???",
+                            picture = portraits.Of(b.boss),
+                            silhouette = !cleared,
+                            badge = string.Format(Words.common.stage, b.stage),
+                            stripe = cleared && b.element ? b.element.color : (Color?)null,
+                            dim = !cleared,
+                            locked = !cleared,
+                        }
                     )
                 )
                     details.ShowBoss(b, cleared);
@@ -153,14 +159,17 @@ namespace SignalHunter
                 if (
                     Tile(
                         r,
-                        available ? s.displayName : "???",
-                        sprite: available ? s.icon : null,
-                        iconId: available ? SignalIconId.Element(element ? element.id : null) : SignalIconId.Lock,
-                        glyph: available ? s.sequence.Length.ToString() : "?",
-                        glyphColor: element ? element.color : new Color(.9f, .88f, .82f),
-                        badge: available ? null : locked,
-                        stripe: available && element ? element.color : (Color?)null,
-                        dim: !available
+                        new TileContent
+                        {
+                            caption = available ? s.displayName : "???",
+                            sprite = available ? s.icon : null,
+                            iconId = available ? SignalIconId.Element(element ? element.id : null) : SignalIconId.Lock,
+                            glyph = available ? s.sequence.Length.ToString() : "?",
+                            glyphColor = element ? element.color : new Color(.9f, .88f, .82f),
+                            badge = available ? null : locked,
+                            stripe = available && element ? element.color : (Color?)null,
+                            dim = !available,
+                        }
                     )
                 )
                     details.ShowSpell(s);

@@ -175,18 +175,21 @@ namespace SignalHunter
                     if (
                         Tile(
                             r,
-                            name,
-                            sprite: recipe.icon ? recipe.icon
-                                : recipe.resultSpell ? recipe.resultSpell.icon
-                                : recipe.resultItem.icon,
-                            iconId: recipe.resultSpell
-                                ? SignalIconId.Element(recipe.resultSpell.elementId)
-                                : recipe.resultItem.id,
-                            glyph: Glyph(name),
-                            glyphColor: new Color(1f, .84f, .5f),
-                            badge: recipe.resultAmount > 1 ? "×" + recipe.resultAmount : null,
-                            selected: Workbench.Selected == recipe,
-                            dim: !ready
+                            new TileContent
+                            {
+                                caption = name,
+                                sprite = recipe.icon ? recipe.icon
+                                    : recipe.resultSpell ? recipe.resultSpell.icon
+                                    : recipe.resultItem.icon,
+                                iconId = recipe.resultSpell
+                                    ? SignalIconId.Element(recipe.resultSpell.elementId)
+                                    : recipe.resultItem.id,
+                                glyph = Glyph(name),
+                                glyphColor = new Color(1f, .84f, .5f),
+                                badge = recipe.resultAmount > 1 ? "×" + recipe.resultAmount : null,
+                                selected = Workbench.Selected == recipe,
+                                dim = !ready,
+                            }
                         )
                     )
                     {

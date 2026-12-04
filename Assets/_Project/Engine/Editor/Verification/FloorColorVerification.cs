@@ -196,34 +196,24 @@ namespace ArHunt.Editor
             Check(Mathf.Abs(slow.Gains.y - 1) < .1f, "update rate limits the per-frame change");
 
             // 6. Sample filter: shape and colour are independent.
-            var busy = FloorSampleFilter.Evaluate(
-                255,
-                192,
-                1,
-                .25f,
-                3,
-                new Vector3(.3f, 0, .3f),
-                1,
-                .05f,
-                20,
-                .4f,
-                .15f
-            );
+            // Confidence 192, 0.25-3 m, 5 cm of height, a 20 m square, colour spread up to 0.15.
+            var limits = new FloorSampleLimits(192, .25f, 3, .05f, 20, .15f);
+            var busy = FloorSampleFilter.Evaluate(new FloorSample(255, 1, new Vector3(.3f, 0, .3f), 1, .4f), limits);
             Check(busy.Shape && !busy.Color, "a busy colour patch is still floor (shape passes, colour fails)");
             Check(
-                !FloorSampleFilter.Evaluate(100, 192, 1, .25f, 3, Vector3.zero, 1, .05f, 20, 0, .15f).Shape,
+                !FloorSampleFilter.Evaluate(new FloorSample(100, 1, Vector3.zero, 1, 0), limits).Shape,
                 "low depth confidence fails shape"
             );
             Check(
-                !FloorSampleFilter.Evaluate(255, 192, 1, .25f, 3, new Vector3(0, .2f, 0), 1, .05f, 20, 0, .15f).Shape,
+                !FloorSampleFilter.Evaluate(new FloorSample(255, 1, new Vector3(0, .2f, 0), 1, 0), limits).Shape,
                 "a point above the floor fails shape"
             );
             Check(
-                !FloorSampleFilter.Evaluate(255, 192, 4, .25f, 3, Vector3.zero, 4, .05f, 20, 0, .15f).Shape,
+                !FloorSampleFilter.Evaluate(new FloorSample(255, 4, Vector3.zero, 4, 0), limits).Shape,
                 "out of range fails shape"
             );
             Check(
-                FloorSampleFilter.Evaluate(255, 192, 1, .25f, 3, Vector3.zero, 1, .05f, 20, .05f, .15f).Color,
+                FloorSampleFilter.Evaluate(new FloorSample(255, 1, Vector3.zero, 1, .05f), limits).Color,
                 "a uniform patch passes colour"
             );
 

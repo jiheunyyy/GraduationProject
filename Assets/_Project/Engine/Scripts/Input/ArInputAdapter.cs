@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using ArHunt.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -102,7 +103,7 @@ namespace ArHunt
                     && Time.realtimeSinceStartupAsDouble - lostSince > 2
                     && Time.realtimeSinceStartupAsDouble > nextRecovery
                 )
-                    RecoverAnchor();
+                    Watch(RecoverAnchor(), "anchor recovery");
                 // Keep the board horizontal and metre-scaled while accepting anchor translation/yaw corrections.
                 // FloorOffset is the scanner's soft correction onto the floor the depth points actually show.
                 boardRoot.SetPositionAndRotation(
@@ -126,6 +127,10 @@ namespace ArHunt
         Vector3 startPosition;
         float startYaw;
         ARPlaneManager planes;
+
+        /// <summary>The scene's plane manager, looked for once it is first needed; null while there is none.</summary>
+        ARPlaneManager Planes => planes ? planes : planes = FindAnyObjectByType<ARPlaneManager>();
+
         public bool AutoPlacing => autoPlace && !BoardPlaced;
 
         public void PlaceAtStart()
@@ -154,9 +159,12 @@ namespace ArHunt
             }
             Say(BoardSetup.FloorBelowFound, "바닥을 찾았어요.");
             LogPlanes(floorY);
-            PlaceAt(
-                new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)),
-                floorPlane
+            Watch(
+                PlaceAt(
+                    new Pose(new Vector3(startPosition.x, floorY, startPosition.z), Quaternion.Euler(0, startYaw, 0)),
+                    floorPlane
+                ),
+                "board placement"
             );
         }
 
@@ -188,9 +196,7 @@ namespace ArHunt
                         return true;
                     }
             // Fallback: the lowest upward-facing plane at least 0.4 m below the phone.
-            if (!planes)
-                planes = FindAnyObjectByType<ARPlaneManager>();
-            if (!planes)
+            if (!Planes)
                 return false;
             bool found = false;
             float lowest = float.PositiveInfinity;
@@ -224,9 +230,7 @@ namespace ArHunt
         bool LowestLargePlane(float below, out ARPlane plane)
         {
             plane = null;
-            if (!planes)
-                planes = FindAnyObjectByType<ARPlaneManager>();
-            if (!planes)
+            if (!Planes)
                 return false;
             float lowest = float.PositiveInfinity;
             foreach (var candidate in planes.trackables)
@@ -252,9 +256,7 @@ namespace ArHunt
         /// <summary>The widest tracked upward plane within <paramref name="tolerance"/> of a world height, or null.</summary>
         public ARPlane PlaneNearHeight(float worldY, float tolerance)
         {
-            if (!planes)
-                planes = FindAnyObjectByType<ARPlaneManager>();
-            if (!planes)
+            if (!Planes)
                 return null;
             ARPlane best = null;
             float widest = -1;
@@ -326,9 +328,7 @@ namespace ArHunt
         /// <summary>Every upward plane, to see a wrong or still unrefined floor plane in the device log.</summary>
         public string PlaneSummary()
         {
-            if (!planes)
-                planes = FindAnyObjectByType<ARPlaneManager>();
-            if (!planes)
+            if (!Planes)
                 return "none";
             var text = new System.Text.StringBuilder();
             foreach (var p in planes.trackables)
@@ -346,7 +346,7 @@ namespace ArHunt
         /// Floor correction from the scanner: re-place the board <paramref name="dy"/> metres higher (or lower) when the
         /// depth points show the real floor is not where the first AR plane put it.
         /// </summary>
-        async void RecoverAnchor()
+        async Task RecoverAnchor()
         {
             recovering = true;
             nextRecovery = Time.realtimeSinceStartupAsDouble + 5;
@@ -360,7 +360,7 @@ namespace ArHunt
             }
         }
 
-        public async System.Threading.Tasks.Task<bool> ShiftBoardAsync(
+        public async Task<bool> ShiftBoardAsync(
             float dy,
             System.Func<bool> stillCurrent = null,
             ARPlane plane = null
@@ -448,9 +448,7 @@ namespace ArHunt
         {
             if (planesHidden)
                 return;
-            if (!planes)
-                planes = FindAnyObjectByType<ARPlaneManager>();
-            if (!planes)
+            if (!Planes)
                 return;
             planesHidden = true;
             planes.trackablesChanged.AddListener(OnPlanesChanged);
@@ -501,10 +499,20 @@ namespace ArHunt
         public void PlaceBoard()
         {
             if (HasSurface)
-                PlaceAt(surface);
+                Watch(PlaceAt(surface), "board placement");
         }
 
-        async void PlaceAt(Pose pose, ARPlane plane = null)
+        /// <summary>
+        /// Lets a board task run without waiting for it. Nothing awaits these tasks, so a failure that escaped one would
+        /// go unseen: it is written to the log here.
+        /// </summary>
+        static void Watch(Task task, string what) =>
+            task.ContinueWith(
+                failed => Debug.LogError($"[BoardSetup] {what} failed: {failed.Exception.GetBaseException()}"),
+                TaskContinuationOptions.OnlyOnFaulted
+            );
+
+        async Task PlaceAt(Pose pose, ARPlane plane = null)
         {
             if (BoardPlaced || Placing || !anchors || anchors.subsystem == null || !anchors.subsystem.running)
                 return;

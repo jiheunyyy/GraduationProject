@@ -83,22 +83,22 @@ namespace SignalHunter
             craftedAt = -1;
         }
 
+        /// <summary>What a celebration sheet says: its picture, the two lines under it, and the rows of what was gained under a caption.</summary>
+        struct CelebrationSheet
+        {
+            public Texture2D picture;
+            public string title,
+                subtitle,
+                caption;
+            public List<ResultRow> rows;
+        }
+
         /// <summary>
         /// The level up's screen: the page dims, the picture drops in among stars that twinkle out of step, the
         /// title and the line under it are written like the game's title, and the rows stand in a list on a
         /// sheet. Returns true on the touch that closes it (not taken at once: the touch that opened it must not).
         /// </summary>
-        bool DrawCelebration(
-            float w,
-            float h,
-            float age,
-            Texture2D picture,
-            string title,
-            string subtitle,
-            string caption,
-            List<ResultRow> rows,
-            ref Vector2 scroll
-        )
+        bool DrawCelebration(float w, float h, float age, in CelebrationSheet sheet, ref Vector2 scroll)
         {
             // Dark enough that a busy page under it (the workbench) does not show through the words.
             if (Event.current.type == EventType.Repaint)
@@ -106,13 +106,13 @@ namespace SignalHunter
             const float pad = ResultPad;
             float x = 24,
                 width = w - 48,
-                list = ListHeight(rows.Count, 6),
+                list = ListHeight(sheet.rows.Count, 6),
                 height = pad + list + pad + 6;
             float top = Mathf.Max(CozyGui.SafeTop + 40, (h - (300 + height)) * .5f);
             float drop = age < .35f ? (1 - age / .35f) * -40 : 0,
                 centre = w * .5f,
                 emblem = top + drop;
-            SignalSkin.DrawIcon(new Rect(centre - 48, emblem, 96, 96), picture);
+            SignalSkin.DrawIcon(new Rect(centre - 48, emblem, 96, 96), sheet.picture);
             (float dx, float dy, float size, float phase)[] stars =
             {
                 (-118, 14, 5, 0),
@@ -133,22 +133,22 @@ namespace SignalHunter
                     new Color(SignalSkin.Gold.r, SignalSkin.Gold.g, SignalSkin.Gold.b, glow)
                 );
             }
-            SignalSkin.Outlined(new Rect(0, top + 104, w, 70), title, 56, SignalSkin.Gold, SignalSkin.TitleOutline, 3);
+            SignalSkin.Outlined(new Rect(0, top + 104, w, 70), sheet.title, 56, SignalSkin.Gold, SignalSkin.TitleOutline, 3);
             SignalSkin.Outlined(
                 new Rect(0, top + 176, w, 40),
-                subtitle,
+                sheet.subtitle,
                 28,
                 SignalSkin.Light,
                 SignalSkin.TitleOutline,
                 2
             );
-            if (rows.Count > 0)
+            if (sheet.rows.Count > 0)
             {
                 var panel = new Rect(x, top + 236, width, height);
                 SignalSkin.Panel(panel);
-                DrawList(x + pad, panel.y + pad, width - pad * 2, caption, rows, 6, ref scroll);
+                DrawList(x + pad, panel.y + pad, width - pad * 2, sheet.caption, sheet.rows, 6, ref scroll);
             }
-            float hint = top + 236 + (rows.Count > 0 ? height : 0) + 16;
+            float hint = top + 236 + (sheet.rows.Count > 0 ? height : 0) + 16;
             if (age > .6f && Mathf.Repeat(age, 1.1f) < .75f)
                 SignalSkin.Outlined(
                     new Rect(0, hint, w, 34),
@@ -204,11 +204,14 @@ namespace SignalHunter
                     w,
                     h,
                     Time.unscaledTime - levelUpAt,
-                    picture,
-                    Words.common.levelUp,
-                    $"Lv.{levelUpFrom}  →  Lv.{levelUpTo}",
-                    Words.levelUp.gained,
-                    levelUpRows,
+                    new CelebrationSheet
+                    {
+                        picture = picture,
+                        title = Words.common.levelUp,
+                        subtitle = $"Lv.{levelUpFrom}  →  Lv.{levelUpTo}",
+                        caption = Words.levelUp.gained,
+                        rows = levelUpRows,
+                    },
                     ref levelUpScroll
                 )
             )
