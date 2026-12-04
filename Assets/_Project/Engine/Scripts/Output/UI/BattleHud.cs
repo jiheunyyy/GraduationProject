@@ -3,31 +3,6 @@ using UnityEngine;
 
 namespace ArHunt
 {
-    /// <summary>A product front end that draws the battle screen itself; without one the shared BattleHud is used.</summary>
-    public interface IBattleFrontEnd
-    {
-        void DrawBattle(BossBattleController battle);
-    }
-
-    /// <summary>A product front end that draws the end of a hunt itself; without one the shared result card is used.</summary>
-    public interface IHuntResultFrontEnd
-    {
-        /// <summary>Called inside the HUD's GUI pass (CozyGui units), once the catch or the escape has played out.</summary>
-        void DrawHuntResult(Core.HuntRound round, float width, float height);
-    }
-
-    /// <summary>
-    /// A product front end that draws the settings popup itself, wherever it is opened (its menu, a hunt, a battle);
-    /// without one the shared settings card is used. Opening, closing and pausing stay with FlowHud.
-    /// </summary>
-    public interface ISettingsFrontEnd
-    {
-        void OnSettingsOpened();
-
-        /// <summary>Called inside a GUI pass (CozyGui units) while FlowHud.SettingsOpen.</summary>
-        void DrawSettings(float width, float height);
-    }
-
     public sealed class BattleHud
     {
         Vector2 rewardScroll;
