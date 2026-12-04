@@ -39,9 +39,9 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | 위치 | 파일 수 | 줄 수 | 내용 |
 |---|---|---|---|
 | `Engine/Scripts/Core` | 75 | 약 13,000 | 규칙 |
-| `Engine/Scripts/App` | 28 | 약 4,600 | 플레이 세션 |
+| `Engine/Scripts/App` | 29 | 약 4,600 | 플레이 세션 |
 | `Engine/Scripts/Input` | 19 | 약 5,000 | 입력 |
-| `Engine/Scripts/Output` | 60 | 약 13,800 | 출력 |
+| `Engine/Scripts/Output` | 65 | 약 13,900 | 출력 |
 | `Engine/Scripts/Combat` | 16 | 약 1,900 | 전투 데이터와 진행 |
 | `Games/SignalHunter/App` | 42 | 약 9,200 | 시그널 헌터 |
 
@@ -94,9 +94,11 @@ Core의 정의에는 규칙이 읽는 값만 있습니다. 바이옴은 이름·
 | `RoundSettlement` | 라운드가 끝났을 때의 점수, 기록, 경험치 통지 |
 | `FieldQuestCapabilities` | 준비한 필드에서 낼 수 있는 퀘스트 조건의 판정 |
 
+플레이어가 보는 화면도 세션 전체를 받지 않습니다. 퀘스트 패널, 기록 화면, 결과 화면, 설정 팝업, 도구 패널은 각각 `IQuestSession`, `IRecordsSession`, `IResultSession`, `ISettingsSession`, `IToolSession`을 받습니다. 인터페이스마다 그 화면이 읽는 값과 누를 수 있는 동작만 적혀 있어서, 화면이 세션의 무엇에 기대는지가 인터페이스 선언에 드러납니다. 예를 들어 결과 화면이 세션에 시킬 수 있는 일은 다시 하기, 기록 열기, 첫 화면으로 가기 세 가지입니다. `HuntSession`이 다섯 인터페이스를 구현하고, 세션에 같은 이름으로 없던 멤버는 `HuntSessionScreens.cs`에 명시적으로 구현해 두었습니다. 씬에서 연결하는 보드 뷰와 HUD는 직렬화된 비공개 필드이고, 바깥에서는 읽기 전용 속성 `BoardView`, `Hud`로 읽습니다. 값을 넣는 것은 씬을 만드는 에디터 코드(`HuntSceneSetup`)뿐입니다.
+
 이 부품들은 세션을 붙들고 있지 않습니다. 필요한 순간에 "지금의 격자, 라운드, 플레이어 위치" 같은 값 묶음(`ToolContext`, `FieldObjectContext`, `FieldLayerContext`)을 받아 일하고, 자기 상태는 자기가 갖습니다. 기기의 장비와 화면을 직접 다루는 `HuntPlatform`만 세션을 참조합니다.
 
-`HuntSession`에 남은 것은 조립(`Awake`)과 순서(`Update`)입니다. 이 둘은 문장의 순서 자체가 동작입니다. 예를 들어 깊이 입력은 도구보다 먼저 만들어져야 하고, 한 프레임 안에서는 입력 확인 → 라운드 진행 → 소리 → 화면의 순서가 지켜져야 합니다. 그래서 여러 컴포넌트로 흩지 않고 한 클래스에 두되, 이름 붙은 단계로 나누고 파일을 여섯 개로 갈라 읽기 쉽게 했습니다. 파일 구성은 [엔진 README](../Assets/_Project/Engine/README.md)에 있습니다.
+`HuntSession`에 남은 것은 조립(`Awake`)과 순서(`Update`)입니다. 이 둘은 문장의 순서 자체가 동작입니다. 예를 들어 깊이 입력은 도구보다 먼저 만들어져야 하고, 한 프레임 안에서는 입력 확인 → 라운드 진행 → 소리 → 화면의 순서가 지켜져야 합니다. 그래서 여러 컴포넌트로 흩지 않고 한 클래스에 두되, 이름 붙은 단계로 나누고 파일을 일곱 개로 갈라 읽기 쉽게 했습니다. 파일 구성은 [엔진 README](../Assets/_Project/Engine/README.md)에 있습니다.
 
 ## 게임과 엔진의 경계
 
@@ -189,6 +191,7 @@ Core의 정의에는 규칙이 읽는 값만 있습니다. 바이옴은 이름·
 숨기지 않고 적어 둡니다.
 
 - **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 한 클래스가 관리합니다. AR 세션 켜기, 바닥 스캔, 기준점 배치처럼 한 플랫폼에만 있는 흐름은 `HuntPlatform`의 능력을 묻는 조건문으로 세션 안에 남아 있습니다.
+- **세션 전체를 받는 화면이 남아 있습니다.** 화면을 고르고 조립하는 HUD(`HuntHud`, `PhoneHuntHud`, `DesktopHuntHud`, `FlowHud`)와 개발자 시험 패널·진단 보고(`DepthTestPanel`, `FloorScanPanel`, `HapticTestPanel`, `LightingDebugPanel`, `HuntDebugReport`, `VirtualMaterialTrial`)는 `HuntSession`을 그대로 받습니다. 앞쪽은 여러 화면에 세션을 나눠 주는 자리이고, 뒤쪽은 세션의 내부를 들여다보는 것이 목적인 화면입니다. 씬에서 연결하는 나머지 필드(`boardRoot`, `desktopRig`, `arRig`, `arSession`, `desktopInput`, `arInput`, `audioOutput`, `settings`)도 공개 필드 그대로입니다.
 - **메뉴 간 공유 상태가 남아 있습니다.** `SignalHunterApp`에서 현재 페이지, 선택한 탭, 알림 문구를 여러 화면이 함께 씁니다.
 - **검증 한 곳은 아직 비공개 멤버를 이름으로 찾습니다.** `BehaviourVerification`이 구멍 반경이 비정상적으로 커진 상황을 만들려고 읽기 전용 필드 `HuntNavigation.holeRadius`를 덮어씁니다. 이름 조회를 없애려면 규칙 코드의 `readonly`를 떼야 해서 그대로 둡니다. Unity 패키지의 비공개 멤버를 부르는 3곳(`VerifyArOcclusion`, `VerifyFieldMainLight`)도 패키지 쪽 코드라 그대로입니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
