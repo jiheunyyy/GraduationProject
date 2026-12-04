@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_oni_club
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: oni_club
   displayName: "\uB3C4\uAE68\uBE44 \uBC29\uB9DD\uC774"
   description: "\uD478\uB978 \uB3C4\uAE68\uBE44\uC758 \uBFD4\uB85C \uB9CC\uB4E0 \uBC29\uB9DD\uC774. \uBAA8\uB4E0 \uB9C8\uBC95\uC774 \uC138\uC9C4\uB2E4."

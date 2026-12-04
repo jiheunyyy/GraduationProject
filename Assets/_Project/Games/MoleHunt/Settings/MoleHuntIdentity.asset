@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d469fff1d40350b41b8a61db1a9a1e3f, type: 3}
   m_Name: MoleHuntIdentity
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.GameIdentity
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.GameIdentity
   title: "\uB450\uB354\uC9C0 \uBAB0\uC774"
   englishTitle: Mole Hunt
   storageFolder: MoleHunt

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb5aa7fd7b1831b4dae46de37a07b03a, type: 3}
   m_Name: GameSettings
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.GameSettings
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.GameSettings
   text: {fileID: 11400000, guid: 8123b4e2021847a47bb31e9aad698a1e, type: 2}
   testBoss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
   huntTarget: {fileID: 11400000, guid: 5e857b2310ea7004886934a60aca2bbe, type: 2}

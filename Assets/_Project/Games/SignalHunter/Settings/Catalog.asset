@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 28f7702329e0b794092567f9e735741b, type: 3}
   m_Name: Catalog
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.SignalHunterCatalog
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.SignalHunterCatalog
   presentation:
     typeface: {fileID: 12800000, guid: 1c90e5bbd98440479dd4caedb4612f7a, type: 3}
     fontLicense: {fileID: 4900000, guid: a8577a792bbf7574090cf0ad633a43b0, type: 3}

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_spark_wand
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: spark_wand
   displayName: "\uBC88\uAC1C \uC9C0\uD321\uC774"
   description: "\uBC88\uAC1C \uAE43\uD138\uC744 \uAC10\uC740 \uC9C0\uD321\uC774. \uBC88\uAC1C \uB9C8\uBC95\uC774 \uC138\uC9C4\uB2E4."

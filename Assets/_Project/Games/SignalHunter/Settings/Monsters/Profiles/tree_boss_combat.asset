@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b4e0ebef9fff2984b826506e9259b7b7, type: 3}
   m_Name: tree_boss_combat
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterCombatProfile
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.MonsterCombatProfile
   counterattacks: 1
   prefab: {fileID: 189359709112965003, guid: aaf2c57de84e13c4c9a23d1f168e1e6d, type: 3}
   health: 480

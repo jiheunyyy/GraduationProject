@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
   m_Name: skeleton_boss
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterDefinition
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.MonsterDefinition
   id: skeleton_boss
   displayName: "\uD574\uACE8 \uBCD1\uC0AC"
   prefab: {fileID: 2522836864440809558, guid: b0689609d49dedc42bc46718fb4be6f2, type: 3}

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf82452f2b5940046bd09aec476cf891, type: 3}
   m_Name: DefaultLoadout
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.ItemLoadout
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.ItemLoadout
   supplies:
   - item: {fileID: 11400000, guid: e2041f493bfa2a24c888727da0295ba8, type: 2}
     count: 1

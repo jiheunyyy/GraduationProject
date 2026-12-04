@@ -254,7 +254,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8fd1cd5ed1fab8a4b995f0bdb65ea3bc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.ArInputAdapter
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.ArInputAdapter
   playerCamera: {fileID: 169381175}
   raycasts: {fileID: 169381176}
   anchors: {fileID: 169381178}
@@ -396,7 +396,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f7bf45c86bd3c974eaf5beee7142c135, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.HuntHud
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.HuntHud
   bootstrap: {fileID: 705647473}
   PhonePreview: 0
 --- !u!114 &705647473
@@ -410,7 +410,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 615b8c1fcc057234daa7d69d3ec978fb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.HuntSession
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.HuntSession
   settings: {fileID: 11400000, guid: e81d1da3db9316f4db92ddfcd494a170, type: 2}
   gameIdentity: {fileID: 11400000, guid: 06da27c0e5c90254bacdebbb92496825, type: 2}
   ExtraCredits: 
@@ -483,7 +483,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2c352f6b161e0b489b327171563528f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.BoardView
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.BoardView
   floorMaterial: {fileID: 2100000, guid: ba15497c847f3924aa338ef35e235f75, type: 2}
   observedMaterial: {fileID: 2100000, guid: 3ccfe589fc433fc4686cb2e730d2afee, type: 2}
   walkableMaterial: {fileID: 2100000, guid: 106d679a262924d4984f1809c2971241, type: 2}
@@ -584,7 +584,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f7d0f3a5432435146a2c904294bc8f51, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.DesktopInputAdapter
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.DesktopInputAdapter
   playerCamera: {fileID: 351255297}
 --- !u!4 &1515250780
 Transform:
@@ -645,7 +645,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f91ff646a3aa6ad46a275440b402a565, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.AudioOutput
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.AudioOutput
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

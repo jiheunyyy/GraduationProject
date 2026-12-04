@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
   m_Name: Recipe_frost_wand
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.RecipeDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.RecipeDefinition
   id: frost_wand_recipe
   displayName: "\uC5BC\uC74C \uC9C0\uD321\uC774 \uC81C\uC791\uBC95"
   description: 

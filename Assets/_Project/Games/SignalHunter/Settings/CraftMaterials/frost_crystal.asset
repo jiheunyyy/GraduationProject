@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d8db4aa96529614b879a8b7aa4bcea8, type: 3}
   m_Name: frost_crystal
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.MaterialAsset
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.MaterialAsset
   id: frost_crystal
   displayName: "\uC11C\uB9AC \uACB0\uC815"
   description: "\uC194\uBC29\uC6B8\uB3FC\uC9C0\uC758 \uC194\uBC29\uC6B8\uC5D0 \uB9FA\uD600 \uC788\uB358 \uC5BC\uC74C. \uC880\uCC98\uB7FC \uB179\uC9C0 \uC54A\uB294\uB2E4."

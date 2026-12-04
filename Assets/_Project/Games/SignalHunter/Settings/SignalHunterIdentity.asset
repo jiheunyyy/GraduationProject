@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d469fff1d40350b41b8a61db1a9a1e3f, type: 3}
   m_Name: SignalHunterIdentity
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.GameIdentity
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.GameIdentity
   title: "\uB4E4\uC5B4\uB77C! AR \uC2DC\uADF8\uB110 \uD5CC\uD130"
   englishTitle: Listen Up! AR Signal Hunter
   storageFolder: SignalHunter

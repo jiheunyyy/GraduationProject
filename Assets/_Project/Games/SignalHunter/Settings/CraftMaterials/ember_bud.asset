@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d8db4aa96529614b879a8b7aa4bcea8, type: 3}
   m_Name: ember_bud
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.MaterialAsset
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.MaterialAsset
   id: ember_bud
   displayName: "\uBD88\uC528 \uAF43\uBD09\uC624\uB9AC"
   description: "\uC8FC\uBA39\uCC14\uB808\uAC00 \uC950\uACE0 \uC788\uB358 \uBD09\uC624\uB9AC. \uC18D\uC5D0 \uBD88\uC528\uAC00 \uB0A8\uC544 \uC788\uB2E4."

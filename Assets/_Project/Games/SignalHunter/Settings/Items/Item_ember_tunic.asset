@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_ember_tunic
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: ember_tunic
   displayName: "\uBD88\uC528 \uC637"
   description: "\uBD88\uC528 \uAF43\uBD09\uC624\uB9AC\uB85C \uBB3C\uB4E4\uC778 \uC637. \uBD88 \uC18D\uC131 \uBC29\uC5B4\uAD6C."

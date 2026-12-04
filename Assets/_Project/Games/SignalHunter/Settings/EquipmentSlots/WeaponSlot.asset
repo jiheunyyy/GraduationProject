@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: deb4f034f179310418fc480b3afaa1f3, type: 3}
   m_Name: WeaponSlot
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.EquipmentSlotDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.EquipmentSlotDefinition
   id: weapon
   displayName: "\uBB34\uAE30"
   icon: {fileID: 21300000, guid: 959fc10a94c1f824a9a2759bc986b4d3, type: 3}

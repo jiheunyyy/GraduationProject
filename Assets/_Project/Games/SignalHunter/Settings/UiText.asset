@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb431f21d0861064c86d7a733588f86e, type: 3}
   m_Name: UiText
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.UiText
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.UiText
   common:
     cancel: "\uCDE8\uC18C"
     records: "\uB0B4 \uAE30\uB85D"

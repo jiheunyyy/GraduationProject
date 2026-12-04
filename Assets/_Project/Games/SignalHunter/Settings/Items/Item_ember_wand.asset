@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_ember_wand
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: ember_wand
   displayName: "\uBD88 \uC9C0\uD321\uC774"
   description: "\uBD88\uC528 \uAF43\uBD09\uC624\uB9AC\uB97C \uC5B9\uC740 \uC9C0\uD321\uC774. \uBD88 \uB9C8\uBC95\uC774 \uC138\uC9C4\uB2E4."

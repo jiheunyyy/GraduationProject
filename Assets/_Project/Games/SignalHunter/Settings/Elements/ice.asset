@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2f406143a7181f4394403ba6fae2935, type: 3}
   m_Name: ice
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ElementDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ElementDefinition
   id: ice
   displayName: "\uC5BC\uC74C"
   color: {r: 0.62, g: 0.84, b: 0.98, a: 1}

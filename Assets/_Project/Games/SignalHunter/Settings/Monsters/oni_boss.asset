@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
   m_Name: oni_boss
-  m_EditorClassIdentifier: Assembly-CSharp::ArHunt.MonsterDefinition
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.MonsterDefinition
   id: oni_boss
   displayName: "\uD478\uB978 \uB3C4\uAE68\uBE44"
   prefab: {fileID: 5432967436837884496, guid: cd022a60e40affe48bdeb44c53cfe8cc, type: 3}

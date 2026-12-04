@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_skull_armor
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: skull_armor
   displayName: "\uD574\uACE8 \uAC11\uC637"
   description: "\uB0A1\uC740 \uD574\uACE8\uACFC \uD654\uC11D\uC73C\uB85C \uC9E0 \uAC11\uC637. \uB300\uC9C0 \uC18D\uC131 \uBC29\uC5B4\uAD6C."

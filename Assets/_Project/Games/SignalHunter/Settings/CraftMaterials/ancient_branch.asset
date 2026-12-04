@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d8db4aa96529614b879a8b7aa4bcea8, type: 3}
   m_Name: ancient_branch
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.MaterialAsset
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.MaterialAsset
   id: ancient_branch
   displayName: "\uACE0\uBAA9 \uAC00\uC9C0"
   description: "\uC131\uB09C \uACE0\uBAA9\uC774 \uD718\uB450\uB974\uB358 \uAC00\uC9C0. \uBD88\uC744 \uBD99\uC774\uBA74 \uC624\uB798 \uD0C4\uB2E4."

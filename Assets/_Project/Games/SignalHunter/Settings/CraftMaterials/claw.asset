@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d8db4aa96529614b879a8b7aa4bcea8, type: 3}
   m_Name: claw
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.MaterialAsset
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.MaterialAsset
   id: claw
   displayName: "\uB2E8\uB2E8\uD55C \uBC1C\uD1B1"
   description: "\uAD74\uC744 \uD30C\uB358 \uBC1C\uD1B1. \uC1E0\uBD99\uC774\uCC98\uB7FC \uB2E8\uB2E8\uD574\uC11C \uB3C4\uAD6C\uC758 \uB0A0\uB85C \uC4F4\uB2E4."

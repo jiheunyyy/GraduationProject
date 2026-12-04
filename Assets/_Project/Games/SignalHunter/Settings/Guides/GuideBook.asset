@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 644ec606d4934e348aa66682154ba7b5, type: 3}
   m_Name: GuideBook
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.GuideBook
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.GuideBook
   guideName: "\uAE38\uC7A1\uC774"
   manualName: "\uC124\uBA85\uC11C"
   continueHint: "\uD654\uBA74\uC744 \uB204\uB974\uBA74 \uB118\uC5B4\uAC00\uC694"

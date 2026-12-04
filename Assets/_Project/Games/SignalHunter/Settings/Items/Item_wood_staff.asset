@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_wood_staff
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: wood_staff
   displayName: "\uB098\uBB34 \uC9C0\uD321\uC774"
   description: "\uC190\uC5D0 \uC775\uC740 \uB098\uBB34 \uC9C0\uD321\uC774. \uBAA8\uB4E0 \uB9C8\uBC95\uC774 \uC870\uAE08 \uC138\uC9C4\uB2E4."

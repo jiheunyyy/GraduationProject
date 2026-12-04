@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2f406143a7181f4394403ba6fae2935, type: 3}
   m_Name: lightning
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ElementDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ElementDefinition
   id: lightning
   displayName: "\uBC88\uAC1C"
   color: {r: 1, g: 0.86, b: 0.35, a: 1}

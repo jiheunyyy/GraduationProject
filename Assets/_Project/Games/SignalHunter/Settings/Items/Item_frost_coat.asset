@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
   m_Name: Item_frost_coat
-  m_EditorClassIdentifier: Assembly-CSharp::SignalHunter.ItemDefinition
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
   id: frost_coat
   displayName: "\uC11C\uB9AC \uC678\uD22C"
   description: "\uC11C\uB9AC \uACB0\uC815\uC744 \uBC15\uC740 \uC678\uD22C. \uC5BC\uC74C \uC18D\uC131 \uBC29\uC5B4\uAD6C."
