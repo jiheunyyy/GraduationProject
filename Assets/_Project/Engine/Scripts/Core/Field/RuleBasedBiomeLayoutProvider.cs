@@ -33,15 +33,42 @@ namespace ArHunt.Core
             if (grid == null)
                 throw new ArgumentNullException(nameof(grid));
             s.Validate();
-            int n = grid.Count;
-            float cellArea = grid.CellSize * grid.CellSize;
-            var map = new int[n];
-            for (int i = 0; i < n; i++)
+            var map = new int[grid.Count];
+            for (int i = 0; i < map.Length; i++)
                 map[i] = -1;
             var patches = new List<BiomePatch>();
-            var log = new StringBuilder();
-            var random = new System.Random(seed);
-            // 1. Regions of the same confirmed material (4-connected, index order).
+            var regionCells = MaterialRegions(grid);
+            var candidates = CandidateRegions(grid, regionCells, s);
+            var log = new StringBuilder($"regions={regionCells.Count} candidates={candidates.Count}");
+            if (candidates.Count == 0 || definitions == null || definitions.Count == 0)
+                log.Append(" · no candidate region or no definitions");
+            else
+            {
+                var placing = new Placing(grid, navigation, definitions, s, new System.Random(seed), map, patches, log);
+                // 5~8 per candidate region, regions in index order.
+                foreach (int r in candidates)
+                {
+                    if (patches.Count >= s.MaximumPatches)
+                        break;
+                    placing.PlaceIn(r, regionCells[r]);
+                }
+                log.Append($" · patches={patches.Count}");
+            }
+            return new BiomeLayout(
+                map,
+                patches,
+                definitions,
+                seed,
+                regionCells.Count,
+                candidates.Count,
+                log.ToString()
+            );
+        }
+
+        /// <summary>1. Regions of the same confirmed material (4-connected, index order), each with its cells sorted.</summary>
+        static List<List<int>> MaterialRegions(FloorGrid grid)
+        {
+            int n = grid.Count;
             var region = new int[n];
             for (int i = 0; i < n; i++)
                 region[i] = -1;
@@ -76,7 +103,13 @@ namespace ArHunt.Core
                 cells.Sort();
                 regionCells.Add(cells);
             }
-            // 2. Regions big enough to need a biome.
+            return regionCells;
+        }
+
+        /// <summary>2. Regions big enough to need a biome: by area, or by their share of the playable floor.</summary>
+        static List<int> CandidateRegions(FloorGrid grid, List<List<int>> regionCells, BiomeSettings s)
+        {
+            float cellArea = grid.CellSize * grid.CellSize;
             var candidates = new List<int>();
             for (int r = 0; r < regionCells.Count; r++)
             {
@@ -88,61 +121,105 @@ namespace ArHunt.Core
                 )
                     candidates.Add(r);
             }
-            log.Append($"regions={regionCells.Count} candidates={candidates.Count}");
-            if (candidates.Count == 0 || definitions == null || definitions.Count == 0)
-                return new BiomeLayout(
-                    map,
-                    patches,
-                    definitions,
-                    seed,
-                    regionCells.Count,
-                    candidates.Count,
-                    log + " · no candidate region or no definitions"
-                );
-            // 3 + 4. Exclusions and route proximity, once for the whole grid.
-            var routes = Routes(navigation);
-            var excluded = new bool[n];
-            var score = new float[n];
-            for (int i = 0; i < n; i++)
+            return candidates;
+        }
+
+        /// <summary>
+        /// Steps 3 to 8 of one layout: the grid's exclusions and route scores, the cells already given away, and the
+        /// patches placed so far.
+        /// </summary>
+        sealed class Placing
+        {
+            readonly FloorGrid grid;
+            readonly IReadOnlyList<BiomeDefinition> definitions;
+            readonly BiomeSettings s;
+            readonly System.Random random;
+            readonly int[] map;
+            readonly List<BiomePatch> patches;
+            readonly StringBuilder log;
+            readonly List<List<Vector2>> routes;
+            readonly bool[] excluded;
+            readonly float[] score;
+            readonly float[] noise;
+
+            /// <summary>Patch cells plus their gap.</summary>
+            readonly bool[] taken;
+            readonly float cellArea;
+            readonly float minimumTraverse;
+            readonly int gapCells;
+
+            public Placing(
+                FloorGrid grid,
+                HuntNavigation navigation,
+                IReadOnlyList<BiomeDefinition> definitions,
+                BiomeSettings s,
+                System.Random random,
+                int[] map,
+                List<BiomePatch> patches,
+                StringBuilder log
+            )
             {
-                var p = grid.Centre(i);
-                foreach (var hole in navigation.Holes)
-                    if (Vector2.Distance(p, hole) < s.HoleExclusionRadius)
-                    {
-                        excluded[i] = true;
-                        break;
-                    }
-                if (!excluded[i])
-                    foreach (var o in navigation.Obstacles)
-                        if (Vector2.Distance(p, o) < s.ObstacleRadius)
+                this.grid = grid;
+                this.definitions = definitions;
+                this.s = s;
+                this.random = random;
+                this.map = map;
+                this.patches = patches;
+                this.log = log;
+                int n = grid.Count;
+                cellArea = grid.CellSize * grid.CellSize;
+                routes = Routes(navigation);
+                excluded = new bool[n];
+                score = new float[n];
+                ScoreCells(navigation);
+                minimumTraverse = MinimumTraverse();
+                noise = new float[n];
+                for (int i = 0; i < n; i++)
+                    noise[i] = (float)random.NextDouble();
+                gapCells = Mathf.CeilToInt(s.PatchGap / grid.CellSize);
+                taken = new bool[n];
+            }
+
+            /// <summary>3 + 4. Exclusions and route proximity, once for the whole grid.</summary>
+            void ScoreCells(HuntNavigation navigation)
+            {
+                for (int i = 0; i < excluded.Length; i++)
+                {
+                    var p = grid.Centre(i);
+                    foreach (var hole in navigation.Holes)
+                        if (Vector2.Distance(p, hole) < s.HoleExclusionRadius)
                         {
                             excluded[i] = true;
                             break;
                         }
-                float distance = RouteDistance(p, routes);
-                score[i] =
-                    distance <= s.RouteNear ? 1
-                    : distance >= s.RouteBand ? 0
-                    : 1 - (distance - s.RouteNear) / (s.RouteBand - s.RouteNear);
+                    if (!excluded[i])
+                        foreach (var o in navigation.Obstacles)
+                            if (Vector2.Distance(p, o) < s.ObstacleRadius)
+                            {
+                                excluded[i] = true;
+                                break;
+                            }
+                    float distance = RouteDistance(p, routes);
+                    score[i] =
+                        distance <= s.RouteNear ? 1
+                        : distance >= s.RouteBand ? 0
+                        : 1 - (distance - s.RouteNear) / (s.RouteBand - s.RouteNear);
+                }
             }
-            // The cheapest traverse any definition accepts (a slow biome needs less); ChooseBiome re-checks per definition.
-            float minimumTraverse = float.PositiveInfinity;
-            foreach (var d in definitions)
-                if (d != null && d.weight > 0)
-                    minimumTraverse = Mathf.Min(minimumTraverse, RequiredTraverse(s, d));
-            if (float.IsPositiveInfinity(minimumTraverse))
-                minimumTraverse = s.MoleSpeed * s.MinimumTraverseSeconds;
-            var noise = new float[n];
-            for (int i = 0; i < n; i++)
-                noise[i] = (float)random.NextDouble();
-            int gapCells = Mathf.CeilToInt(s.PatchGap / grid.CellSize);
-            var taken = new bool[n]; // patch cells plus their gap
-            // 5~8 per candidate region, regions in index order.
-            foreach (int r in candidates)
+
+            /// <summary>The cheapest traverse any definition accepts (a slow biome needs less); ChooseBiome re-checks per definition.</summary>
+            float MinimumTraverse()
             {
-                if (patches.Count >= s.MaximumPatches)
-                    break;
-                var cells = regionCells[r];
+                float minimum = float.PositiveInfinity;
+                foreach (var d in definitions)
+                    if (d != null && d.weight > 0)
+                        minimum = Mathf.Min(minimum, RequiredTraverse(s, d));
+                return float.IsPositiveInfinity(minimum) ? s.MoleSpeed * s.MinimumTraverseSeconds : minimum;
+            }
+
+            /// <summary>5 to 8 for one candidate region: draws centres and grows patches until the region's budget is used.</summary>
+            public void PlaceIn(int r, List<int> cells)
+            {
                 float regionArea = cells.Count * cellArea;
                 // A small qualifying region should still fit one smaller patch rather than lose all biomes.
                 float targetArea = TargetArea(regionArea, s);
@@ -153,33 +230,14 @@ namespace ArHunt.Core
                 float used = 0;
                 int placed = 0,
                     attempts = 0;
-                var inRegion = new bool[n];
+                var inRegion = new bool[excluded.Length];
                 foreach (int c in cells)
                     inRegion[c] = true;
                 while (placed < budget && patches.Count < s.MaximumPatches && attempts++ < budget * s.AttemptsPerPatch)
                 {
-                    // Candidate centres: in region, allowed, scored; weighted draw.
-                    float total = 0;
-                    var centres = new List<int>();
-                    foreach (int c in cells)
-                        if (!excluded[c] && !taken[c] && score[c] > 0)
-                        {
-                            centres.Add(c);
-                            total += score[c];
-                        }
-                    if (centres.Count == 0)
+                    int centre = DrawCentre(cells);
+                    if (centre < 0)
                         break;
-                    double pick = random.NextDouble() * total;
-                    int centre = centres[centres.Count - 1];
-                    foreach (int c in centres)
-                    {
-                        pick -= score[c];
-                        if (pick <= 0)
-                        {
-                            centre = c;
-                            break;
-                        }
-                    }
                     var patch = Grow(grid, centre, inRegion, excluded, taken, noise, score, targetArea / cellArea, s);
                     patch = Open(grid, patch, inRegion, excluded, taken, s.MinimumWidthCells);
                     patch = LargestComponent(grid, patch);
@@ -217,16 +275,29 @@ namespace ArHunt.Core
                     placed++;
                 }
             }
-            log.Append($" · patches={patches.Count}");
-            return new BiomeLayout(
-                map,
-                patches,
-                definitions,
-                seed,
-                regionCells.Count,
-                candidates.Count,
-                log.ToString()
-            );
+
+            /// <summary>A weighted draw among the region's cells that are allowed, free and scored; -1 when there is none.</summary>
+            int DrawCentre(List<int> cells)
+            {
+                float total = 0;
+                var centres = new List<int>();
+                foreach (int c in cells)
+                    if (!excluded[c] && !taken[c] && score[c] > 0)
+                    {
+                        centres.Add(c);
+                        total += score[c];
+                    }
+                if (centres.Count == 0)
+                    return -1;
+                double pick = random.NextDouble() * total;
+                foreach (int c in centres)
+                {
+                    pick -= score[c];
+                    if (pick <= 0)
+                        return c;
+                }
+                return centres[centres.Count - 1];
+            }
         }
 
         static List<List<Vector2>> Routes(HuntNavigation navigation)

@@ -190,20 +190,36 @@ namespace SignalHunter
             return errors;
         }
 
+        /// <summary>Refuses a catalog the game cannot run on, naming the first fault found.</summary>
         public void Validate(GameSettings settings)
         {
             new PlayerProgress(null, levelThresholds, baseHealth, healthPerLevel);
-            void Need(bool ok, string text)
-            {
-                if (!ok)
-                    throw new InvalidOperationException(text);
-            }
-            void Ids(IEnumerable<string> ids)
-            {
-                var set = new HashSet<string>();
-                foreach (var id in ids)
-                    Need(!string.IsNullOrWhiteSpace(id) && set.Add(id), "Missing or duplicate catalog ID: " + id);
-            }
+            ValidateTables(settings);
+            ValidateSlotsAndElements();
+            ValidateItems();
+            ValidateRecipes(settings);
+            ValidateMonsters(settings);
+            ValidateBosses();
+            ValidateStart();
+            ValidateSpells(settings);
+        }
+
+        static void Need(bool ok, string text)
+        {
+            if (!ok)
+                throw new InvalidOperationException(text);
+        }
+
+        static void NeedUniqueIds(IEnumerable<string> ids)
+        {
+            var set = new HashSet<string>();
+            foreach (var id in ids)
+                Need(!string.IsNullOrWhiteSpace(id) && set.Add(id), "Missing or duplicate catalog ID: " + id);
+        }
+
+        /// <summary>The lists exist, the spells and multipliers are sound, and no list repeats an ID.</summary>
+        void ValidateTables(GameSettings settings)
+        {
             Need(settings && settings.attackSpells, "Settings and spells required");
             Need(
                 elements != null
@@ -229,16 +245,20 @@ namespace SignalHunter
                     && weakMultiplier > 0,
                 "Invalid multipliers"
             );
-            Ids(elements.Select(x => x ? x.id : null));
-            Ids(materials.Select(x => x ? x.id : null));
-            Ids(items.Select(x => x ? x.id : null));
-            Ids(recipes.Select(x => x ? x.id : null));
-            Ids(monsters.Select(x => x?.monster ? x.monster.id : null));
-            Ids(equipmentSlots.Select(x => x ? x.id : null));
+            NeedUniqueIds(elements.Select(x => x ? x.id : null));
+            NeedUniqueIds(materials.Select(x => x ? x.id : null));
+            NeedUniqueIds(items.Select(x => x ? x.id : null));
+            NeedUniqueIds(recipes.Select(x => x ? x.id : null));
+            NeedUniqueIds(monsters.Select(x => x?.monster ? x.monster.id : null));
+            NeedUniqueIds(equipmentSlots.Select(x => x ? x.id : null));
             Need(
                 Enum.IsDefined(typeof(ArmorElementAggregation), armorElementAggregation),
                 "Invalid armor aggregation rule"
             );
+        }
+
+        void ValidateSlotsAndElements()
+        {
             foreach (var slot in equipmentSlots)
                 Need(
                     !string.IsNullOrWhiteSpace(slot.displayName)
@@ -264,6 +284,10 @@ namespace SignalHunter
                         && pairs.Add(r.attacker.id + ":" + r.defender.id),
                     "Invalid element relation"
                 );
+        }
+
+        void ValidateItems()
+        {
             foreach (var i in items)
             {
                 Need(Enum.IsDefined(typeof(ItemKind), i.kind), "Invalid item kind: " + i.id);
@@ -283,6 +307,10 @@ namespace SignalHunter
                     "Unregistered equipment slot: " + i.id
                 );
             }
+        }
+
+        void ValidateRecipes(GameSettings settings)
+        {
             foreach (var r in recipes)
             {
                 Need((r.resultSpell != null) != (r.resultItem != null), "Recipe needs exactly one result");
@@ -307,34 +335,40 @@ namespace SignalHunter
                         "Invalid ingredient"
                     );
             }
-            void Drops(MaterialDrop[] drops, RecipeDrop[] recipeDrops)
-            {
-                Need(drops != null && recipeDrops != null, "Drop lists cannot be null");
-                var m = new HashSet<MaterialAsset>();
-                foreach (var d in drops)
-                    Need(
-                        d != null
-                            && materials.Contains(d.material)
-                            && m.Add(d.material)
-                            && d.minimum >= 1
-                            && d.maximum >= d.minimum
-                            && Finite(d.chance)
-                            && d.chance >= 0
-                            && d.chance <= 1,
-                        "Invalid material drop"
-                    );
-                var r = new HashSet<RecipeDefinition>();
-                foreach (var d in recipeDrops)
-                    Need(
-                        d != null
-                            && recipes.Contains(d.recipe)
-                            && r.Add(d.recipe)
-                            && Finite(d.chance)
-                            && d.chance >= 0
-                            && d.chance <= 1,
-                        "Invalid recipe drop"
-                    );
-            }
+        }
+
+        /// <summary>What a monster or a boss leaves: registered materials and recipes, each once, with sound amounts and chances.</summary>
+        void ValidateDrops(MaterialDrop[] drops, RecipeDrop[] recipeDrops)
+        {
+            Need(drops != null && recipeDrops != null, "Drop lists cannot be null");
+            var m = new HashSet<MaterialAsset>();
+            foreach (var d in drops)
+                Need(
+                    d != null
+                        && materials.Contains(d.material)
+                        && m.Add(d.material)
+                        && d.minimum >= 1
+                        && d.maximum >= d.minimum
+                        && Finite(d.chance)
+                        && d.chance >= 0
+                        && d.chance <= 1,
+                    "Invalid material drop"
+                );
+            var r = new HashSet<RecipeDefinition>();
+            foreach (var d in recipeDrops)
+                Need(
+                    d != null
+                        && recipes.Contains(d.recipe)
+                        && r.Add(d.recipe)
+                        && Finite(d.chance)
+                        && d.chance >= 0
+                        && d.chance <= 1,
+                    "Invalid recipe drop"
+                );
+        }
+
+        void ValidateMonsters(GameSettings settings)
+        {
             // By ID: a session copy of the settings points at a runtime copy of the fallback, not the asset itself.
             Need(
                 settings.huntTarget && monsters.Any(x => x.monster && x.monster.id == settings.huntTarget.id),
@@ -354,8 +388,12 @@ namespace SignalHunter
                     "Invalid monster"
                 );
                 Need(!m.element || elements.Contains(m.element), "Unknown element");
-                Drops(m.drops, m.recipeDrops);
+                ValidateDrops(m.drops, m.recipeDrops);
             }
+        }
+
+        void ValidateBosses()
+        {
             for (int i = 0; i < bosses.Length; i++)
             {
                 var b = bosses[i];
@@ -370,9 +408,14 @@ namespace SignalHunter
                     "Invalid boss stage"
                 );
                 Need(!b.element || elements.Contains(b.element), "Unregistered boss element");
-                Drops(b.drops, b.recipeDrops);
+                ValidateDrops(b.drops, b.recipeDrops);
             }
             Need(bosses.Length > 0, "Boss stages missing");
+        }
+
+        /// <summary>What a new hunter starts with, the charges and the guide book.</summary>
+        void ValidateStart()
+        {
             Need(
                 startingRecipes != null
                     && startingRecipes.All(r => r && recipes.Contains(r))
@@ -393,6 +436,11 @@ namespace SignalHunter
                     && startingItems.Select(s => s.item).Distinct().Count() == startingItems.Length,
                 "Starting supplies must be registered consumables, each once, no more than the hunt bag holds"
             );
+        }
+
+        /// <summary>The elements spells and monster attacks name, a recipe for every crafted spell, and a spell to start with.</summary>
+        void ValidateSpells(GameSettings settings)
+        {
             foreach (var s in settings.attackSpells.spells)
                 Need(
                     string.IsNullOrEmpty(s.elementId) || elements.Any(e => e.id == s.elementId),
