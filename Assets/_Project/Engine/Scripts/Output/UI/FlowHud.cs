@@ -88,7 +88,7 @@ namespace ArHunt
                 product.DrawSettings(w, h);
                 return;
             }
-            builtInSettings ??= new SettingsCard(this);
+            builtInSettings ??= new SettingsCard(this, app);
             builtInSettings.Draw(w, h);
         }
 

@@ -14,7 +14,7 @@ namespace ArHunt
         bool revealSkipped, resultDragging;
 
         // Returns true when a navigation action changes the session.
-        public bool Draw(HuntSession app, float w, float h, HuntRound round)
+        public bool Draw(IResultSession app, float w, float h, HuntRound round)
         {
             if (Round != round)
             {
@@ -26,7 +26,7 @@ namespace ArHunt
             }
             // A caught monster is fought before the hunt's result is read. While that battle is still ahead the
             // result stays away, however long the catch is shown: the delay above is only the pause before it.
-            if (Time.unscaledTime < resultShownAt || app.Capture.Pending(round, app.Boss))
+            if (Time.unscaledTime < resultShownAt || app.CaptureAhead(round))
                 return false;
             if (app.FrontEnd is IHuntResultFrontEnd product)
             {
@@ -41,7 +41,7 @@ namespace ArHunt
         /// total and time, rank / personal best) and the total counts up with them; a tap on the card skips the
         /// reveal only: the score and the record were fixed and saved when the round ended, nothing is recomputed.
         /// </summary>
-        bool DrawCard(HuntSession app, float w, float h, HuntRound round)
+        bool DrawCard(IResultSession app, float w, float h, HuntRound round)
         {
             var result = round.Result.Value;
             var score = app.Settlement.LastScore;
@@ -79,7 +79,7 @@ namespace ArHunt
         }
 
         /// <summary>Height of the scrolled rows: the progress line, the capture points, each quest, the total and the rank (with a save problem under it).</summary>
-        static float RowsHeight(HuntSession app, RoundScore score, string progressText, float contentWidth)
+        static float RowsHeight(IResultSession app, RoundScore score, string progressText, float contentWidth)
         {
             float rowsH = 0;
             if (score != null)
@@ -87,7 +87,7 @@ namespace ArHunt
                 rowsH = 26;
                 foreach (var q in score.Quests)
                     rowsH += QuestResultHeight(app.Text, q, contentWidth - 90);
-                rowsH += 60 + 52 + (app.Records.Problem != RecordProblem.None ? 26 : 0);
+                rowsH += 60 + 52 + (app.RecordProblem != RecordProblem.None ? 26 : 0);
             }
             if (!string.IsNullOrEmpty(progressText))
                 rowsH += 55;
@@ -95,7 +95,7 @@ namespace ArHunt
         }
 
         /// <summary>The monster's portrait, whether it was caught, and why the round ended.</summary>
-        static void DrawHeadline(HuntSession app, RoundResult result, Rect card, float x, float cw)
+        static void DrawHeadline(IResultSession app, RoundResult result, Rect card, float x, float cw)
         {
             // Caught mole sways dizzily; a mole that got away hops and waves.
             if (app.Portrait)
@@ -125,7 +125,7 @@ namespace ArHunt
         /// and counts up to it, and the rank comes once every item is out.
         /// </summary>
         void DrawScoreRows(
-            HuntSession app,
+            IResultSession app,
             RoundResult result,
             RoundScore score,
             string progressText,
@@ -238,10 +238,10 @@ namespace ArHunt
                         TextAnchor.MiddleLeft,
                         best
                     );
-                    if (app.Records.Problem != RecordProblem.None)
+                    if (app.RecordProblem != RecordProblem.None)
                         CozyGui.Text(
                             new Rect(x, ly + 52, cw, 24),
-                            app.Text.records.Problem(app.Records.Problem),
+                            app.Text.records.Problem(app.RecordProblem),
                             CozyGui.SmallSize,
                             CozyGui.PeachDark,
                             TextAnchor.MiddleLeft
@@ -251,7 +251,7 @@ namespace ArHunt
         }
 
         /// <summary>The buttons under the card: the same field again, the records, and home; true when one of them left the result.</summary>
-        static bool DrawButtons(HuntSession app, ResultPanelLayout layout, float x, float cw)
+        static bool DrawButtons(IResultSession app, ResultPanelLayout layout, float x, float cw)
         {
             bool navigated = false;
             // Same field again on its own row; the records and the opening share the row under it.
@@ -275,7 +275,7 @@ namespace ArHunt
                     CozyIcon.Clock
                 )
             )
-                app.FlowHud.OpenRecords();
+                app.OpenRecords();
             if (
                 CozyGui.Button(
                     new Rect(x + half + 12, second, half, CozyGui.Touch),

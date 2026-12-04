@@ -19,7 +19,7 @@ namespace ArHunt
         static float ToggleHeight => CozyGui.Skin != null ? 50 : 40;
 
         /// <summary>The toggle and the open list together: a touch outside this closes the list.</summary>
-        public Rect OpenArea(HuntSession app, float top, float width, float h) =>
+        public Rect OpenArea(IQuestSession app, float top, float width, float h) =>
             new Rect(
                 CozyGui.Margin,
                 top,
@@ -32,7 +32,7 @@ namespace ArHunt
         /// A caller that does not close the list on an outside touch itself passes dismissOutside.
         /// </summary>
         public float Draw(
-            HuntSession app,
+            IQuestSession app,
             float notesTop,
             float width,
             float h,
@@ -102,10 +102,10 @@ namespace ArHunt
                 );
         }
 
-        static float QuestContentWidth(HuntSession app, float width, float screenHeight) =>
+        static float QuestContentWidth(IQuestSession app, float width, float screenHeight) =>
             QuestListHeight(app, width) > screenHeight * .32f ? width - 18 : width;
 
-        static float QuestListHeight(HuntSession app, float width)
+        static float QuestListHeight(IQuestSession app, float width)
         {
             var progress = app.QuestProgress;
             float height = Mathf.Max(0, progress.Length - 1) * 8;
@@ -114,7 +114,7 @@ namespace ArHunt
             return height;
         }
 
-        static void DrawQuestList(HuntSession app, Rect bounds)
+        static void DrawQuestList(IQuestSession app, Rect bounds)
         {
             float y = bounds.y;
             foreach (var quest in app.QuestProgress)

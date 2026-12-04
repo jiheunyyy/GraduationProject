@@ -54,7 +54,7 @@ namespace ArHunt
             return new List<int>(counts);
         }
 
-        public void Draw(HuntSession app, float w, float h)
+        public void Draw(IRecordsSession app, float w, float h)
         {
             var store = app.Records;
             var text = app.Text;
@@ -64,18 +64,10 @@ namespace ArHunt
                 return;
             if (selected != null)
             {
-                DrawDetail(
-                    text,
-                    selected,
-                    w,
-                    h,
-                    top + 56 + CozyGui.Gap,
-                    app.settings.biomeDefinitions,
-                    app.settings.questDatabase
-                );
+                DrawDetail(text, selected, w, h, top + 56 + CozyGui.Gap, app.BiomeDefinitions, app.QuestDatabase);
                 return;
             }
-            float y = DrawTabs(app, HoleCountTabs(app.settings.HoleRule, store.Records), w, top + 56 + CozyGui.Gap);
+            float y = DrawTabs(app, HoleCountTabs(app.HoleRule, store.Records), w, top + 56 + CozyGui.Gap);
             List<RoundRecord> rows =
                 tab == 0 ? RecordRanking.Recent(store.Records) : RecordRanking.Ranking(store.Records, tab);
             if (tab > 0 && rows.Count > RecordRanking.TopCount)
@@ -89,12 +81,12 @@ namespace ArHunt
                     TextAnchor.MiddleCenter
                 );
             else
-                DrawList(text, rows, app.Settlement.LastRecord?.roundId, w, h, y);
+                DrawList(text, rows, app.LastRoundId, w, h, y);
             DrawFooter(app, w, h);
         }
 
         /// <summary>The title and the back button; true when back was pressed (a detail closes first, then the screen).</summary>
-        bool DrawHeader(HuntSession app, float w, float top)
+        bool DrawHeader(IRecordsSession app, float w, float top)
         {
             CozyGui.IconTitle(
                 new Rect(CozyGui.Margin, top, w - CozyGui.Margin * 2 - 48, 56),
@@ -120,7 +112,7 @@ namespace ArHunt
         }
 
         /// <summary>The tabs, recent first and then one per burrow count; returns where the list begins.</summary>
-        float DrawTabs(HuntSession app, List<int> counts, float w, float ty)
+        float DrawTabs(IRecordsSession app, List<int> counts, float w, float ty)
         {
             if (!counts.Contains(tab))
             {
@@ -275,7 +267,7 @@ namespace ArHunt
         }
 
         /// <summary>Where the records are kept, and a problem with the file when there is one.</summary>
-        void DrawFooter(HuntSession app, float w, float h)
+        void DrawFooter(IRecordsSession app, float w, float h)
         {
             var store = app.Records;
             CozyGui.Text(

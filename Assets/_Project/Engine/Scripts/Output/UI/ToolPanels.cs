@@ -35,7 +35,7 @@ namespace ArHunt
         /// Draws the open tool's panel, or the tool bar when none is open. True when a touch outside the placement
         /// card cancelled the placement: nothing more is drawn this frame.
         /// </summary>
-        public bool Draw(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
+        public bool Draw(IToolSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
         {
             var depth = app.Tools;
             if (depth.Mode == ToolMode.Placement)
@@ -65,7 +65,7 @@ namespace ArHunt
 
         // The card for placing an obstacle or a sensor. True when a touch outside it cancelled the placement:
         // nothing more is drawn this frame.
-        bool DrawPlacementCard(HuntSession app, float w, float bottom, ToolController depth)
+        bool DrawPlacementCard(IToolSession app, float w, float bottom, ToolController depth)
         {
             var panel = new Rect(CozyGui.Margin, bottom - 256, w - CozyGui.Margin * 2, 256);
             if (!depth.RegistrationPending && HuntHud.DismissOutside(panel, Event.current))
@@ -123,7 +123,7 @@ namespace ArHunt
         }
 
         // The inventory of a game without a skin: a list of buttons, one per item.
-        void DrawPlainInventory(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
+        void DrawPlainInventory(IToolSession app, float w, float h, HuntSimulation sim, HuntRound round, float bottom)
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             CozyGui.Scrim(w, h, SheetScrim);
@@ -163,7 +163,7 @@ namespace ArHunt
                     CozyGui.Secondary(
                         new Rect(0, index++ * 100, rowWidth, 92),
                         label,
-                        app.Ready && !app.Sensors.FreezeGame && remaining <= 0 && round.Inventory.Count(item.Id) > 0
+                        app.Ready && !app.GameFrozen && remaining <= 0 && round.Inventory.Count(item.Id) > 0
                     )
                 )
                 {
@@ -174,7 +174,7 @@ namespace ArHunt
         }
 
         void DrawInstallationMenu(
-            HuntSession app,
+            IToolSession app,
             float w,
             float h,
             HuntSimulation sim,
@@ -216,7 +216,7 @@ namespace ArHunt
                     CozyGui.InkSoft
                 );
             }
-            int obstacleLimit = app.settings.ObstacleLimitForHoles(sim.Navigation.Holes.Count);
+            int obstacleLimit = app.ObstacleLimit(sim.Navigation.Holes.Count);
             var detection = round.Detection;
             int sensorCount = detection?.Count ?? 0,
                 sensorLimit = detection?.Rules.Limit ?? 0;
@@ -269,10 +269,10 @@ namespace ArHunt
             }
         }
 
-        void DrawReleaseCard(HuntSession app, float w, float h, float bottom)
+        void DrawReleaseCard(IToolSession app, float w, float h, float bottom)
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-            bool tracked = app.Viewer.Tracking;
+            bool tracked = app.ViewerTracking;
             if (GUIUtility.hotControl == 0)
                 releaseTarget = app.Tools.FindReleaseTarget(out releaseSensor, out releaseName);
             var panel = ReleasePanel(w, bottom);
@@ -331,7 +331,7 @@ namespace ArHunt
         }
 
         // The two tools the player opens during the chase: the inventory and the installations.
-        void DrawToolBar(HuntSession app, float w, float h, HuntRound round, float bottom, ToolController depth)
+        void DrawToolBar(IToolSession app, float w, float h, HuntRound round, float bottom, ToolController depth)
         {
             var detection = round.Detection;
             const float toolWidth = 96,
@@ -457,7 +457,7 @@ namespace ArHunt
         /// description and the button that uses the item are always there, the button unlit until an item is
         /// chosen. A touch outside the sheet or its X closes it. The hunt is paused meanwhile.
         /// </summary>
-        void DrawInventoryPopup(HuntSession app, float w, float h, HuntSimulation sim, HuntRound round)
+        void DrawInventoryPopup(IToolSession app, float w, float h, HuntSimulation sim, HuntRound round)
         {
             CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
             CozyGui.Scrim(w, h, SheetScrim);
@@ -481,7 +481,7 @@ namespace ArHunt
                 foot = 4 + note + 6 + CozyGui.Action;
             float listHeight = rows * (cell + gap) - gap;
             float height = pad + head + listHeight + foot + pad + 6;
-            float sheetBottom = app.boardView.DebugVisible
+            float sheetBottom = app.DebugVisible
                 ? h - CozyGui.SafeBottom - 76 - 12 - Mathf.Min(380, h * .26f) - 12
                 : h - CozyGui.SafeBottom;
             var panel = new Rect(CozyGui.Margin, sheetBottom - height, w - CozyGui.Margin * 2, height);
@@ -584,7 +584,7 @@ namespace ArHunt
                 CozyGui.Primary(
                     new Rect(x, y + note + 6, cw, CozyGui.Action),
                     app.Text.inventory.use,
-                    chosen != null && app.Ready && !app.Sensors.FreezeGame && remaining <= 0
+                    chosen != null && app.Ready && !app.GameFrozen && remaining <= 0
                 )
                 && chosen != null
             )

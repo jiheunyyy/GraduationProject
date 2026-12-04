@@ -22,15 +22,16 @@ namespace ArHunt
         const float Pad = CozyGui.Padding;
 
         readonly FlowHud hud;
+        readonly ISettingsSession app;
         Confirm confirm;
         Vector2 creditsScroll;
 
-        public SettingsCard(FlowHud hud)
+        public SettingsCard(FlowHud hud, ISettingsSession app)
         {
             this.hud = hud;
+            this.app = app;
         }
 
-        HuntSession app => hud.app;
         UiText T => app.Text;
 
         /// <summary>The popup closed: a question left open is dropped.</summary>
@@ -183,7 +184,7 @@ namespace ArHunt
         /// <summary>Outside a battle: the records on the opening, otherwise again and home, each asked once more first.</summary>
         void DrawLeave(float x, float cw, float half, float buttons)
         {
-            bool inRound = !app.Platform.ScansFloor || app.Round != null && app.Round.Phase != RoundPhase.Ready;
+            bool inRound = !app.ScansFloor || app.Round != null && app.Round.Phase != RoundPhase.Ready;
             if (app.Opening)
             {
                 if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), T.common.records, true, CozyIcon.Clock))
