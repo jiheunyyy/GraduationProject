@@ -1,5 +1,5 @@
 // AR Foundation is a required project dependency. The original sample's
-// assembly-local AR_FOUNDATION_PRESENT define is not available in Assembly-CSharp.
+// assembly-local AR_FOUNDATION_PRESENT define is not available in the engine assembly this file joins.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;

@@ -12,7 +12,8 @@ namespace SignalHunter
             IGameFrontEnd,
             ISettingsFrontEnd,
             IBattleFrontEnd,
-            IHuntResultFrontEnd
+            IHuntResultFrontEnd,
+            IVerifiableFrontEnd
     {
         public HuntSession session;
 

@@ -1,0 +1,12 @@
+{
+  "name": "MoleHunt.Editor",
+  "rootNamespace": "MoleHunt.Editor",
+  "references": [
+    "ArHunt.Core",
+    "ArHunt.Engine",
+    "ArHunt.Engine.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

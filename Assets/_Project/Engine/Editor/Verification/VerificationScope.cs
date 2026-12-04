@@ -31,7 +31,13 @@ namespace ArHunt.Editor
                         if (AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(GameSettings))
                             return AssetDatabase.LoadAssetAtPath<GameSettings>(path);
                 }
-                return AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunter.Editor.SignalHunterSetup.SettingsPath);
+                // No session is open: the settings of the game the project builds.
+                foreach (var scene in EditorBuildSettings.scenes)
+                    if (scene.enabled)
+                        foreach (var path in AssetDatabase.GetDependencies(scene.path, false))
+                            if (AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(GameSettings))
+                                return AssetDatabase.LoadAssetAtPath<GameSettings>(path);
+                return null;
             }
         }
 
@@ -82,8 +88,8 @@ namespace ArHunt.Editor
             var scope = new VerificationScope { App = app };
             try
             {
-                var product = app.GetComponent<SignalHunter.SignalHunterApp>();
-                if (product)
+                var product = app.FrontEnd as IVerifiableFrontEnd;
+                if (product != null)
                 {
                     bool previous = product.VerificationMode;
                     product.VerificationMode = true;
@@ -93,7 +99,8 @@ namespace ArHunt.Editor
                     product.GuidesEnabled = false;
                     scope.Defer(() =>
                     {
-                        if (product)
+                        // A front end is a scene object: it may be gone when the scope ends.
+                        if (!(product is Object component) || component)
                         {
                             product.VerificationMode = previous;
                             product.GuidesEnabled = guided;
@@ -102,7 +109,7 @@ namespace ArHunt.Editor
                 }
                 // Tests select copies of catalog monsters (same IDs, edited profiles) as the hunt target. With
                 // VerificationMode on, nothing reselects, so the session would keep that copy for later tests.
-                var fallback = product ? product.FallbackMonster : null;
+                var fallback = product != null ? product.FallbackMonster : null;
                 if (fallback)
                     scope.Defer(() =>
                     {

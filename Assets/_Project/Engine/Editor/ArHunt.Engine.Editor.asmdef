@@ -1,0 +1,17 @@
+{
+  "name": "ArHunt.Engine.Editor",
+  "rootNamespace": "ArHunt.Editor",
+  "references": [
+    "ArHunt.Core",
+    "ArHunt.Engine",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.ARSubsystems",
+    "Unity.XR.CoreUtils",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "SignalHunter",
+  "rootNamespace": "SignalHunter",
+  "references": [
+    "ArHunt.Core",
+    "ArHunt.Engine",
+    "Unity.InputSystem"
+  ]
+}
