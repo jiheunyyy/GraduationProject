@@ -151,7 +151,27 @@ namespace ArHunt
                 yield return "Check the health and placement values.";
             if (!BossBattleRules.ValidDuration(interruptedSeconds, BossBattleRules.MinimumResultSeconds))
                 yield return "Check the minimum time of a blocked attack's result.";
+            // The parts and attack IDs one check collects are what the next ones look up.
             var seen = new HashSet<BossPart>();
+            foreach (string error in PartErrors(seen))
+                yield return error;
+            var attackIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string error in AttackErrors(attackIds))
+                yield return error;
+            foreach (string error in PresentationErrors(attackIds))
+                yield return error;
+            foreach (string error in MovementErrors())
+                yield return error;
+            var paths = new HashSet<string>();
+            foreach (string error in SurfaceErrors(seen, paths))
+                yield return error;
+            foreach (string error in RendererErrors(paths))
+                yield return error;
+        }
+
+        /// <summary>The body parts damage is judged by; fills in the ones that are set.</summary>
+        IEnumerable<string> PartErrors(HashSet<BossPart> seen)
+        {
             foreach (var p in parts ?? Array.Empty<MonsterPartRule>())
                 if (
                     p == null
@@ -165,9 +185,13 @@ namespace ArHunt
                     yield return "A body part setting is duplicated or not valid.";
             if (seen.Count == 0)
                 yield return "Body part settings are required to judge damage.";
+        }
+
+        /// <summary>The attack patterns; fills in their IDs.</summary>
+        IEnumerable<string> AttackErrors(HashSet<string> attackIds)
+        {
             if (counterattacks && (attacks == null || attacks.Length == 0))
                 yield return "A counterattack pattern is required.";
-            var attackIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var a in attacks ?? Array.Empty<MonsterAttackRule>())
             {
                 if (a == null)
@@ -201,6 +225,11 @@ namespace ArHunt
                     yield return label
                         + "leftWeight/centreWeight/rightWeight must be finite and not negative, with a positive sum.";
             }
+        }
+
+        /// <summary>How each attack is shown: a registered attack, once.</summary>
+        IEnumerable<string> PresentationErrors(HashSet<string> attackIds)
+        {
             var presentationIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var visual in attackPresentations ?? Array.Empty<MonsterAttackPresentation>())
                 if (
@@ -210,6 +239,11 @@ namespace ArHunt
                     || !presentationIds.Add(visual.attackId)
                 )
                     yield return "Each attack presentation must refer to a registered attack ID, once.";
+        }
+
+        /// <summary>How the model moves, and the bones it names.</summary>
+        IEnumerable<string> MovementErrors()
+        {
             if (movement == null)
                 yield return "The movement settings are required.";
             else
@@ -245,7 +279,11 @@ namespace ArHunt
                         yield return "movement.rightArmPath was not found: " + movement.rightArmPath;
                 }
             }
-            var paths = new HashSet<string>();
+        }
+
+        /// <summary>The hit surfaces, each on a renderer of the model with a part that is set; fills in their paths.</summary>
+        IEnumerable<string> SurfaceErrors(HashSet<BossPart> seen, HashSet<string> paths)
+        {
             if (surfaces == null || surfaces.Length == 0)
                 yield return "Hit surface settings are required.";
             foreach (var s in surfaces ?? Array.Empty<MonsterSurface>())
@@ -276,6 +314,11 @@ namespace ArHunt
                 if (s.boneParts != null && s.boneParts.Length > 0 && skin && (!skin.sharedMesh || !skin.sharedMesh.isReadable))
                     yield return "A model whose parts are told apart by bone must be imported with Read/Write on: " + s.rendererPath;
             }
+        }
+
+        /// <summary>Every renderer of the model: a hit surface, with triangles to hit.</summary>
+        IEnumerable<string> RendererErrors(HashSet<string> paths)
+        {
             if (prefab)
                 foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
                 {

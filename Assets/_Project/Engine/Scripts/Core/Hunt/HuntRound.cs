@@ -402,54 +402,17 @@ namespace ArHunt.Core
                 seconds = 0;
             while (inputs.TryRead(out var input))
             {
-                if (placementOnly)
+                if (placementOnly && !AllowedWhilePlacing(input))
                 {
-                    bool placing =
-                        (input.Kind == HuntInputKind.ObstacleRequested || input.Kind == HuntInputKind.SensorRequested)
-                        && input.Source == HuntInputSource.TouchCorrection;
-                    bool releasing =
-                        (
-                            input.Kind == HuntInputKind.ObstacleReleaseRequested
-                            || input.Kind == HuntInputKind.SensorReleaseRequested
-                        ) && (input.Source == HuntInputSource.PhoneButton || input.Source == HuntInputSource.Desktop);
-                    if (!placing && !releasing)
-                    {
-                        input.Cancel("도구 사용 중");
-                        continue;
-                    }
+                    input.Cancel("도구 사용 중");
+                    continue;
                 }
                 if (Phase == RoundPhase.Ready || Phase == RoundPhase.Confirming || Finished)
                 {
                     input.Complete(false, "현재 입력을 처리하는 단계가 아니에요", InputReason.NotTaken);
                     continue;
                 }
-                LastInput = input;
-                InputCount++;
-                if (input.Kind == HuntInputKind.FlashRequested)
-                {
-                    bool accepted = Flash(input);
-                    input.Complete(accepted, accepted ? Message : "빛을 사용할 수 없어요");
-                }
-                else if (
-                    input.Kind == HuntInputKind.SensorRequested
-                    || input.Kind == HuntInputKind.SensorReleaseRequested
-                )
-                {
-                    bool accepted = HandleSensor(input, out var reason, out int number);
-                    input.Complete(accepted, LastSensorResult, reason, number);
-                }
-                else if (input.Kind == HuntInputKind.Stomp)
-                {
-                    Stomps++;
-                    if (Phase == RoundPhase.Playing)
-                        movementInputs.Submit(input);
-                    else
-                        input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
-                }
-                else if (Phase == RoundPhase.Playing)
-                    movementInputs.Submit(input);
-                else
-                    input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
+                Take(input);
             }
             if (Simulation != null)
                 Simulation.Player = Player;
@@ -484,33 +447,85 @@ namespace ArHunt.Core
                         Elapsed += dt;
                     if (Remaining > .000001f)
                         continue;
-                    switch (Phase)
-                    {
-                        case RoundPhase.Confirming:
-                            Phase = RoundPhase.Playing;
-                            Message = "소리로 몰이 대상을 찾아 덫으로 몰아 보세요";
-                            break;
-                        case RoundPhase.Emerging:
-                            if (Simulation.CurrentHole == Simulation.TrapHole)
-                                Finish(true);
-                            else if (LightsRemaining == 0)
-                                Finish(false);
-                            else
-                            {
-                                SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight);
-                                Message = "나온 굴을 중앙에 맞추고 빛을 눌러 주세요";
-                            }
-                            break;
-                        case RoundPhase.AwaitingLight:
-                            Finish(false);
-                            break;
-                        case RoundPhase.Submerging:
-                            Simulation.ResumeAfterLight(rules.RestoredBreath);
-                            Phase = RoundPhase.Playing;
-                            Message = "숨 회복 · 몰이를 이어가 주세요";
-                            break;
-                    }
+                    EndPhase();
                 }
+            }
+        }
+
+        /// <summary>While a tool is being placed only its own inputs count: a placement by touch, a release by button.</summary>
+        static bool AllowedWhilePlacing(HuntInput input)
+        {
+            bool placing =
+                (input.Kind == HuntInputKind.ObstacleRequested || input.Kind == HuntInputKind.SensorRequested)
+                && input.Source == HuntInputSource.TouchCorrection;
+            bool releasing =
+                (
+                    input.Kind == HuntInputKind.ObstacleReleaseRequested
+                    || input.Kind == HuntInputKind.SensorReleaseRequested
+                ) && (input.Source == HuntInputSource.PhoneButton || input.Source == HuntInputSource.Desktop);
+            return placing || releasing;
+        }
+
+        /// <summary>One input of a running round: the light and the sensors are the round's, the rest goes to the mole while it is hunted.</summary>
+        void Take(HuntInput input)
+        {
+            LastInput = input;
+            InputCount++;
+            if (input.Kind == HuntInputKind.FlashRequested)
+            {
+                bool accepted = Flash(input);
+                input.Complete(accepted, accepted ? Message : "빛을 사용할 수 없어요");
+            }
+            else if (
+                input.Kind == HuntInputKind.SensorRequested
+                || input.Kind == HuntInputKind.SensorReleaseRequested
+            )
+            {
+                bool accepted = HandleSensor(input, out var reason, out int number);
+                input.Complete(accepted, LastSensorResult, reason, number);
+            }
+            else if (input.Kind == HuntInputKind.Stomp)
+            {
+                Stomps++;
+                if (Phase == RoundPhase.Playing)
+                    movementInputs.Submit(input);
+                else
+                    input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
+            }
+            else if (Phase == RoundPhase.Playing)
+                movementInputs.Submit(input);
+            else
+                input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
+        }
+
+        /// <summary>A timed phase ran out: what comes after it.</summary>
+        void EndPhase()
+        {
+            switch (Phase)
+            {
+                case RoundPhase.Confirming:
+                    Phase = RoundPhase.Playing;
+                    Message = "소리로 몰이 대상을 찾아 덫으로 몰아 보세요";
+                    break;
+                case RoundPhase.Emerging:
+                    if (Simulation.CurrentHole == Simulation.TrapHole)
+                        Finish(true);
+                    else if (LightsRemaining == 0)
+                        Finish(false);
+                    else
+                    {
+                        SetPhase(RoundPhase.AwaitingLight, rules.WaitForLight);
+                        Message = "나온 굴을 중앙에 맞추고 빛을 눌러 주세요";
+                    }
+                    break;
+                case RoundPhase.AwaitingLight:
+                    Finish(false);
+                    break;
+                case RoundPhase.Submerging:
+                    Simulation.ResumeAfterLight(rules.RestoredBreath);
+                    Phase = RoundPhase.Playing;
+                    Message = "숨 회복 · 몰이를 이어가 주세요";
+                    break;
             }
         }
     }
