@@ -36,6 +36,15 @@
 | | `HuntSessionField.cs` | 스캔한 바닥을 플레이할 필드로 준비하고 확정 |
 | | `HuntSessionLayers.cs` | 바이옴·오브젝트를 바깥에서 부르는 창구 |
 | | `HuntSessionScreens.cs` | 화면이 받는 인터페이스(`IQuestSession` 등 다섯 개)의 구현 |
+| `GameSettings` | `GameSettings.cs` | 게임의 데이터 연결(문구, 보스, 기술, 아이템, 퀘스트, 손 인식)과 시작할 때의 검사 |
+| | `GameSettingsBoard.cs` | 바닥 격자와 굴 배치, 배치 탐색에 넘기는 규칙 객체 |
+| | `GameSettingsDepth.cs` | 깊이로 읽는 현실 물건과 손 전경 가림 |
+| | `GameSettingsDesktop.cs` | PC에서의 이동·시선과 대역 바닥 |
+| | `GameSettingsFeedback.cs` | 손전등과 필드 조명, 효과음, 재질별 소리·진동 |
+| | `GameSettingsLayers.cs` | 바이옴과 터치 오브젝트, 그 배치에 넘기는 규칙 객체 |
+| | `GameSettingsRound.cs` | 라운드의 시간·빛·음성·센서, 몰이 규칙과 라운드 규칙 만들기 |
+| | `GameSettingsScan.cs` | AR 바닥 스캔과 바닥색 판정 규칙 |
+| | `GameSettingsTarget.cs` | 몰이 대상과 세션용 복사본, 대상의 값을 설정의 이름으로 읽는 속성 |
 | `HuntPlatform` | `HuntPlatform.cs`, `DesktopPlatform.cs`, `PhonePlatform.cs` | 기기의 능력에 대한 답과, 기기별 장비 선택·화면 설정·입력 읽기 |
 | `HuntHud` | `HuntHud.cs` | 진입점 `OnGUI`: 폰 화면은 `PhoneHuntHud`에, PC 화면은 `DesktopHuntHud`에 넘김. 두 화면이 함께 읽는 것(디버그 글, 알림, 결과 화면, 퀘스트 패널)을 갖고 있음 |
 | `PhoneHuntHud` | `PhoneHuntHud.cs` | 폰 플레이 화면의 뼈대: 상태 카드, 조준점, 알림, 손전등 버튼 |
