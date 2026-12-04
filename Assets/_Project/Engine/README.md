@@ -110,7 +110,7 @@
 
 오브젝트 연출 데이터: `presentation.touchVolume`, `effectVolume`, `unavailableVolume`에서 소리별 볼륨을 지정한다(기본 0.6 / 0.6 / 0.25). 접지 그림자는 모델의 루트 좌표계 XZ 렌더러 범위를 사용하며 터치 패딩·수동 터치 영역과 독립적이다. `automaticShadowBounds=false`이면 `shadowSize`·`shadowCenter`를 사용하고, `shadowScale`로 크기를 보정한다. 이 범위는 메시의 실제 바닥 접촉면이 아니라 위에서 본 모델 외곽 범위다.
 
-전투 시간 하한은 `BossBattleRules`의 공통 상수로 관리한다. 공격/결과 0.05초, 예고 0.1초 미만 또는 NaN/Infinity는 프로필을 전투 규칙으로 변환할 때 거부한다.
+전투 한 판의 규칙 `BossBattleRules`는 만들 때만 값을 정하고 그 뒤로는 읽기만 한다(속성 상성도 만들 때 함께 넘긴다). 전투 시간 하한은 `BossBattleRules`의 공통 상수로 관리한다. 공격/결과 0.05초, 예고 0.1초 미만 또는 NaN/Infinity는 프로필을 전투 규칙으로 변환할 때 거부한다.
 
 결과 화면은 `ResultPanelLayout`으로 안전 영역 안에 카드를 제한하며, 점수·퀘스트 목록만 스크롤한다. 하단 다시 도전/내 기록/처음으로 버튼은 목록과 독립적으로 고정된다. 목록은 휠·스크롤바·손가락 드래그를 지원하고 새 라운드 결과에서 스크롤을 초기화한다.
 전투 시작 시 `AttackSpellDatabase.BuildCatalog(playerBattle.maximumCombo)`로 기술 길이와 입력 한도를 함께 검증한다. 한도보다 긴 기술은 기술명·길이·한도가 포함된 오류로 거부하며 전투 상태를 변경하지 않는다. 더 긴 기술을 사용하려면 기술 데이터와 입력 한도를 함께 확장한다.
@@ -149,7 +149,7 @@
 
 2026-11-26에 `Shared` 폴더를 이곳으로 합쳤습니다.
 
-- `Scripts/App/GameIdentity.cs`: 게임별 이름·저장 폴더·설정 키·Android 패키지를 담는 에셋 정의입니다. 두 게임이 각자 에셋을 가지며, 에셋이 없는 임시 씬은 `ArHunt`라는 이름을 씁니다. 같은 파일의 `IVerifiableFrontEnd`는 검증이 프런트엔드에서 켜고 끄는 것(검증 모드, 가이드)을 정합니다.
+- `Scripts/App/GameIdentity.cs`: 게임별 이름·저장 폴더·설정 키·Android 패키지를 담는 에셋 정의입니다. 두 게임이 각자 에셋을 가지며, 에셋이 없는 임시 씬은 `ArHunt`라는 이름을 씁니다. `Scripts/App/FrontEnd/`에는 게임이 구현하는 프런트엔드 인터페이스가 파일 하나씩 있고, 그중 `IVerifiableFrontEnd`는 검증이 프런트엔드에서 켜고 끄는 것(검증 모드, 가이드)을 정합니다.
 - `Scripts/Output/EngineResources.cs`: 엔진이 이름으로 찾는 글꼴과 셰이더의 이름을 한곳에 모은 상수입니다.
 - `Scripts/App/HuntPlatform.cs`: 기기별 차이를 묻는 곳입니다. 카메라 영상을 읽는지(`ReadsCameraImage`)도 여기에 묻습니다.
 - `Scripts/Output/UI/ScaledGui.cs`: 해상도에 맞게 크기를 조절하는 UI 도우미입니다. `Resources/Fonts`의 Noto Sans CJK KR 글꼴을 함께 배포하며, 글꼴의 SIL Open Font License는 같은 폴더의 LICENSE.txt에 보관합니다.
