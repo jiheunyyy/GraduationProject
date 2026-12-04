@@ -39,7 +39,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | 위치 | 파일 수 | 줄 수 | 내용 |
 |---|---|---|---|
 | `Engine/Scripts/Core` | 75 | 약 13,000 | 규칙 |
-| `Engine/Scripts/App` | 29 | 약 4,600 | 플레이 세션 |
+| `Engine/Scripts/App` | 37 | 약 4,700 | 플레이 세션 |
 | `Engine/Scripts/Input` | 19 | 약 5,000 | 입력 |
 | `Engine/Scripts/Output` | 65 | 약 13,900 | 출력 |
 | `Engine/Scripts/Combat` | 16 | 약 1,900 | 전투 데이터와 진행 |
@@ -132,6 +132,8 @@ Core의 정의에는 규칙이 읽는 값만 있습니다. 바이옴은 이름·
 
 게임마다 다른 값은 데이터에도 있습니다. 게임마다 하나씩 있는 `GameIdentity` 에셋(`SignalHunterIdentity`, `MoleHuntIdentity`)이 게임 이름, 저장 폴더, 설정 키, Android 패키지를 갖고, 각 게임의 `Settings/GameSettings.asset`이 밸런스 데이터의 출발점입니다.
 
+설정 클래스 `GameSettings`는 에셋 하나에 저장되는 클래스 하나이고, 코드는 주제별 파일 아홉 개에 나눠 적었습니다(바닥과 굴 배치, 깊이로 읽는 물건과 손, PC 대역, 빛·소리·진동, 바이옴과 오브젝트, 라운드, 바닥 스캔, 몰이 대상, 그리고 게임의 데이터 연결과 시작 검사). 각 파일에는 그 주제의 값과, 그 값으로 만드는 규칙 객체가 함께 있습니다. 규칙(Core)은 `GameSettings`를 볼 수 없고, 자기 주제의 객체만 받습니다: 굴 개수와 배치 탐색(`HoleRule`, `SearchSettings`), 몰이와 라운드(`CreateHuntRules`, `CreateRoundRules`), 바이옴과 오브젝트 배치(`BiomeRules`, `ObjectRules`), 바닥색 판정(`ColorRule`, `AnalysisRule`, `VoteRule`). 에셋을 주제별로 나누지 않은 것은 Unity가 값을 필드 이름으로 저장하기 때문입니다. 필드를 다른 에셋으로 옮기면 두 게임에 저장된 값을 손으로 옮겨야 하고, 잘못 옮겨도 컴파일은 통과합니다. 파일만 나누면 필드의 이름과 클래스가 그대로여서 저장된 값이 바뀌지 않습니다.
+
 ## 한 번의 탐험이 지나가는 길
 
 1. **스캔**: `ArFloorScanner`가 카메라와 깊이로 바닥을 관측해 `FloorGrid`를 채웁니다. 바닥 색으로 풀·모래·돌 같은 종류를 나눕니다.
@@ -192,6 +194,7 @@ Core의 정의에는 규칙이 읽는 값만 있습니다. 바이옴은 이름·
 
 - **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 한 클래스가 관리합니다. AR 세션 켜기, 바닥 스캔, 기준점 배치처럼 한 플랫폼에만 있는 흐름은 `HuntPlatform`의 능력을 묻는 조건문으로 세션 안에 남아 있습니다.
 - **세션 전체를 받는 화면이 남아 있습니다.** 화면을 고르고 조립하는 HUD(`HuntHud`, `PhoneHuntHud`, `DesktopHuntHud`, `FlowHud`)와 개발자 시험 패널·진단 보고(`DepthTestPanel`, `FloorScanPanel`, `HapticTestPanel`, `LightingDebugPanel`, `HuntDebugReport`, `VirtualMaterialTrial`)는 `HuntSession`을 그대로 받습니다. 앞쪽은 여러 화면에 세션을 나눠 주는 자리이고, 뒤쪽은 세션의 내부를 들여다보는 것이 목적인 화면입니다. 씬에서 연결하는 나머지 필드(`boardRoot`, `desktopRig`, `arRig`, `arSession`, `desktopInput`, `arInput`, `audioOutput`, `settings`)도 공개 필드 그대로입니다.
+- **장치 쪽 부품은 설정 전체를 받습니다.** 규칙은 주제별 규칙 객체만 받지만, 소리·진동·손전등·조명과 깊이·손 인식·바닥 스캔 같은 엔진 쪽 부품은 `GameSettings`를 통째로 받아 자기 주제의 필드를 직접 읽습니다. 검증 코드가 설정 필드를 직접 바꿔 가며 확인하는 곳이 50여 군데라, 값을 복사한 객체로 바꾸지 않았습니다. 그리고 필드가 적힌 순서가 바뀌었으므로, 에디터에서 설정 에셋을 다음에 저장할 때 파일 안의 줄 순서가 새 순서로 한 번 바뀝니다(값은 같습니다).
 - **메뉴 간 공유 상태가 남아 있습니다.** `SignalHunterApp`에서 현재 페이지, 선택한 탭, 알림 문구를 여러 화면이 함께 씁니다.
 - **검증 한 곳은 아직 비공개 멤버를 이름으로 찾습니다.** `BehaviourVerification`이 구멍 반경이 비정상적으로 커진 상황을 만들려고 읽기 전용 필드 `HuntNavigation.holeRadius`를 덮어씁니다. 이름 조회를 없애려면 규칙 코드의 `readonly`를 떼야 해서 그대로 둡니다. Unity 패키지의 비공개 멤버를 부르는 3곳(`VerifyArOcclusion`, `VerifyFieldMainLight`)도 패키지 쪽 코드라 그대로입니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
