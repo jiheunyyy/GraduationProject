@@ -51,7 +51,7 @@ namespace ArHunt
             textRect.offsetMin = new Vector2(12, 4);
             textRect.offsetMax = new Vector2(-12, -4);
             var text = textObject.GetComponent<Text>();
-            text.font = skinned && CozyGui.Typeface ? CozyGui.Typeface : Resources.Load<Font>("Fonts/Maplestory-Light");
+            text.font = skinned && CozyGui.Typeface ? CozyGui.Typeface : Resources.Load<Font>(EngineResources.BodyFont);
             text.fontSize = 30;
             text.alignment = TextAnchor.MiddleCenter;
             text.color = skinned ? CozyGui.Ink : Color.white;

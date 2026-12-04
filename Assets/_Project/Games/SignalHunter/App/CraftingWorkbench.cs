@@ -104,7 +104,7 @@ namespace SignalHunter
             }
             Need(
                 lines - 1,
-                SignalSkin.Icon("gold"),
+                SignalSkin.Icon(SignalIconId.Gold),
                 words.common.gold,
                 $"{data.gold:N0} / {Selected.goldCost:N0}",
                 Selected.CanAffordGold(data.gold)

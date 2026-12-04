@@ -208,7 +208,7 @@ namespace SignalHunter
                         r,
                         item ? item.displayName : label,
                         sprite: item ? item.icon : Catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.icon,
-                        iconId: item ? item.id : "slot_" + slot,
+                        iconId: item ? item.id : SignalIconId.Slot(slot),
                         glyph: item ? Glyph(item.displayName) : "+",
                         glyphColor: new Color(.82f, .86f, .95f),
                         badge: item ? label : null,

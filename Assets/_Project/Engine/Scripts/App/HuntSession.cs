@@ -114,7 +114,7 @@ namespace ArHunt
 
         // Stage 6: the device's records; the finished round is saved the moment its score is fixed, before any reveal.
         public RecordStore Records { get; private set; }
-        const string InputMethodName = "voice";
+        const string InputMethodName = RoundRecord.VoiceInput;
 
         /// <summary>
         /// The last round's settled result: its score, its record and rank, and the experience it is worth (one

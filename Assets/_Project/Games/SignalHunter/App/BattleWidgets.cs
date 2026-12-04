@@ -104,9 +104,9 @@ namespace SignalHunter
         }
 
         internal static string SignIcon(HandSign sign) =>
-            sign == HandSign.Rock ? "sign_rock"
-            : sign == HandSign.Scissors ? "sign_scissors"
-            : "sign_paper";
+            sign == HandSign.Rock ? SignalIconId.SignRock
+            : sign == HandSign.Scissors ? SignalIconId.SignScissors
+            : SignalIconId.SignPaper;
 
         /// <summary>Hand signs in a row, each as its picture (when the icon set has one) and its name, with arrows between.</summary>
         internal static void DrawSigns(UiText text, Rect rect, IReadOnlyList<HandSign> signs, int size, bool soft)
@@ -173,7 +173,7 @@ namespace SignalHunter
                     true
                 );
             if (clicked)
-                SignalAudio.Play("back");
+                SignalAudio.Play(SignalSound.Back);
             return clicked;
         }
 

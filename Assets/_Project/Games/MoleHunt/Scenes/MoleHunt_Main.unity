@@ -412,7 +412,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArHunt.HuntSession
   settings: {fileID: 11400000, guid: e81d1da3db9316f4db92ddfcd494a170, type: 2}
-  gameIdentity: {fileID: 0}
+  gameIdentity: {fileID: 11400000, guid: 06da27c0e5c90254bacdebbb92496825, type: 2}
   ExtraCredits: 
   ProductCredits: 
   boardRoot: {fileID: 840671690}

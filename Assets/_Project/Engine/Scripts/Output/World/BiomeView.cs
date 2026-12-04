@@ -36,7 +36,7 @@ namespace ArHunt
 
         public void Initialize()
         {
-            lit = Shader.Find("ArHunt/BiomeGround");
+            lit = Shader.Find(EngineResources.BiomeGroundShader);
         }
 
         /// <param name="blocked">Tests the final jittered centre and visual radius against objects and burrows.</param>

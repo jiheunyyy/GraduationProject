@@ -224,8 +224,8 @@ namespace SignalHunter
                 bottom = Stats(
                     a,
                     bottom,
-                    (SignalSkin.Icon("reward_exp"), Words.common.experience, b.experienceReward.ToString()),
-                    (SignalSkin.Icon("gold"), Words.common.gold, b.goldReward.ToString("N0"))
+                    (SignalSkin.Icon(SignalIconId.RewardExperience), Words.common.experience, b.experienceReward.ToString()),
+                    (SignalSkin.Icon(SignalIconId.Gold), Words.common.gold, b.goldReward.ToString("N0"))
                 );
                 if (cleared)
                 {
@@ -254,7 +254,7 @@ namespace SignalHunter
                 {
                     bool effect = s.presentation != null && s.presentation.effectSheet;
                     var picture = Frame(a, a.y + 6, 116, effect ? -66 : 0);
-                    SignalSkin.DrawIcon(Inset(picture, 18), s.icon ? s.icon.texture : SignalSkin.Icon("spell_" + s.id));
+                    SignalSkin.DrawIcon(Inset(picture, 18), s.icon ? s.icon.texture : SignalSkin.Icon(SignalIconId.Spell(s.id)));
                     if (effect)
                         DrawEffect(Inset(Frame(a, a.y + 6, 116, 66), 6), s.presentation);
                     float bottom = Chips(
@@ -278,7 +278,7 @@ namespace SignalHunter
                 else
                 {
                     var picture = Frame(a, a.y + 6, 116);
-                    SignalSkin.DrawIcon(Inset(picture, 18), SignalSkin.Icon("lock"), true);
+                    SignalSkin.DrawIcon(Inset(picture, 18), SignalSkin.Icon(SignalIconId.Lock), true);
                     float bottom = Chips(
                         a,
                         picture.yMax + 14,
@@ -301,67 +301,6 @@ namespace SignalHunter
                     );
                 }
             };
-
-        /// <summary>Opens the detail of a codex entry or of a bag stack by its ID (reviews; the screens open them by a tap).</summary>
-        public bool ShowById(string kind, string id)
-        {
-            var data = Progress.Player.Data;
-            if (kind == "monster")
-            {
-                var m = Catalog.monsters.FirstOrDefault(x => x.monster && x.monster.id == id);
-                var entry = data.codex.Find(c => c.monsterId == id);
-                if (m == null || entry == null)
-                    return false;
-                card = MonsterDetail(m, entry);
-            }
-            else if (kind == "boss")
-            {
-                var b = Catalog.bosses.FirstOrDefault(x => x.stage.ToString() == id);
-                if (b == null)
-                    return false;
-                card = BossDetail(b, b.stage <= data.bossStagesCleared);
-            }
-            else if (kind == "spell")
-            {
-                var s = session.settings.attackSpells.spells.FirstOrDefault(x => x && x.id == id);
-                if (!s)
-                    return false;
-                card = SpellDetail(s);
-            }
-            else if (kind == "material")
-            {
-                var m = Catalog.Material(id);
-                if (!m)
-                    return false;
-                card = StackDetail(
-                    m.id,
-                    m.icon,
-                    m.displayName,
-                    data.inventory.MaterialCount(id),
-                    m.description
-                );
-            }
-            else if (kind == "item")
-            {
-                var i = Catalog.Item(id);
-                if (!i)
-                    return false;
-                if (i.kind == ItemKind.Equipment)
-                    card = a =>
-                        GearDetail(
-                            a,
-                            i,
-                            i.id,
-                            i.equipmentSlot ? i.equipmentSlot.id : null,
-                            data.inventory.equipped.Any(e => e.itemId == i.id)
-                        );
-                else
-                    card = ItemDetail(i);
-            }
-            else
-                return false;
-            return true;
-        }
 
         /// <summary>A piece of gear: what it adds, and at the bottom the button that puts it on or takes it off.</summary>
         void GearDetail(Rect a, ItemDefinition item, string itemId, string slotId, bool worn)
@@ -389,7 +328,7 @@ namespace SignalHunter
                             a,
                             bottom,
                             (
-                                SignalSkin.Icon("action_boss"),
+                                SignalSkin.Icon(SignalIconId.ActionBoss),
                                 item.element
                                     ? string.Format(Words.equipment.elementDamage, item.element.displayName)
                                     : Words.equipment.allSpellDamage,
@@ -400,11 +339,11 @@ namespace SignalHunter
                             a,
                             bottom,
                             (
-                                SignalSkin.Icon("slot_body"),
+                                SignalSkin.Icon(SignalIconId.BodySlot),
                                 Words.equipment.damageTaken,
                                 $"-{item.damageReductionPercent:0.#}%"
                             ),
-                            (SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + item.bonusHealth)
+                            (SignalSkin.Icon(SignalIconId.RewardHealth), Words.equipment.maxHealth, "+" + item.bonusHealth)
                         );
                 bottom = Paragraph(a, bottom, item.description);
             }

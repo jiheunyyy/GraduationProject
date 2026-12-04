@@ -102,23 +102,23 @@ namespace SignalHunter
                     && (fight.Phase == BattlePhase.PlayerAttack || fight.Phase == BattlePhase.Won)
                 )
                     SignalAudio.Play(
-                        fight.LastHitPart == BossPart.Miss ? "battle_miss" : "battle_hit",
+                        fight.LastHitPart == BossPart.Miss ? SignalSound.BattleMiss : SignalSound.BattleHit,
                         fight.LastHitPart == BossPart.Miss ? 1.6f : 2.5f
                     );
                 else if (fight.Phase == BattlePhase.BossTell)
                 {
-                    SignalAudio.Play("battle_tell", 1.6f);
+                    SignalAudio.Play(SignalSound.BattleTell, 1.6f);
                     soundSecond = Mathf.CeilToInt(fight.Remaining);
                 }
                 // The boss struck (the fight may end with it): the blow landed or was dodged.
                 else if (before == BattlePhase.BossTell)
-                    SignalAudio.Play(fight.LastDodged ? "battle_dodge" : "battle_hurt", fight.LastDodged ? 2f : 2.5f);
+                    SignalAudio.Play(fight.LastDodged ? SignalSound.BattleDodge : SignalSound.BattleHurt, fight.LastDodged ? 2f : 2.5f);
                 return;
             }
             // During the tell: a blip as each whole second of the countdown passes.
             int second = Mathf.CeilToInt(fight.Remaining);
             if (second < soundSecond && second > 0)
-                SignalAudio.Play("battle_tick", 1.2f);
+                SignalAudio.Play(SignalSound.BattleTick, 1.2f);
             soundSecond = second;
         }
 
@@ -354,7 +354,7 @@ namespace SignalHunter
                 new Rect(x + small + gap, bottom - tall, width - small - gap, tall)
             );
             // The spell that the signs make is shown in the slot above; the cast button keeps its own sword.
-            var icon = SignalSkin.Icon("action_boss");
+            var icon = SignalSkin.Icon(SignalIconId.ActionBoss);
             if (
                 ActionButton(
                     new Rect(x + small + gap, bottom - tall, width - small - gap, tall),
@@ -453,11 +453,11 @@ namespace SignalHunter
                 return;
             }
             if (grant.Experience > 0)
-                rows.Add(new ResultRow(SignalSkin.Icon("reward_exp"), Words.common.experience, "+" + grant.Experience));
+                rows.Add(new ResultRow(SignalSkin.Icon(SignalIconId.RewardExperience), Words.common.experience, "+" + grant.Experience));
             if (grant.LeveledUp)
                 rows.Add(
                     new ResultRow(
-                        SignalSkin.Icon("reward_level"),
+                        SignalSkin.Icon(SignalIconId.RewardLevel),
                         Words.common.levelUp,
                         $"Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}",
                         true
@@ -469,7 +469,7 @@ namespace SignalHunter
         void AppendLoot(List<ResultRow> rows, ExperienceGrant grant)
         {
             if (grant.Gold > 0)
-                rows.Add(new ResultRow(SignalSkin.Icon("gold"), Words.common.gold, "+" + grant.Gold.ToString("N0")));
+                rows.Add(new ResultRow(SignalSkin.Icon(SignalIconId.Gold), Words.common.gold, "+" + grant.Gold.ToString("N0")));
             foreach (var stack in grant.Loot.Materials)
             {
                 var material = System.Array.Find(Catalog.materials, m => m && m.id == stack.Id);
@@ -626,7 +626,7 @@ namespace SignalHunter
                         y,
                         bw,
                         "BP",
-                        "charge_bp",
+                        SignalIconId.ChargeBp,
                         Progress.BossCharges(SignalHunterApp.Now),
                         Words.common.retry,
                         battle.CanRetry
@@ -710,7 +710,7 @@ namespace SignalHunter
                     y,
                     bw,
                     "AP",
-                    "charge_ap",
+                    SignalIconId.ChargeAp,
                     Progress.ExplorationCharges(SignalHunterApp.Now),
                     Words.common.retry,
                     allowed
@@ -775,7 +775,7 @@ namespace SignalHunter
                 int huntXp = huntGrant.Changed ? huntGrant.Experience : score.Experience;
                 scoreRows.Add(
                     new ResultRow(
-                        SignalSkin.Icon("reward_exp"),
+                        SignalSkin.Icon(SignalIconId.RewardExperience),
                         Words.result.experienceGained,
                         "+" + (huntXp + combatGrant.Experience),
                         true
@@ -784,7 +784,7 @@ namespace SignalHunter
                 if (huntGrant.LeveledUp || combatGrant.LeveledUp)
                     scoreRows.Add(
                         new ResultRow(
-                            SignalSkin.Icon("reward_level"),
+                            SignalSkin.Icon(SignalIconId.RewardLevel),
                             Words.common.levelUp,
                             $"Lv.{(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → Lv.{(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}",
                             true

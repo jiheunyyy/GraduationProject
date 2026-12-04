@@ -19,7 +19,7 @@ namespace ArHunt
         public static float Begin()
         {
             if (!koreanFont)
-                koreanFont = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+                koreanFont = Resources.Load<Font>(EngineResources.NumberFont);
             if (koreanFont)
                 GUI.skin.font = koreanFont;
             float scale = Scale;

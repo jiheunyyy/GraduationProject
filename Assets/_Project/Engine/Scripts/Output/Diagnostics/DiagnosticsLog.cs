@@ -7,7 +7,7 @@ namespace ArHunt
 {
     /// <summary>
     /// CSV recorder for the lighting / colour / biome / object diagnostics. One file per recording under
-    /// Application.persistentDataPath/MoleHunt. Rows are appended as they come; nothing is buffered across
+    /// the game's storage folder. Rows are appended as they come; nothing is buffered across
     /// frames so a crash keeps what was written. Columns follow the plan (2-4): time, test label, correction
     /// settings, raw and corrected colour, HSV, instant classification + confidence, cell decision (direct and
     /// smoothed), material source, biome id, sound slot, seed, plus the two-path comparison.

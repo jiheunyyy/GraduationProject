@@ -34,7 +34,7 @@ namespace SignalHunter
             Open = true;
             scroll = Vector2.zero;
             note = null;
-            SignalAudio.Play("click");
+            SignalAudio.Play(SignalSound.Click);
         }
 
         public void Close() => Open = false;

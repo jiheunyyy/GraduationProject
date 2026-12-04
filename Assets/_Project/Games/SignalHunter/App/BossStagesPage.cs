@@ -35,7 +35,7 @@ namespace SignalHunter
                 Progress,
                 new Rect(ix, iy, iw, ChargeWidgets.Line),
                 "BP",
-                "charge_bp",
+                SignalIconId.ChargeBp,
                 Progress.BossCharges(SignalHunterApp.Now)
             );
             const float row = 120,
@@ -112,10 +112,10 @@ namespace SignalHunter
                     );
                     CozyIcons.Draw(new Rect(card.xMax - 14 - 18, card.y + 29, 18, 18), CozyIcon.Play, SignalSkin.Ink);
                     if (Catalog.chargesEnabled)
-                        ChargeWidgets.Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), "charge_bp", SignalSkin.InkSoft);
+                        ChargeWidgets.Cost(new Rect(bx + 24, card.y + 58, button - 24, 22), SignalIconId.ChargeBp, SignalSkin.InkSoft);
                 }
                 else
-                    SignalSkin.DrawIcon(new Rect(bx + button - 44, card.y + 34, 32, 32), SignalSkin.Icon("lock"), true);
+                    SignalSkin.DrawIcon(new Rect(bx + button - 44, card.y + 34, 32, 32), SignalSkin.Icon(SignalIconId.Lock), true);
                 if (chosen)
                 {
                     enter(stage.stage);

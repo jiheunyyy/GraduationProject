@@ -156,9 +156,9 @@ namespace SignalHunter
                 {
                     // Only where a label stands next to the picture: the hunt's own tools (light, obstacle, sensor, timer,
                     // quests, reset) stay line icons, which read at a glance during play.
-                    { CozyIcon.Bag, "menu_inventory" },
-                    { CozyIcon.Hammer, "action_craft" },
-                    { CozyIcon.Notebook, "menu_quest" },
+                    { CozyIcon.Bag, SignalIconId.MenuInventory },
+                    { CozyIcon.Hammer, SignalIconId.ActionCraft },
+                    { CozyIcon.Notebook, SignalIconId.MenuQuest },
                 };
 
             public bool DrawItem(Rect rect, string itemId)
@@ -289,7 +289,7 @@ namespace SignalHunter
             else
                 CozyGui.Title(face, label, size, content, TextAnchor.MiddleCenter, true);
             if (clicked)
-                SignalAudio.Play(tone == Tone.Grey ? "back" : "click");
+                SignalAudio.Play(tone == Tone.Grey ? SignalSound.Back : SignalSound.Click);
             return clicked;
         }
 
@@ -319,7 +319,7 @@ namespace SignalHunter
                 hot ? color * new Color(.85f, .85f, .85f, 1) : color
             );
             if (clicked)
-                SignalAudio.Play(icon == CozyIcon.Close || icon == CozyIcon.Back ? "back" : "click");
+                SignalAudio.Play(icon == CozyIcon.Close || icon == CozyIcon.Back ? SignalSound.Back : SignalSound.Click);
             return clicked;
         }
 
@@ -328,7 +328,7 @@ namespace SignalHunter
         {
             bool clicked = CozyGui.BareIconButton(rect, CozyIcon.Back, true, 10, Light, new Color32(64, 40, 28, 255));
             if (clicked)
-                SignalAudio.Play("back");
+                SignalAudio.Play(SignalSound.Back);
             return clicked;
         }
 
@@ -364,7 +364,7 @@ namespace SignalHunter
             float row = most * size + (most - 1) * gap,
                 start = face.x + inset + 30;
             var full = Icon(orb);
-            var spent = Icon("charge_empty");
+            var spent = Icon(SignalIconId.ChargeEmpty);
             if (!boxed)
             {
                 // Unboxed: the caption and orbs on the first line, the countdown centred under the orbs.
@@ -430,7 +430,7 @@ namespace SignalHunter
             float s = Mathf.Min(rect.height, size + 7),
                 width = CozyGui.Style(size, TextAnchor.MiddleLeft, bold).CalcSize(new GUIContent(amount)).x + 4;
             float x = right ? rect.xMax - width - s - 4 : rect.x;
-            DrawIcon(new Rect(x, rect.center.y - s * .5f, s, s), Icon("gold"), false, true);
+            DrawIcon(new Rect(x, rect.center.y - s * .5f, s, s), Icon(SignalIconId.Gold), false, true);
             Text(new Rect(x + s + 4, rect.y, width + 2, rect.height), amount, size, soft, TextAnchor.MiddleLeft, bold);
         }
 
@@ -481,7 +481,7 @@ namespace SignalHunter
             bool clicked = clickable && CozyGui.Clickable(rect, true, out _);
             Draw(rect, "card", 4, 4, 10, selected ? SelectedTint : Color.white);
             if (clicked)
-                SignalAudio.Play("click", .7f);
+                SignalAudio.Play(SignalSound.Click, .7f);
             return clicked;
         }
 
@@ -612,7 +612,7 @@ namespace SignalHunter
                 true
             );
             if (clicked)
-                SignalAudio.Play("click", .7f);
+                SignalAudio.Play(SignalSound.Click, .7f);
             return clicked;
         }
 
@@ -634,7 +634,7 @@ namespace SignalHunter
                 if (!here && CozyGui.Clickable(cell, true, out _))
                 {
                     picked = i;
-                    SignalAudio.Play("click");
+                    SignalAudio.Play(SignalSound.Click);
                 }
                 if (here)
                     Draw(

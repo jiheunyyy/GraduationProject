@@ -297,8 +297,7 @@ namespace ArHunt
                 Status = "손 가림 비활성";
                 return;
             }
-            // Current game and CPU image mapping are Android-only. Do not silently use a wrong iOS transform.
-            if (Application.platform != RuntimePlatform.Android)
+            if (!app.Platform.ReadsCameraImage)
             {
                 enabled = false;
                 Status = "현재 Android 전용";

@@ -169,7 +169,7 @@ namespace SignalHunter
             {
                 levelUpAt = Time.unscaledTime;
                 levelUpScroll = Vector2.zero;
-                SignalAudio.Play("levelup", 2.5f);
+                SignalAudio.Play(SignalSound.LevelUp, 2.5f);
             }
             if (Event.current.type == EventType.Layout)
             {
@@ -177,7 +177,7 @@ namespace SignalHunter
                 int health = Catalog.healthPerLevel * (levelUpTo - levelUpFrom);
                 if (health > 0)
                     levelUpRows.Add(
-                        new ResultRow(SignalSkin.Icon("reward_health"), Words.equipment.maxHealth, "+" + health)
+                        new ResultRow(SignalSkin.Icon(SignalIconId.RewardHealth), Words.equipment.maxHealth, "+" + health)
                     );
                 foreach (
                     var spell in session
@@ -191,14 +191,14 @@ namespace SignalHunter
                 )
                     levelUpRows.Add(
                         new ResultRow(
-                            spell.icon ? spell.icon.texture : SignalSkin.Icon("spell_" + spell.id),
+                            spell.icon ? spell.icon.texture : SignalSkin.Icon(SignalIconId.Spell(spell.id)),
                             spell.displayName,
                             Words.levelUp.unlocked,
                             true
                         )
                     );
             }
-            var picture = SignalSkin.Icon("level_trophy") ?? SignalSkin.Icon("reward_level");
+            var picture = SignalSkin.Icon(SignalIconId.LevelTrophy) ?? SignalSkin.Icon(SignalIconId.RewardLevel);
             if (
                 DrawCelebration(
                     w,
@@ -214,7 +214,7 @@ namespace SignalHunter
             )
             {
                 CloseLevelUp();
-                SignalAudio.Play("confirm");
+                SignalAudio.Play(SignalSound.Confirm);
             }
         }
 
@@ -228,13 +228,13 @@ namespace SignalHunter
             if (craftedAt < 0)
             {
                 craftedAt = Time.unscaledTime;
-                SignalAudio.Play("craft", 2f);
+                SignalAudio.Play(SignalSound.Craft, 2f);
             }
             var icon =
                 recipe.icon ? recipe.icon.texture
                 : spell && spell.icon ? spell.icon.texture
                 : item && item.icon ? item.icon.texture
-                : SignalSkin.Icon("action_craft");
+                : SignalSkin.Icon(SignalIconId.ActionCraft);
             if (Event.current.type == EventType.Layout)
             {
                 CollectCraftedRows(spell, item, icon);
@@ -286,7 +286,7 @@ namespace SignalHunter
             if (CozyGui.Clickable(new Rect(0, 0, w, h), age > .5f, out _))
             {
                 CloseCrafted();
-                SignalAudio.Play("confirm");
+                SignalAudio.Play(SignalSound.Confirm);
             }
         }
 
@@ -299,13 +299,13 @@ namespace SignalHunter
                 var element = Catalog.elements.FirstOrDefault(e => e && e.id == spell.elementId);
                 craftedRows.Add(
                     new ResultRow(
-                        SignalSkin.Icon("element_" + (element ? element.id : "none")),
+                        SignalSkin.Icon(SignalIconId.Element(element ? element.id : null)),
                         Words.levelUp.element,
                         element ? element.displayName : Words.common.noElement
                     )
                 );
                 craftedRows.Add(
-                    new ResultRow(SignalSkin.Icon("action_boss"), Words.detail.baseDamage, spell.damage.ToString())
+                    new ResultRow(SignalSkin.Icon(SignalIconId.ActionBoss), Words.detail.baseDamage, spell.damage.ToString())
                 );
             }
             else if (item)
@@ -317,7 +317,7 @@ namespace SignalHunter
                 if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
                     craftedRows.Add(
                         new ResultRow(
-                            SignalSkin.Icon("action_boss"),
+                            SignalSkin.Icon(SignalIconId.ActionBoss),
                             item.element
                                 ? string.Format(Words.equipment.elementDamage, item.element.displayName)
                                 : Words.equipment.allSpellDamage,
@@ -328,7 +328,7 @@ namespace SignalHunter
                 {
                     craftedRows.Add(
                         new ResultRow(
-                            SignalSkin.Icon("slot_body"),
+                            SignalSkin.Icon(SignalIconId.BodySlot),
                             Words.equipment.damageTaken,
                             $"-{item.damageReductionPercent:0.#}%"
                         )
@@ -336,7 +336,7 @@ namespace SignalHunter
                     if (item.bonusHealth > 0)
                         craftedRows.Add(
                             new ResultRow(
-                                SignalSkin.Icon("reward_health"),
+                                SignalSkin.Icon(SignalIconId.RewardHealth),
                                 Words.equipment.maxHealth,
                                 "+" + item.bonusHealth
                             )

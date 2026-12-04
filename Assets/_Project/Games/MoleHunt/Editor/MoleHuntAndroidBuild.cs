@@ -10,10 +10,6 @@ namespace MoleHunt.Editor
     {
         public const string Output = "Builds/Android/MoleHunt.apk";
 
-        /// <summary>The mole game's identity. Set explicitly before every build so a crashed Signal Hunter build
-        /// (which swaps these values temporarily) can never leak its name or package into this APK.</summary>
-        public const string ProductName = "두더지 몰이",
-            ApplicationIdentifier = "com.graduationproject.molehunt.prototype";
         public static string Status { get; private set; } = "idle";
 
         public static string Begin()
@@ -41,8 +37,12 @@ namespace MoleHunt.Editor
             Status = "building";
             try
             {
-                Status = HuntAndroidBuild.Build(MoleHuntSceneSetup.ScenePath, Output, ProductName,
-                    ApplicationIdentifier, MoleHuntSceneSetup.Root + "/Icon/");
+                // The name and the package come from the game's identity asset and are set for every build, so a
+                // crashed Signal Hunter build (which swaps these values for a while) cannot leak into this APK.
+                var identity = AssetDatabase.LoadAssetAtPath<GameIdentity>(MoleHuntSceneSetup.IdentityPath);
+                identity.Validate();
+                Status = HuntAndroidBuild.Build(MoleHuntSceneSetup.ScenePath, Output, identity.title,
+                    identity.androidIdentifier, MoleHuntSceneSetup.Root + "/Icon/");
             }
             catch (Exception e)
             {

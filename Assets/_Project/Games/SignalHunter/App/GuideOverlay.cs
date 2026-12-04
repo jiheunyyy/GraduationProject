@@ -118,14 +118,14 @@ namespace SignalHunter
             guideStep++;
             guideSince = Time.unscaledTime;
             spotWaited = 0;
-            SignalAudio.Play("click");
+            SignalAudio.Play(SignalSound.Click);
             if (guideStep >= guide.spots.Length)
                 CloseGuide();
         }
 
         void SkipGuide()
         {
-            SignalAudio.Play("back");
+            SignalAudio.Play(SignalSound.Back);
             CloseGuide();
         }
 

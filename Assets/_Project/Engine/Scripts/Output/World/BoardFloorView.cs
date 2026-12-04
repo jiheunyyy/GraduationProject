@@ -9,6 +9,7 @@ namespace ArHunt
 {
     internal sealed class BoardFloorView : IDisposable
     {
+        const string ObservedFloorName = "PC observed floor";
         readonly Transform transform;
         readonly Material observedMaterial,
             walkableMaterial,
@@ -35,7 +36,7 @@ namespace ArHunt
             SetGrid(grid);
             if (grid != null)
             {
-                var floor = new GameObject("PC observed floor");
+                var floor = new GameObject(ObservedFloorName);
                 floor.transform.SetParent(transform, false);
                 for (int i = 0; i < FloorMaterials.Count; i++)
                     CreateCellMesh(
@@ -62,7 +63,7 @@ namespace ArHunt
 
         public void SetCameraBackground(bool value)
         {
-            var floor = transform.Find("PC observed floor");
+            var floor = transform.Find(ObservedFloorName);
             if (floor)
                 floor.gameObject.SetActive(!value);
         }
@@ -236,7 +237,7 @@ namespace ArHunt
         {
             if (gridRoot)
                 Destroy(gridRoot);
-            var floor = transform.Find("PC observed floor");
+            var floor = transform.Find(ObservedFloorName);
             if (floor)
                 Destroy(floor.gameObject);
             foreach (var mesh in meshes)

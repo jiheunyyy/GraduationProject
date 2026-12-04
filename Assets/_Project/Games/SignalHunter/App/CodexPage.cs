@@ -155,7 +155,7 @@ namespace SignalHunter
                         r,
                         available ? s.displayName : "???",
                         sprite: available ? s.icon : null,
-                        iconId: available ? (element ? "element_" + element.id : "element_none") : "lock",
+                        iconId: available ? SignalIconId.Element(element ? element.id : null) : SignalIconId.Lock,
                         glyph: available ? s.sequence.Length.ToString() : "?",
                         glyphColor: element ? element.color : new Color(.9f, .88f, .82f),
                         badge: available ? null : locked,

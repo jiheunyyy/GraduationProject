@@ -60,7 +60,7 @@ namespace SignalHunter
                     return EquipStatus.InvalidItem;
             }
             var result = Progress.TryEquip(slotId, itemId);
-            SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
+            SignalAudio.Play(result == EquipStatus.Completed ? SignalSound.Equip : SignalSound.Error);
             menu.Notice = EquipNotice(result, itemId != null, Words.equipment.gearNotOwned);
             return result;
         }
@@ -80,7 +80,7 @@ namespace SignalHunter
             if (carry && (!item || item.kind != ItemKind.Consumable || !item.consumable))
                 return EquipStatus.InvalidItem;
             var result = Progress.TryCarry(itemId, carry);
-            SignalAudio.Play(result == EquipStatus.Completed ? "equip" : "error");
+            SignalAudio.Play(result == EquipStatus.Completed ? SignalSound.Equip : SignalSound.Error);
             menu.Notice = EquipNotice(result, carry, Words.equipment.itemNotOwned);
             return result;
         }

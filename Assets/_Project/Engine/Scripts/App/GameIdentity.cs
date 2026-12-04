@@ -5,14 +5,14 @@ using UnityEngine;
 namespace ArHunt
 {
     /// <summary>Product identity only. Gameplay rules remain in each game's settings asset.</summary>
-    [CreateAssetMenu(menuName = "Signal Hunter/Game Identity")]
+    [CreateAssetMenu(menuName = "AR Hunt/Game Identity")]
     public sealed class GameIdentity : ScriptableObject
     {
         /// <summary>
-        /// Storage folder and preference prefix of a scene with no identity asset. Kept as it was when there was
-        /// one game, so its records and settings are still found.
+        /// Storage folder and preference prefix of a scene with no identity asset: a scratch scene, not a game.
+        /// Each game names its own in its identity asset.
         /// </summary>
-        public const string DefaultName = "MoleHunt";
+        public const string DefaultName = "ArHunt";
         public static string DefaultStorageDirectory => Path.Combine(Application.persistentDataPath, DefaultName);
 
         public string title;

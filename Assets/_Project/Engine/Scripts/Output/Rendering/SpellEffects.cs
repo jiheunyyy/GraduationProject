@@ -118,7 +118,7 @@ namespace ArHunt
             {
                 beam = new GameObject("Test spell ray").AddComponent<LineRenderer>();
                 beam.positionCount = 2;
-                beamMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                beamMaterial = new Material(Shader.Find(EngineResources.UnlitShader));
                 beam.sharedMaterial = beamMaterial;
                 beam.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }

@@ -57,7 +57,7 @@ namespace SignalHunter
             }
             Refused = true;
             cameraNote = null;
-            SignalAudio.Play("error");
+            SignalAudio.Play(SignalSound.Error);
         }
 
         public void CloseNotice()

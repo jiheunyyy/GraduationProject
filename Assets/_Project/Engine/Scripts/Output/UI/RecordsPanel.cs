@@ -304,7 +304,7 @@ namespace ArHunt
                     + "\n"
                     + string.Format(text.records.holes, r.holeCount)
                     + "\n"
-                    + (r.inputMethod == "touch" ? text.records.touchOnly : text.records.voice),
+                    + (r.inputMethod == RoundRecord.TouchInput ? text.records.touchOnly : text.records.voice),
                 CozyGui.HintSize,
                 CozyGui.InkSoft,
                 TextAnchor.MiddleLeft

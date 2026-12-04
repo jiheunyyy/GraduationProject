@@ -39,6 +39,11 @@ namespace ArHunt.Core
         public float playSeconds;
         public int holeCount;
         public string inputMethod;
+
+        /// <summary>The values of inputMethod, as the record file spells them. Records written before voice was
+        /// the only way to scare hold TouchInput.</summary>
+        public const string VoiceInput = "voice",
+            TouchInput = "touch";
         public int lights,
             voiceScares,
             objectScares,
@@ -102,7 +107,7 @@ namespace ArHunt.Core
                 capture = score.Capture,
                 playSeconds = playSeconds,
                 holeCount = holeCount,
-                inputMethod = inputMethod ?? "voice",
+                inputMethod = inputMethod ?? VoiceInput,
                 layoutSeed = layoutSeed,
                 scoreRuleVersion = score.RuleVersion,
             };

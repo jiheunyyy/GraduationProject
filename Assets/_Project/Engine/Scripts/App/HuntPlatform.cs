@@ -22,6 +22,9 @@ namespace ArHunt
         /// <summary>An AR camera looks at the room: a session to run, tracking that can be lost, camera frames, depth, anchors and hand signs.</summary>
         public abstract bool HasArCamera { get; }
 
+        /// <summary>The camera's picture can be read for hand signs. The picture's mapping is written for Android alone.</summary>
+        public abstract bool ReadsCameraImage { get; }
+
         /// <summary>A microphone listens for the player's word while the game asks for it.</summary>
         public abstract bool HearsVoice { get; }
 

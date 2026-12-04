@@ -12,7 +12,7 @@ namespace ArHunt
 
         void Awake()
         {
-            var shader = Resources.Load<Shader>("BurrowClippedLit");
+            var shader = Resources.Load<Shader>(EngineResources.BurrowClipShader);
             if (!shader)
             {
                 Debug.LogError("[MoleMaterial] Missing burrow clipping shader");

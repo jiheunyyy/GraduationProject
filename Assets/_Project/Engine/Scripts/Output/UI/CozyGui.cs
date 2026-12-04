@@ -106,11 +106,11 @@ namespace ArHunt
         public static void Begin()
         {
             if (!font)
-                font = Resources.Load<Font>("Fonts/Maplestory-Light");
+                font = Resources.Load<Font>(EngineResources.BodyFont);
             if (!numberFont)
-                numberFont = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
+                numberFont = Resources.Load<Font>(EngineResources.NumberFont);
             if (!headingFont)
-                headingFont = Resources.Load<Font>("Fonts/Maplestory-Bold");
+                headingFont = Resources.Load<Font>(EngineResources.HeadingFont);
             if (roundedStyles == null || !roundedStyles[0].normal.background)
             {
                 roundedStyles = new GUIStyle[Radii.Length];

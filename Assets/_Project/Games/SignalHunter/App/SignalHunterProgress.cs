@@ -318,7 +318,7 @@ namespace SignalHunter
             celebrations.NoteLevelUp(Hunter.Record(progressEvent));
 
         // A hunt given up ends as a battle given up does: with the jingle of a loss, back on the menu.
-        void OnHuntAbandoned() => SignalAudio.Play("lose");
+        void OnHuntAbandoned() => SignalAudio.Play(SignalSound.Lose);
 
         void OnHuntStarted(HuntRound round)
         {
@@ -339,7 +339,7 @@ namespace SignalHunter
 
         void OnBattleCompleted(BattleCompletion completion)
         {
-            SignalAudio.Play(completion.outcome == EncounterOutcome.Won ? "win" : "lose");
+            SignalAudio.Play(completion.outcome == EncounterOutcome.Won ? SignalSound.Win : SignalSound.Lose);
             Rewards.CompleteBattle(completion, Now);
         }
 

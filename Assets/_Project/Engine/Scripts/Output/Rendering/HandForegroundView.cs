@@ -39,7 +39,7 @@ namespace ArHunt
             RenderPipelineManager.beginCameraRendering += OnCamera;
             transform.SetParent(camera.transform, false);
             transform.localPosition = Vector3.forward * (camera.nearClipPlane * 2);
-            material = new Material(Resources.Load<Shader>("Shaders/HandForegroundDepth"));
+            material = new Material(Resources.Load<Shader>(EngineResources.HandForegroundShader));
             mesh = new Mesh { name = "Hand foreground screen mask" };
             mesh.vertices = new[]
             {

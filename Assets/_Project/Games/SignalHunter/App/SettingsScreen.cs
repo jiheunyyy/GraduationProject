@@ -96,7 +96,7 @@ namespace SignalHunter
                 {
                     openTab = i;
                     leaveAsked = false;
-                    SignalAudio.Play("click", .7f);
+                    SignalAudio.Play(SignalSound.Click, .7f);
                 }
                 SignalSkin.Text(tab, SettingsTabs[i], 20, !open, TextAnchor.MiddleCenter, true);
                 CozyGui.Box(
@@ -230,7 +230,7 @@ namespace SignalHunter
             CozyGui.Box(new Rect(knob + 3, track.y, 24, track.height), SignalSkin.Light, 0);
             y += row + 8;
             if (clicked)
-                SignalAudio.Play("click", .7f);
+                SignalAudio.Play(SignalSound.Click, .7f);
             return clicked ? !on : on;
         }
     }

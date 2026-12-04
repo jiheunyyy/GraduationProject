@@ -68,7 +68,7 @@ namespace ArHunt
             component.height = height;
             component.offset = offset;
             component.followRotation = followRotation;
-            var shader = Shader.Find("ArHunt/ContactShadow");
+            var shader = Shader.Find(EngineResources.ContactShadowShader);
             if (!shader)
                 return;
             component.material = new Material(shader);

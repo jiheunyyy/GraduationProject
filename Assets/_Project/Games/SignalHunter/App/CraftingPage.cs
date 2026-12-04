@@ -66,7 +66,7 @@ namespace SignalHunter
             else
             {
                 menu.Notice = CraftStatusText(result);
-                SignalAudio.Play("error");
+                SignalAudio.Play(SignalSound.Error);
             }
             return result;
         }
@@ -139,7 +139,7 @@ namespace SignalHunter
                         SignalSkin.ControlHeight
                     ),
                     CraftStatusText(status),
-                    "action_craft",
+                    SignalIconId.ActionCraft,
                     SignalSkin.Tone.Gold,
                     status == CraftStatus.Ready,
                     22
@@ -180,12 +180,7 @@ namespace SignalHunter
                                 : recipe.resultSpell ? recipe.resultSpell.icon
                                 : recipe.resultItem.icon,
                             iconId: recipe.resultSpell
-                                ? "element_"
-                                    + (
-                                        string.IsNullOrEmpty(recipe.resultSpell.elementId)
-                                            ? "none"
-                                            : recipe.resultSpell.elementId
-                                    )
+                                ? SignalIconId.Element(recipe.resultSpell.elementId)
                                 : recipe.resultItem.id,
                             glyph: Glyph(name),
                             glyphColor: new Color(1f, .84f, .5f),

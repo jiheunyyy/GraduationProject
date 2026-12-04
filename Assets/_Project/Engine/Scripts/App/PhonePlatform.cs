@@ -12,6 +12,9 @@ namespace ArHunt
         public override IInputAdapter Viewer => app.arInput;
         public override bool ScansFloor => true;
         public override bool HasArCamera => true;
+
+        // Another phone system would need its own mapping first: a wrong one is not used silently.
+        public override bool ReadsCameraImage => Application.platform == RuntimePlatform.Android;
         public override bool HearsVoice => true;
         public override bool HasPointer => false;
         public override bool Handheld => true;

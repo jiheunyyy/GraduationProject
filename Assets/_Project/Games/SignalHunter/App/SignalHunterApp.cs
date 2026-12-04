@@ -91,8 +91,6 @@ namespace SignalHunter
 
         public string CraftGoldText(RecipeDefinition recipe) => craftingPage.GoldText(recipe);
 
-        public bool OpenDetail(string kind, string id) => detailPopup.ShowById(kind, id);
-
         /// <summary>Whether there is a save the menus may change (the verification's open hunter has none).</summary>
         internal bool Saves => Hunter.Saves;
 
@@ -207,7 +205,7 @@ namespace SignalHunter
             if (developerKeys && keyboard.f9Key.wasPressedThisFrame)
             {
                 menu.Notice = UnlockEverythingForTesting(keyboard.shiftKey.isPressed);
-                SignalAudio.Play("levelup");
+                SignalAudio.Play(SignalSound.LevelUp);
             }
             // The back key (Escape on a PC): closes what is open, goes back to home, and on home asks before quitting.
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -344,7 +342,7 @@ namespace SignalHunter
             if (CurrentPage != Page.Title || titleLeft >= 0)
                 return;
             titleLeft = Time.unscaledTime;
-            SignalAudio.Play("confirm");
+            SignalAudio.Play(SignalSound.Confirm);
             if (Hunter.NeedsDevice)
                 DevicePermissions.RequestMissing();
         }
@@ -495,7 +493,7 @@ namespace SignalHunter
                 return;
             }
             quitAsked = true;
-            SignalAudio.Play("click");
+            SignalAudio.Play(SignalSound.Click);
         }
 
         internal static void QuitGame()
@@ -639,7 +637,7 @@ namespace SignalHunter
                     SignalSkin.IconButton(
                         new Rect(x, bottom - SignalSkin.MainHeight, width, SignalSkin.MainHeight),
                         Words.home.hunt,
-                        "menu_hunting",
+                        SignalIconId.MenuHunting,
                         SignalSkin.Tone.Gold,
                         true,
                         30
@@ -686,7 +684,7 @@ namespace SignalHunter
         }
 
         static readonly Page[] BarPages = { Page.Home, Page.Inventory, Page.Codex, Page.Crafting };
-        static readonly string[] BarIcons = { "menu_home", "menu_inventory", "menu_codex", "menu_crafting" };
+        static readonly string[] BarIcons = { SignalIconId.MenuHome, SignalIconId.MenuInventory, SignalIconId.MenuCodex, SignalIconId.MenuCrafting };
         string[] BarLabels => Words.home.bar;
         const float BarHeight = 88;
 
@@ -808,7 +806,7 @@ namespace SignalHunter
                 Progress,
                 new Rect(left, spendY, slot, lines),
                 "AP",
-                "charge_ap",
+                SignalIconId.ChargeAp,
                 Progress.ExplorationCharges(Now),
                 false,
                 SignalSkin.Light
@@ -817,7 +815,7 @@ namespace SignalHunter
                 Progress,
                 new Rect(left + slot + 6, spendY, slot, lines),
                 "BP",
-                "charge_bp",
+                SignalIconId.ChargeBp,
                 Progress.BossCharges(Now),
                 false,
                 SignalSkin.Light
@@ -833,7 +831,7 @@ namespace SignalHunter
                 TextAnchor.MiddleRight,
                 true
             );
-            SignalSkin.DrawIcon(new Rect(right - goldWidth - 4 - 38, spendY - 4, 32, 32), SignalSkin.Icon("gold"));
+            SignalSkin.DrawIcon(new Rect(right - goldWidth - 4 - 38, spendY - 4, 32, 32), SignalSkin.Icon(SignalIconId.Gold));
             if (Progress.HasUnsaved || !Progress.CanWrite)
                 SignalSkin.Outlined(
                     new Rect(x, y + StatusHeight + 4, width, 24),
@@ -890,12 +888,12 @@ namespace SignalHunter
                     ChargeWidgets.Cost(new Rect(rect.x, rect.y + 108, rect.width, 22), orb, ink);
                 return clicked;
             }
-            if (Choice(panel.x + pad, Words.home.explore, "action_explore", "charge_ap", SignalSkin.Tone.Gold))
+            if (Choice(panel.x + pad, Words.home.explore, SignalIconId.ActionExplore, SignalIconId.ChargeAp, SignalSkin.Tone.Gold))
             {
                 EnterExploration();
                 return;
             }
-            if (Choice(panel.x + pad + half + 12, Words.home.boss, "action_boss", "charge_bp", SignalSkin.Tone.Red))
+            if (Choice(panel.x + pad + half + 12, Words.home.boss, SignalIconId.ActionBoss, SignalIconId.ChargeBp, SignalSkin.Tone.Red))
             {
                 Navigate(Page.BossStages);
                 return;

@@ -122,7 +122,7 @@ namespace ArHunt
 
         public void Initialize()
         {
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var lit = Shader.Find(EngineResources.LitShader);
             scareMaterial = new Material(lit) { name = "Object placeholder scare" };
             scareMaterial.SetColor("_BaseColor", new Color(.85f, .25f, .2f));
             lureMaterial = new Material(lit) { name = "Object placeholder lure" };

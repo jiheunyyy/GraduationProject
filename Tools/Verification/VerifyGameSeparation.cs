@@ -84,9 +84,9 @@ public static class VerifyGameSeparation
             }
             else
             {
-                Check(app.FrontEnd == null && !app.gameIdentity, "Legacy front end unchanged");
+                Check(app.FrontEnd == null && app.gameIdentity, "Legacy game has no front end and its own identity");
                 Check(GameIdentity.KeyOf(app.gameIdentity, "ScarePhrase") == "MoleHunt.ScarePhrase", "Legacy preference key unchanged");
-                Check(GameIdentity.StorageOf(app.gameIdentity) == RecordStore.DefaultDirectory, "Legacy storage unchanged");
+                Check(GameIdentity.StorageOf(app.gameIdentity).EndsWith("MoleHunt"), "Legacy storage unchanged");
                 app.FlowHud.StartGame();
             }
             Check(!app.Opening, "Exploration entry");

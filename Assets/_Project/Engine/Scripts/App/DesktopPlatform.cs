@@ -11,6 +11,7 @@ namespace ArHunt
         public override IInputAdapter Viewer => app.desktopInput;
         public override bool ScansFloor => false;
         public override bool HasArCamera => false;
+        public override bool ReadsCameraImage => false;
         public override bool HearsVoice => false;
         public override bool HasPointer => true;
         public override bool Handheld => false;

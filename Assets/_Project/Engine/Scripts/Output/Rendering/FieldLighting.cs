@@ -101,7 +101,7 @@ namespace ArHunt
             // thermal quality disables field shadows. Additional lights are disabled in our
             // URP asset, so that switch leaves every field object without direct lighting.
             RenderSettings.sun = fieldLight;
-            var shader = Shader.Find("ArHunt/ShadowReceiver");
+            var shader = Shader.Find(EngineResources.ShadowReceiverShader);
             if (shader)
             {
                 receiverMaterial = new Material(shader) { name = "Shadow receiver" };
