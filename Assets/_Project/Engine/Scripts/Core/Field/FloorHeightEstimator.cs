@@ -6,8 +6,34 @@ namespace ArHunt.Core
     /// <summary>Each vote is a distinct 10cm horizontal cell in the CURRENT depth frame.</summary>
     public sealed class FloorHeightEstimator
     {
+        // The numbers of this class are tuning values chosen during development, apart from the wide view below
+        // (see its device log); none of the others comes from a recorded measurement.
+        // Near view: heights from 0.4 m under the board to 0.6 m above it, in 1 cm bins. A point votes once per
+        // horizontal cell of 10 cm.
+        const float NearMin = -.4f,
+            NearMax = .6f;
+        const int NearBinsPerMetre = 100,
+            CellsPerMetre = 10;
+
+        // The floor is the lowest band of three neighbouring bins that holds MinimumCells distinct cells and at
+        // least BandShare of the densest band; its cells must spread MinimumExtent metres along both axes.
+        const int MinimumCells = 30;
+        const float BandShare = .35f,
+            MinimumExtent = .6f;
+
+        // In metres: a floor this near the board needs no correction, and one farther than MaximumCorrection (now,
+        // or in total with the corrections already made) is not followed.
+        const float OnFloor = .03f,
+            MaximumCorrection = .2f;
+
+        // How far the remembered height moves towards each supporting frame's height.
+        const float ReferenceBlend = .5f;
+
+        // A step under this, in metres, is no move.
+        const float SmallestStep = .0001f;
+
         readonly Dictionary<Vector3Int, Vector3> samples = new Dictionary<Vector3Int, Vector3>();
-        readonly int[] bins = new int[100];
+        readonly int[] bins = new int[(int)((NearMax - NearMin) * NearBinsPerMetre)];
         int stable;
         float reference;
         public int StableFrames => stable;
@@ -53,17 +79,25 @@ namespace ArHunt.Core
             if (point.y > WideMin && point.y < WideMax)
             {
                 int wide = Mathf.Clamp(Mathf.FloorToInt((point.y - WideMin) / WideBin), 0, wideBins.Length - 1);
-                var wideKey = new Vector3Int(Mathf.FloorToInt(point.x * 10), wide, Mathf.FloorToInt(point.z * 10));
+                var wideKey = new Vector3Int(
+                    Mathf.FloorToInt(point.x * CellsPerMetre),
+                    wide,
+                    Mathf.FloorToInt(point.z * CellsPerMetre)
+                );
                 if (!wideSamples.ContainsKey(wideKey))
                 {
                     wideSamples.Add(wideKey, point);
                     wideBins[wide]++;
                 }
             }
-            if (point.y <= -.4f || point.y >= .6f)
+            if (point.y <= NearMin || point.y >= NearMax)
                 return;
-            int bin = Mathf.Clamp(Mathf.FloorToInt((point.y + .4f) * 100), 0, 99);
-            var key = new Vector3Int(Mathf.FloorToInt(point.x * 10), bin, Mathf.FloorToInt(point.z * 10));
+            int bin = Mathf.Clamp(Mathf.FloorToInt((point.y - NearMin) * NearBinsPerMetre), 0, bins.Length - 1);
+            var key = new Vector3Int(
+                Mathf.FloorToInt(point.x * CellsPerMetre),
+                bin,
+                Mathf.FloorToInt(point.z * CellsPerMetre)
+            );
             if (samples.ContainsKey(key))
                 return;
             samples.Add(key, point);
@@ -87,7 +121,7 @@ namespace ArHunt.Core
             step = next - offset;
             offset = next;
             Reset();
-            return Mathf.Abs(step) > .0001f;
+            return Mathf.Abs(step) > SmallestStep;
         }
 
         /// <summary>
@@ -102,10 +136,10 @@ namespace ArHunt.Core
                 chosen = -1;
             for (int i = 1; i < wideBins.Length - 1; i++)
                 peak = Mathf.Max(peak, wideBins[i - 1] + wideBins[i] + wideBins[i + 1]);
-            if (peak < 30)
+            if (peak < MinimumCells)
                 return false;
             for (int i = 1; i < wideBins.Length - 1; i++)
-                if (wideBins[i - 1] + wideBins[i] + wideBins[i + 1] >= Mathf.Max(30, peak * .35f))
+                if (wideBins[i - 1] + wideBins[i] + wideBins[i + 1] >= Mathf.Max(MinimumCells, peak * BandShare))
                 {
                     chosen = i;
                     break;
@@ -130,7 +164,7 @@ namespace ArHunt.Core
                 sum += sample.Value.y;
                 count++;
             }
-            if (count < 30 || max.x - min.x < .6f || max.y - min.y < .6f)
+            if (count < MinimumCells || max.x - min.x < MinimumExtent || max.y - min.y < MinimumExtent)
                 return false;
             height = sum / count;
             return true;
@@ -141,16 +175,16 @@ namespace ArHunt.Core
             offset = 0;
             int peak = 0,
                 chosen = -1;
-            for (int i = 1; i < 99; i++)
+            for (int i = 1; i < bins.Length - 1; i++)
                 peak = Mathf.Max(peak, bins[i - 1] + bins[i] + bins[i + 1]);
-            if (peak < 30)
+            if (peak < MinimumCells)
             {
                 stable = 0;
                 LastReason = $"few points ({peak})";
                 return false;
             }
-            for (int i = 1; i < 99; i++)
-                if (bins[i - 1] + bins[i] + bins[i + 1] >= Mathf.Max(30, peak * .35f))
+            for (int i = 1; i < bins.Length - 1; i++)
+                if (bins[i - 1] + bins[i] + bins[i + 1] >= Mathf.Max(MinimumCells, peak * BandShare))
                 {
                     chosen = i;
                     break;
@@ -179,20 +213,20 @@ namespace ArHunt.Core
                 sum += sample.Value.y;
                 count++;
             }
-            if (count < 30 || max.x - min.x < .6f || max.y - min.y < .6f)
+            if (count < MinimumCells || max.x - min.x < MinimumExtent || max.y - min.y < MinimumExtent)
             {
                 stable = 0;
                 LastReason = $"narrow ({count} cells, {max.x - min.x:F1}x{max.y - min.y:F1}m)";
                 return false;
             }
             offset = sum / count;
-            if (Mathf.Abs(offset) <= .03f)
+            if (Mathf.Abs(offset) <= OnFloor)
             {
                 stable = 0;
                 LastReason = "on floor";
                 return false;
             }
-            if (Mathf.Abs(offset) > .2f || Mathf.Abs(cumulative + offset) > .2f)
+            if (Mathf.Abs(offset) > MaximumCorrection || Mathf.Abs(cumulative + offset) > MaximumCorrection)
             {
                 stable = 0;
                 LastReason = $"too far ({offset * 100:+0;-0}cm)";
@@ -213,7 +247,7 @@ namespace ArHunt.Core
             }
             else
             {
-                reference = Mathf.Lerp(reference, offset, .5f);
+                reference = Mathf.Lerp(reference, offset, ReferenceBlend);
                 stable++;
             }
             if (stable >= Mathf.Max(1, RequiredFrames))

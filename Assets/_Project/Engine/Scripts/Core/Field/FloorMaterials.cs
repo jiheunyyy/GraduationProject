@@ -37,6 +37,25 @@ namespace ArHunt.Core
             BlueFrom = 185,
             PinkFrom = 315;
 
+        // Phone cameras render green floors as teal (blue slightly above green). A hue inside this band, in
+        // degrees, stays Grass while it has this saturation, green leads red by this factor and blue stays under
+        // WaterBlueRatio of green.
+        public const float TealFrom = 85,
+            TealUntil = 200;
+        const float TealSaturation = .12f,
+            TealGreenOverRed = 1.08f;
+
+        // A faded warm colour is told on chromatic ratios (the colour divided by its brightness, so 0 to 1).
+        // Pale pink, after the phone sample RGB(140,128,134): this saturation, and red ahead of green and of blue
+        // by these amounts.
+        const float PalePinkSaturation = .075f,
+            PalePinkRedOverGreen = .06f,
+            PalePinkRedOverBlue = .025f;
+
+        // Any other faded red to orange: this saturation, and red ahead of the stronger of green and blue by this.
+        const float FadedWarmSaturation = .12f,
+            FadedWarmRedLead = .1f;
+
         public static FloorMaterial Classify(Color color, FloorColorRule rule) => Explain(color, rule, out _);
 
         // Sunlit red paving can be desaturated by exposure. Require a real red-channel
@@ -47,16 +66,16 @@ namespace ArHunt.Core
             if (v <= 0)
                 return false;
             color /= v; // Chromatic ratios stay stable as illumination changes.
-            // Phone sample RGB(140,128,134): weak pink still has a measurable red lead.
+            // Weak pink still has a measurable red lead.
             bool palePink =
                 (h * 360 >= PinkFrom || h * 360 < BrownFrom)
-                && s >= .075f
-                && color.r - color.g >= .06f
-                && color.r - color.b >= .025f;
+                && s >= PalePinkSaturation
+                && color.r - color.g >= PalePinkRedOverGreen
+                && color.r - color.b >= PalePinkRedOverBlue;
             return palePink
-                || s >= .12f
+                || s >= FadedWarmSaturation
                     && (h * 360 >= PinkFrom || h * 360 < YellowFrom)
-                    && color.r - Mathf.Max(color.g, color.b) >= .1f;
+                    && color.r - Mathf.Max(color.g, color.b) >= FadedWarmRedLead;
         }
 
         /// <summary>
@@ -68,12 +87,11 @@ namespace ArHunt.Core
             Color.RGBToHSV(color, out float h, out float s, out float v);
             float degrees = h * 360;
             string hsv = $"H{degrees:F0}° S{s:F2} V{v:F2}";
-            // Phone cameras render green floors as teal (blue slightly above green); keep those green.
             if (
-                degrees >= 85
-                && degrees <= 200
-                && s >= .12f
-                && color.g > color.r * 1.08f
+                degrees >= TealFrom
+                && degrees <= TealUntil
+                && s >= TealSaturation
+                && color.g > color.r * TealGreenOverRed
                 && color.b < color.g * WaterBlueRatio
             )
             {

@@ -33,8 +33,36 @@ namespace ArHunt.Core
             public Color? color;
         }
 
+        // The numbers below are tuning values chosen during development; none comes from a recorded measurement.
+        // Seconds between two samples at first. At MaximumSamples every other sample is dropped and the interval
+        // doubles, so the kept samples stay spread over the whole scan.
+        const double FirstInterval = .2;
+        const int MaximumSamples = 100;
+
+        // Seconds without samples after a pause ends (the camera's exposure settles), and how long a pause may
+        // last, in seconds, before what was collected is too old to keep.
+        const double SettleAfterPause = 2,
+            LongestKeptPause = 30;
+
+        // An estimate is usable from this many samples spread over this many seconds, when its median is above
+        // SmallestMedian and its interquartile range is at most this share of the median.
+        const int MinimumSamples = 10;
+        const double MinimumSpan = 2;
+        const float SmallestMedian = .0001f,
+            MaximumSpread = .35f;
+
+        // The light of the field follows the scan's median brightness (0 to 1) between these two factors.
+        const float DimmestScale = .85f,
+            BrightestScale = 1.15f;
+
+        // A colour estimate is used only when every channel's median is within this of neutral (1). Then the tint
+        // moves this share of the way from white to the estimate, and no channel goes under MinimumTint.
+        const float NeutralRange = .25f,
+            TintShare = .35f,
+            MinimumTint = .92f;
+
         readonly List<Sample> samples = new List<Sample>();
-        double interval = .2,
+        double interval = FirstInterval,
             next,
             resumeAt,
             pausedAt;
@@ -58,7 +86,7 @@ namespace ArHunt.Core
         public void Clear()
         {
             samples.Clear();
-            interval = .2;
+            interval = FirstInterval;
             next = resumeAt = 0;
             lastTimestamp = null;
             Locked = Collecting = paused = false;
@@ -90,7 +118,7 @@ namespace ArHunt.Core
                 if (!value && paused)
                 {
                     paused = false;
-                    resumeAt = now + 2;
+                    resumeAt = now + SettleAfterPause;
                     next = resumeAt;
                     lastTimestamp = null;
                 }
@@ -106,13 +134,13 @@ namespace ArHunt.Core
             if (!paused)
                 return;
             bool collecting = Collecting;
-            if (now - pausedAt >= 30)
+            if (now - pausedAt >= LongestKeptPause)
             {
                 Clear();
                 Collecting = collecting;
             }
             paused = false;
-            resumeAt = now + 2;
+            resumeAt = now + SettleAfterPause;
             next = resumeAt;
             lastTimestamp = null;
         }
@@ -136,7 +164,7 @@ namespace ArHunt.Core
                 && color.Value.b > 0;
             if (!b && !c)
                 return false;
-            if (samples.Count >= 100)
+            if (samples.Count >= MaximumSamples)
             {
                 // Keep evenly spaced evidence from the full scan, rather than a moving final window.
                 for (int i = samples.Count - 1; i >= 0; i--)
@@ -197,20 +225,20 @@ namespace ArHunt.Core
             float median = b.Count > 0 ? Quantile(b, .5f) : float.NaN;
             float iqr = b.Count > 0 ? Quantile(b, .75f) - Quantile(b, .25f) : float.NaN;
             string br =
-                b.Count < 10 || bt - bf < 2 ? "insufficient"
-                : median <= .0001f ? "zero-median"
-                : iqr / median > .35f ? "high-spread"
+                b.Count < MinimumSamples || bt - bf < MinimumSpan ? "insufficient"
+                : median <= SmallestMedian ? "zero-median"
+                : iqr / median > MaximumSpread ? "high-spread"
                 : "usable";
             float cr = r.Count > 0 ? Quantile(r, .5f) : float.NaN,
                 cg = g.Count > 0 ? Quantile(g, .5f) : float.NaN,
                 cb = bl.Count > 0 ? Quantile(bl, .5f) : float.NaN;
             string co =
-                r.Count < 10 || ct - cf < 2 ? "insufficient"
-                : Mathf.Max(Mathf.Abs(cr - 1), Mathf.Max(Mathf.Abs(cg - 1), Mathf.Abs(cb - 1))) > .25f
+                r.Count < MinimumSamples || ct - cf < MinimumSpan ? "insufficient"
+                : Mathf.Max(Mathf.Abs(cr - 1), Mathf.Max(Mathf.Abs(cg - 1), Mathf.Abs(cb - 1))) > NeutralRange
                     ? "out-of-neutral-range"
-                : (Quantile(r, .75f) - Quantile(r, .25f)) / cr > .35f
-                || (Quantile(g, .75f) - Quantile(g, .25f)) / cg > .35f
-                || (Quantile(bl, .75f) - Quantile(bl, .25f)) / cb > .35f
+                : (Quantile(r, .75f) - Quantile(r, .25f)) / cr > MaximumSpread
+                || (Quantile(g, .75f) - Quantile(g, .25f)) / cg > MaximumSpread
+                || (Quantile(bl, .75f) - Quantile(bl, .25f)) / cb > MaximumSpread
                     ? "high-spread"
                 : "usable";
             return FormattableString.Invariant(
@@ -251,14 +279,15 @@ namespace ArHunt.Core
             }
             bool Stable(List<float> values, double span)
             {
-                if (values.Count < 10 || span < 2)
+                if (values.Count < MinimumSamples || span < MinimumSpan)
                     return false;
                 float median = Quantile(values, .5f);
-                return median > .0001f && (Quantile(values, .75f) - Quantile(values, .25f)) / median <= .35f;
+                return median > SmallestMedian
+                    && (Quantile(values, .75f) - Quantile(values, .25f)) / median <= MaximumSpread;
             }
             bool usableB = Stable(brightness, lastB - firstB);
             bool usableC = Stable(red, lastC - firstC) && Stable(green, lastC - firstC) && Stable(blue, lastC - firstC);
-            BrightnessScale = usableB ? Mathf.Lerp(.85f, 1.15f, Quantile(brightness, .5f)) : 1;
+            BrightnessScale = usableB ? Mathf.Lerp(DimmestScale, BrightestScale, Quantile(brightness, .5f)) : 1;
             Tint = Color.white;
             if (usableC)
             {
@@ -266,14 +295,16 @@ namespace ArHunt.Core
                     g = Quantile(green, .5f),
                     b = Quantile(blue, .5f);
                 // Reject extreme casts, then normalize away brightness and apply only a small tint.
-                usableC = Mathf.Min(r, Mathf.Min(g, b)) >= .75f && Mathf.Max(r, Mathf.Max(g, b)) <= 1.25f;
+                usableC =
+                    Mathf.Min(r, Mathf.Min(g, b)) >= 1 - NeutralRange
+                    && Mathf.Max(r, Mathf.Max(g, b)) <= 1 + NeutralRange;
                 if (usableC)
                 {
                     float peak = Mathf.Max(r, Mathf.Max(g, b));
                     Tint = new Color(
-                        Mathf.Clamp(Mathf.Lerp(1, r / peak, .35f), .92f, 1),
-                        Mathf.Clamp(Mathf.Lerp(1, g / peak, .35f), .92f, 1),
-                        Mathf.Clamp(Mathf.Lerp(1, b / peak, .35f), .92f, 1)
+                        Mathf.Clamp(Mathf.Lerp(1, r / peak, TintShare), MinimumTint, 1),
+                        Mathf.Clamp(Mathf.Lerp(1, g / peak, TintShare), MinimumTint, 1),
+                        Mathf.Clamp(Mathf.Lerp(1, b / peak, TintShare), MinimumTint, 1)
                     );
                 }
             }

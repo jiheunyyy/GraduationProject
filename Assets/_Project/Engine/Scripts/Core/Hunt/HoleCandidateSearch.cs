@@ -82,6 +82,21 @@ namespace ArHunt.Core
         public const int BiomeSeedSalt = 0x5B10A3,
             ObjectSeedSalt = 0x0B1EC7;
 
+        // Candidate number i draws from the search's seed mixed with i times a prime, plus an offset, so that
+        // neighbouring candidates do not get neighbouring seeds.
+        const int SeedStride = 7919,
+            SeedOffset = 17;
+
+        // Scoring values chosen during development; none comes from a recorded measurement.
+        // The objects' share of a layout's extras when it has scares or lures but not a usable set of them.
+        const float PartialObjectsScore = .4f;
+
+        // Route lengths whose coefficient of variation reaches this count as a full mix.
+        const float FullLengthMix = .4f;
+
+        // Burrows whose convex hull covers this share of the observed area count as full use of the space.
+        const float FullSpaceUse = .35f;
+
         public readonly FloorGrid Grid;
         public readonly int Count,
             Seed;
@@ -199,7 +214,7 @@ namespace ArHunt.Core
             if (generating == null)
             {
                 int index = next++;
-                int seed = Seed ^ (index * 7919 + 17);
+                int seed = Seed ^ (index * SeedStride + SeedOffset);
                 generatingReport = new HoleCandidateReport { Index = index, Seed = seed };
                 var random = new System.Random(seed);
                 var holes = Sample(cellCandidates, Count, Settings.Spacing, random, Settings.SampleAttempts);
@@ -333,7 +348,7 @@ namespace ArHunt.Core
             float objects =
                 !objectsEnabled ? 1
                 : c.Objects.Usable ? 1
-                : scares + lures > 0 ? .4f
+                : scares + lures > 0 ? PartialObjectsScore
                 : 0;
             float balance = scares + lures == 0 ? 0 : 1 - Mathf.Abs(scares - lures) / (float)(scares + lures);
             c.Score.Extras = (patches + objects + balance) / 3;
@@ -621,7 +636,7 @@ namespace ArHunt.Core
             foreach (var r in routes)
                 variance += (r.Length - mean) * (r.Length - mean);
             variance /= Mathf.Max(1, routes.Count);
-            score.LengthMix = mean <= 0 ? 0 : Mathf.Clamp01(Mathf.Sqrt(variance) / mean / .4f);
+            score.LengthMix = mean <= 0 ? 0 : Mathf.Clamp01(Mathf.Sqrt(variance) / mean / FullLengthMix);
             // Trap lure: the trap (farthest from the start) lies towards the edge of the layout and every burrow reaches it.
             int trap = HuntSimulation.FarthestHole(nav, 0);
             if (trap < 0)
@@ -640,7 +655,7 @@ namespace ArHunt.Core
                     : Mathf.Clamp01(Vector2.Distance(holes[trap], centroid) / Mathf.Max(.0001f, maxFromCentroid));
             }
             // Space use: the burrows' convex hull against the observed area; 35 % of it counts as full use.
-            score.SpaceUse = Mathf.Clamp01(HullArea(holes) / Mathf.Max(.0001f, grid.PlayableArea) / .35f);
+            score.SpaceUse = Mathf.Clamp01(HullArea(holes) / Mathf.Max(.0001f, grid.PlayableArea) / FullSpaceUse);
             return score;
         }
 
