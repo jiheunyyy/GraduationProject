@@ -38,10 +38,10 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 | 위치 | 파일 수 | 줄 수 | 내용 |
 |---|---|---|---|
-| `Engine/Scripts/Core` | 63 | 약 12,900 | 규칙 |
+| `Engine/Scripts/Core` | 64 | 약 13,000 | 규칙 |
 | `Engine/Scripts/App` | 23 | 약 4,500 | 플레이 세션 |
 | `Engine/Scripts/Input` | 19 | 약 5,000 | 입력 |
-| `Engine/Scripts/Output` | 55 | 약 13,400 | 출력 |
+| `Engine/Scripts/Output` | 55 | 약 13,500 | 출력 |
 | `Engine/Scripts/Combat` | 14 | 약 1,800 | 전투 데이터와 진행 |
 | `Games/SignalHunter/App` | 41 | 약 9,200 | 시그널 헌터 |
 
@@ -60,7 +60,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | `Progress` | 경험치와 레벨, 충전 횟수, 드랍, 제작, 장비 | `PlayerProgress`, `ActionCharges`, `LootTable` |
 | `Quests`, `Inventory`, `Records` | 퀘스트 선정과 판정, 몰이 가방, 기록 한 건의 형식 | `QuestSet`, `HuntInventory`, `RoundRecord` |
 
-땅속 몬스터의 움직임(`HuntSimulation`)은 상태 기계 하나라서 클래스는 하나로 두고, 파일을 나눴습니다: 상태와 시간 진행, 놀람과 유인(`HuntSimulation.Stimuli.cs`), 장애물(`HuntSimulation.Obstacles.cs`). 어느 굴로 갈 수 있는지 고르는 일은 상태를 바꾸지 않는 질의여서 별도 클래스 `HuntRouteChoice`로 뺐습니다.
+땅속 몬스터의 움직임(`HuntSimulation`)은 상태 기계 하나라서 클래스는 하나로 두고, 파일을 나눴습니다: 상태와 시간 진행, 놀람과 유인(`HuntSimulation.Stimuli.cs`), 장애물(`HuntSimulation.Obstacles.cs`). 어느 굴로 갈 수 있는지 고르는 일(`HuntRouteChoice`)과 장애물을 그 자리에 놓을 수 있는지 판정하는 일(`ObstaclePlacement`)은 상태를 바꾸지 않는 질의여서 별도 클래스로 뺐습니다.
 
 규칙을 이렇게 떼어 둔 덕분에 카메라도 씬도 없이 편집 모드에서 검증할 수 있습니다. 몰이 한 판을 시간만 흘려 돌려 보거나, 저장 파일을 일부러 깨뜨려 복구를 확인하는 검사가 그렇게 돕니다.
 
@@ -187,7 +187,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 - **검증 스크립트 일부가 비공개 멤버를 이름으로 찾습니다.** 이름을 바꾸면 컴파일러가 아니라 검증이 알려 줍니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
 - **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다. 저장 폴더와 설정 키는 엔진 코드가 아니라 두더지 몰이의 `MoleHuntIdentity` 에셋에 적혀 있습니다.
-- **`HuntSimulation`과 `FlowHud`는 파일을 나눴지만 클래스는 여전히 하나씩입니다.** 경로 선택(`HuntRouteChoice`)과 기본 설정 팝업(`SettingsCard`)만 별도 클래스로 뺐습니다. 나머지는 같은 상태를 함께 읽고 쓰는 코드라 파일 단위로만 나눴습니다.
+- **`HuntSimulation`과 `FlowHud`는 파일을 나눴지만 클래스는 여전히 하나씩입니다.** 경로 선택(`HuntRouteChoice`), 장애물 배치 판정(`ObstaclePlacement`), 기본 설정 팝업(`SettingsCard`)만 별도 클래스로 뺐습니다. 나머지는 같은 상태를 함께 읽고 쓰는 코드라 파일 단위로만 나눴습니다.
+- **개발자 시험 화면의 그리기 메서드는 길게 남아 있습니다.** 조명·깊이·진동 시험 패널(`LightingDebugPanel`, `DepthTestPanel`, `HapticTestPanel`)과 바닥 스캔 시험 패널(`FloorScanPanel`)은 값 하나에 조절 막대 하나를 차례로 그리는 코드라 100~230줄짜리 `Draw` 그대로입니다. 플레이어가 보는 화면 가운데 기록, 전투, 결과, 설정 팝업은 구역별 메서드로 나눴고, 도구 팝업(`ToolPanels.DrawInventoryPopup`)과 기록 상세(`RecordsPanel.DrawDetail`)는 120~140줄로 남아 있습니다.
 
 ## 더 읽을 것
 

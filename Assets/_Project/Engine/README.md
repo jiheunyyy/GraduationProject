@@ -25,7 +25,7 @@
 
 `Scripts/Core`는 `ArHunt.Core` 어셈블리로 따로 컴파일합니다. 규칙만 두는 곳이라 씬에 붙는 컴포넌트(MonoBehaviour)는 넣지 않으며, 어셈블리 경계 때문에 Core의 코드는 그 바깥의 입력·출력·세션 코드를 참조할 수 없습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
 
-가장 큰 클래스 `HuntSession`은 한 클래스를 여러 파일로 나눠 두었습니다. `HuntSimulation`(상태와 시간 진행, `.Stimuli`, `.Obstacles`)과 `FlowHud`(흐름, `.Preparation`)도 같은 방식이며, 경로 선택은 `HuntRouteChoice`, 기본 설정 팝업은 `SettingsCard`라는 별도 클래스입니다. 사냥 화면은 `HuntHud`가 폰 화면과 PC 화면 가운데 하나에 넘기며, 화면마다 클래스가 따로 있습니다.
+가장 큰 클래스 `HuntSession`은 한 클래스를 여러 파일로 나눠 두었습니다. `HuntSimulation`(상태와 시간 진행, `.Stimuli`, `.Obstacles`)과 `FlowHud`(흐름, `.Preparation`)도 같은 방식이며, 경로 선택은 `HuntRouteChoice`, 장애물 배치 판정은 `ObstaclePlacement`, 기본 설정 팝업은 `SettingsCard`라는 별도 클래스입니다. 사냥 화면은 `HuntHud`가 폰 화면과 PC 화면 가운데 하나에 넘기며, 화면마다 클래스가 따로 있습니다.
 
 | 클래스 | 파일 | 담은 것 |
 |---|---|---|
