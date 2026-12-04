@@ -43,16 +43,16 @@ namespace ArHunt
             MaximumShift = .12f;
 
         // The upright picture of the frame in work and the mask's arrays: this component's, on the main thread.
-        NativeArray<byte> frame;
-        int frameWidth,
+        internal NativeArray<byte> frame;
+        internal int frameWidth,
             frameHeight;
-        bool frameMask,
-            frameForearm;
+        internal bool frameMask;
+        bool frameForearm;
         readonly HandMaskBuffers maskBuffers = new HandMaskBuffers();
         byte[] maskBytes;
 
         // The frame whose mask is being built on a job thread; no new frame is taken until it is done.
-        Result masking;
+        internal Result masking;
         JobHandle maskHandle;
         double maskingSince;
         public event Action<HandSign> GestureRecognized;
@@ -99,11 +99,11 @@ namespace ArHunt
         }
 
         readonly ArCameraImageMapping mapping = new ArCameraImageMapping();
-        HandGestureInput gestures;
-        HuntSession app;
+        internal HandGestureInput gestures;
+        internal HuntSession app;
         ARCameraManager manager;
         ARSession session;
-        HandForegroundView view;
+        internal HandForegroundView view;
         internal Worker worker;
         internal byte[] modelBytes;
         Task<Result> pending;
@@ -161,9 +161,9 @@ namespace ArHunt
         /// <summary>Tells the listeners a sign as the recognizer does (the verifications drive them through it).</summary>
         internal void Deliver(HandSign sign) => GestureRecognized?.Invoke(sign);
         bool Suspended => Time.realtimeSinceStartupAsDouble < retryAt;
-        internal int gestureGeneration;
-        int generation,
-            screenWidth,
+        internal int gestureGeneration,
+            generation;
+        int screenWidth,
             screenHeight;
         double nextFrame,
             maskTime = double.NegativeInfinity,
@@ -439,7 +439,7 @@ namespace ArHunt
             return true;
         }
 
-        void FinishMask()
+        internal void FinishMask()
         {
             var result = masking;
             masking = null;
@@ -465,7 +465,7 @@ namespace ArHunt
             PresentMask(result, now, app.settings.handMaskMaximumAge);
         }
 
-        void Consume(Result result, double now, double maximumAge)
+        internal void Consume(Result result, double now, double maximumAge)
         {
             if (result.generation != generation)
                 return;
@@ -490,7 +490,7 @@ namespace ArHunt
                 PresentMask(result, now, maximumAge);
         }
 
-        void PresentMask(Result result, double now, double maximumAge)
+        internal void PresentMask(Result result, double now, double maximumAge)
         {
             if (result.generation != generation)
                 return;
@@ -614,7 +614,7 @@ namespace ArHunt
             }
         }
 
-        void Fail(string reason, Exception error, bool replaceWorker)
+        internal void Fail(string reason, Exception error, bool replaceWorker)
         {
             if (error != null)
                 Debug.LogError("[HandForeground] " + reason + ": " + error);
@@ -656,7 +656,7 @@ namespace ArHunt
         /// worker successfully; a completed task's worker is disposed now. On either path a failed dispose means the
         /// native resources are still alive, so the worker stays (or becomes) counted instead of vanishing silently.
         /// </summary>
-        void RetireWorker(IDisposable old, Task stale)
+        internal void RetireWorker(IDisposable old, Task stale)
         {
             if (stale != null && !stale.IsCompleted)
             {
@@ -808,7 +808,7 @@ namespace ArHunt
             return rgb;
         }
 
-        void Invalidate()
+        internal void Invalidate()
         {
             generation++;
             maskTime = signTime = double.NegativeInfinity;

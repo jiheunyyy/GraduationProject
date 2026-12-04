@@ -186,7 +186,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 - **`HuntSession`은 여전히 큽니다.** 씬 조립과 프레임 진행 순서를 한 클래스가 관리합니다. AR 세션 켜기, 바닥 스캔, 기준점 배치처럼 한 플랫폼에만 있는 흐름은 `HuntPlatform`의 능력을 묻는 조건문으로 세션 안에 남아 있습니다.
 - **메뉴 간 공유 상태가 남아 있습니다.** `SignalHunterApp`에서 현재 페이지, 선택한 탭, 알림 문구를 여러 화면이 함께 씁니다.
-- **검증 두 곳은 아직 비공개 멤버를 이름으로 찾습니다.** 손 인식기 내부를 들여다보는 `VerifyHandAndModelIsolation`(묶음 밖, 39곳)과 읽기 전용 필드 하나를 바꾸는 `BehaviourVerification`(1곳)입니다. 이 이름들을 바꾸면 컴파일러가 아니라 검증이 알려 줍니다. Unity 패키지의 비공개 멤버를 부르는 3곳(`VerifyArOcclusion`, `VerifyFieldMainLight`)은 패키지 쪽 코드라 그대로 둡니다.
+- **검증 한 곳은 아직 비공개 멤버를 이름으로 찾습니다.** `BehaviourVerification`이 구멍 반경이 비정상적으로 커진 상황을 만들려고 읽기 전용 필드 `HuntNavigation.holeRadius`를 덮어씁니다. 이름 조회를 없애려면 규칙 코드의 `readonly`를 떼야 해서 그대로 둡니다. Unity 패키지의 비공개 멤버를 부르는 3곳(`VerifyArOcclusion`, `VerifyFieldMainLight`)도 패키지 쪽 코드라 그대로입니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
 - **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다. 저장 폴더와 설정 키는 엔진 코드가 아니라 두더지 몰이의 `MoleHuntIdentity` 에셋에 적혀 있습니다.
 - **`HuntSimulation`과 `FlowHud`는 파일을 나눴지만 클래스는 여전히 하나씩입니다.** 경로 선택(`HuntRouteChoice`), 장애물 배치 판정(`ObstaclePlacement`), 기본 설정 팝업(`SettingsCard`)만 별도 클래스로 뺐습니다. 나머지는 같은 상태를 함께 읽고 쓰는 코드라 파일 단위로만 나눴습니다.

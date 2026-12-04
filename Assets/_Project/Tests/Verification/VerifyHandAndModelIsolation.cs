@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -59,32 +58,26 @@ public static class VerifyHandAndModelIsolation
             var view = New("Isolation test hand mask").AddComponent<HandForegroundView>();
             view.Initialize(camera);
             var hand = New("Isolation test hand input").AddComponent<ArHandForeground>();
-            var type = typeof(ArHandForeground);
-            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
-            type.GetField("app", flags).SetValue(hand, app);
-            type.GetField("view", flags).SetValue(hand, view);
-            type.GetField("gestures", flags).SetValue(hand, new HandGestureInput(.5f, 0, 0, 1));
+            hand.app = app;
+            hand.view = view;
+            hand.gestures = new HandGestureInput(.5f, 0, 0, 1);
             int count = 0;
             hand.GestureRecognized += sign => count++;
-            var resultType = type.GetNestedType("Result", BindingFlags.NonPublic);
-            object Result(int cameraRevision, int gestureRevision, double time, bool mask = true)
-            {
-                var r = Activator.CreateInstance(resultType, true);
-                void Set(string name, object value) => resultType.GetField(name).SetValue(r, value);
-                Set("generation", cameraRevision);
-                Set("gestureGeneration", gestureRevision);
-                Set("capturedAt", time);
-                Set("width", 2);
-                Set("height", 2);
-                Set("mask", mask ? new byte[] { 255, 255, 255, 255 } : null);
-                Set("hand", mask);
-                Set("centre", new Vector2(.5f, .5f));
-                Set("category", "Closed_Fist");
-                Set("confidence", 1f);
-                return r;
-            }
-            void Consume(object result, double now) =>
-                type.GetMethod("Consume", flags).Invoke(hand, new object[] { result, now, .5 });
+            ArHandForeground.Result Result(int cameraRevision, int gestureRevision, double time, bool mask = true) =>
+                new ArHandForeground.Result
+                {
+                    generation = cameraRevision,
+                    gestureGeneration = gestureRevision,
+                    capturedAt = time,
+                    width = 2,
+                    height = 2,
+                    mask = mask ? new byte[] { 255, 255, 255, 255 } : null,
+                    hand = mask,
+                    centre = new Vector2(.5f, .5f),
+                    category = "Closed_Fist",
+                    confidence = 1f,
+                };
+            void Consume(ArHandForeground.Result result, double now) => hand.Consume(result, now, .5);
             bool maskVisibleAtFirstInput = true;
             void FirstInput(HandSign sign)
             {
@@ -114,7 +107,7 @@ public static class VerifyHandAndModelIsolation
                 hand.HasMask && hand.LastSign == HandSign.None && count == 3,
                 "Gesture listener can reset combo without hiding mask"
             );
-            type.GetMethod("Invalidate", flags).Invoke(hand, null);
+            hand.Invalidate();
             Check(!hand.HasMask, "Camera invalidation hides mask");
             Consume(Result(0, 3, 10.4), 10.4);
             Check(!hand.HasMask && count == 3, "Old camera result cannot restore invalidated mask");
@@ -122,8 +115,7 @@ public static class VerifyHandAndModelIsolation
             Check(hand.HasMask && count == 4, "New camera capture restores rendering and input");
             Consume(Result(1, 5, 10.6, false), 10.6);
             Check(hand.HasMask, "One missed observation preserves the last good mask");
-            var present = type.GetMethod("PresentMask", flags);
-            void Show(object result, double now) => present.Invoke(hand, new object[] { result, now, .3 });
+            void Show(ArHandForeground.Result result, double now) => hand.PresentMask(result, now, .3);
             Show(Result(1, 5, 10.65), 10.65);
             Show(Result(1, 5, 10.7, false), 10.7);
             Check(hand.HasMask, "A fresh mask resets the miss count");
@@ -132,10 +124,10 @@ public static class VerifyHandAndModelIsolation
             Show(Result(1, 5, 11), 11);
             Show(Result(1, 5, 11.28, false), 11.31);
             Check(!hand.HasMask, "A miss never extends the 300ms limit from capture");
-            object NearEdge(double t, float x)
+            ArHandForeground.Result NearEdge(double t, float x)
             {
                 var r = Result(1, 5, t);
-                resultType.GetField("centre").SetValue(r, new Vector2(x, .5f));
+                r.centre = new Vector2(x, .5f);
                 return r;
             }
             Show(NearEdge(11.5, .86f), 11.5);
@@ -145,62 +137,55 @@ public static class VerifyHandAndModelIsolation
             Consume(Result(1, 6, 10.7), 11.3);
             Check(!hand.HasMask && count == 6, "Late capture hides the stale mask but still feeds gesture input");
             var slow = new HandGestureInput(.5f, .25, 0, 1);
-            type.GetField("gestures", flags).SetValue(hand, slow);
+            hand.gestures = slow;
             hand.ResetGestureInput();
-            int slowRevision = (int)type.GetField("gestureGeneration", flags).GetValue(hand);
+            int slowRevision = hand.gestureGeneration;
             int beforeSlow = count;
             for (int i = 0; i < 4; i++)
                 Consume(Result(1, slowRevision, 12 + i * .1, false), 12.7 + i * .1); // every result 0.7 s late
             Check(count == beforeSlow + 1, "Consistently late results still accumulate hold time and emit once");
-            type.GetField("gestures", flags).SetValue(hand, new HandGestureInput(.5f, 0, 0, 1));
+            hand.gestures = new HandGestureInput(.5f, 0, 0, 1);
 
             int prior = count;
             app.settings.handForeground = false;
             hand.ResetGestureInput();
-            int revision = (int)type.GetField("generation", flags).GetValue(hand);
-            int gestureRevision = (int)type.GetField("gestureGeneration", flags).GetValue(hand);
+            int revision = hand.generation;
+            int gestureRevision = hand.gestureGeneration;
             Consume(Result(revision, gestureRevision, 20), 20);
             Check(!hand.HasMask && count == prior + 1, "Mask disabled still accepts gesture and hides a pending mask");
             hand.ResetGestureInput();
-            gestureRevision = (int)type.GetField("gestureGeneration", flags).GetValue(hand);
+            gestureRevision = hand.gestureGeneration;
             Consume(Result(revision, gestureRevision, 20.1, false), 20.1);
             Check(!hand.HasMask && count == prior + 2, "Gesture-only worker result is accepted without a mask");
             app.settings.handForeground = true;
             hand.ResetGestureInput();
-            gestureRevision = (int)type.GetField("gestureGeneration", flags).GetValue(hand);
+            gestureRevision = hand.gestureGeneration;
             Consume(Result(revision, gestureRevision, 20.2), 20.2);
             Check(hand.HasMask && count == prior + 3, "Re-enabling mask restores rendering without losing input");
             // Drive the same recognition-to-job-to-render path as the AR player.
             hand.ResetGestureInput();
-            var masked = Result(
-                revision,
-                (int)type.GetField("gestureGeneration", flags).GetValue(hand),
-                Time.realtimeSinceStartupAsDouble,
-                false
-            );
-            resultType.GetField("hand").SetValue(masked, true);
-            resultType.GetField("points").SetValue(masked, new Vector2[21]);
-            type.GetField("frame", flags)
-                .SetValue(hand, new Unity.Collections.NativeArray<byte>(12, Unity.Collections.Allocator.Persistent));
-            type.GetField("frameWidth", flags).SetValue(hand, 2);
-            type.GetField("frameHeight", flags).SetValue(hand, 2);
-            type.GetField("frameMask", flags).SetValue(hand, true);
+            var masked = Result(revision, hand.gestureGeneration, Time.realtimeSinceStartupAsDouble, false);
+            masked.hand = true;
+            masked.points = new Vector2[21];
+            hand.frame = new Unity.Collections.NativeArray<byte>(12, Unity.Collections.Allocator.Persistent);
+            hand.frameWidth = 2;
+            hand.frameHeight = 2;
+            hand.frameMask = true;
             int beforeJob = count;
             Consume(masked, Time.realtimeSinceStartupAsDouble);
             Check(
-                count == beforeJob + 1 && ReferenceEquals(type.GetField("masking", flags).GetValue(hand), masked),
+                count == beforeJob + 1 && ReferenceEquals(hand.masking, masked),
                 "Camera sign arrives while its mask has yet to be presented"
             );
-            type.GetMethod("FinishMask", flags).Invoke(hand, null);
+            hand.FinishMask();
             Check(
-                count == beforeJob + 1 && type.GetField("masking", flags).GetValue(hand) == null,
+                count == beforeJob + 1 && hand.masking == null,
                 "Finishing the mask cannot emit the same input twice"
             );
-            type.GetField("frameMask", flags).SetValue(hand, false);
+            hand.frameMask = false;
             // Worker retirement bookkeeping with a controllable task and disposable:
             // running task → counted; its dispose succeeds → released; its dispose fails → stays counted;
             // completed task whose dispose fails → counted; completed task whose dispose succeeds → unchanged.
-            var retire = type.GetMethod("RetireWorker", flags);
             int Outstanding() => hand.AbandonedWorkers;
             // Completion runs on the thread pool: wait for the observable effect with a deadline instead of a fixed delay.
             async Task Until(Func<bool> condition, string what)
@@ -213,52 +198,43 @@ public static class VerifyHandAndModelIsolation
             }
             var good = new ProbeDisposable(false);
             var running = new TaskCompletionSource<int>();
-            retire.Invoke(hand, new object[] { good, running.Task });
+            hand.RetireWorker(good, running.Task);
             Check(Outstanding() == 1 && !good.Disposed, "Running task is counted while it has not returned");
             running.SetResult(0);
             await Until(() => Outstanding() == 0 && good.Disposed, "returned worker release");
             Check(Outstanding() == 0 && good.Disposed, "Returned task releases its worker and the count");
             var bad = new ProbeDisposable(true);
             var stuck = new TaskCompletionSource<int>();
-            retire.Invoke(hand, new object[] { bad, stuck.Task });
+            hand.RetireWorker(bad, stuck.Task);
             stuck.SetResult(0);
             await Until(() => bad.Attempts == 1, "failed dispose attempt");
             Check(Outstanding() == 1 && bad.Attempts == 1, "Failed dispose after return keeps the worker counted");
-            retire.Invoke(hand, new object[] { new ProbeDisposable(true), Task.CompletedTask });
+            hand.RetireWorker(new ProbeDisposable(true), Task.CompletedTask);
             Check(Outstanding() == 2, "Failed dispose of a completed worker is counted too");
-            retire.Invoke(hand, new object[] { new ProbeDisposable(false), Task.CompletedTask });
+            hand.RetireWorker(new ProbeDisposable(false), Task.CompletedTask);
             Check(Outstanding() == 2, "Successful dispose of a completed worker leaves the count unchanged");
-            type.GetField("abandonedWorkers", flags).SetValue(hand, 0);
+            hand.abandonedWorkers = 0;
             // Abandoned-worker limit: two workers that never returned block any further worker and release mask and input.
-            Consume(Result(revision, (int)type.GetField("gestureGeneration", flags).GetValue(hand), 20.3), 20.3);
+            Consume(Result(revision, hand.gestureGeneration, 20.3), 20.3);
             Check(hand.HasMask, "Mask shown before the abandoned-worker probe");
-            type.GetField("abandonedWorkers", flags).SetValue(hand, 2);
-            type.GetMethod("Fail", flags).Invoke(hand, new object[] { "probe", null, true });
+            hand.abandonedWorkers = 2;
+            hand.Fail("probe", null, true);
             Check(
-                (bool)type.GetField("stopped", flags).GetValue(hand)
-                    && !hand.HasMask
-                    && hand.LastSign == HandSign.None
-                    && hand.Status.Contains("중단"),
+                hand.stopped && !hand.HasMask && hand.LastSign == HandSign.None && hand.Status.Contains("중단"),
                 "Abandoned worker limit stops recognition and releases mask and input"
             );
-            type.GetField("abandonedWorkers", flags).SetValue(hand, 0);
-            type.GetField("stopped", flags).SetValue(hand, false);
-            type.GetField("failures", flags).SetValue(hand, 0);
+            hand.abandonedWorkers = 0;
+            hand.stopped = false;
+            hand.failures = 0;
             // Failures alone never end recognition for the session: it keeps retrying, reads as unavailable meanwhile, and a new battle clears the count.
             for (int i = 0; i < 4; i++)
-                type.GetMethod("Fail", flags).Invoke(hand, new object[] { "probe", null, false });
+                hand.Fail("probe", null, false);
             Check(
-                !(bool)type.GetField("stopped", flags).GetValue(hand)
-                    && hand.Status.Contains("재시도")
-                    && !hand.InputAvailable,
+                !hand.stopped && hand.Status.Contains("재시도") && !hand.InputAvailable,
                 "Repeated failures keep retrying; hand input reads as unavailable meanwhile"
             );
             hand.Rearm();
-            Check(
-                (int)type.GetField("failures", flags).GetValue(hand) == 0
-                    && !(bool)type.GetField("stopped", flags).GetValue(hand),
-                "A new battle clears the failure count"
-            );
+            Check(hand.failures == 0 && !hand.stopped, "A new battle clears the failure count");
 
             var root = New("Isolation model root");
             var model = New("Isolation model");
