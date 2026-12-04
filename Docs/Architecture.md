@@ -188,7 +188,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
 - **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다. 저장 폴더와 설정 키는 엔진 코드가 아니라 두더지 몰이의 `MoleHuntIdentity` 에셋에 적혀 있습니다.
 - **`HuntSimulation`과 `FlowHud`는 파일을 나눴지만 클래스는 여전히 하나씩입니다.** 경로 선택(`HuntRouteChoice`), 장애물 배치 판정(`ObstaclePlacement`), 기본 설정 팝업(`SettingsCard`)만 별도 클래스로 뺐습니다. 나머지는 같은 상태를 함께 읽고 쓰는 코드라 파일 단위로만 나눴습니다.
-- **개발자 시험 화면의 그리기 메서드는 길게 남아 있습니다.** 조명·깊이·진동 시험 패널(`LightingDebugPanel`, `DepthTestPanel`, `HapticTestPanel`)과 바닥 스캔 시험 패널(`FloorScanPanel`)은 값 하나에 조절 막대 하나를 차례로 그리는 코드라 100~230줄짜리 `Draw` 그대로입니다. 플레이어가 보는 화면 가운데 기록, 전투, 결과, 설정 팝업은 구역별 메서드로 나눴고, 도구 팝업(`ToolPanels.DrawInventoryPopup`)과 기록 상세(`RecordsPanel.DrawDetail`)는 120~140줄로 남아 있습니다.
+- **개발자 시험 화면의 그리기 메서드는 길게 남아 있습니다.** 조명·깊이·진동 시험 패널(`LightingDebugPanel`, `DepthTestPanel`, `HapticTestPanel`)과 바닥 스캔 시험 패널(`FloorScanPanel`)은 값 하나에 조절 막대 하나를 차례로 그리는 코드라 100~230줄짜리 `Draw` 그대로입니다. 플레이어가 보는 화면 가운데 기록, 전투, 결과, 설정 팝업은 구역별 메서드로 나눴고, 도구 팝업(`ToolPanels.DrawInventoryPopup`), 결과 카드의 점수 행(`HuntResultScreen.DrawScoreRows`), 기록 상세(`RecordsPanel.DrawDetail`)는 120~140줄로 남아 있습니다.
+- **코드에 한글 문자열이 남아 있습니다.** 플레이어가 보는 화면의 문구는 `UiText`와 `SignalText` 에셋에 있지만, 규칙 쪽의 추적 줄과 입력 취소 사유(약 150개), 엔진의 개발자 시험 패널, 진단 보고, PC용 HUD의 문구(약 450개)는 코드에 적혀 있습니다. 개발 중에 읽는 글이라 옮기지 않았습니다.
 
 ## 더 읽을 것
 
