@@ -188,10 +188,10 @@ namespace ArHunt
             if (
                 GUI.Button(
                     new Rect(x + rightWidth * .5f + 4, 396, rightWidth * .5f - 4, 40),
-                    app.boardView.DebugVisible ? "디버그 격자 표시 끄기" : "디버그 격자 표시 켜기"
+                    app.BoardView.DebugVisible ? "디버그 격자 표시 끄기" : "디버그 격자 표시 켜기"
                 )
             )
-                app.boardView.ToggleDebug();
+                app.BoardView.ToggleDebug();
 
             // Recorder: live from stage 0.
             ScaledGui.Label(new Rect(30, 460, width - 60, 30), "CSV 기록", 20, Color.yellow);

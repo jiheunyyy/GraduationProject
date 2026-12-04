@@ -94,7 +94,7 @@ public static class VerifySensorOutput
             var app = scope.App;
             var host = scope.Own(new GameObject("Sensor blink verification"));
             var view = host.AddComponent<DetectionSensorView>();
-            view.Initialize(app.boardView, null);
+            view.Initialize(app.BoardView, null);
 
             var rules = SensorRules.Default;
             var field = new SensorField(rules);

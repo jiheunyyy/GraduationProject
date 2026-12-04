@@ -314,7 +314,7 @@ namespace ArHunt.Editor
                 if (Time.frameCount <= before + 3)
                     throw new Exception("No advancing frames");
                 var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-                app.hud.enabled = false;
+                app.Hud.enabled = false;
                 var ui = app.GetComponent<PhoneTestHud>();
                 if (!ui)
                     ui = app.gameObject.AddComponent<PhoneTestHud>();

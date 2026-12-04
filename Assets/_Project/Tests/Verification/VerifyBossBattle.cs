@@ -372,7 +372,7 @@ public static class VerifyBossBattle
             var control = app.Boss;
             var view = Object.FindAnyObjectByType<BossModelView>();
             Check(
-                app.BossActive && !app.hud.enabled && !app.boardRoot.gameObject.activeSelf,
+                app.BossActive && !app.Hud.enabled && !app.boardRoot.gameObject.activeSelf,
                 "Boss mode isolates hunt view and HUD"
             );
             Check(view && view.Bounds.size.y > 1, "Boss model larger than one metre");
@@ -437,7 +437,7 @@ public static class VerifyBossBattle
             );
             app.FlowHud.StartGame();
             await Task.Delay(100);
-            Check(!app.Opening && app.hud.enabled, "Normal game still starts after boss exit");
+            Check(!app.Opening && app.Hud.enabled, "Normal game still starts after boss exit");
             app.ReturnToOpening();
             app.Boss.Begin();
             await Task.Delay(100);

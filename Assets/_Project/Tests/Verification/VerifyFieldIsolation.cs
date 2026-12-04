@@ -67,7 +67,7 @@ public static class VerifyFieldIsolation
                 );
                 Check(
                     app.settings.HuntTarget == app.ActiveHuntMonster
-                        && app.boardView.molePrefab == app.ActiveHuntMonster.prefab,
+                        && app.BoardView.molePrefab == app.ActiveHuntMonster.prefab,
                     "Runtime model and rule settings share one hunt identity"
                 );
                 Check(
@@ -143,7 +143,7 @@ public static class VerifyFieldIsolation
                 var view = owner.AddComponent<BoardView>();
                 foreach (var field in typeof(BoardView).GetFields())
                     if (field.FieldType == typeof(Material))
-                        field.SetValue(view, field.GetValue(app.boardView));
+                        field.SetValue(view, field.GetValue(app.BoardView));
                 view.ConfigureTarget(app.ActiveHuntMonster);
                 view.Initialize(app.Grid, true);
                 view.SetHoles(app.Simulation.Navigation.Holes, 0, .1f);

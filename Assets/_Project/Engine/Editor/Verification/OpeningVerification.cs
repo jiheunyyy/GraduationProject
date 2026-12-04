@@ -35,13 +35,13 @@ namespace ArHunt.Editor
                 if (!Application.isPlaying || !app)
                     throw new Exception("Play first");
                 int frame = Time.frameCount;
-                Check(app.Opening && !app.hud.enabled, "opening exclusively visible on default launch");
+                Check(app.Opening && !app.Hud.enabled, "opening exclusively visible on default launch");
                 Check(!app.StartRound() && app.Simulation == null, "opening blocks game start");
                 app.SetDiagnostics(true);
                 Check(!app.DiagnosticsOpen, "opening blocks diagnostic bypass");
                 Check(!app.Sensors.Running, "PC opening does not request microphone");
                 app.BeginScanning();
-                Check(!app.Opening && app.hud.enabled && !app.Sensors.FreezeGame, "dismiss opens ready screen");
+                Check(!app.Opening && app.Hud.enabled && !app.Sensors.FreezeGame, "dismiss opens ready screen");
                 Check(app.StartRound() && app.Round.Phase == RoundPhase.Confirming, "ready starts shared countdown");
                 app.SetDiagnostics(true);
                 float remaining = app.Round.Remaining;
@@ -52,12 +52,12 @@ namespace ArHunt.Editor
                     "diagnostic pause freezes countdown and drops input"
                 );
                 Check(
-                    !app.hud.enabled && app.GetComponent<PhoneTestHud>().enabled,
+                    !app.Hud.enabled && app.GetComponent<PhoneTestHud>().enabled,
                     "diagnostic screen replaces game HUD"
                 );
                 app.SetDiagnostics(false);
                 Check(
-                    app.hud.enabled && !app.GetComponent<PhoneTestHud>().enabled && !app.Sensors.FreezeGame,
+                    app.Hud.enabled && !app.GetComponent<PhoneTestHud>().enabled && !app.Sensors.FreezeGame,
                     "return restores gameplay state and HUD"
                 );
                 await Task.Delay(350);
@@ -97,7 +97,7 @@ namespace ArHunt.Editor
         public static object CheckSkip()
         {
             var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-            if (!Application.isPlaying || !app || app.Opening || !app.hud.enabled || app.Sensors.Running)
+            if (!Application.isPlaying || !app || app.Opening || !app.Hud.enabled || app.Sensors.Running)
                 throw new Exception("Skip-opening launch failed");
             return new { passed = 1, message = "skipOpening launches PC ready screen without microphone" };
         }

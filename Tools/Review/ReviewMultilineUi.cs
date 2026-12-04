@@ -11,9 +11,9 @@ public static class ReviewMultilineUi
     {
         using var scope = VerificationScope.Runtime(isolateRecords: false);
         var app = scope.App;
-        app.hud.PhonePreview = true;
+        app.Hud.PhonePreview = true;
         app.FlowHud.PreviewStep = -1;
-        app.hud.Quests.Expanded = false;
+        app.Hud.Quests.Expanded = false;
         app.Sensors.FreezeGame = false;
         app.Depth.SetInstallationMenu(true);
         await Task.Delay(300);

@@ -48,7 +48,7 @@ namespace ArHunt.Editor
                 app.settings = settings;
                 app.boardRoot = new GameObject("Board frame - one unit equals one metre").transform;
                 var view = app.boardRoot.gameObject.AddComponent<BoardView>();
-                app.boardView = view;
+                app.Attach(view);
                 view.floorMaterial = Material("Floor", new Color(.14f, .19f, .19f));
                 view.observedMaterial = Material("Observed", new Color(.15f, .39f, .32f));
                 view.walkableMaterial = Material("MovementOnly", new Color(.12f, .24f, .37f));
@@ -102,8 +102,8 @@ namespace ArHunt.Editor
                 app.arRig.SetActive(false);
                 app.arSession.SetActive(false);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(app.arRig);
-                app.hud = app.gameObject.AddComponent<HuntHud>();
-                app.hud.bootstrap = app;
+                app.Attach(app.gameObject.AddComponent<HuntHud>());
+                app.Hud.bootstrap = app;
                 configure?.Invoke(app);
                 if (!EditorSceneManager.SaveScene(scene, scenePath))
                     throw new InvalidOperationException("Scene save failed.");

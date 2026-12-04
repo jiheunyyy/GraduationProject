@@ -12,14 +12,14 @@ public static class ReviewReadyQuests
         var app = scope.App;
         app.BeginScanning();
         app.Restart();
-        app.hud.PhonePreview = true;
+        app.Hud.PhonePreview = true;
         app.FlowHud.PreviewStep = 2;
         if (app.Quests.Quests.Length != 3)
             throw new Exception("Expected three quests");
         var selected = app.Quests;
         await Task.Delay(300);
         await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/three-quests-ready.png");
-        app.hud.Quests.Expanded = true;
+        app.Hud.Quests.Expanded = true;
         await Task.Delay(200);
         await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/three-quests-ready-expanded.png");
         app.FlowHud.PreviewStep = -1;
@@ -32,7 +32,7 @@ public static class ReviewReadyQuests
         await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/three-quests-countdown.png");
         app.Round.Tick(app.settings.confirmationSeconds + .01f);
         await Task.Delay(200);
-        app.hud.Quests.Expanded = true;
+        app.Hud.Quests.Expanded = true;
         await Task.Delay(200);
         await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/three-quests-playing-expanded.png");
         return new { quests = selected.Quests.Length, preservedAtStart = true };

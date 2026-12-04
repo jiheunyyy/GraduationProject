@@ -30,7 +30,7 @@ namespace ArHunt
         {
             app.desktopInput.Poll(
                 app.Frame,
-                app.DiagnosticsOpen || app.hud.PointerOverPanel,
+                app.DiagnosticsOpen || app.Hud.PointerOverPanel,
                 !app.DiagnosticsOpen && !app.GameplayPaused && !app.FlowHud.RecordsOpen
             );
             if (app.Round != null)

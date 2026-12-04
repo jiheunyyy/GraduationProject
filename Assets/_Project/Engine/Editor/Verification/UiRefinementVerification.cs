@@ -98,7 +98,7 @@ namespace ArHunt.Editor
                     "Normal update loop admits the object and closes registration"
                 );
                 Check(!app.GameplayPaused, "Successful registration resumes play");
-                var line = app.boardView.transform.Find("Accepted obstacles").GetComponentInChildren<LineRenderer>();
+                var line = app.BoardView.transform.Find("Accepted obstacles").GetComponentInChildren<LineRenderer>();
                 Check(line.startWidth <= .0061f, "Object outline is six millimetres wide");
                 result = new { passed = checks.Count, checks = checks.ToArray() };
             }

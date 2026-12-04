@@ -373,7 +373,7 @@ public static class VerifySignalLootEquipment
             var validation = scope.Own(Object.Instantiate(app.settings));
             validation.huntTarget = catalog.monsters[0].monster;
             catalog.Validate(validation);
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             app.Boss.SendMessage("OnApplicationFocus", true);
             app.Boss.SendMessage("OnApplicationPause", false);
             app.BeginScanning();

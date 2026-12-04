@@ -103,7 +103,7 @@ public static class VerifySharedEncounters
                     throw new Exception(text);
                 checks.Add(text);
             }
-            bool phonePreview = app.hud.PhonePreview;
+            bool phonePreview = app.Hud.PhonePreview;
             var originalStore = app.Records;
             var target = app.settings.huntTarget;
             var alternative = target.CreateRuntimeCopy();
@@ -120,7 +120,7 @@ public static class VerifySharedEncounters
                     System.IO.Path.GetFullPath("Temp/SharedEncounterRecords/" + Guid.NewGuid().ToString("N"))
                 );
                 app.ReturnToOpening();
-                app.hud.PhonePreview = true;
+                app.Hud.PhonePreview = true;
                 app.BeginScanning();
                 app.Restart();
                 Check(app.StartRound(), "Normal hunt starts");
@@ -143,7 +143,7 @@ public static class VerifySharedEncounters
                 );
                 app.settings.huntTarget = target;
                 Check(
-                    !app.hud.enabled
+                    !app.Hud.enabled
                         && !app.boardRoot.gameObject.activeSelf
                         && !app.Depth.enabled
                         && !app.FloorScanner.enabled,
@@ -194,7 +194,7 @@ public static class VerifySharedEncounters
                 c.Exit(false);
                 await Task.Delay(100);
                 Check(
-                    !app.BossActive && !app.Opening && app.Round.Phase == RoundPhase.Won && app.hud.enabled,
+                    !app.BossActive && !app.Opening && app.Round.Phase == RoundPhase.Won && app.Hud.enabled,
                     "Return to hunt result after combat"
                 );
                 Check(
@@ -224,7 +224,7 @@ public static class VerifySharedEncounters
             {
                 app.settings.huntTarget = target;
                 app.Boss.Completed -= Completed;
-                app.hud.PhonePreview = phonePreview;
+                app.Hud.PhonePreview = phonePreview;
                 if (app.BossActive)
                     app.Boss.Exit();
                 app.ReturnToOpening();

@@ -233,7 +233,7 @@ public static class VerifyToolArchitecture
         VerificationScope.RunAsync(async scope =>
         {
             var app = Object.FindAnyObjectByType<HuntSession>();
-            bool phonePreview = app.hud.PhonePreview;
+            bool phonePreview = app.Hud.PhonePreview;
             var checks = new List<string>();
             void Check(bool ok, string label)
             {
@@ -254,10 +254,10 @@ public static class VerifyToolArchitecture
             try
             {
                 // Always exercise the phone repaint path, even when no preceding test enabled preview.
-                app.hud.PhonePreview = true;
+                app.Hud.PhonePreview = true;
                 app.Tools.SetMode(ToolMode.Inventory, true);
                 float elapsed = app.Simulation.Elapsed;
-                app.hud.enabled = false;
+                app.Hud.enabled = false;
                 Check(
                     app.Tools.Mode == ToolMode.Inventory && app.GameplayPaused,
                     "Hiding HUD cannot close inventory or resume game time"
@@ -267,7 +267,7 @@ public static class VerifyToolArchitecture
                     app.Tools.Mode == ToolMode.Inventory && app.GameplayPaused,
                     "Stopping depth acquisition cannot alter tool mode"
                 );
-                var notice = app.hud.obstacleNotice;
+                var notice = app.Hud.obstacleNotice;
                 int startFrame = Time.frameCount;
                 for (
                     int wait = 0;
@@ -392,7 +392,7 @@ public static class VerifyToolArchitecture
             {
                 app.Preparation.ResetOccurred -= resetHandler;
                 app.settings.objectTouchRange = touchRange;
-                app.hud.PhonePreview = phonePreview;
+                app.Hud.PhonePreview = phonePreview;
                 app.Pauses.Set(PauseReason.Manual, false);
                 app.Depth.enabled = depthEnabled;
                 app.FlowHud.enabled = flowEnabled;

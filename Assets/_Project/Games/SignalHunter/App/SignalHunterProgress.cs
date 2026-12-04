@@ -86,8 +86,8 @@ namespace SignalHunter
         {
             session.Boss.Completed += OnBattleCompleted;
             // On a PC the exploration shows the phone's screens too (the bare developer overlay is not this game's UI).
-            if (session.hud)
-                session.hud.PhonePreview = true;
+            if (session.Hud)
+                session.Hud.PhonePreview = true;
         }
 
         /// <summary>

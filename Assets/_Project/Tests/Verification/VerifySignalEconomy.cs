@@ -235,7 +235,7 @@ public static class VerifySignalEconomy
             {
                 app.Boss.SendMessage("OnApplicationFocus", true);
                 app.Boss.SendMessage("OnApplicationPause", false);
-                app.hud.PhonePreview = true;
+                app.Hud.PhonePreview = true;
                 ruleOverride.Monster = monster;
                 app.BeginScanning();
                 app.Restart();

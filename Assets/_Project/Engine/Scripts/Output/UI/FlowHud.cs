@@ -108,7 +108,7 @@ namespace ArHunt
         /// <summary>Debug-only: the recognised floor colour and material just under the crosshair.</summary>
         public static void DrawCrosshairMaterial(HuntSession app, float w, float crosshairY)
         {
-            if (!app.boardView.DebugVisible || !TryCrosshairFloor(app, out var color, out var material))
+            if (!app.BoardView.DebugVisible || !TryCrosshairFloor(app, out var color, out var material))
                 return;
             CozyGui.MaterialChip(
                 new Rect(w * .5f - 170, crosshairY + 40, 340, 56),
@@ -412,7 +412,7 @@ namespace ArHunt
             const float size = 44,
                 gap = 8,
                 inset = 8;
-            bool debug = app.boardView.DebugVisible;
+            bool debug = app.BoardView.DebugVisible;
             var gear = new Rect(w - CozyGui.Margin - inset - size, top + inset, size, size);
             var bug = new Rect(gear.x, top + inset + size + gap, size, size);
             if (CozyGui.Skin != null)
@@ -428,7 +428,7 @@ namespace ArHunt
                     app.Rules.DebugToggleOffered
                     && CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline)
                 )
-                    app.boardView.ToggleDebug();
+                    app.BoardView.ToggleDebug();
                 return;
             }
             if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, hitPadding: 4))
@@ -437,7 +437,7 @@ namespace ArHunt
                 app.Rules.DebugToggleOffered
                 && CozyGui.IconButton(bug, CozyIcon.Bug, debug ? CozyGui.Leaf : CozyGui.ToolFace, hitPadding: 4)
             )
-                app.boardView.ToggleDebug();
+                app.BoardView.ToggleDebug();
         }
     }
 }

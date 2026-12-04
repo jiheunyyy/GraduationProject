@@ -16,8 +16,8 @@ public static class ReviewQuestUi
         var original = app.Quests;
         System.IO.Directory.CreateDirectory(VerificationScope.ReviewDirectory + "/Quests");
         app.BeginScanning();
-        app.hud.PhonePreview = true;
-        app.boardView.SetDebug(false);
+        app.Hud.PhonePreview = true;
+        app.BoardView.SetDebug(false);
         int checkedKinds = 0;
         try
         {
@@ -46,7 +46,7 @@ public static class ReviewQuestUi
                 await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/Quests/quests-countdown-" + pair + ".png");
                 app.Round.Tick(app.settings.confirmationSeconds + .01f);
                 await Task.Delay(100);
-                app.hud.Quests.Expanded = true;
+                app.Hud.Quests.Expanded = true;
                 await Task.Delay(200);
                 await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/Quests/quests-playing-" + pair + ".png");
             }

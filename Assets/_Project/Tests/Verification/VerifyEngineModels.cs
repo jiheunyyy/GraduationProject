@@ -33,7 +33,7 @@ public static class VerifyEngineModels
             app.Restart();
             await Task.Delay(50);
             Check(app.StartRound(), "Prepared round starts");
-            var view = app.boardView;
+            var view = app.BoardView;
             var camera = app.desktopInput.playerCamera;
             var originalCameraPosition = camera.transform.position;
             var originalCameraRotation = camera.transform.rotation;

@@ -179,7 +179,7 @@ namespace ArHunt.Editor
                 app.Torch.ScreenAlpha > 0 && app.Round.LightsUsed == 0,
                 "diagnostic screen button does not consume game light"
             );
-            app.hud.enabled = false;
+            app.Hud.enabled = false;
             var ui = app.GetComponent<PhoneTestHud>();
             if (!ui)
                 ui = app.gameObject.AddComponent<PhoneTestHud>();

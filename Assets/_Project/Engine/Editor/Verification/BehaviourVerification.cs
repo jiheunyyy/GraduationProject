@@ -1022,15 +1022,15 @@ namespace ArHunt.Editor
                 checks
             );
             p = app.Simulation.Motion.Position;
-            bool debug = app.boardView.DebugVisible;
-            app.boardView.ToggleDebug();
+            bool debug = app.BoardView.DebugVisible;
+            app.BoardView.ToggleDebug();
             await Task.Delay(150);
             Check(
-                app.Simulation.Motion.Position == p && app.boardView.DebugVisible != debug,
+                app.Simulation.Motion.Position == p && app.BoardView.DebugVisible != debug,
                 "Debug toggle during pause preserves mole position",
                 checks
             );
-            app.boardView.ToggleDebug();
+            app.BoardView.ToggleDebug();
             await Task.Delay(2600);
             Check(
                 app.Simulation.State == TargetState.Normal && app.Simulation.Moving && app.audioOutput.Source.isPlaying,

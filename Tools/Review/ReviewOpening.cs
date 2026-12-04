@@ -10,7 +10,7 @@ public static class ReviewOpening
         using var scope = VerificationScope.Runtime(isolateRecords: false);
         var app = scope.App;
         app.ReturnToOpening();
-        app.hud.PhonePreview = true;
+        app.Hud.PhonePreview = true;
         await Task.Delay(300);
         await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/opening-instructions.png");
         return new { app.Opening };

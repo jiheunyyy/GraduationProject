@@ -16,7 +16,7 @@ public static class VerifyVerificationTools
         if (!Application.isPlaying || !app)
             throw new InvalidOperationException("Play required");
         using var originalState = new VerificationScope();
-        var preview = app.hud.PhonePreview;
+        var preview = app.Hud.PhonePreview;
         var frozen = app.Sensors.FreezeGame;
         var boss = app.settings.testBoss;
         var records = app.Records;
@@ -28,7 +28,7 @@ public static class VerifyVerificationTools
             focused = app.Boss.focused;
         originalState.Defer(() =>
         {
-            app.hud.PhonePreview = preview;
+            app.Hud.PhonePreview = preview;
             app.Sensors.FreezeGame = frozen;
             app.Pauses.Set(PauseReason.Manual, manual);
         });
@@ -42,7 +42,7 @@ public static class VerifyVerificationTools
         foreach (bool preexisting in new[] { false, true })
         foreach (bool beginBattle in new[] { false, true })
         {
-            app.hud.PhonePreview = preexisting;
+            app.Hud.PhonePreview = preexisting;
             app.Sensors.FreezeGame = preexisting;
             app.Pauses.Set(PauseReason.Manual, preexisting);
             GameObject temporary = null;
@@ -54,7 +54,7 @@ public static class VerifyVerificationTools
                 temporary = scope.Own(new GameObject("Intentional failure fixture"));
                 copy = scope.CopyMonster(boss);
                 app.settings.testBoss = copy;
-                app.hud.PhonePreview = false;
+                app.Hud.PhonePreview = false;
                 camera.position += Vector3.right * 3;
                 Check(
                     !app.Sensors.FreezeGame && !app.Pauses.Contains(PauseReason.Manual),
@@ -77,7 +77,7 @@ public static class VerifyVerificationTools
                 "Selected data and records restored: " + beginBattle
             );
             Check(
-                app.hud.PhonePreview == preexisting
+                app.Hud.PhonePreview == preexisting
                     && app.Sensors.FreezeGame == preexisting
                     && app.Pauses.Contains(PauseReason.Manual) == preexisting,
                 "Original flags restored: " + preexisting + " / " + beginBattle
@@ -182,7 +182,7 @@ public static class VerifyVerificationTools
     {
         using var scope = VerificationScope.Runtime();
         scope.Own(new GameObject("Intentional CLI failure fixture"));
-        scope.App.hud.PhonePreview = !scope.App.hud.PhonePreview;
+        scope.App.Hud.PhonePreview = !scope.App.Hud.PhonePreview;
         throw new InvalidOperationException("Intentional CLI failure for runner verification");
     }
 }

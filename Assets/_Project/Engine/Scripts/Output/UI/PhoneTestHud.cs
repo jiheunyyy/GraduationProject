@@ -222,10 +222,10 @@ namespace ArHunt
                 if (
                     GUI.Button(
                         new Rect(x + 12, 140, w - 24, 45),
-                        app.boardView.DebugVisible ? "굴·경로 표시 끄기" : "굴·경로 표시 켜기"
+                        app.BoardView.DebugVisible ? "굴·경로 표시 끄기" : "굴·경로 표시 켜기"
                     )
                 )
-                    app.boardView.ToggleDebug();
+                    app.BoardView.ToggleDebug();
                 var round = app.Round;
                 if (round != null)
                 {

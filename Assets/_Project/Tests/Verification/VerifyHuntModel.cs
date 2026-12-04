@@ -64,12 +64,12 @@ public static class VerifyHuntModel
                 checks.Add(text);
             }
             var app = scope.App;
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             scope.StartHunt();
             int frame = Time.frameCount;
             await Task.Delay(100);
             Check(Time.frameCount > frame, "Frames advance");
-            Check(app.boardView.molePrefab == app.settings.huntTarget.prefab, "Scene model uses hunt target");
+            Check(app.BoardView.molePrefab == app.settings.huntTarget.prefab, "Scene model uses hunt target");
             app.Sensors.FreezeGame = true;
             await VerificationScope.Capture("Temp/HuntTarget/confirmation.png");
             var target = scope.CopyMonster(app.settings.huntTarget);
@@ -86,7 +86,7 @@ public static class VerifyHuntModel
             var view = owner.AddComponent<BoardView>();
             foreach (var field in typeof(BoardView).GetFields())
                 if (field.FieldType == typeof(Material))
-                    field.SetValue(view, field.GetValue(app.boardView));
+                    field.SetValue(view, field.GetValue(app.BoardView));
             view.ConfigureTarget(target);
             view.Initialize(app.Grid, false, target.hunt.contactShadowDiameter);
             view.SetHoles(app.Simulation.Navigation.Holes, 0, .1f);
@@ -118,7 +118,7 @@ public static class VerifyHuntModel
             if (!Application.isPlaying || !app)
                 throw new Exception("Play mode required");
             var viewer = scope.Own(new GameObject("Facing verification viewer"));
-            var view = app.boardView;
+            var view = app.BoardView;
             var creature = view.creature;
             var original = creature.modelEuler;
             var originalViewer = view.viewer;
@@ -243,9 +243,9 @@ public static class VerifyHuntModel
                 var view = root.AddComponent<BoardView>();
                 foreach (var f in typeof(BoardView).GetFields())
                     if (f.FieldType == typeof(Material))
-                        f.SetValue(view, f.GetValue(app.boardView));
-                view.burrowPrefab = app.boardView.burrowPrefab;
-                view.trapPrefab = app.boardView.trapPrefab;
+                        f.SetValue(view, f.GetValue(app.BoardView));
+                view.burrowPrefab = app.BoardView.burrowPrefab;
+                view.trapPrefab = app.BoardView.trapPrefab;
                 target.hunt.contactShadowDiameter = diameter;
                 view.ConfigureTarget(target);
                 view.Initialize(app.Grid, false, target.hunt.contactShadowDiameter);

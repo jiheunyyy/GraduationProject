@@ -68,7 +68,7 @@ namespace ArHunt
                 LastTap = "UI 영역";
                 return;
             }
-            if (app.Platform.HasPointer && app.hud && app.hud.enabled && app.hud.PointerOverPanel)
+            if (app.Platform.HasPointer && app.Hud && app.Hud.enabled && app.Hud.PointerOverPanel)
             {
                 LastTap = "PC 패널";
                 return;

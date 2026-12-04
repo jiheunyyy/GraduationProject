@@ -13,8 +13,8 @@ public static class VerifyInstallationFlow
         VerificationScope.RunAsync(async scope =>
         {
             checks.Clear();
-            bool initialHudEnabled = scope.App.hud.enabled;
-            scope.Defer(() => scope.App.hud.enabled = initialHudEnabled);
+            bool initialHudEnabled = scope.App.Hud.enabled;
+            scope.Defer(() => scope.App.Hud.enabled = initialHudEnabled);
             var previousApp = app;
             scope.Defer(() => app = previousApp);
             app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
@@ -22,8 +22,8 @@ public static class VerifyInstallationFlow
             app.Restart();
             app.StartRound();
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
-            app.hud.PhonePreview = true;
-            app.boardView.SetDebug(false);
+            app.Hud.PhonePreview = true;
+            app.BoardView.SetDebug(false);
             UnityEditor
                 .EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"))
                 .Focus();
@@ -31,7 +31,7 @@ public static class VerifyInstallationFlow
             Menu(true);
             await Paused("preview menu");
             await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/installation-menu-paused.png");
-            app.hud.enabled = false;
+            app.Hud.enabled = false;
             Check(
                 app.Depth.ChoosingInstallation && app.GameplayPaused,
                 "hiding HUD preserves tool-owned selection pause"
@@ -112,8 +112,8 @@ public static class VerifyInstallationFlow
         VerificationScope.RunAsync(async scope =>
         {
             checks.Clear();
-            bool initialHudEnabled = scope.App.hud.enabled;
-            scope.Defer(() => scope.App.hud.enabled = initialHudEnabled);
+            bool initialHudEnabled = scope.App.Hud.enabled;
+            scope.Defer(() => scope.App.Hud.enabled = initialHudEnabled);
             var previousApp = app;
             scope.Defer(() => app = previousApp);
             checks.Clear();
@@ -122,7 +122,7 @@ public static class VerifyInstallationFlow
             app.Restart();
             app.StartRound();
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             app.Sensors.FreezeGame = false;
             await Task.Delay(100);
             Menu(true);

@@ -29,10 +29,10 @@ public static class VerifyResultAndCombo
         var originalQuests = app.settings.questDatabase;
         bool questsEnabled = app.settings.questsEnabled;
         var originalHold = app.Capture.Hold;
-        bool preview = app.hud.PhonePreview;
+        bool preview = app.Hud.PhonePreview;
         var oldDatabase = app.settings.attackSpells;
         int oldLimit = app.settings.playerBattle.maximumCombo;
-        var hud = app.hud;
+        var hud = app.Hud;
         var screen = hud.ResultScreen;
         try
         {

@@ -319,7 +319,7 @@ public static class VerifySignalCrafting
                 .monsters.First(m => m.monster.id == app.settings.huntTarget.id)
                 .monster;
             catalog.Validate(validationSettings);
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             await Task.Delay(150);
             front.Navigate(SignalHunterApp.Page.Crafting);
             front.SelectTab(1);

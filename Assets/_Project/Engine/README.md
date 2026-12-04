@@ -35,6 +35,7 @@
 | | `HuntSessionFlow.cs` | 다음에 갈 곳: 첫 화면, 스캔, 라운드, 포획·보스 전투, 진단 |
 | | `HuntSessionField.cs` | 스캔한 바닥을 플레이할 필드로 준비하고 확정 |
 | | `HuntSessionLayers.cs` | 바이옴·오브젝트를 바깥에서 부르는 창구 |
+| | `HuntSessionScreens.cs` | 화면이 받는 인터페이스(`IQuestSession` 등 다섯 개)의 구현 |
 | `HuntPlatform` | `HuntPlatform.cs`, `DesktopPlatform.cs`, `PhonePlatform.cs` | 기기의 능력에 대한 답과, 기기별 장비 선택·화면 설정·입력 읽기 |
 | `HuntHud` | `HuntHud.cs` | 진입점 `OnGUI`: 폰 화면은 `PhoneHuntHud`에, PC 화면은 `DesktopHuntHud`에 넘김. 두 화면이 함께 읽는 것(디버그 글, 알림, 결과 화면, 퀘스트 패널)을 갖고 있음 |
 | `PhoneHuntHud` | `PhoneHuntHud.cs` | 폰 플레이 화면의 뼈대: 상태 카드, 조준점, 알림, 손전등 버튼 |

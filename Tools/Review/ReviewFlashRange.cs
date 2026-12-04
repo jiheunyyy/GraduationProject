@@ -13,8 +13,8 @@ public static class ReviewFlashRange
         var app = scope.App;
         app.BeginScanning();
         ArHunt.Editor.RoundVerification.PreviewLightWindow();
-        app.hud.PhonePreview = true;
-        app.boardView.SetDebug(false);
+        app.Hud.PhonePreview = true;
+        app.BoardView.SetDebug(false);
         app.UpdateHudVisibility();
         var ground = app.Simulation.Navigation.Holes[app.Simulation.CurrentHole];
         var target = new Vector3(ground.x, 0, ground.y);

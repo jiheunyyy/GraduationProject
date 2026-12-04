@@ -122,7 +122,7 @@ namespace ArHunt
                 w - 32,
                 debugHeight
             );
-            float popupBottom = app.boardView.DebugVisible ? debugPanel.y - 12 : h - CozyGui.SafeBottom;
+            float popupBottom = app.BoardView.DebugVisible ? debugPanel.y - 12 : h - CozyGui.SafeBottom;
             var depth = app.Tools;
             bool toolsOpen = depth.Mode != ToolMode.None;
             CloseOnOutsideTouch(app, w, h, bar, alignedWidth, popupBottom);
@@ -136,7 +136,7 @@ namespace ArHunt
             DrawCrosshair(app, w, h, depth, aiming, lightInRange);
             DrawReactionAlert(w, h, sim, round);
 
-            bool debug = app.boardView.DebugVisible;
+            bool debug = app.BoardView.DebugVisible;
             // Debug panel: translucent strip at the bottom, about a quarter of the screen, scrollable.
             float bottom = h - CozyGui.SafeBottom;
             if (debug)
@@ -256,7 +256,7 @@ namespace ArHunt
                 (aiming && lightInRange)
                 || depth.Mode == ToolMode.Placement
                 || depth.Mode == ToolMode.Release
-                || app.boardView.DebugVisible
+                || app.BoardView.DebugVisible
             )
                 CozyGui.Crosshair(new Vector2(w * .5f, h * .5f));
             FlowHud.DrawCrosshairMaterial(app, w, h * .5f);

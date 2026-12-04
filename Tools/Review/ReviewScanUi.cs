@@ -11,7 +11,7 @@ public static class ReviewScanUi
         var app = scope.App;
         app.BeginScanning();
         app.Restart();
-        app.hud.PhonePreview = true;
+        app.Hud.PhonePreview = true;
         app.FlowHud.PreviewStep = 0;
         await Task.Delay(350);
         await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/scan-reset-icon.png");

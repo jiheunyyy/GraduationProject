@@ -39,7 +39,7 @@ namespace ArHunt
                 HuntHud.Note(new Rect(CozyGui.Margin, fieldNoteTop, width, height), note, CozyGui.Leaf);
             }
             // The crosshair only matters while scanning the floor.
-            if (app.boardView.DebugVisible)
+            if (app.BoardView.DebugVisible)
             {
                 CozyGui.Crosshair(new Vector2(w * .5f, h * .45f));
                 DrawCrosshairMaterial(app, w, h * .45f);
@@ -364,7 +364,7 @@ namespace ArHunt
             );
             var card = PrepCard(w, h, sensors.VoiceGuidance != null ? 280 : 256 + Mathf.Max(0, helpHeight - 24));
             var header = CozyGui.HeaderRect(w, CozyGui.SafeTop);
-            fieldNoteTop = app.hud.Quests.Draw(app, header.yMax + CozyGui.Gap, w - CozyGui.Margin * 2, h, true);
+            fieldNoteTop = app.Hud.Quests.Draw(app, header.yMax + CozyGui.Gap, w - CozyGui.Margin * 2, h, true);
             float x = card.x + CardPad,
                 cw = card.width - CardPad * 2,
                 content = card.y + 56;

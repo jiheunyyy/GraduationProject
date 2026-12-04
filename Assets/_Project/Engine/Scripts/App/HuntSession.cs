@@ -50,8 +50,21 @@ namespace ArHunt
         public DesktopInputAdapter desktopInput;
         public ArInputAdapter arInput;
         public AudioOutput audioOutput;
-        public BoardView boardView;
-        public HuntHud hud;
+
+        // Wired in the scene like the fields above, but only the scene's setup sets them: everything else reads.
+        [SerializeField]
+        BoardView boardView;
+
+        [SerializeField]
+        HuntHud hud;
+        public BoardView BoardView => boardView;
+        public HuntHud Hud => hud;
+
+        /// <summary>The scene's setup gives the session the view and the HUD it made for it.</summary>
+        internal void Attach(BoardView view) => boardView = view;
+
+        internal void Attach(HuntHud screen) => hud = screen;
+
         public HuntInputQueue Inputs { get; private set; }
         FieldLifecycle fields;
         public HuntRound Round => fields?.Round;

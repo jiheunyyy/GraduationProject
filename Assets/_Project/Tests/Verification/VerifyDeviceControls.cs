@@ -16,7 +16,7 @@ public static class VerifyDeviceControls
             app.Restart();
             app.StartRound();
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             app.Sensors.FreezeGame = false;
             var point = app.Simulation.Motion.Position;
             app.Inputs.Submit(

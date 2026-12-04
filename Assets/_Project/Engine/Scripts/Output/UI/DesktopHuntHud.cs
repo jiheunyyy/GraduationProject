@@ -82,7 +82,7 @@ namespace ArHunt
                 ScaledGui.End();
                 return;
             }
-            bool debug = app.boardView.DebugVisible;
+            bool debug = app.BoardView.DebugVisible;
             obstacleNotice.Observe(sim);
             DrawStatus(app, sim, round, debug);
             if (debug)
@@ -253,13 +253,8 @@ namespace ArHunt
                     : $"놀래키기 {round.Stomps}회{(sim.ObstacleFeedback == null ? "" : " · " + sim.ObstacleFeedback)}",
                 15
             );
-            if (
-                GUI.Button(
-                    new Rect(28, top + 61, 175, 30),
-                    app.boardView.DebugVisible ? "디버그 끄기 [Q]" : "디버그 켜기 [Q]"
-                )
-            )
-                app.boardView.ToggleDebug();
+            if (GUI.Button(new Rect(28, top + 61, 175, 30), app.BoardView.DebugVisible ? "디버그 끄기 [Q]" : "디버그 켜기 [Q]"))
+                app.BoardView.ToggleDebug();
             if (GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]"))
                 app.SubmitButton(HuntInputKind.Stomp);
             // Grey while unusable; lights up (gently pulsing yellow) only during the rescue window.

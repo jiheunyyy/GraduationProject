@@ -116,7 +116,7 @@ namespace ArHunt
                 17
             );
             if (GUI.Button(new Rect(26, 620, 198, 42), "굴·경로 표시 전환"))
-                app.boardView.ToggleDebug();
+                app.BoardView.ToggleDebug();
             if (GUI.Button(new Rect(238, 620, 198, 42), app.Sensors.FreezeGame ? "게임 진행 켜기" : "게임 일시 정지"))
             {
                 trial.Stop();

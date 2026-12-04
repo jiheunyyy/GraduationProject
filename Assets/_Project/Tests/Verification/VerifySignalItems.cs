@@ -314,7 +314,7 @@ public static class VerifySignalItems
             front.catalog = catalog;
             front.Progress = store;
             front.VerificationMode = false;
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             app.Boss.SendMessage("OnApplicationFocus", true);
             app.Boss.SendMessage("OnApplicationPause", false);
             await Task.Delay(150);

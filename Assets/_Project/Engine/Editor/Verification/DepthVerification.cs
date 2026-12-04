@@ -441,7 +441,7 @@ namespace ArHunt.Editor
                 var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
                 if (!app || !app.Depth || app.Depth.CanDeliver)
                     throw new Exception("PC depth adapter must not deliver physical input");
-                app.hud.enabled = false;
+                app.Hud.enabled = false;
                 var hud = app.GetComponent<PhoneTestHud>();
                 if (!hud)
                     hud = app.gameObject.AddComponent<PhoneTestHud>();

@@ -30,9 +30,9 @@ namespace ArHunt
 
         public override void ConfigureScreen()
         {
-            app.boardView.SetCameraBackground(true);
+            app.BoardView.SetCameraBackground(true);
             Screen.orientation = ScreenOrientation.Portrait;
-            app.hud.enabled = false;
+            app.Hud.enabled = false;
             var phoneHud = app.gameObject.AddComponent<PhoneTestHud>();
             phoneHud.app = app;
             phoneHud.scanTab = true;
@@ -45,7 +45,7 @@ namespace ArHunt
             app.arInput.Poll();
             // AR planes are tracking data, not evidence that our floor scan accepted a cell.
             app.arInput.HidePlanes();
-            app.boardView.ShowScanProgress(app.FloorScanner, app.arInput.Tracking && !app.FloorScanner.Frozen);
+            app.BoardView.ShowScanProgress(app.FloorScanner, app.arInput.Tracking && !app.FloorScanner.Frozen);
             app.boardRoot.gameObject.SetActive(app.arInput.Tracking);
 
             if (app.Round != null)

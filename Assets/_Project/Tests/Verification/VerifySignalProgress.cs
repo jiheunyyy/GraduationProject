@@ -103,7 +103,7 @@ public static class VerifySignalProgress
             string dir = Path.Combine("Temp", "ProgressUi", Guid.NewGuid().ToString("N"));
             var isolated = new ProgressStore(dir, product.catalog.levelThresholds);
             product.Progress = isolated;
-            app.hud.PhonePreview = true;
+            app.Hud.PhonePreview = true;
             try
             {
                 foreach (var monster in product.catalog.monsters)
@@ -546,7 +546,7 @@ public static class VerifySignalProgress
             }
         });
 
-    static GameObject Surface(HuntSession app) => app.boardView.surface;
+    static GameObject Surface(HuntSession app) => app.BoardView.surface;
 
     static async Task Until(Func<bool> ready, string label)
     {

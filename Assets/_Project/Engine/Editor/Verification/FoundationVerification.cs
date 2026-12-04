@@ -427,8 +427,8 @@ namespace ArHunt.Editor
                     && app.desktopInput
                     && app.arInput
                     && app.audioOutput
-                    && app.boardView
-                    && app.hud,
+                    && app.BoardView
+                    && app.Hud,
                 "Scene references are wired",
                 checks
             );
@@ -462,8 +462,8 @@ namespace ArHunt.Editor
             app.StartRound();
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = true;
-            app.hud.PhonePreview = true;
-            app.boardView.SetDebug(true);
+            app.Hud.PhonePreview = true;
+            app.BoardView.SetDebug(true);
             return new { frame = Time.frameCount, app.Round.Phase };
         }
 
@@ -519,16 +519,16 @@ namespace ArHunt.Editor
                 "HUD input reaches the same core queue; light outside the rescue window is not spent",
                 checks
             );
-            bool initialDebug = app.boardView.DebugVisible;
+            bool initialDebug = app.BoardView.DebugVisible;
             int inputCount = app.Simulation.InputCount;
-            app.boardView.ToggleDebug();
+            app.BoardView.ToggleDebug();
             await Task.Delay(150);
             Check(
-                app.boardView.DebugVisible != initialDebug && app.Simulation.InputCount == inputCount,
+                app.BoardView.DebugVisible != initialDebug && app.Simulation.InputCount == inputCount,
                 "Debug toggle does not alter input",
                 checks
             );
-            app.boardView.ToggleDebug();
+            app.BoardView.ToggleDebug();
             return new
             {
                 passed = checks.Count,

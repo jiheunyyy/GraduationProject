@@ -116,10 +116,10 @@ namespace ArHunt.Editor
                         if (app && fallback)
                             app.RestoreHuntTarget(fallback);
                     });
-                bool preview = app.hud.PhonePreview,
+                bool preview = app.Hud.PhonePreview,
                     frozen = app.Sensors.FreezeGame;
                 int previewStep = app.FlowHud.PreviewStep;
-                bool debug = app.boardView.DebugVisible;
+                bool debug = app.BoardView.DebugVisible;
                 float timeScale = Time.timeScale;
                 float yaw = app.desktopInput.yaw,
                     pitch = app.desktopInput.pitch;
@@ -138,11 +138,11 @@ namespace ArHunt.Editor
                     app.Boss.paused = battlePaused;
                     app.Boss.focused = battleFocused;
                     app.Records = records;
-                    app.hud.PhonePreview = preview;
+                    app.Hud.PhonePreview = preview;
                     app.FlowHud.PreviewStep = previewStep;
                     app.Sensors.FreezeGame = frozen;
                     Time.timeScale = timeScale;
-                    app.boardView.SetDebug(debug);
+                    app.BoardView.SetDebug(debug);
                     app.desktopInput.yaw = yaw;
                     app.desktopInput.pitch = pitch;
                     foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason)))

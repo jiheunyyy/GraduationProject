@@ -18,8 +18,8 @@ public static class DesktopBugSweep
             app.StartRound();
             app.Round.Tick(app.settings.confirmationSeconds + .01f);
             app.Sensors.FreezeGame = true;
-            app.hud.PhonePreview = true;
-            app.boardView.SetDebug(false);
+            app.Hud.PhonePreview = true;
+            app.BoardView.SetDebug(false);
             app.UpdateHudVisibility();
             UnityEditor
                 .EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"))
@@ -28,7 +28,7 @@ public static class DesktopBugSweep
             await VerificationScope.Capture(VerificationScope.ReviewDirectory + "/desktop-bug-sweep.png");
             return new
             {
-                app.hud.enabled,
+                app.Hud.enabled,
                 app.Round.Phase,
                 frame = Time.frameCount,
             };

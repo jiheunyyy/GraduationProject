@@ -318,7 +318,7 @@ namespace ArHunt.Editor
                 );
                 // The session draws the preview from the tool's state once a frame: draw it as that frame does.
                 app.PreviewPlacement();
-                var line = app.boardView.transform.Find("Object placement preview").GetComponent<LineRenderer>();
+                var line = app.BoardView.transform.Find("Object placement preview").GetComponent<LineRenderer>();
                 Check(
                     line.gameObject.activeSelf && line.loop && line.positionCount == outline.Length,
                     "Preview renders measured vertices instead of the rule circle"
@@ -339,7 +339,7 @@ namespace ArHunt.Editor
                         && Vector2.Distance(app.Simulation.LastObstaclePoint, target) < .001f,
                     "Registration preserves both contour and chosen centre"
                 );
-                app.boardView.ShowPlacementPreview(target, .3f, true, true, null);
+                app.BoardView.ShowPlacementPreview(target, .3f, true, true, null);
                 Check(
                     !line.loop && line.positionCount == 6,
                     "Missing depth displays a position marker, not a fabricated outline"

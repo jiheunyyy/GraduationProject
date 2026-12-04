@@ -360,7 +360,7 @@ namespace ArHunt.Editor
                     hud = app.gameObject.AddComponent<PhoneTestHud>();
                 hud.app = app;
                 hud.scanTab = true;
-                app.hud.enabled = false;
+                app.Hud.enabled = false;
                 Status = "passed=" + checks.Count + "; frames=" + (Time.frameCount - firstFrame);
             }
             catch (Exception e)

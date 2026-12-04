@@ -36,7 +36,7 @@ namespace ArHunt
                     return false;
                 if (bootstrap.Round == null || bootstrap.Round.Phase == RoundPhase.Ready || bootstrap.Round.Finished)
                     return true;
-                return DesktopHuntHud.Covers(Mouse.current.position.ReadValue(), bootstrap.boardView.DebugVisible);
+                return DesktopHuntHud.Covers(Mouse.current.position.ReadValue(), bootstrap.BoardView.DebugVisible);
             }
         }
 
