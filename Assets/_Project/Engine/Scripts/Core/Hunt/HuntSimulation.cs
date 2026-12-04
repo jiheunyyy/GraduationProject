@@ -19,16 +19,6 @@ namespace ArHunt.Core
     }
 
     /// <summary>Why a spot cannot take an obstacle; None when it can.</summary>
-    public enum ObstacleIssue
-    {
-        None,
-        OutsideBoard,
-        LimitReached,
-        NearHole,
-        AlreadyRegistered,
-        Isolating,
-    }
-
     /// <summary>One constant-speed piece of the mole's movement with its time span (review fix 7).</summary>
     public readonly struct MoveSegment
     {

@@ -20,8 +20,8 @@ namespace ArHunt.Core
         bool RejectObstacle(string decision, ObstacleIssue issue)
         {
             LastDecision = ObstacleDecision = decision;
-            ObstacleFeedback = IssueText(issue);
-            LastObstacleReason = Reason(issue);
+            ObstacleFeedback = ObstaclePlacement.Text(issue);
+            LastObstacleReason = ObstaclePlacement.Reason(issue);
             return false;
         }
 
@@ -33,7 +33,7 @@ namespace ArHunt.Core
             var issue = ObstacleIssueAt(point);
             if (issue != ObstacleIssue.None)
                 return RejectObstacle(
-                    "장애물 거부: " + (issue == ObstacleIssue.NearHole ? "굴 보호 범위와 겹침" : IssueText(issue)),
+                    "장애물 거부: " + (issue == ObstacleIssue.NearHole ? "굴 보호 범위와 겹침" : ObstaclePlacement.Text(issue)),
                     issue
                 );
             int id = Navigation.AddObstacle(point);
@@ -75,60 +75,14 @@ namespace ArHunt.Core
         }
 
         /// <summary>The trace line for why a spot cannot take an obstacle, or null when it can.</summary>
-        public string ObstaclePlacementIssue(Vector2 point) => IssueText(ObstacleIssueAt(point));
+        public string ObstaclePlacementIssue(Vector2 point) => ObstaclePlacement.Text(ObstacleIssueAt(point));
 
         /// <summary>Why a spot cannot take an obstacle, for the screen to word; None when it can.</summary>
-        public InputReason ObstaclePlacementReason(Vector2 point) => Reason(ObstacleIssueAt(point));
-
-        static InputReason Reason(ObstacleIssue issue) =>
-            issue switch
-            {
-                ObstacleIssue.OutsideBoard => InputReason.ObstacleOutsideBoard,
-                ObstacleIssue.LimitReached => InputReason.ObstacleLimit,
-                ObstacleIssue.NearHole => InputReason.ObstacleNearHole,
-                ObstacleIssue.AlreadyRegistered => InputReason.ObstacleOccupied,
-                ObstacleIssue.Isolating => InputReason.ObstacleIsolating,
-                _ => InputReason.None,
-            };
-
-        static string IssueText(ObstacleIssue issue) =>
-            issue switch
-            {
-                ObstacleIssue.OutsideBoard => "물건 등록 불가 · 게임판 밖",
-                ObstacleIssue.LimitReached => "물건 등록 불가 · 개수 제한",
-                ObstacleIssue.NearHole => "물건 등록 불가 · 굴과 너무 가까움",
-                ObstacleIssue.AlreadyRegistered => "이미 등록된 물건",
-                ObstacleIssue.Isolating => "물건 등록 불가 · 굴 또는 몰이 대상이 고립되는 위치",
-                _ => null,
-            };
+        public InputReason ObstaclePlacementReason(Vector2 point) => ObstaclePlacement.Reason(ObstacleIssueAt(point));
 
         /// <summary>Checks the same admission rules as registration, without changing gameplay state.</summary>
-        public ObstacleIssue ObstacleIssueAt(Vector2 point)
-        {
-            if (Surfaced || !HuntNavigation.Finite(point) || !Navigation.Grid.IsWalkable(point))
-                return ObstacleIssue.OutsideBoard;
-            if (Navigation.Obstacles.Count >= rules.ObstacleLimit)
-                return ObstacleIssue.LimitReached;
-            foreach (var hole in Navigation.Holes)
-                if (Vector2.Distance(hole, point) < rules.HolePlacementExclusionRadius)
-                    return ObstacleIssue.NearHole;
-            foreach (var obstacle in Navigation.Obstacles)
-                if (Vector2.Distance(obstacle, point) < rules.ObstacleRadius)
-                    return ObstacleIssue.AlreadyRegistered;
-            var candidate = Navigation.WithCandidate(point);
-            bool valid = false;
-            for (int h = 0; h < candidate.Holes.Count; h++)
-                if (candidate.Find(Motion.Position, h) != null)
-                {
-                    valid = true;
-                    break;
-                }
-            for (int a = 0; valid && a < candidate.Holes.Count; a++)
-            for (int b = 0; valid && b < candidate.Holes.Count; b++)
-                if (a != b && candidate.Find(candidate.Holes[a], b) == null)
-                    valid = false;
-            return valid ? ObstacleIssue.None : ObstacleIssue.Isolating;
-        }
+        public ObstacleIssue ObstacleIssueAt(Vector2 point) =>
+            ObstaclePlacement.IssueAt(point, Navigation, rules, Motion.Position, Surfaced);
 
         bool AcceptObstacle(Vector2 point, int installationId)
         {
