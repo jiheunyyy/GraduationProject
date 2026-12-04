@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -14,8 +13,6 @@ using Object = UnityEngine.Object;
 /// <summary>Owned consumables as the hunt inventory, starting recipes, stage attack patterns and attack presentations.</summary>
 public static class VerifySignalItems
 {
-    const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-
     public static object Core()
     {
         int checks = 0;
@@ -252,7 +249,6 @@ public static class VerifySignalItems
             }
             var previous = front.Progress;
             var oldCatalog = front.catalog;
-            var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.GetFullPath(Path.Combine("Temp", "ItemRuntime", Guid.NewGuid().ToString("N")));
             Directory.CreateDirectory(dir);
             scope.Defer(() =>
@@ -300,7 +296,7 @@ public static class VerifySignalItems
                 if (app.Boss.Active)
                     app.Boss.Exit();
                 front.catalog = oldCatalog;
-                property.SetValue(front, previous);
+                front.Progress = previous;
             });
             var seed = new PlayerProgressData { gold = 10 };
             const string retired = "freeze_long";
@@ -316,7 +312,7 @@ public static class VerifySignalItems
             string seeded = File.ReadAllText(Path.Combine(dir, "progress.json"));
             var store = new ProgressStore(dir, catalog.levelThresholds, catalog.baseHealth, catalog.healthPerLevel);
             front.catalog = catalog;
-            property.SetValue(front, store);
+            front.Progress = store;
             front.VerificationMode = false;
             app.hud.PhonePreview = true;
             app.Boss.SendMessage("OnApplicationFocus", true);
@@ -329,13 +325,12 @@ public static class VerifySignalItems
                 "Starting recipes are known without a save write"
             );
             // The loadout (what is worn and taken along) does the cleaning; it is the app's own object.
-            object loadout = typeof(SignalHunterApp).GetField("loadout", Private).GetValue(front);
-            var cleanup = loadout.GetType().GetMethod("LeaveRetiredItems");
+            var loadout = front.loadout;
             double now = Time.realtimeSinceStartupAsDouble;
             using (var locked = new FileStream(store.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-                cleanup.Invoke(loadout, new object[] { now });
+                loadout.LeaveRetiredItems(now);
             Check(store.Player.Data.inventory.carried.Contains(retired), "Failed save preserves the carried item");
-            cleanup.Invoke(loadout, new object[] { now + 4 });
+            loadout.LeaveRetiredItems(now + 4);
             Check(
                 !store.Player.Data.inventory.carried.Contains(retired) && Owned(store, retired) == 1,
                 "Retry frees the retired slot and preserves its stock"
@@ -391,7 +386,7 @@ public static class VerifySignalItems
                 !app.Tools.UseItem(consumable.id) && Owned(store, consumable.id) == 2,
                 "A refused use (effect still running) spends nothing"
             );
-            typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { false });
+            app.Round.Finish(false);
             await Task.Delay(150);
             Check(Owned(store, consumable.id) == 2, "A failed hunt does not return the item");
             app.Restart();
@@ -402,21 +397,21 @@ public static class VerifySignalItems
             Play(app);
             app.Tools.SetMode(ToolMode.Inventory, true);
             Check(app.Tools.UseItem(consumable.id), "Second use");
-            typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { false });
+            app.Round.Finish(false);
             await Task.Delay(150);
             app.Restart();
             Check(app.StartRound(), "Third hunt");
             Play(app);
             app.Tools.SetMode(ToolMode.Inventory, true);
             Check(app.Tools.UseItem(consumable.id) && Owned(store, consumable.id) == 0, "Last unit used");
-            typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { false });
+            app.Round.Finish(false);
             await Task.Delay(150);
             app.Restart();
             Check(
                 app.StartRound() && app.Round.Inventory.Items.Count == 0,
                 "With no consumable left the hunt inventory is empty (equipment and materials never listed)"
             );
-            typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { false });
+            app.Round.Finish(false);
             await Task.Delay(150);
             app.ReturnToOpening();
             await Task.Delay(100);

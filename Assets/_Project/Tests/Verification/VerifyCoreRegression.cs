@@ -9,26 +9,26 @@ public static class VerifyCoreRegression
         var results = new List<string>();
         var failures = new List<Exception>();
         foreach (
-            var type in new[]
+            var (name, run) in new (string, Func<object>)[]
             {
-                typeof(BehaviourVerification),
-                typeof(StimulusVerification),
-                typeof(SensorVerification),
-                typeof(FloorColorVerification),
-                typeof(FloorScanVerification),
-                typeof(RoundVerification),
-                typeof(EventVerification),
+                (nameof(BehaviourVerification), BehaviourVerification.Run),
+                (nameof(StimulusVerification), StimulusVerification.Run),
+                (nameof(SensorVerification), SensorVerification.Run),
+                (nameof(FloorColorVerification), FloorColorVerification.Run),
+                (nameof(FloorScanVerification), FloorScanVerification.Run),
+                (nameof(RoundVerification), RoundVerification.Run),
+                (nameof(EventVerification), EventVerification.Run),
             }
         )
         {
             try
             {
-                type.GetMethod("Run").Invoke(null, null);
-                results.Add(type.Name + ": PASS");
+                run();
+                results.Add(name + ": PASS");
             }
             catch (Exception e)
             {
-                failures.Add(new Exception(type.Name, e.InnerException ?? e));
+                failures.Add(new Exception(name, e));
             }
         }
         if (failures.Count > 0)

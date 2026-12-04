@@ -48,7 +48,7 @@ namespace ArHunt.Core
         readonly HuntInputQueue inputs;
         readonly System.Random random;
         readonly List<string> recoveryLog = new List<string>();
-        readonly HuntRouteChoice routes;
+        internal readonly HuntRouteChoice routes;
         float pauseRemaining,
             retryRemaining,
             blockedSeconds;

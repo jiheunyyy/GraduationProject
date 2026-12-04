@@ -267,13 +267,7 @@ public static class VerifyToolArchitecture
                     app.Tools.Mode == ToolMode.Inventory && app.GameplayPaused,
                     "Stopping depth acquisition cannot alter tool mode"
                 );
-                var notice = (ObstacleNotice)
-                    typeof(HuntHud)
-                        .GetField(
-                            "obstacleNotice",
-                            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                        )
-                        .GetValue(app.hud);
+                var notice = app.hud.obstacleNotice;
                 int startFrame = Time.frameCount;
                 for (
                     int wait = 0;

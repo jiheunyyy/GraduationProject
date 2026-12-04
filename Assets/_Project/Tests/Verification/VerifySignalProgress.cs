@@ -99,11 +99,10 @@ public static class VerifySignalProgress
             var product = app.GetComponent<SignalHunterApp>();
             if (!product)
                 throw new Exception("Open Signal Hunter scene");
-            var property = typeof(SignalHunterApp).GetProperty("Progress");
             var previous = product.Progress;
             string dir = Path.Combine("Temp", "ProgressUi", Guid.NewGuid().ToString("N"));
             var isolated = new ProgressStore(dir, product.catalog.levelThresholds);
-            property.SetValue(product, isolated);
+            product.Progress = isolated;
             app.hud.PhonePreview = true;
             try
             {
@@ -131,18 +130,14 @@ public static class VerifySignalProgress
                 product.Navigate(SignalHunterApp.Page.Home);
                 await Task.Delay(150);
                 // The portraits are kept by the menu's portrait cache.
-                object portraits = Hidden<object>(product, "portraits");
-                if (
-                    Hidden<System.Collections.Generic.Dictionary<string, MonsterPortrait>>(portraits, "previews").Count
-                    != 0
-                )
+                if (product.portraits.previews.Count != 0)
                     throw new Exception("Codex previews retained after close");
                 return new { screenshots = 4, passed = 2 };
             }
             finally
             {
                 product.Navigate(SignalHunterApp.Page.Home);
-                property.SetValue(product, previous);
+                product.Progress = previous;
                 if (Directory.Exists(dir))
                     Directory.Delete(dir, true);
             }
@@ -150,28 +145,23 @@ public static class VerifySignalProgress
 
     static void VerifySettingsReopen(FlowHud hud, SignalHunterApp product)
     {
-        const System.Reflection.BindingFlags flags =
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        var tab = typeof(SettingsScreen).GetField("openTab", flags);
-        var asked = typeof(SettingsScreen).GetField("leaveAsked", flags);
-        var scroll = typeof(SettingsScreen).GetField("creditsScroll", flags);
         var screen = product.Settings;
         hud.OpenSettings();
         try
         {
-            tab.SetValue(screen, 1);
-            scroll.SetValue(screen, new Vector2(0, 100));
+            screen.openTab = 1;
+            screen.creditsScroll = new Vector2(0, 100);
             hud.OpenSettings();
-            if ((int)tab.GetValue(screen) != 1)
+            if (screen.openTab != 1)
                 throw new Exception("An already open settings popup lost its tab");
             hud.CloseSettings();
             hud.OpenSettings();
-            if ((int)tab.GetValue(screen) != 0 || (Vector2)scroll.GetValue(screen) != Vector2.zero)
+            if (screen.openTab != 0 || screen.creditsScroll != Vector2.zero)
                 throw new Exception("Reopening settings in the same frame retained the credits tab or scroll");
-            asked.SetValue(screen, true);
+            screen.leaveAsked = true;
             hud.CloseSettings();
             hud.OpenSettings();
-            if ((bool)asked.GetValue(screen))
+            if (screen.leaveAsked)
                 throw new Exception("Reopening settings retained the previous quit confirmation");
         }
         finally
@@ -197,7 +187,6 @@ public static class VerifySignalProgress
                     );
                 checks++;
             }
-            var property = typeof(SignalHunterApp).GetProperty("Progress");
             var previous = product.Progress;
             string dir = System.IO.Path.Combine("Temp", "ProgressRuntime", Guid.NewGuid().ToString("N"));
             var isolated = new ProgressStore(dir, product.catalog.levelThresholds);
@@ -211,7 +200,7 @@ public static class VerifySignalProgress
             scope.Defer(() => app.settings.questDatabase = originalQuests);
             questData.captureExperience = 41;
             app.settings.questDatabase = questData;
-            property.SetValue(product, isolated);
+            product.Progress = isolated;
             product.VerificationMode = false;
             try
             {
@@ -234,7 +223,7 @@ public static class VerifySignalProgress
                 {
                     ruleOverride.Monster = product.catalog.monsters[1].monster;
                     var oldSurface = Surface(app);
-                    var oldShadow = Hidden<GameObject>(oldSurface.GetComponent<ContactShadow>(), "shadow");
+                    var oldShadow = oldSurface.GetComponent<ContactShadow>().shadow;
                     var oldMesh = oldShadow.GetComponent<MeshFilter>().sharedMesh;
                     var oldMaterial = oldShadow.GetComponent<Renderer>().sharedMaterial;
                     var oldTexture = app.GetComponent<MonsterPortrait>().Texture;
@@ -281,7 +270,7 @@ public static class VerifySignalProgress
                             && !rebound.GetComponent<BurrowClip>(),
                         "Same ID rebinds orientation and clipping settings"
                     );
-                    var shadowMesh = Hidden<Mesh>(rebound.GetComponent<ContactShadow>(), "mesh");
+                    var shadowMesh = rebound.GetComponent<ContactShadow>().mesh;
                     Check(
                         Mathf.Abs(shadowMesh.bounds.size.x - .31f) < .001f,
                         "Same ID rebinds contact shadow dimensions"
@@ -319,12 +308,7 @@ public static class VerifySignalProgress
                     isolated.Player.Data.codex.Find(x => x.monsterId == monster)?.seen == 1,
                     "Seen through real start"
                 );
-                typeof(HuntRound)
-                    .GetMethod(
-                        "Finish",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                    )
-                    .Invoke(app.Round, new object[] { true });
+                app.Round.Finish(true);
                 await Until(() => app.Boss.Active && app.Boss.Captured, "Captured combat starts");
                 Check(app.Boss.Captured, "Captured combat");
                 Check(
@@ -360,14 +344,9 @@ public static class VerifySignalProgress
                 );
                 await Until(() => !product.Fading, "Exploration result fade completed");
                 // The result card is the battle screen's: its rows are read where they are kept.
-                object resultScreen = Hidden<object>(product, "battleScreen");
-                await Until(() => Hidden<string>(resultScreen, "scoreRound") == round, "Combined result drawn");
-                var rows = Hidden<System.Collections.IList>(resultScreen, "scoreRows");
-                var amounts = rows.Cast<object>()
-                    .ToDictionary(
-                        row => (string)row.GetType().GetField("Name").GetValue(row),
-                        row => (string)row.GetType().GetField("Amount").GetValue(row)
-                    );
+                var resultScreen = product.battleScreen;
+                await Until(() => resultScreen.scoreRound == round, "Combined result drawn");
+                var amounts = resultScreen.scoreRows.ToDictionary(row => row.Name, row => row.Amount);
                 var battleReward = isolated.Results["battle:" + app.Boss.LastResult.encounterId];
                 Check(
                     amounts["받은 경험치"]
@@ -448,12 +427,7 @@ public static class VerifySignalProgress
                     "Disabled charges do not spend on exploration"
                 );
                 int beforeLoss = isolated.Player.Data.totalExperience;
-                typeof(HuntRound)
-                    .GetMethod(
-                        "Finish",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                    )
-                    .Invoke(app.Round, new object[] { false });
+                app.Round.Finish(false);
                 await Task.Delay(150);
                 Check(isolated.Player.Data.totalExperience == beforeLoss, "Failed exploration grants no growth XP");
                 Check(
@@ -465,33 +439,23 @@ public static class VerifySignalProgress
                 product.catalog.chargesEnabled = true;
                 using (var locked = new FileStream(isolated.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 {
-                    property.SetValue(product, new ProgressStore(dir, product.catalog.levelThresholds));
+                    product.Progress = new ProgressStore(dir, product.catalog.levelThresholds);
                     Check(!product.Progress.CanWrite, "Runtime read is locked");
                 }
-                typeof(SignalHunterApp)
-                    .GetField(
-                        "retryAt",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                    )
-                    .SetValue(product, 0f);
-                typeof(SignalHunterApp)
-                    .GetMethod(
-                        "TickProgress",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                    )
-                    .Invoke(product, null);
+                product.retryAt = 0f;
+                product.TickProgress();
                 Check(
                     product.Progress.CanWrite
                         && product.Progress.Player.Level == isolated.Player.Level
                         && product.Progress.Player.Data.bossStagesCleared == 1,
                     "Actual app tick recovers without reward"
                 );
-                property.SetValue(product, isolated);
+                product.Progress = isolated;
                 string recoveredRound,
                     seenAt;
                 using (var locked = new FileStream(isolated.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 {
-                    property.SetValue(product, new ProgressStore(dir, product.catalog.levelThresholds));
+                    product.Progress = new ProgressStore(dir, product.catalog.levelThresholds);
                     // The fresh in-memory profile shows AP 5 while the disk says 4: spending is locked until the file is readable.
                     app.BeginScanning();
                     app.Restart();
@@ -501,18 +465,8 @@ public static class VerifySignalProgress
                     );
                     Check(!product.BeginStage(1), "Boss entry is locked while the save cannot be written");
                 }
-                typeof(SignalHunterApp)
-                    .GetField(
-                        "retryAt",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                    )
-                    .SetValue(product, 0f);
-                typeof(SignalHunterApp)
-                    .GetMethod(
-                        "TickProgress",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                    )
-                    .Invoke(product, null);
+                product.retryAt = 0f;
+                product.TickProgress();
                 Check(
                     product.Progress.CanSpend && product.Progress.Player.Data.explorationCharges.current == 4,
                     $"Recovery restores the disk budget, not the fresh one: canWrite={product.Progress.CanWrite} unsaved={product.Progress.HasUnsaved} ap={product.Progress.Player.Data.explorationCharges.current} diskAp={isolated.Player.Data.explorationCharges.current} error={product.Progress.LastError}"
@@ -545,15 +499,11 @@ public static class VerifySignalProgress
                 );
                 // The Android player uses a stable operation ID to recover a partial unlock across launches.
                 // Exercise the same grant on the isolated save, leaving the real device/editor preferences alone.
-                var grantUnlock = typeof(SignalHunterApp).GetMethod(
-                    "UnlockEverythingForTesting",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-                );
                 long beforeGold = again.Player.Data.gold;
                 int beforeItems = again.Player.Data.inventory.items.Sum(item => item.quantity);
                 int beforeSpells = again.Player.Data.craftedSpellIds.Count;
-                property.SetValue(product, again);
-                grantUnlock.Invoke(product, new object[] { false, "verification-menu" });
+                product.Progress = again;
+                product.UnlockEverythingForTesting(false, "verification-menu");
                 var unlocked = new ProgressStore(dir, product.catalog.levelThresholds);
                 Check(
                     unlocked.Player.Data.gold == beforeGold + 99999
@@ -574,9 +524,9 @@ public static class VerifySignalProgress
                         && unlocked.Player.Data.craftedSpellIds.Count == beforeSpells,
                     "Workbench left for manual crafting"
                 );
-                property.SetValue(product, unlocked);
+                product.Progress = unlocked;
                 string saved = File.ReadAllText(unlocked.Path);
-                grantUnlock.Invoke(product, new object[] { false, "verification-menu" });
+                product.UnlockEverythingForTesting(false, "verification-menu");
                 Check(
                     File.ReadAllText(unlocked.Path) == saved,
                     "Replay after restart does not duplicate any unlock reward"
@@ -589,21 +539,14 @@ public static class VerifySignalProgress
                 if (app.Boss.Active)
                     app.Boss.Exit();
                 app.ReturnToOpening();
-                property.SetValue(product, previous);
+                product.Progress = previous;
                 product.catalog = originalCatalog;
                 if (Directory.Exists(dir))
                     Directory.Delete(dir, true);
             }
         });
 
-    static T Hidden<T>(object instance, string field) =>
-        (T)
-            instance
-                .GetType()
-                .GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .GetValue(instance);
-
-    static GameObject Surface(HuntSession app) => Hidden<GameObject>(app.boardView, "surface");
+    static GameObject Surface(HuntSession app) => app.boardView.surface;
 
     static async Task Until(Func<bool> ready, string label)
     {

@@ -404,11 +404,7 @@ public static class VerifyBossBattle
             control.Battle.Add(HandSign.Paper);
             Check(control.Attack() && control.Battle.LastDamage > 0, "Attack button ray hits actual model");
             Check(!control.Attack(), "Controller prevents double attack");
-            var gestureEvent = typeof(ArHandForeground).GetField(
-                "GestureRecognized",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
-            );
-            var emit = (Action<HandSign>)gestureEvent.GetValue(app.HandForeground);
+            Action<HandSign> emit = app.HandForeground.Deliver;
             emit(HandSign.Paper);
             Check(control.Battle.Combo.Count == 0, "Gesture events ignored outside player turn");
             control.Retry();

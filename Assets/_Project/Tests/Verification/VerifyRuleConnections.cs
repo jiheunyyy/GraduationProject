@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -130,11 +129,10 @@ public static class VerifyRuleConnections
             );
             var sim = new HuntSimulation(nav, rules, new HuntInputQueue());
             sim.Player = new PlayerPose(new Vector3(.7f, 1, .5f), Quaternion.identity, true);
-            var away = typeof(HuntSimulation).GetMethod("AwayFrom", BindingFlags.Instance | BindingFlags.NonPublic);
             var sound = new Vector2(.7f, .5f);
-            var near = (Vector2)away.Invoke(sim, new object[] { sound, true });
+            var near = sim.routes.AwayFrom(sound, true);
             rules.UnderfootDistance = .1f;
-            var far = (Vector2)away.Invoke(sim, new object[] { sound, true });
+            var far = sim.routes.AwayFrom(sound, true);
             Check(
                 Vector2.Dot(near, Vector2.up) > .99f && Vector2.Dot(far, Vector2.left) > .99f,
                 "Underfoot setting changes escape direction calculation"
@@ -144,15 +142,11 @@ public static class VerifyRuleConnections
                 new List<Vector2> { new Vector2(.5f, .5f), new Vector2(.6f, .5f) },
                 PathSafety.Normal
             );
-            var passes = typeof(HuntSimulation).GetMethod(
-                "PassesPlayer",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            );
             rules.PlayerPassMargin = .01f;
-            bool tight = (bool)passes.Invoke(sim, new object[] { path, sound });
+            bool tight = sim.routes.PassesPlayer(path, sound);
             rules.PlayerPassMargin = .2f;
             Check(
-                tight && !(bool)passes.Invoke(sim, new object[] { path, sound }),
+                tight && !sim.routes.PassesPlayer(path, sound),
                 "Player pass margin changes route acceptance"
             );
             foreach (QuestKind kind in Enum.GetValues(typeof(QuestKind)))

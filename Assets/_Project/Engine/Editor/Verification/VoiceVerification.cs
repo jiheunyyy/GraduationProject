@@ -140,12 +140,7 @@ namespace ArHunt.Editor
                 "practice never touches gameplay counters or matcher"
             );
             sensors.BeginPractice();
-            typeof(PhoneVoiceInput)
-                .GetField(
-                    "practiceUntil",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
-                )
-                .SetValue(sensors, -1d);
+            sensors.practiceUntil = -1d;
             sensors.SendMessage("Update");
             Check(
                 !sensors.Practicing && !sensors.PracticeSucceeded && !sensors.Running,

@@ -61,9 +61,9 @@ namespace ArHunt
         ARCameraManager arCamera;
         bool trackedCameraFrame;
         public string MonsterName => monster ? monster.displayName : "";
-        bool paused,
-            focused = true,
-            wasAvailable;
+        internal bool paused,
+            focused = true;
+        bool wasAvailable;
         const float MaximumBattleDelta = .1f;
         float defenceYaw;
         public string ComboText =>

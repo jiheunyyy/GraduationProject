@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Editor;
@@ -20,9 +19,7 @@ public static class VerifyVoiceLifecycle
                 var go = scope.Own(new GameObject("Voice lifecycle verification"));
                 var voice = go.AddComponent<PhoneVoiceInput>();
                 voice.Initialize(app);
-                var flags = BindingFlags.NonPublic | BindingFlags.Instance;
-                var speech = (AndroidKeywordListener)typeof(PhoneVoiceInput).GetField("speech", flags).GetValue(voice);
-                var pending = typeof(PhoneVoiceInput).GetField("pendingVoice", flags);
+                var speech = voice.speech;
                 var checks = new List<string>();
                 void Check(bool ok, string name)
                 {
@@ -36,10 +33,10 @@ public static class VerifyVoiceLifecycle
                     {
                         voice.SetDemand(true);
                         Check(voice.Running && speech.Running, "Demand starts listener: " + cycle);
-                        pending.SetValue(voice, 2);
+                        voice.pendingVoice = 2;
                         voice.enabled = false;
                         Check(
-                            !voice.Running && !speech.Running && (int)pending.GetValue(voice) == 0,
+                            !voice.Running && !speech.Running && voice.pendingVoice == 0,
                             "Disable stops both layers and discards pending input: " + cycle
                         );
                         voice.SetDemand(true);

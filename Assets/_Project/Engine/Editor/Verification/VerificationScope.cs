@@ -121,14 +121,11 @@ namespace ArHunt.Editor
                 int previewStep = app.FlowHud.PreviewStep;
                 bool debug = app.boardView.DebugVisible;
                 float timeScale = Time.timeScale;
-                var inputType = typeof(DesktopInputAdapter);
-                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                var yaw = inputType.GetField("yaw", flags).GetValue(app.desktopInput);
-                var pitch = inputType.GetField("pitch", flags).GetValue(app.desktopInput);
+                float yaw = app.desktopInput.yaw,
+                    pitch = app.desktopInput.pitch;
                 var boss = app.settings.testBoss;
-                var battleType = typeof(BossBattleController);
-                bool battlePaused = (bool)battleType.GetField("paused", flags).GetValue(app.Boss);
-                bool battleFocused = (bool)battleType.GetField("focused", flags).GetValue(app.Boss);
+                bool battlePaused = app.Boss.paused,
+                    battleFocused = app.Boss.focused;
                 var camera = app.Viewer.Camera;
                 var position = camera.transform.position;
                 var rotation = camera.transform.rotation;
@@ -138,16 +135,16 @@ namespace ArHunt.Editor
                 scope.Defer(() =>
                 {
                     app.settings.testBoss = boss;
-                    battleType.GetField("paused", flags).SetValue(app.Boss, battlePaused);
-                    battleType.GetField("focused", flags).SetValue(app.Boss, battleFocused);
-                    typeof(HuntSession).GetProperty("Records").SetValue(app, records);
+                    app.Boss.paused = battlePaused;
+                    app.Boss.focused = battleFocused;
+                    app.Records = records;
                     app.hud.PhonePreview = preview;
                     app.FlowHud.PreviewStep = previewStep;
                     app.Sensors.FreezeGame = frozen;
                     Time.timeScale = timeScale;
                     app.boardView.SetDebug(debug);
-                    inputType.GetField("yaw", flags).SetValue(app.desktopInput, yaw);
-                    inputType.GetField("pitch", flags).SetValue(app.desktopInput, pitch);
+                    app.desktopInput.yaw = yaw;
+                    app.desktopInput.pitch = pitch;
                     foreach (PauseReason reason in Enum.GetValues(typeof(PauseReason)))
                         app.Pauses.Set(reason, pauses.Contains(reason));
                     if (camera && app.Platform.HasPointer)
@@ -171,7 +168,7 @@ namespace ArHunt.Editor
                     Path.Combine("Temp", "VerificationRecords", Guid.NewGuid().ToString("N"))
                 );
                 if (isolateRecords)
-                    typeof(HuntSession).GetProperty("Records").SetValue(app, new RecordStore(directory));
+                    app.Records = new RecordStore(directory);
                 return scope;
             }
             catch (Exception setup)

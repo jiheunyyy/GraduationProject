@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt.Core;
 using UnityEditor;
@@ -344,12 +343,8 @@ namespace ArHunt.Editor
                 app.Frame.Rotation * pose.Rotation
             );
             Vector3 angles = pose.Rotation.eulerAngles;
-            typeof(DesktopInputAdapter)
-                .GetField("pitch", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(app.desktopInput, angles.x);
-            typeof(DesktopInputAdapter)
-                .GetField("yaw", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(app.desktopInput, angles.y);
+            app.desktopInput.pitch = angles.x;
+            app.desktopInput.yaw = angles.y;
             return "Light window prepared; timeScale temporarily zero for screenshot. Use VerifyLiveRescue to restore it.";
         }
 

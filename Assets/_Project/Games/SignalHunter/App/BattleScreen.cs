@@ -438,8 +438,8 @@ namespace SignalHunter
             }
         }
 
-        readonly List<ResultRow> rewardRows = new List<ResultRow>(),
-            scoreRows = new List<ResultRow>();
+        readonly List<ResultRow> rewardRows = new List<ResultRow>();
+        internal readonly List<ResultRow> scoreRows = new List<ResultRow>();
 
         /// <summary>What a grant paid, as rows: experience (and a level up), gold, each material, each recipe.</summary>
         void CollectRewards(List<ResultRow> rows, string grantId)
@@ -642,7 +642,7 @@ namespace SignalHunter
         }
 
         Vector2 scoreScroll;
-        string scoreRound;
+        internal string scoreRound;
 
         /// <summary>
         /// The end of an exploration, in the same shape as the end of a battle: the outcome written large, then one

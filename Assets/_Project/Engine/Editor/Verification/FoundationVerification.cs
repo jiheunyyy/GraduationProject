@@ -162,16 +162,13 @@ namespace ArHunt.Editor
                 var app = root.AddComponent<HuntSession>();
                 app.settings = settings;
                 var scanner = root.AddComponent<ArFloorScanner>();
-                const System.Reflection.BindingFlags fields =
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                typeof(HuntSession).GetProperty(nameof(app.Platform)).SetValue(app, new DesktopPlatform(app));
+                app.Platform = new DesktopPlatform(app);
                 scanner.Initialize(app);
-                var builder = (FloorGridBuilder)typeof(ArFloorScanner).GetField("builder", fields).GetValue(scanner);
-                var revision = typeof(ArFloorScanner).GetField("observationRevision", fields);
+                var builder = scanner.builder;
                 for (int x = 0; x < 15; x++)
                 for (int z = 0; z < 20; z++)
                     builder.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.gray, 1, 1);
-                revision.SetValue(scanner, 1);
+                scanner.observationRevision = 1;
                 for (int i = 0; i < 100; i++)
                 {
                     _ = scanner.Area;
@@ -197,7 +194,7 @@ namespace ArHunt.Editor
                     "Equal-confidence colour changes remain accepted",
                     checks
                 );
-                revision.SetValue(scanner, 2);
+                scanner.observationRevision = 2;
                 for (int i = 0; i < 100; i++)
                 {
                     _ = scanner.Area;
@@ -218,7 +215,7 @@ namespace ArHunt.Editor
                     checks
                 );
                 scanner.FreezeSnapshot(original);
-                revision.SetValue(scanner, 3);
+                scanner.observationRevision = 3;
                 Check(
                     ReferenceEquals(original, scanner.RefreshSnapshot()) && scanner.Frozen,
                     "Confirmation preserves the displayed snapshot despite newer observations and previews",

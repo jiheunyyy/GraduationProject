@@ -29,11 +29,10 @@ public static class VerifyFieldIsolation
             var prepared = app.Prepared;
             Check(prepared != null && app.Layers.Shows(prepared) && app.Quests != null, "A field with quests is shown");
             // Exercise the phone's restart with no AR board placed on the editor's prepared field.
-            var platform = typeof(HuntSession).GetProperty(nameof(HuntSession.Platform));
             var wasPlatform = app.Platform;
             try
             {
-                platform.SetValue(app, new PhonePlatform(app));
+                app.Platform = new PhonePlatform(app);
                 app.Restart();
                 Check(
                     app.Round == null && app.Prepared == null && !app.Layers.Shows(prepared)
@@ -43,7 +42,7 @@ public static class VerifyFieldIsolation
             }
             finally
             {
-                platform.SetValue(app, wasPlatform);
+                app.Platform = wasPlatform;
                 app.Restart();
             }
             Check(app.Layers.Shows(app.Prepared) && app.Quests != null, "The next playable field has its own quests");

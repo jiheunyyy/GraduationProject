@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -122,10 +121,7 @@ public static class VerifyAdaptiveLighting
     public static Task<object> Live() =>
         VerificationScope.RunAsync(async scope =>
         {
-            var fieldLight = (Light)
-                typeof(FieldLighting)
-                    .GetField("fieldLight", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .GetValue(scope.App.Lighting);
+            var fieldLight = scope.App.Lighting.fieldLight;
             int originalQuality =
                 fieldLight.shadows == LightShadows.None ? 2
                 : fieldLight.shadowCustomResolution == 512 ? 0
@@ -167,10 +163,7 @@ public static class VerifyAdaptiveLighting
                 Check(contacts.Length > 0, "objects retain contact shadows in every quality");
                 foreach (var c in contacts)
                 {
-                    var shadow = (GameObject)
-                        typeof(ContactShadow)
-                            .GetField("shadow", BindingFlags.NonPublic | BindingFlags.Instance)
-                            .GetValue(c);
+                    var shadow = c.shadow;
                     Check(
                         shadow && shadow.activeInHierarchy == c.gameObject.activeInHierarchy,
                         "contact shadow visibility follows owner"

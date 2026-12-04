@@ -23,7 +23,7 @@ namespace ArHunt
     /// </summary>
     public sealed class ArHandForeground : MonoBehaviour
     {
-        public string Status { get; private set; } = "손 가림 준비";
+        public string Status { get; internal set; } = "손 가림 준비";
         public HandSign LastSign { get; private set; }
 
         /// <summary>Seconds between two recognitions right now: the idle interval until a hand has been seen lately.</summary>
@@ -104,22 +104,22 @@ namespace ArHunt
         ARCameraManager manager;
         ARSession session;
         HandForegroundView view;
-        Worker worker;
-        byte[] modelBytes;
+        internal Worker worker;
+        internal byte[] modelBytes;
         Task<Result> pending;
         double pendingSince;
-        bool paused,
-            stopped;
+        bool paused;
+        internal bool stopped;
 
         // Failure policy: a worker that throws or stops answering is replaced and retried after a cooldown that
         // grows with repeated failures (2, 5, then 10 seconds). Failures alone never stop recognition for the
         // session: only workers that could not be released do (below). A new battle starts with a clean count.
-        int failures;
+        internal int failures;
 
         // Workers abandoned while their task was still running. Decremented on the task's thread only after the
         // worker disposed successfully; a failed dispose keeps counting. At the limit no new worker is created.
-        int abandonedWorkers;
-        double retryAt = double.NegativeInfinity;
+        internal int abandonedWorkers;
+        internal double retryAt = double.NegativeInfinity;
         const double WorkerTimeoutSeconds = 3,
             UnansweredSeconds = 3;
         const int MaximumAbandonedWorkers = 2;
@@ -157,9 +157,12 @@ namespace ArHunt
         }
 
         public int AbandonedWorkers => Volatile.Read(ref abandonedWorkers);
+
+        /// <summary>Tells the listeners a sign as the recognizer does (the verifications drive them through it).</summary>
+        internal void Deliver(HandSign sign) => GestureRecognized?.Invoke(sign);
         bool Suspended => Time.realtimeSinceStartupAsDouble < retryAt;
+        internal int gestureGeneration;
         int generation,
-            gestureGeneration,
             screenWidth,
             screenHeight;
         double nextFrame,
@@ -170,7 +173,7 @@ namespace ArHunt
         const double SignDisplaySeconds = .5;
         long lastTimestamp = -1;
 
-        sealed class Result
+        internal sealed class Result
         {
             public byte[] mask;
             public int width,
@@ -194,7 +197,7 @@ namespace ArHunt
             public HandPoseReading pose;
         }
 
-        sealed class Worker : IDisposable
+        internal sealed class Worker : IDisposable
         {
             readonly byte[] model;
             MediaPipeGestureDetector detector;

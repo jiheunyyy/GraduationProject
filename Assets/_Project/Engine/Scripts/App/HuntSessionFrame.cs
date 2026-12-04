@@ -192,7 +192,7 @@ namespace ArHunt
             PresentRound();
         }
 
-        void PreviewPlacement()
+        internal void PreviewPlacement()
         {
             boardView.ShowPlacementPreview(
                 Tools.PlacementPoint,

@@ -60,14 +60,14 @@ namespace SignalHunter
         ManualSignSetting manualSigns;
         CameraGate cameraGate;
         CelebrationPopups celebrations;
-        BattleScreen battleScreen;
+        internal BattleScreen battleScreen;
         GuideOverlay guides;
         ManualWindow manualWindow;
 
         // The menu: what its pages share, and the pages themselves.
         MenuState menu;
-        MonsterPortraits portraits;
-        HunterLoadout loadout;
+        internal MonsterPortraits portraits;
+        internal HunterLoadout loadout;
         DetailPopup detailPopup;
         InventoryPage inventoryPage;
         CodexPage codexPage;

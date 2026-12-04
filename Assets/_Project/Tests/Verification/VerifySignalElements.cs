@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -13,7 +12,6 @@ using Object = UnityEngine.Object;
 
 public static class VerifySignalElements
 {
-    const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
     static readonly ElementMatchup[] Relations =
     {
         new ElementMatchup("fire", "ice", 1.5),
@@ -284,7 +282,6 @@ public static class VerifySignalElements
             var oldCatalog = front.catalog;
             var ruleOverride = scope.OverrideRules();
             var oldSpells = app.settings.attackSpells;
-            var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.GetFullPath(Path.Combine("Temp", "ElementRuntime", Guid.NewGuid().ToString("N")));
             Directory.CreateDirectory(dir);
             scope.Defer(() =>
@@ -387,7 +384,7 @@ public static class VerifySignalElements
                 if (app.Boss.Active)
                     app.Boss.Exit();
                 front.catalog = oldCatalog;
-                property.SetValue(front, previous);
+                front.Progress = previous;
                 ruleOverride.Monster = null;
                 app.settings.attackSpells = oldSpells;
             });
@@ -397,7 +394,7 @@ public static class VerifySignalElements
             File.WriteAllText(Path.Combine(dir, "progress.json"), JsonUtility.ToJson(seed));
             var store = new ProgressStore(dir, catalog.levelThresholds, catalog.baseHealth, catalog.healthPerLevel);
             front.catalog = catalog;
-            property.SetValue(front, store);
+            front.Progress = store;
             front.VerificationMode = false;
             app.settings.attackSpells = spells;
             ruleOverride.Monster = target;
@@ -476,7 +473,7 @@ public static class VerifySignalElements
             app.BeginScanning();
             app.Restart();
             Check(app.StartRound(), "Normal hunt begins");
-            typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { true });
+            app.Round.Finish(true);
             var timer = System.Diagnostics.Stopwatch.StartNew();
             while (!app.Boss.Active || !app.Boss.Captured)
             {

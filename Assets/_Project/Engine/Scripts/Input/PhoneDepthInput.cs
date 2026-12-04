@@ -25,7 +25,7 @@ namespace ArHunt
         public readonly DepthObjectDetector Detector = new DepthObjectDetector();
 
         // Recent raised depth points (board x, height, z) for outlining an object the player registers by hand.
-        readonly List<(Vector3 point, double time)> recentRaised = new List<(Vector3, double)>();
+        internal readonly List<(Vector3 point, double time)> recentRaised = new List<(Vector3, double)>();
 
         // The same depth points with their camera colour, collected only while placing an obstacle.
         readonly List<(Vector3 point, Color color, double time)> recentColored = new List<(Vector3, Color, double)>();

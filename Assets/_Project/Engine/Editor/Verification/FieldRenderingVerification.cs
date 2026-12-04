@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -291,19 +290,14 @@ namespace ArHunt.Editor
                 lighting.Initialize(settings, null, root.transform);
                 lighting.SetQuality(0);
                 Check(!lighting.ShadowReceiverVisible, "Quality without a receiver mesh stays hidden");
-                var frame = typeof(FieldLighting).GetMethod("OnFrame", BindingFlags.Instance | BindingFlags.NonPublic);
-                frame.Invoke(
-                    lighting,
-                    new object[]
+                lighting.OnFrame(
+                    new ARCameraFrameEventArgs
                     {
-                        new ARCameraFrameEventArgs
+                        lightEstimation = new ARLightEstimationData
                         {
-                            lightEstimation = new ARLightEstimationData
-                            {
-                                mainLightDirection = Vector3.down,
-                                mainLightColor = Color.red,
-                                averageMainLightBrightness = 1,
-                            },
+                            mainLightDirection = Vector3.down,
+                            mainLightColor = Color.red,
+                            averageMainLightBrightness = 1,
                         },
                     }
                 );
@@ -317,17 +311,13 @@ namespace ArHunt.Editor
                     Mathf.Abs(lighting.AppliedIntensity - settings.defaultLightIntensity) < .001f,
                     "Unstable estimate keeps readable baseline"
                 );
-                frame.Invoke(
-                    lighting,
-                    new object[]
+                lighting.OnFrame(
+                    new ARCameraFrameEventArgs
                     {
-                        new ARCameraFrameEventArgs
+                        lightEstimation = new ARLightEstimationData
                         {
-                            lightEstimation = new ARLightEstimationData
-                            {
-                                averageMainLightBrightness = float.NaN,
-                                ambientSphericalHarmonics = new UnityEngine.Rendering.SphericalHarmonicsL2(),
-                            },
+                            averageMainLightBrightness = float.NaN,
+                            ambientSphericalHarmonics = new UnityEngine.Rendering.SphericalHarmonicsL2(),
                         },
                     }
                 );
@@ -341,27 +331,19 @@ namespace ArHunt.Editor
                     lighting.Mode == FieldLightingMode.Default && lighting.MeasurementStatus.Contains("측정 미지원"),
                     "PC without an AR camera reports fixed lighting rather than collecting"
                 );
-                var collect = typeof(FieldLighting).GetMethod(
-                    "CollectFrame",
-                    BindingFlags.Instance | BindingFlags.NonPublic
-                );
                 for (int i = 0; i < 12; i++)
-                    collect.Invoke(
-                        lighting,
-                        new object[]
+                    lighting.CollectFrame(
+                        new ARCameraFrameEventArgs
                         {
-                            new ARCameraFrameEventArgs
+                            timestampNs = i,
+                            lightEstimation = new ARLightEstimationData
                             {
-                                timestampNs = i,
-                                lightEstimation = new ARLightEstimationData
-                                {
-                                    averageBrightness = .9f,
-                                    colorCorrection = new Color(1.1f, .95f, 1),
-                                },
+                                averageBrightness = .9f,
+                                colorCorrection = new Color(1.1f, .95f, 1),
                             },
-                            i * .21,
-                            true,
-                        }
+                        },
+                        i * .21,
+                        true
                     );
                 lighting.LockMeasurement();
                 float fixedIntensity = lighting.AppliedIntensity;

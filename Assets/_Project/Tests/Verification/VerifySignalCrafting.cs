@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -12,7 +11,6 @@ using Object = UnityEngine.Object;
 
 public static class VerifySignalCrafting
 {
-    const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
     static readonly int[] Levels = { 0, 100, 250 };
 
     static CraftRecipe Recipe(
@@ -246,7 +244,6 @@ public static class VerifySignalCrafting
             var previous = front.Progress;
             var originalCatalog = front.catalog;
             var originalSpells = app.settings.attackSpells;
-            var progressProperty = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.GetFullPath(Path.Combine("Temp", "CraftRuntime", Guid.NewGuid().ToString("N")));
             scope.Defer(() =>
             {
@@ -302,7 +299,7 @@ public static class VerifySignalCrafting
                 if (app.Boss.Active)
                     app.Boss.Exit();
                 front.catalog = originalCatalog;
-                progressProperty.SetValue(front, previous);
+                front.Progress = previous;
                 app.settings.attackSpells = originalSpells;
             });
             var seed = new PlayerProgressData { gold = 200 };
@@ -313,7 +310,7 @@ public static class VerifySignalCrafting
                 );
             Write(dir, seed);
             var store = new ProgressStore(dir, catalog.levelThresholds);
-            progressProperty.SetValue(front, store);
+            front.Progress = store;
             front.catalog = catalog;
             app.settings.attackSpells = spells;
             front.VerificationMode = false;
@@ -363,7 +360,7 @@ public static class VerifySignalCrafting
                     && Count(saved.Player.Data, equipment.resultItem.id) == 2,
                 "Results survive store reload"
             );
-            progressProperty.SetValue(front, saved);
+            front.Progress = saved;
             store = saved;
             Check(app.Rules.SpellAvailable(spell), "Reloaded ownership still unlocks spell");
             front.Navigate(SignalHunterApp.Page.Inventory);

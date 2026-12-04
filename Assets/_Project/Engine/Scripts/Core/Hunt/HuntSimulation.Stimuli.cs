@@ -25,7 +25,7 @@ namespace ArHunt.Core
             Dwelling,
         }
 
-        public int LureCount { get; private set; }
+        public int LureCount { get; internal set; }
         public int LureInputs { get; private set; }
         public int ObjectScareInputs { get; private set; }
         public bool LureActive => lurePhase != LurePhase.None;

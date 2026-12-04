@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -58,7 +57,6 @@ public static class VerifyAppLifecycle
                     throw new Exception(text);
                 checks.Add(text);
             }
-            var recordsProperty = typeof(HuntSession).GetProperty("Records");
             var originalStore = app.Records;
             bool depth = app.Depth.enabled,
                 scanner = app.FloorScanner.enabled;
@@ -76,7 +74,7 @@ public static class VerifyAppLifecycle
             app.Settlement.ExperienceRewardReady += OnReward;
             try
             {
-                recordsProperty.SetValue(app, store);
+                app.Records = store;
                 app.ReturnToOpening();
                 app.BeginScanning();
                 app.Restart();
@@ -126,9 +124,7 @@ public static class VerifyAppLifecycle
                 Check(app.StartRound(), "Hunt starts after preparation reset");
                 app.Depth.enabled = false;
                 app.FloorScanner.enabled = false;
-                typeof(HuntRound)
-                    .GetMethod("Finish", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .Invoke(app.Round, new object[] { true });
+                app.Round.Finish(true);
                 await Task.Delay(200);
                 app.Boss.SendMessage("OnApplicationFocus", true);
                 Check(
@@ -169,7 +165,7 @@ public static class VerifyAppLifecycle
                 app.Depth.enabled = depth;
                 app.FloorScanner.enabled = scanner;
                 app.ReturnToOpening();
-                recordsProperty.SetValue(app, originalStore);
+                app.Records = originalStore;
             }
         });
 }

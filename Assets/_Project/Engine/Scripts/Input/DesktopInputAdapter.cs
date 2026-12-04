@@ -8,7 +8,7 @@ namespace ArHunt
     {
         public Camera playerCamera;
         GameSettings settings;
-        float yaw,
+        internal float yaw,
             pitch;
         bool looking;
         public PlayerPose Pose { get; private set; }

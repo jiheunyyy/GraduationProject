@@ -69,7 +69,7 @@ namespace ArHunt.Editor
                 app.Sensors.FreezeGame = false;
                 // This test checks audio lifecycle, not flashlight admission (covered by RoundVerification).
                 // The old four-second setup was still in the ten-second countdown and never consumed a light.
-                typeof(HuntRound).GetProperty("LightsUsed").SetValue(app.Round, 1);
+                app.Round.LightsUsed = 1;
                 app.audioOutput.PresentCues(app.Round, app.Frame);
                 Check(app.audioOutput.FlashPulse > 0, "an existing flash event produces its initial cue");
                 app.SetDiagnostics(true);

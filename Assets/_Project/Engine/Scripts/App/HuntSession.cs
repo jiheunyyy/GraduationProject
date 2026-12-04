@@ -63,7 +63,7 @@ namespace ArHunt
         }
 
         /// <summary>The device this session runs on: what it can do, and the steps only it takes (see HuntPlatform).</summary>
-        public HuntPlatform Platform { get; private set; }
+        public HuntPlatform Platform { get; internal set; }
 
         /// <summary>
         /// The player's device as both platforms offer it (see IInputAdapter): the PC rig or the phone in AR. What only
@@ -113,7 +113,7 @@ namespace ArHunt
         public QuestSet Quests { get; private set; }
 
         // Stage 6: the device's records; the finished round is saved the moment its score is fixed, before any reveal.
-        public RecordStore Records { get; private set; }
+        public RecordStore Records { get; internal set; }
         const string InputMethodName = RoundRecord.VoiceInput;
 
         /// <summary>

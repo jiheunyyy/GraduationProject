@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -35,7 +34,6 @@ public static class VerifyRecordsInteraction
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings
             .EditorInputBehaviorInPlayMode
             .AllDeviceInputAlwaysGoesToGameView;
-        var records = typeof(HuntSession).GetProperty("Records");
         var keyboard = InputSystem.AddDevice<Keyboard>();
         InputSystem.EnableDevice(keyboard);
         async Task Press(params Key[] keys)
@@ -63,7 +61,7 @@ public static class VerifyRecordsInteraction
                     endedUtc = DateTimeOffset.UtcNow.ToString("o"),
                 }
             );
-            records.SetValue(app, store);
+            app.Records = store;
             app.settings.holeAreaSteps = new[] { 3f, 6f, 9f, 12f, 15f, 18f, 21f };
             var counts = RecordsPanel.HoleCountTabs(app.settings.HoleRule, store.Records);
             Check(
@@ -156,7 +154,7 @@ public static class VerifyRecordsInteraction
             panel.Close();
             app.settings.holeAreaSteps = oldSteps;
             app.ReturnToOpening();
-            records.SetValue(app, oldStore);
+            app.Records = oldStore;
         }
     }
 }

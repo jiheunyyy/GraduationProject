@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using ArHunt.Core;
 using UnityEngine;
 
@@ -115,10 +114,6 @@ namespace ArHunt.Editor
                 HoleLayout.PlayCoverage(grid, null, .2f, .1f, .3f, out _) == 0,
                 "No prepared layout cannot pass coverage"
             );
-            var selection = typeof(HuntSimulation).GetMethod(
-                "SelectEscape",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            );
             var escapeHoles = new[] { Vector2.zero, new Vector2(.6f, .1f), new Vector2(.3f, 1), new Vector2(-2, 1) };
             rules.MinimumEscapeDistance = 100;
             rules.EscapeConeDegrees = 90;
@@ -130,7 +125,7 @@ namespace ArHunt.Editor
             var paths = new List<HuntPath>();
             for (int i = 1; i < escapeHoles.Length; i++)
                 paths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, escapeHoles[i] }, PathSafety.Normal));
-            var chosen = (HuntPath)selection.Invoke(escape, new object[] { paths, new Vector2(-1, 0), true });
+            var chosen = escape.routes.SelectEscape(paths, new Vector2(-1, 0), true);
             Check(chosen.Hole == 1, "Minimum distance relaxes before direction, with best-aligned ranking");
             // A route that first heads away but then runs past the player (the sound) counts as blocked.
             var detour = new List<HuntPath>
@@ -142,7 +137,7 @@ namespace ArHunt.Editor
                 ),
                 paths[1],
             };
-            chosen = (HuntPath)selection.Invoke(escape, new object[] { detour, new Vector2(-1, 0), true });
+            chosen = escape.routes.SelectEscape(detour, new Vector2(-1, 0), true);
             Check(chosen.Hole == 2, "A route running past the player is blocked for escapes");
             // Player - mole - hole - trap in a line: the nearer hole must not hide the trap beyond it.
             var lineHoles = new[] { Vector2.zero, new Vector2(.6f, .05f), new Vector2(2, .3f), new Vector2(-1, 0) };
@@ -152,21 +147,21 @@ namespace ArHunt.Editor
             var linePaths = new List<HuntPath>();
             for (int i = 1; i < lineHoles.Length; i++)
                 linePaths.Add(new HuntPath(i, new List<Vector2> { Vector2.zero, lineHoles[i] }, PathSafety.Normal));
-            chosen = (HuntPath)selection.Invoke(line, new object[] { linePaths, new Vector2(-.5f, 0), true });
+            chosen = line.routes.SelectEscape(linePaths, new Vector2(-.5f, 0), true);
             Check(
                 chosen.Hole == 2,
                 "Within the tie angle the farther hole wins, so a near hole does not hide the trap behind it"
             );
             // Scared underfoot the mole flees the way the player faces.
             line.Player = new PlayerPose(Vector3.zero, Quaternion.LookRotation(Vector3.left), true);
-            chosen = (HuntPath)selection.Invoke(line, new object[] { linePaths, new Vector2(0, -.1f), true });
+            chosen = line.routes.SelectEscape(linePaths, new Vector2(0, -.1f), true);
             Check(chosen.Hole == 3, "A mole scared underfoot flees in the player's facing direction");
             var backOnly = new List<HuntPath>
             {
                 new HuntPath(1, new List<Vector2> { Vector2.zero, Vector2.left, escapeHoles[1] }, PathSafety.Normal),
                 new HuntPath(3, new List<Vector2> { Vector2.zero, escapeHoles[3] }, PathSafety.Normal),
             };
-            chosen = (HuntPath)selection.Invoke(escape, new object[] { backOnly, new Vector2(-1, 0), true });
+            chosen = escape.routes.SelectEscape(backOnly, new Vector2(-1, 0), true);
             // Hole 1 is farther from the sound than hole 3 even though the latter has the longer path.
             Check(chosen.Hole == 1, "When all initial directions are blocked, the fallback still picks a destination");
             var trapSim = new HuntSimulation(new HuntNavigation(grid, holes, .1f, .3f), Rules(), new HuntInputQueue());
@@ -291,11 +286,7 @@ namespace ArHunt.Editor
                         break;
                     }
                 Check(found, "A legal registration point exists");
-                var samples =
-                    (List<(Vector3 point, double time)>)
-                        typeof(PhoneDepthInput)
-                            .GetField("recentRaised", BindingFlags.Instance | BindingFlags.NonPublic)
-                            .GetValue(app.Depth);
+                var samples = app.Depth.recentRaised;
                 double now = Time.realtimeSinceStartupAsDouble;
                 for (int x = -3; x <= 3; x++)
                 for (int z = -2; z <= 2; z++)
@@ -326,11 +317,7 @@ namespace ArHunt.Editor
                     "Rectangular depth samples produce a rectangular preview"
                 );
                 // The session draws the preview from the tool's state once a frame: draw it as that frame does.
-                var present = typeof(HuntSession).GetMethod(
-                    "PreviewPlacement",
-                    BindingFlags.Instance | BindingFlags.NonPublic
-                );
-                present.Invoke(app, null);
+                app.PreviewPlacement();
                 var line = app.boardView.transform.Find("Object placement preview").GetComponent<LineRenderer>();
                 Check(
                     line.gameObject.activeSelf && line.loop && line.positionCount == outline.Length,
@@ -338,7 +325,7 @@ namespace ArHunt.Editor
                 );
                 int requests = app.Depth.Requests;
                 app.Depth.CancelPlacement();
-                present.Invoke(app, null);
+                app.PreviewPlacement();
                 Check(
                     !app.Depth.CorrectionArmed && !line.gameObject.activeSelf && app.Depth.Requests == requests,
                     "Cancel closes the preview without registering an obstacle"

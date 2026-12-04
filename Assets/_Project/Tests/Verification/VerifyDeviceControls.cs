@@ -53,10 +53,8 @@ public static class VerifyDeviceControls
                 app.Frame.ToWorld(cameraPosition),
                 app.Frame.Rotation * rotation
             );
-            foreach (var axis in new[] { "pitch", "yaw" })
-                typeof(ArHunt.DesktopInputAdapter)
-                    .GetField(axis, BindingFlags.NonPublic | BindingFlags.Instance)
-                    .SetValue(app.desktopInput, axis == "pitch" ? rotation.eulerAngles.x : rotation.eulerAngles.y);
+            app.desktopInput.pitch = rotation.eulerAngles.x;
+            app.desktopInput.yaw = rotation.eulerAngles.y;
             if (app.Tools.FindReleaseTarget(out bool isSensor, out string label) != id || !isSensor)
                 throw new Exception("Crosshair did not select installed sensor");
             var savedRotation = app.desktopInput.playerCamera.transform.rotation;

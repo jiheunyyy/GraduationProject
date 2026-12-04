@@ -140,7 +140,7 @@ namespace ArHunt.Core
 
         // The player stands where the sound came from: a route that would bring the mole closer to the sound than it
         // already is runs past the player, so it counts as blocked ("standing on a route closes it").
-        bool PassesPlayer(HuntPath path, Vector2 sound)
+        internal bool PassesPlayer(HuntPath path, Vector2 sound)
         {
             float limit = Vector2.Distance(Motion.Position, sound) - rules.PlayerPassMargin;
             for (int i = 1; i < path.Points.Count; i++)
@@ -152,7 +152,7 @@ namespace ArHunt.Core
         // Scared right under the player the mole-to-sound vector is tracking noise, so the mole flees the way the
         // player is facing (the player is pushing it forward) instead. An object's scare has no player behind it:
         // it always flees from the object; at the exact same spot it reverses its heading, or picks a seeded direction.
-        Vector2 AwayFrom(Vector2 sound, bool fromPlayer)
+        internal Vector2 AwayFrom(Vector2 sound, bool fromPlayer)
         {
             Vector2 offset = Motion.Position - sound;
             if (fromPlayer)
@@ -175,7 +175,7 @@ namespace ArHunt.Core
             return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         }
 
-        HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition, bool fromPlayer = true)
+        internal HuntPath SelectEscape(List<HuntPath> paths, Vector2 soundPosition, bool fromPlayer = true)
         {
             Vector2 away = AwayFrom(soundPosition, fromPlayer);
             // Routes past the player are dropped first; then the minimum travel and initial-direction cone relax.

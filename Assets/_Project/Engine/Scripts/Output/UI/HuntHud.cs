@@ -20,7 +20,7 @@ namespace ArHunt
         /// <summary>The quest toggle and its list: the map review (FlowHud) and the hunt draw the same one.</summary>
         public QuestPanel Quests { get; } = new QuestPanel();
         readonly HuntDebugReport debugReport = new HuntDebugReport();
-        readonly ObstacleNotice obstacleNotice = new ObstacleNotice();
+        internal readonly ObstacleNotice obstacleNotice = new ObstacleNotice();
         readonly ReactionFeedbackState reactionFeedback = new ReactionFeedbackState();
         PhoneHuntHud phone;
         DesktopHuntHud desktop;

@@ -7,8 +7,8 @@ namespace ArHunt
     public sealed class ContactShadow : MonoBehaviour
     {
         Transform board;
-        GameObject shadow;
-        Mesh mesh;
+        internal GameObject shadow;
+        internal Mesh mesh;
         Material material;
         float height;
         Vector3 offset;

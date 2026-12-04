@@ -15,7 +15,7 @@ namespace ArHunt
         public Material signalMaterial;
         public Material requestMaterial;
         public GameObject molePrefab { get; private set; }
-        HuntCreatureSettings creature;
+        internal HuntCreatureSettings creature;
 
         public void ConfigureTarget(MonsterDefinition target)
         {
@@ -44,7 +44,7 @@ namespace ArHunt
         public float HoleLift;
         public float moleHiddenHeight => creature.hiddenHeight;
         public float moleSurfaceHeight => creature.surfaceHeight;
-        Transform viewer;
+        internal Transform viewer;
         BurrowCharacterMotion characterMotion;
         Transform facingRoot;
         BurrowClip moleClip;
@@ -54,8 +54,8 @@ namespace ArHunt
             requestMarker;
         LineRenderer route;
         GameObject holesRoot,
-            surface,
             stompRing;
+        internal GameObject surface;
         FloorGrid holeGround;
         float stompRingRadius;
         readonly List<GameObject> holeObjects = new List<GameObject>();

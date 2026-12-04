@@ -96,7 +96,7 @@ namespace ArHunt.Core
         public float Remaining { get; private set; }
         public float Elapsed { get; private set; }
         public int LightsRemaining { get; private set; }
-        public int LightsUsed { get; private set; }
+        public int LightsUsed { get; internal set; }
 
         /// <summary>Identity of the round that started last (empty before Start) and its facts (expansion plan §2).</summary>
         public string RoundId { get; private set; } = "";
@@ -244,7 +244,7 @@ namespace ArHunt.Core
             Remaining = phaseDuration = seconds;
         }
 
-        void Finish(bool won)
+        internal void Finish(bool won)
         {
             Phase = won ? RoundPhase.Won : RoundPhase.Lost;
             Remaining = 0;

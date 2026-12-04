@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -13,8 +12,6 @@ using Object = UnityEngine.Object;
 
 public static class VerifySignalEconomy
 {
-    const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-
     public static object Core() =>
         VerificationScope.Run(
             () => new VerificationScope(),
@@ -214,7 +211,6 @@ public static class VerifySignalEconomy
             var previous = front.Progress;
             var previousCatalog = front.catalog;
             var ruleOverride = scope.OverrideRules();
-            var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.Combine("Temp", "EconomyRuntime", Guid.NewGuid().ToString("N"));
             scope.Defer(() =>
             {
@@ -229,11 +225,11 @@ public static class VerifySignalEconomy
             scope.Defer(() =>
             {
                 front.catalog = previousCatalog;
-                property.SetValue(front, previous);
+                front.Progress = previous;
                 ruleOverride.Monster = null;
             });
             front.catalog = catalog;
-            property.SetValue(front, store);
+            front.Progress = store;
             front.VerificationMode = false;
             try
             {
@@ -369,7 +365,7 @@ public static class VerifySignalEconomy
         });
 
     static void Finish(HuntSession app, bool won) =>
-        typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { won });
+        app.Round.Finish(won);
 
     static void Repeat(SignalHunterApp front, BattleCompletion completion) =>
         front.Rewards.CompleteBattle(completion, DateTimeOffset.UtcNow.ToUnixTimeSeconds());

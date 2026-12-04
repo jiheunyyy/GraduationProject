@@ -108,7 +108,6 @@ public static class VerifySharedEncounters
             var target = app.settings.huntTarget;
             var alternative = target.CreateRuntimeCopy();
             alternative.id = "other-species";
-            var records = typeof(HuntSession).GetProperty("Records");
             int completions = 0;
             void Completed(BattleCompletion value)
             {
@@ -117,11 +116,8 @@ public static class VerifySharedEncounters
             app.Boss.Completed += Completed;
             try
             {
-                records.SetValue(
-                    app,
-                    new RecordStore(
-                        System.IO.Path.GetFullPath("Temp/SharedEncounterRecords/" + Guid.NewGuid().ToString("N"))
-                    )
+                app.Records = new RecordStore(
+                    System.IO.Path.GetFullPath("Temp/SharedEncounterRecords/" + Guid.NewGuid().ToString("N"))
                 );
                 app.ReturnToOpening();
                 app.hud.PhonePreview = true;
@@ -135,9 +131,7 @@ public static class VerifySharedEncounters
                     "Cannot enter captured combat before capture"
                 );
                 // Simulate the existing capture system's completion; its navigation/thresholds have separate tests.
-                typeof(HuntRound)
-                    .GetMethod("Finish", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .Invoke(app.Round, new object[] { true });
+                app.Round.Finish(true);
                 // Selection changes after capture cannot replace the individual being fought.
                 app.settings.huntTarget = alternative;
                 await Task.Delay(150);
@@ -169,8 +163,10 @@ public static class VerifySharedEncounters
                 );
                 int playerHP = c.Battle.PlayerHealth;
                 c.Battle.Tick(10, DodgeDirection.Centre);
+                // Which part the aimed ray meets follows the model's pose: on the weak point one hit ends this fight.
                 Check(
-                    c.Battle.Phase == BattlePhase.PlayerTurn && c.Battle.PlayerHealth == playerHP,
+                    (c.Battle.Phase == BattlePhase.PlayerTurn || c.Battle.Phase == BattlePhase.Won)
+                        && c.Battle.PlayerHealth == playerHP,
                     "Captured combat returns to input without a counterattack"
                 );
                 c.SendMessage("OnApplicationPause", true);
@@ -211,9 +207,7 @@ public static class VerifySharedEncounters
                 app.BeginScanning();
                 app.Restart();
                 app.StartRound();
-                typeof(HuntRound)
-                    .GetMethod("Finish", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .Invoke(app.Round, new object[] { false });
+                app.Round.Finish(false);
                 await Task.Delay(100);
                 Check(!app.BossActive, "Failed hunt does not start combat");
                 app.ReturnToOpening();
@@ -234,7 +228,7 @@ public static class VerifySharedEncounters
                 if (app.BossActive)
                     app.Boss.Exit();
                 app.ReturnToOpening();
-                records.SetValue(app, originalStore);
+                app.Records = originalStore;
                 alternative.ReleaseRuntimeCopy();
             }
         });

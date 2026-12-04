@@ -17,7 +17,7 @@ namespace ArHunt
         GameSettings settings;
         ARCameraManager cameraManager;
         Transform boardRoot;
-        Light fieldLight;
+        internal Light fieldLight;
         Light previousSun;
         static readonly Quaternion DefaultRotation = Quaternion.Euler(50, -30, 0);
         const LightEstimation MeasurementRequest = LightEstimation.AmbientIntensity | LightEstimation.AmbientColor;
@@ -177,14 +177,14 @@ namespace ArHunt
             );
         }
 
-        void OnFrame(ARCameraFrameEventArgs args)
+        internal void OnFrame(ARCameraFrameEventArgs args)
         {
             if (!isActiveAndEnabled)
                 return;
             CollectFrame(args, Time.realtimeSinceStartupAsDouble, ARSession.state == ARSessionState.SessionTracking);
         }
 
-        void CollectFrame(ARCameraFrameEventArgs args, double now, bool tracked)
+        internal void CollectFrame(ARCameraFrameEventArgs args, double now, bool tracked)
         {
             var e = args.lightEstimation;
             State.Observe(e.averageBrightness, e.colorCorrection, args.timestampNs, now, tracked);

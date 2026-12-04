@@ -18,9 +18,9 @@ namespace SignalHunter
         readonly HuntSession session;
         readonly SignalHunterFade fade;
         readonly ManualSignSetting manualSigns;
-        int openTab;
-        bool leaveAsked;
-        Vector2 creditsScroll;
+        internal int openTab;
+        internal bool leaveAsked;
+        internal Vector2 creditsScroll;
 
         internal SettingsScreen(SignalHunterApp game, SignalHunterFade fade, ManualSignSetting manualSigns)
         {

@@ -24,11 +24,8 @@ public static class VerifyVerificationTools
         var position = camera.position;
         var rotation = camera.rotation;
         bool manual = app.Pauses.Contains(PauseReason.Manual);
-        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        var pausedField = typeof(BossBattleController).GetField("paused", flags);
-        var focusedField = typeof(BossBattleController).GetField("focused", flags);
-        bool paused = (bool)pausedField.GetValue(app.Boss),
-            focused = (bool)focusedField.GetValue(app.Boss);
+        bool paused = app.Boss.paused,
+            focused = app.Boss.focused;
         originalState.Defer(() =>
         {
             app.hud.PhonePreview = preview;
@@ -92,7 +89,7 @@ public static class VerifyVerificationTools
             );
             Check(app.Opening && !app.BossActive, "Failure leaves app at Opening: " + beginBattle);
             Check(
-                (bool)pausedField.GetValue(app.Boss) == paused && (bool)focusedField.GetValue(app.Boss) == focused,
+                app.Boss.paused == paused && app.Boss.focused == focused,
                 "Battle pause/focus restored after failure: " + beginBattle
             );
         }

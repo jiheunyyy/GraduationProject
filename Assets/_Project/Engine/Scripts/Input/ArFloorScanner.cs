@@ -16,7 +16,7 @@ namespace ArHunt
         AROcclusionManager occlusion;
         ARSession session;
         readonly ArCameraImageMapping imageMapping = new ArCameraImageMapping();
-        FloorGridBuilder builder;
+        internal FloorGridBuilder builder;
         readonly FloorObservationProcessor observations = new FloorObservationProcessor();
         readonly List<Vector3> points = new List<Vector3>();
         readonly List<Color> colors = new List<Color>();
@@ -81,8 +81,8 @@ namespace ArHunt
         public bool InPlay(Vector2Int key) => builder == null || builder.InPlay(key);
 
         FloorGrid cachedSnapshot;
-        int snapshotRevision = -1,
-            observationRevision;
+        int snapshotRevision = -1;
+        internal int observationRevision;
         public int Frames { get; private set; }
         public string Status { get; private set; } = "바닥 기준점 배치 후 천천히 스캔해 주세요.";
         public Texture2D Image { get; private set; }

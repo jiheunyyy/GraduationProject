@@ -18,7 +18,7 @@ namespace ArHunt
         /// <summary>Render layer of the portrait model; the field light (FieldLighting) excludes it.</summary>
         public const int Layer = 29;
         const int Size = 384;
-        public static MonsterPortrait Instance { get; private set; }
+        public static MonsterPortrait Instance { get; internal set; }
         public RenderTexture Texture { get; private set; }
 
         /// <summary>Startled: in the play HUD the mole freezes (no flapping, no breathing).</summary>
@@ -44,9 +44,9 @@ namespace ArHunt
         bool calmApplied;
         float uprightTime = -1;
         Animator animator;
-        Camera portraitCamera;
-        Transform root,
-            model;
+        internal Camera portraitCamera;
+        Transform root;
+        internal Transform model;
         BurrowCharacterMotion motion;
         int lastUsedFrame = -1000;
         const int PortraitFrameStep = 3;
@@ -209,7 +209,7 @@ namespace ArHunt
             return Texture;
         }
 
-        void LateUpdate()
+        internal void LateUpdate()
         {
             if (!portraitCamera)
                 return;

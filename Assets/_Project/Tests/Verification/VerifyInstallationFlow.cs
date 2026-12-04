@@ -61,10 +61,8 @@ public static class VerifyInstallationFlow
             app.Frame.ToWorld(position),
             app.Frame.Rotation * rotation
         );
-        foreach (var name in new[] { "pitch", "yaw" })
-            typeof(DesktopInputAdapter)
-                .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)
-                .SetValue(app.desktopInput, name == "pitch" ? rotation.eulerAngles.x : rotation.eulerAngles.y);
+        app.desktopInput.pitch = rotation.eulerAngles.x;
+        app.desktopInput.yaw = rotation.eulerAngles.y;
     }
 
     static async Task Paused(string stage)

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -92,8 +91,7 @@ public static class VerifyHuntModel
             view.Initialize(app.Grid, false, target.hunt.contactShadowDiameter);
             view.SetHoles(app.Simulation.Navigation.Holes, 0, .1f);
             view.Present(app.Simulation, true, app.settings.obstacleRadius, 1, true, false, RoundPhase.Confirming);
-            var model = (GameObject)
-                typeof(BoardView).GetField("surface", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
+            var model = view.surface;
             Check(
                 model.name.StartsWith("Alternative target") && !model.GetComponent<BurrowCharacterMotion>(),
                 "Alternative model used"
@@ -119,12 +117,11 @@ public static class VerifyHuntModel
             var app = scope.App;
             if (!Application.isPlaying || !app)
                 throw new Exception("Play mode required");
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             var viewer = scope.Own(new GameObject("Facing verification viewer"));
             var view = app.boardView;
-            var creature = (HuntCreatureSettings)typeof(BoardView).GetField("creature", flags).GetValue(view);
+            var creature = view.creature;
             var original = creature.modelEuler;
-            var originalViewer = (Transform)typeof(BoardView).GetField("viewer", flags).GetValue(view);
+            var originalViewer = view.viewer;
             scope.Defer(() =>
             {
                 creature.modelEuler = original;
@@ -139,7 +136,7 @@ public static class VerifyHuntModel
             }
 
             scope.StartHunt();
-            var model = (GameObject)typeof(BoardView).GetField("surface", flags).GetValue(view);
+            var model = view.surface;
             var pivot = model.transform.parent;
             var motion = model.GetComponent<BurrowCharacterMotion>();
             float speed = motion.bodyTurnSpeed;
@@ -254,10 +251,7 @@ public static class VerifyHuntModel
                 view.Initialize(app.Grid, false, target.hunt.contactShadowDiameter);
                 view.SetHoles(app.Simulation.Navigation.Holes, 0, .1f);
                 view.Present(app.Simulation, true, app.settings.obstacleRadius, 1);
-                var model = (GameObject)
-                    typeof(BoardView)
-                        .GetField("surface", BindingFlags.Instance | BindingFlags.NonPublic)
-                        .GetValue(view);
+                var model = view.surface;
                 // The shadow hangs under the target's facing root, not under the board itself: found by name wherever it is.
                 var shadow = root.GetComponentsInChildren<Transform>(true)
                     .Last(t => t.name == "Contact shadow")
@@ -304,7 +298,7 @@ public static class VerifyHuntModel
             foreach (float volume in new[] { 0f, .8f })
             {
                 app.settings.lureCueVolume = volume;
-                typeof(HuntSimulation).GetProperty("LureCount").SetValue(app.Simulation, app.Simulation.LureCount + 1);
+                app.Simulation.LureCount++;
                 audioLog = null;
                 app.audioOutput.PresentCues(app.Round, app.Frame);
                 Check(

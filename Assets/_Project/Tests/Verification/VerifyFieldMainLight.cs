@@ -13,10 +13,7 @@ public static class VerifyFieldMainLight
     public static Task<object> Live() =>
         VerificationScope.RunAsync(async scope =>
         {
-            var fieldLight = (Light)
-                typeof(FieldLighting)
-                    .GetField("fieldLight", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .GetValue(scope.App.Lighting);
+            var fieldLight = scope.App.Lighting.fieldLight;
             int originalQuality =
                 fieldLight.shadows == LightShadows.None ? 2
                 : fieldLight.shadowCustomResolution == 512 ? 0

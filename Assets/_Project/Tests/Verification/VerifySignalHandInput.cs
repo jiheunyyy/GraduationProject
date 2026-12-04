@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -10,8 +9,6 @@ using UnityEngine;
 
 public static class VerifySignalHandInput
 {
-    const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-
     public static Task<object> Runtime() =>
         VerificationScope.RunAsync(async scope =>
         {
@@ -50,8 +47,7 @@ public static class VerifySignalHandInput
             Check(front.BeginStage(1) && battle.Available, "Battle ready in isolated verification mode");
 
             // Deliver through the real recognizer event so the controller's subscription and product policy are tested.
-            var gestureEvent = typeof(ArHandForeground).GetField("GestureRecognized", Private);
-            void CameraSign(HandSign sign) => ((Action<HandSign>)gestureEvent.GetValue(hand))?.Invoke(sign);
+            void CameraSign(HandSign sign) => hand.Deliver(sign);
             front.ManualSigns = false;
             CameraSign(HandSign.Rock);
             Check(
@@ -59,10 +55,9 @@ public static class VerifySignalHandInput
                 "Camera mode accepts a recognized sign"
             );
             battle.ResetCombo();
-            var revision = typeof(ArHandForeground).GetField("gestureGeneration", Private);
-            int beforeSwitch = (int)revision.GetValue(hand);
+            int beforeSwitch = hand.gestureGeneration;
             front.ManualSigns = true;
-            Check((int)revision.GetValue(hand) > beforeSwitch, "Changing mode invalidates pending gesture results");
+            Check(hand.gestureGeneration > beforeSwitch, "Changing mode invalidates pending gesture results");
             CameraSign(HandSign.Rock);
             Check(battle.Battle.Combo.Count == 0, "Button mode ignores camera signs");
             battle.Recognize(HandSign.Scissors);
@@ -94,59 +89,49 @@ public static class VerifySignalHandInput
             // Desktop recognition is disabled. Simulate failure bookkeeping without running native tasks;
             // the real Retry path must rearm, and still respect the outstanding-worker limit.
             Check(!hand.enabled, "Retry probe cannot start camera workers on desktop");
-            var saved = new Dictionary<FieldInfo, object>();
-            foreach (
-                string name in new[]
-                {
-                    "failures",
-                    "retryAt",
-                    "stopped",
-                    "abandonedWorkers",
-                    "modelBytes",
-                    "worker",
-                    "<Status>k__BackingField",
-                }
-            )
-            {
-                var field = typeof(ArHandForeground).GetField(name, Private);
-                saved.Add(field, field.GetValue(hand));
-            }
-            var workerField = typeof(ArHandForeground).GetField("worker", Private);
+            int savedFailures = hand.failures,
+                savedAbandoned = hand.abandonedWorkers;
+            double savedRetryAt = hand.retryAt;
+            bool savedStopped = hand.stopped;
+            var savedModel = hand.modelBytes;
+            var savedWorker = hand.worker;
+            string savedStatus = hand.Status;
             scope.Defer(() =>
             {
-                var worker = workerField.GetValue(hand);
-                if (!ReferenceEquals(worker, saved[workerField]))
-                    (worker as IDisposable)?.Dispose();
-                foreach (var pair in saved)
-                    pair.Key.SetValue(hand, pair.Value);
+                if (!ReferenceEquals(hand.worker, savedWorker))
+                    hand.worker?.Dispose();
+                hand.failures = savedFailures;
+                hand.retryAt = savedRetryAt;
+                hand.stopped = savedStopped;
+                hand.abandonedWorkers = savedAbandoned;
+                hand.modelBytes = savedModel;
+                hand.worker = savedWorker;
+                hand.Status = savedStatus;
             });
-            void Set(string name, object value) =>
-                typeof(ArHandForeground).GetField(name, Private).SetValue(hand, value);
-            T Get<T>(string name) => (T)typeof(ArHandForeground).GetField(name, Private).GetValue(hand);
             var model = Resources.Load<TextAsset>(MediaPipeGestureDetector.ModelResource);
             Check(model, "Recognition model is present");
-            Set("modelBytes", model.bytes);
-            Set("failures", 4);
-            Set("retryAt", double.PositiveInfinity);
-            Set("stopped", true);
-            Set("abandonedWorkers", 2);
+            hand.modelBytes = model.bytes;
+            hand.failures = 4;
+            hand.retryAt = double.PositiveInfinity;
+            hand.stopped = true;
+            hand.abandonedWorkers = 2;
             string encounter = battle.Encounter.Id;
             battle.Retry();
             Check(battle.Encounter.Id != encounter, "Retry starts a new encounter");
             Check(
-                Get<bool>("stopped") && hand.AbandonedWorkers == 2,
+                hand.stopped && hand.AbandonedWorkers == 2,
                 "Retry does not bypass the outstanding-worker limit"
             );
-            Set("abandonedWorkers", 0);
-            Set("failures", 4);
-            Set("retryAt", double.PositiveInfinity);
+            hand.abandonedWorkers = 0;
+            hand.failures = 4;
+            hand.retryAt = double.PositiveInfinity;
             battle.Retry();
             Check(
-                !Get<bool>("stopped") && workerField.GetValue(hand) != null,
+                !hand.stopped && hand.worker != null,
                 "Retry restarts recognition after outstanding workers are released"
             );
             Check(
-                Get<int>("failures") == 0 && double.IsNegativeInfinity(Get<double>("retryAt")),
+                hand.failures == 0 && double.IsNegativeInfinity(hand.retryAt),
                 "Retry clears failure count and cooldown"
             );
             return new { passed = checks.Count, checks };

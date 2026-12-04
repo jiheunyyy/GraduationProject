@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -13,8 +12,6 @@ using Random = System.Random;
 
 public static class VerifySignalLootEquipment
 {
-    const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-
     static int Material(PlayerProgressData data, string id) =>
         data.inventory.materials.Find(m => m.id == id)?.quantity ?? 0;
 
@@ -272,7 +269,6 @@ public static class VerifySignalLootEquipment
             var previous = front.Progress;
             var oldCatalog = front.catalog;
             var ruleOverride = scope.OverrideRules();
-            var property = typeof(SignalHunterApp).GetProperty("Progress");
             string dir = Path.GetFullPath(Path.Combine("Temp", "LootEquipmentRuntime", Guid.NewGuid().ToString("N")));
             scope.Defer(() =>
             {
@@ -362,7 +358,7 @@ public static class VerifySignalLootEquipment
                 if (app.Boss.Active)
                     app.Boss.Exit();
                 front.catalog = oldCatalog;
-                property.SetValue(front, previous);
+                front.Progress = previous;
                 ruleOverride.Monster = null;
             });
             var seed = new PlayerProgressData();
@@ -370,7 +366,7 @@ public static class VerifySignalLootEquipment
             seed.inventory.items.Add(new OwnedQuantity { id = alternate.id, quantity = 1 });
             Write(dir, seed);
             var store = new ProgressStore(dir, catalog.levelThresholds, catalog.baseHealth, catalog.healthPerLevel);
-            property.SetValue(front, store);
+            front.Progress = store;
             front.catalog = catalog;
             front.VerificationMode = false;
             ruleOverride.Monster = target;
@@ -383,7 +379,7 @@ public static class VerifySignalLootEquipment
             app.BeginScanning();
             app.Restart();
             Check(app.StartRound(), "Hunt starts");
-            typeof(HuntRound).GetMethod("Finish", Private).Invoke(app.Round, new object[] { true });
+            app.Round.Finish(true);
             await Until(() => app.Boss.Active && app.Boss.Captured);
             Check(
                 Material(store.Player.Data, material) == 0 && store.Player.Data.knownRecipeIds.Count == 0,
@@ -459,7 +455,7 @@ public static class VerifySignalLootEquipment
             );
             front.Equip(chest.id, vest.id);
             var reload = new ProgressStore(dir, catalog.levelThresholds, catalog.baseHealth, catalog.healthPerLevel);
-            property.SetValue(front, reload);
+            front.Progress = reload;
             store = reload;
             Check(
                 store.Player.Data.inventory.equipped.Single().itemId == vest.id

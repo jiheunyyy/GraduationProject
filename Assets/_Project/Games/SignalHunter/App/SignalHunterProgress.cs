@@ -10,8 +10,8 @@ namespace SignalHunter
     public sealed partial class SignalHunterApp
     {
         public SignalHunterCatalog catalog;
-        public ProgressStore Progress { get; private set; }
-        float retryAt;
+        public ProgressStore Progress { get; internal set; }
+        internal float retryAt;
 
         public EncounterRewards Rewards { get; private set; }
 
@@ -100,7 +100,7 @@ namespace SignalHunter
         public string UnlockEverythingForTesting(bool craft = true) =>
             UnlockEverythingForTesting(craft, Guid.NewGuid().ToString("N"));
 
-        string UnlockEverythingForTesting(bool craft, string run)
+        internal string UnlockEverythingForTesting(bool craft, string run)
         {
             if (!Hunter.Saves || !Progress.CanSpend)
                 return "지금은 저장할 수 없어요";
@@ -200,7 +200,7 @@ namespace SignalHunter
             return string.Format(Words.progress.chargeShort, label, seconds / 60, seconds % 60);
         }
 
-        void TickProgress()
+        internal void TickProgress()
         {
             if (Progress != null && Hunter.Saves)
                 TickSavedProgress();

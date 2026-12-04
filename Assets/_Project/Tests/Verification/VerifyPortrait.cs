@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Core;
@@ -25,7 +24,7 @@ public static class VerifyPortrait
                     checks.Add(label);
                 }
                 var previous = MonsterPortrait.Instance;
-                scope.Defer(() => typeof(MonsterPortrait).GetProperty("Instance").SetValue(null, previous));
+                scope.Defer(() => MonsterPortrait.Instance = previous);
                 var prefab = scope.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
                 prefab.transform.localScale = new Vector3(2, 3, 4);
                 var anchor = new GameObject("Face");
@@ -33,8 +32,6 @@ public static class VerifyPortrait
                 anchor.transform.localPosition = Vector3.up;
                 var owner = scope.Own(new GameObject("Portrait verification"));
                 var portrait = owner.AddComponent<MonsterPortrait>();
-                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-
                 var framing = new MonsterPortraitSettings
                 {
                     customFraming = true,
@@ -46,9 +43,9 @@ public static class VerifyPortrait
                 };
                 portrait.Initialize(prefab, framing);
                 portrait.Use();
-                var model = (Transform)typeof(MonsterPortrait).GetField("model", flags).GetValue(portrait);
-                var camera = (Camera)typeof(MonsterPortrait).GetField("portraitCamera", flags).GetValue(portrait);
-                void Tick() => typeof(MonsterPortrait).GetMethod("LateUpdate", flags).Invoke(portrait, null);
+                var model = portrait.model;
+                var camera = portrait.portraitCamera;
+                void Tick() => portrait.LateUpdate();
                 Tick();
                 Check(model.localScale == prefab.transform.localScale, "Original nonuniform scale preserved");
                 var point = model.Find("Face").TransformPoint(framing.localOffset);

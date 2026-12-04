@@ -12,7 +12,7 @@ namespace SignalHunter
     internal sealed class MonsterPortraits
     {
         readonly Transform parent;
-        readonly Dictionary<string, MonsterPortrait> previews = new Dictionary<string, MonsterPortrait>();
+        internal readonly Dictionary<string, MonsterPortrait> previews = new Dictionary<string, MonsterPortrait>();
 
         public MonsterPortraits(Transform parent) => this.parent = parent;
 

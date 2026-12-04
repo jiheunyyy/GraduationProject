@@ -21,9 +21,9 @@ namespace ArHunt
 
         /// <summary>Scare phrase registered by speaking it; matched loosely in Android speech-recogniser text.</summary>
         public KeywordSpotter Keyword { get; } = new KeywordSpotter();
-        readonly AndroidKeywordListener speech = new AndroidKeywordListener();
+        internal readonly AndroidKeywordListener speech = new AndroidKeywordListener();
         string KeywordPref => GameIdentity.KeyOf(app ? app.gameIdentity : null, "ScarePhrase");
-        int pendingVoice;
+        internal int pendingVoice;
         public double LastKeywordAt { get; private set; } = double.NegativeInfinity;
         public double RecognitionSeconds { get; private set; } = -1;
         public double GameResponseMilliseconds { get; private set; } = -1;
@@ -64,7 +64,7 @@ namespace ArHunt
         public bool Practicing { get; private set; }
         public bool PracticeSucceeded { get; private set; }
         public string PracticeMessage { get; private set; }
-        double practiceUntil;
+        internal double practiceUntil;
         KeywordSpotter practiceMatcher;
         bool permissionDenied;
         string settingsProblem;
