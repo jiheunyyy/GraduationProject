@@ -8,7 +8,7 @@ English title: **Listen Up! AR Signal Hunter**.
 
 - 실행 씬은 `Scenes/SignalHunter_Main.unity`다. Unity 메뉴 `Signal Hunter/Open Game`으로 연다.
 - `SignalHunterApp`이 제목·메인 메뉴·탐험/보스 진입을 맡는다. 엔진의 `HuntSession`은 플레이 세션을 진행하며 AR·몰이·포획 전투·보스전·준비 화면을 제공한다.
-- 엔진은 프런트엔드 인터페이스(`IGameFrontEnd`, `IBattleFrontEnd`, `IHuntResultFrontEnd`, `ISettingsFrontEnd`)와 `HuntSession`의 연결점만 알고, `SignalHunterApp`을 참조하지 않는다. 이 폴더의 코드가 엔진을 참조하는 한 방향이다.
+- 엔진은 프런트엔드 인터페이스(`IGameFrontEnd`, `IBattleFrontEnd`, `IHuntResultFrontEnd`, `ISettingsFrontEnd`)와 `HuntSession`의 연결점만 알고, `SignalHunterApp`을 참조하지 않는다. 이 폴더의 코드가 엔진을 참조하는 한 방향이다. `App`은 `SignalHunter`, `Editor`는 `SignalHunter.Editor` 어셈블리로 컴파일하므로 엔진이 이 폴더를 참조하면 컴파일되지 않는다. 검증이 켜고 끄는 검증 모드와 가이드는 엔진의 `IVerifiableFrontEnd`로 내준다.
 - 성장·충전 횟수·도감·보상 정책은 `SignalHunterApp`과 `Settings/Catalog.asset`이 담당한다. 실제 몰이와 전투는 엔진의 기능을 재사용한다.
 - 두더지 몰이 씬(`../MoleHunt/Scenes/MoleHunt_Main.unity`)과 동시에 로드하지 않는다. 카메라·오디오·초상화 등 세션 서비스는 활성 게임 하나를 전제로 한다.
 
@@ -44,6 +44,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | `SignalPresentation.cs` | 카탈로그에 연결한 UI·음원 조회 |
 | `SignalSkin.cs` | 이 게임의 스킨: 패널, 버튼, 색 |
 | `SignalAudio.cs` | 메뉴·전투 효과음과 음악 |
+| `SignalNames.cs` | 화면이 이름으로 찾는 효과음(`SignalSound`)과 아이콘(`SignalIconId`)의 이름 상수 |
 | `ProgressStore.cs` | 진행도를 JSON 파일로 읽고 쓰기 (아래 "저장") |
 | `SignalHunterCatalog.cs`, `*Definition.cs`, `MaterialAsset.cs` | 데이터 에셋의 형식 |
 

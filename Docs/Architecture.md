@@ -1,6 +1,6 @@
 # 설계 개요
 
-이 저장소의 코드가 어떻게 나뉘어 있고 왜 그렇게 나눴는지를 설명합니다. 폴더와 클래스 이름은 2026-11-27 기준입니다.
+이 저장소의 코드가 어떻게 나뉘어 있고 왜 그렇게 나눴는지를 설명합니다. 폴더와 클래스 이름은 2026-12-04 기준입니다.
 
 ## 한눈에 보기
 
@@ -10,7 +10,7 @@
 Games/SignalHunter ──┐
   메뉴, 성장, 도감,     │ 참조
   제작, 진행도 저장      ▼
-                    Engine (네임스페이스 ArHunt)
+                    Engine (어셈블리 ArHunt.Engine)
 Games/MoleHunt ────▶   App      플레이 세션과 그 부품
   씬과 데이터만           Input    AR, 깊이, 손동작, 음성, 터치
                         Output   화면, 3D 표시, 소리, 진동, 기록
@@ -25,16 +25,25 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 화살표는 "아는 방향"입니다. 게임은 엔진을 알고, 엔진은 Core를 압니다. 반대 방향은 없습니다.
 
 - **Core는 엔진의 나머지를 참조할 수 없습니다.** 별도 어셈블리(`ArHunt.Core`)로 컴파일하기 때문에, 규칙 코드가 화면이나 AR 코드를 부르면 컴파일이 되지 않습니다.
-- **엔진은 게임을 모릅니다.** 엔진의 실행 코드에는 `SignalHunter`라는 이름이 나오지 않습니다. 게임이 인터페이스와 연결점을 통해 자기를 끼워 넣습니다(아래 "게임과 엔진의 경계").
+- **엔진은 게임을 참조할 수 없습니다.** 엔진의 나머지(`ArHunt.Engine`)와 시그널 헌터(`SignalHunter`)도 어셈블리가 따로여서, 엔진 코드가 게임의 클래스를 부르면 컴파일이 되지 않습니다. 게임이 인터페이스와 연결점을 통해 자기를 끼워 넣습니다(아래 "게임과 엔진의 경계").
+- **에디터 코드도 같은 방향입니다.** 엔진의 에디터 코드(`ArHunt.Engine.Editor`)를 각 게임의 에디터 코드(`SignalHunter.Editor`, `MoleHunt.Editor`)가 참조하고, 반대는 없습니다.
+
+| 어셈블리 | 폴더 | 참조하는 것 |
+|---|---|---|
+| `ArHunt.Core` | `Engine/Scripts/Core` | 없음 |
+| `ArHunt.Engine` | `Engine/Scripts`의 나머지, `Engine/ARRig/Scripts` | Core |
+| `SignalHunter` | `Games/SignalHunter/App` | Core, Engine |
+| `ArHunt.Engine.Editor` | `Engine/Editor` | Core, Engine |
+| `SignalHunter.Editor`, `MoleHunt.Editor` | 각 게임의 `Editor` | Core, Engine, 엔진 에디터(시그널 헌터는 자기 게임 코드도) |
 
 | 위치 | 파일 수 | 줄 수 | 내용 |
 |---|---|---|---|
-| `Engine/Scripts/Core` | 59 | 약 12,500 | 규칙 |
-| `Engine/Scripts/App` | 19 | 약 4,200 | 플레이 세션 |
-| `Engine/Scripts/Input` | 16 | 약 4,800 | 입력 |
-| `Engine/Scripts/Output` | 47 | 약 12,300 | 출력 |
-| `Engine/Scripts/Combat` | 14 | 약 1,700 | 전투 데이터와 진행 |
-| `Games/SignalHunter/App` | 23 | 약 6,800 | 시그널 헌터 |
+| `Engine/Scripts/Core` | 63 | 약 12,900 | 규칙 |
+| `Engine/Scripts/App` | 23 | 약 4,500 | 플레이 세션 |
+| `Engine/Scripts/Input` | 19 | 약 5,000 | 입력 |
+| `Engine/Scripts/Output` | 55 | 약 13,400 | 출력 |
+| `Engine/Scripts/Combat` | 14 | 약 1,800 | 전투 데이터와 진행 |
+| `Games/SignalHunter/App` | 41 | 약 9,200 | 시그널 헌터 |
 
 줄 수는 서식을 정리한 뒤의 값입니다(한 줄에 한 문장, 줄 폭 120자).
 
@@ -50,6 +59,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | `Input` | 입력 요청의 대기열, 일시정지 사유, 음성 단어 판정 | `HuntInputQueue`, `GamePauseState`, `KeywordSpotter` |
 | `Progress` | 경험치와 레벨, 충전 횟수, 드랍, 제작, 장비 | `PlayerProgress`, `ActionCharges`, `LootTable` |
 | `Quests`, `Inventory`, `Records` | 퀘스트 선정과 판정, 몰이 가방, 기록 한 건의 형식 | `QuestSet`, `HuntInventory`, `RoundRecord` |
+
+땅속 몬스터의 움직임(`HuntSimulation`)은 상태 기계 하나라서 클래스는 하나로 두고, 파일을 나눴습니다: 상태와 시간 진행, 놀람과 유인(`HuntSimulation.Stimuli.cs`), 장애물(`HuntSimulation.Obstacles.cs`). 어느 굴로 갈 수 있는지 고르는 일은 상태를 바꾸지 않는 질의여서 별도 클래스 `HuntRouteChoice`로 뺐습니다.
 
 규칙을 이렇게 떼어 둔 덕분에 카메라도 씬도 없이 편집 모드에서 검증할 수 있습니다. 몰이 한 판을 시간만 흘려 돌려 보거나, 저장 파일을 일부러 깨뜨려 복구를 확인하는 검사가 그렇게 돕니다.
 
@@ -96,7 +107,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 | `IHuntResultFrontEnd` | 몰이 결과 화면 |
 | `ISettingsFrontEnd` | 설정 팝업 |
 
-구현하지 않은 화면은 엔진의 기본 화면이 그려집니다. 시그널 헌터의 `SignalHunterApp`은 넷을 모두 구현합니다. 두더지 몰이는 하나도 구현하지 않으며, 엔진의 기본 화면이 곧 그 게임의 화면입니다.
+구현하지 않은 화면은 엔진의 기본 화면이 그려집니다. 시그널 헌터의 `SignalHunterApp`은 넷을 모두 구현합니다. 검증이 켜고 끄는 것(저장을 쓰지 않는 검증 모드, 가이드)은 다섯 번째 인터페이스 `IVerifiableFrontEnd`로 받습니다. 엔진의 검증 기반은 게임의 클래스 이름 대신 이 인터페이스를 봅니다. 두더지 몰이는 하나도 구현하지 않으며, 엔진의 기본 화면이 곧 그 게임의 화면입니다.
 
 **2. 정책을 묻는 연결점**
 
@@ -113,7 +124,7 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 
 시그널 헌터는 시작할 때 자기 규칙 객체 하나를 세션에 넘기고 이벤트를 구독합니다(`SignalHunterRules.cs`, `SignalHunterProgress.cs`의 `InitializeProgress`). 예를 들어 "AP가 남아 있을 때만 탐험 시작"은 엔진이 아니라 게임이 답합니다. 검증은 `GameRulesOverride`로 결정 하나만 고정하고 나머지는 실제 게임 규칙에 그대로 묻습니다.
 
-게임마다 다른 값은 데이터에도 있습니다. `GameIdentity` 에셋이 게임 이름, 저장 폴더, 설정 키, Android 패키지를 갖고, 각 게임의 `Settings/GameSettings.asset`이 밸런스 데이터의 출발점입니다.
+게임마다 다른 값은 데이터에도 있습니다. 게임마다 하나씩 있는 `GameIdentity` 에셋(`SignalHunterIdentity`, `MoleHuntIdentity`)이 게임 이름, 저장 폴더, 설정 키, Android 패키지를 갖고, 각 게임의 `Settings/GameSettings.asset`이 밸런스 데이터의 출발점입니다.
 
 ## 한 번의 탐험이 지나가는 길
 
@@ -175,7 +186,8 @@ Games/MoleHunt ────▶   App      플레이 세션과 그 부품
 - **메뉴 간 공유 상태가 남아 있습니다.** `SignalHunterApp`에서 현재 페이지, 선택한 탭, 알림 문구를 여러 화면이 함께 씁니다.
 - **검증 스크립트 일부가 비공개 멤버를 이름으로 찾습니다.** 이름을 바꾸면 컴파일러가 아니라 검증이 알려 줍니다.
 - **이름과 내용이 다른 ID가 있습니다.** 시그널 헌터의 몬스터 ID는 `grass_mole`처럼 두더지 시절의 것입니다. 저장 파일에 남는 값이라 바꾸지 않았고, 대응표를 시그널 헌터 README에 두었습니다.
-- **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다.
+- **`MoleHunt`라는 저장 폴더와 설정 키, `com.molehunt.voice`라는 Java 패키지**도 같은 이유로 그대로입니다. 저장 폴더와 설정 키는 엔진 코드가 아니라 두더지 몰이의 `MoleHuntIdentity` 에셋에 적혀 있습니다.
+- **`HuntSimulation`과 `FlowHud`는 파일을 나눴지만 클래스는 여전히 하나씩입니다.** 경로 선택(`HuntRouteChoice`)과 기본 설정 팝업(`SettingsCard`)만 별도 클래스로 뺐습니다. 나머지는 같은 상태를 함께 읽고 쓰는 코드라 파일 단위로만 나눴습니다.
 
 ## 더 읽을 것
 

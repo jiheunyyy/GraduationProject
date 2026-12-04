@@ -21,9 +21,11 @@
 | `Scripts/Output/Audio`, `Haptics`, `Diagnostics`, `Records` | 음향·진동·진단·저장 |
 | `Editor/Build`, `Inspectors`, `Setup`, `Verification` | 빌드 준비·Inspector·검증 설정·규칙 검증. 두더지 씬 구성과 APK 빌드는 `../Games/MoleHunt/Editor` |
 
+코드는 어셈블리 세 개로 컴파일합니다: `Scripts/Core`는 `ArHunt.Core`, `Scripts`의 나머지는 `ArHunt.Engine`, `Editor`는 `ArHunt.Engine.Editor`입니다. 게임의 코드는 게임마다 따로인 어셈블리에 있어, 엔진에서 게임의 클래스를 부르면 컴파일이 되지 않습니다.
+
 `Scripts/Core`는 `ArHunt.Core` 어셈블리로 따로 컴파일합니다. 규칙만 두는 곳이라 씬에 붙는 컴포넌트(MonoBehaviour)는 넣지 않으며, 어셈블리 경계 때문에 Core의 코드는 그 바깥의 입력·출력·세션 코드를 참조할 수 없습니다. `BossBattle` 계열 이름의 코드도 일반몹과 보스가 공유합니다.
 
-가장 큰 클래스 `HuntSession`은 한 클래스를 여러 파일로 나눠 두었습니다. 사냥 화면은 `HuntHud`가 폰 화면과 PC 화면 가운데 하나에 넘기며, 화면마다 클래스가 따로 있습니다.
+가장 큰 클래스 `HuntSession`은 한 클래스를 여러 파일로 나눠 두었습니다. `HuntSimulation`(상태와 시간 진행, `.Stimuli`, `.Obstacles`)과 `FlowHud`(흐름, `.Preparation`)도 같은 방식이며, 경로 선택은 `HuntRouteChoice`, 기본 설정 팝업은 `SettingsCard`라는 별도 클래스입니다. 사냥 화면은 `HuntHud`가 폰 화면과 PC 화면 가운데 하나에 넘기며, 화면마다 클래스가 따로 있습니다.
 
 | 클래스 | 파일 | 담은 것 |
 |---|---|---|
@@ -147,7 +149,9 @@
 
 2026-11-26에 `Shared` 폴더를 이곳으로 합쳤습니다.
 
-- `Scripts/App/GameIdentity.cs`: 게임별 이름·저장 폴더·설정 키·Android 패키지를 담는 에셋 정의입니다.
+- `Scripts/App/GameIdentity.cs`: 게임별 이름·저장 폴더·설정 키·Android 패키지를 담는 에셋 정의입니다. 두 게임이 각자 에셋을 가지며, 에셋이 없는 임시 씬은 `ArHunt`라는 이름을 씁니다. 같은 파일의 `IVerifiableFrontEnd`는 검증이 프런트엔드에서 켜고 끄는 것(검증 모드, 가이드)을 정합니다.
+- `Scripts/Output/EngineResources.cs`: 엔진이 이름으로 찾는 글꼴과 셰이더의 이름을 한곳에 모은 상수입니다.
+- `Scripts/App/HuntPlatform.cs`: 기기별 차이를 묻는 곳입니다. 카메라 영상을 읽는지(`ReadsCameraImage`)도 여기에 묻습니다.
 - `Scripts/Output/UI/ScaledGui.cs`: 해상도에 맞게 크기를 조절하는 UI 도우미입니다. `Resources/Fonts`의 Noto Sans CJK KR 글꼴을 함께 배포하며, 글꼴의 SIL Open Font License는 같은 폴더의 LICENSE.txt에 보관합니다.
 - `Editor/Build/AndroidPermissions.cs`: Android 빌드 시 매니페스트에 진동(`VIBRATE`)과 마이크(`RECORD_AUDIO`) 권한을 추가합니다. 음성 인식은 Unity Microphone API를 쓰지 않아 Unity가 마이크 권한을 자동으로 넣지 않습니다.
 

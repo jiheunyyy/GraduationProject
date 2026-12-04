@@ -8,6 +8,7 @@
 |---|---|
 | `Scenes/MoleHunt_Main.unity` | 실행 씬 |
 | `Settings/GameSettings.asset` | 이 게임의 설정이 시작되는 곳. 아래 폴더의 데이터가 여기에 연결됩니다 |
+| `Settings/MoleHuntIdentity.asset` | 게임 이름, 저장 폴더, 설정 키, Android 패키지 |
 | `Settings/Monsters`, `Spells`, `Items`, `Quests`, `Objects`, `Input` | 몰이 대상과 보스, 마법, 아이템, 퀘스트, 터치 오브젝트, 손 인식 설정 |
 | `Icon` | 앱 아이콘 |
 | `Editor` | 씬을 처음 만든 도구(`MoleHuntSceneSetup`)와 APK 빌드(`MoleHuntAndroidBuild`) |
@@ -27,5 +28,7 @@
 
 - 저장 폴더 `persistentDataPath/MoleHunt`와 설정 키 `MoleHunt.*`
 - Android 패키지 `com.graduationproject.molehunt.prototype`
+
+이 값들은 `Settings/MoleHuntIdentity.asset`에 있고, 씬의 `HuntSession`이 이 에셋을 가리킵니다. 엔진 코드에 남은 두더지 시절 이름은 음성 인식 Java 플러그인의 패키지(`com.molehunt.voice`) 하나입니다.
 
 두 게임의 저장 위치와 키를 나란히 놓은 표는 [시그널 헌터 README의 "저장"](../SignalHunter/README.md#저장)에 있습니다.
