@@ -98,10 +98,10 @@ namespace ArHunt
         static void DrawHeadline(HuntSession app, RoundResult result, Rect card, float x, float cw)
         {
             // Caught mole sways dizzily; a mole that got away hops and waves.
-            if (MonsterPortrait.Instance)
-                MonsterPortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
+            if (app.Portrait)
+                app.Portrait.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
             // The enlarged portrait (slot x Spread) must sit wholly inside the card so moving arms are never cut off.
-            CozyGui.Mole(new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
+            CozyGui.Mole(app.Portrait, new Rect(card.center.x - 55, card.y + 67, 110, 110), card);
             CozyGui.Title(
                 new Rect(x, card.y + 228, cw, 48),
                 result.Won ? app.Text.result.won : app.Text.result.ended,

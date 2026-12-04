@@ -159,6 +159,9 @@ namespace ArHunt
         public BossBattleController Boss { get; private set; }
         HuntTargetSelection targetSelection;
         public MonsterDefinition ActiveHuntMonster => targetSelection?.Current;
+
+        /// <summary>The hunt target's animated portrait, which the screens of a hunt draw (CozyGui.Mole).</summary>
+        public MonsterPortrait Portrait { get; private set; }
         public CapturedEncounter Capture { get; } = new CapturedEncounter();
 
         /// <summary>Where the controls a product's guide may point at are on the screen now.</summary>

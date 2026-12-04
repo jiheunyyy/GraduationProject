@@ -230,18 +230,12 @@ namespace SignalHunter
                     return;
                 }
                 CozyGui.BlockWorldInput(new Rect(0, 0, w, h));
-                bool inert = CozyGui.Inert;
-                CozyGui.Inert = false;
-                try
+                using (CozyGui.InertScope(false))
                 {
                     if (guideStep < 0)
                         DrawGuideCard(w, h);
                     else
                         DrawGuideSpot(w, h);
-                }
-                finally
-                {
-                    CozyGui.Inert = inert;
                 }
                 var e = Event.current;
                 if (
@@ -298,7 +292,7 @@ namespace SignalHunter
         void DrawGuideCard(float w, float h)
         {
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), GuideVeil, 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), GuideVeil, 0);
             // As tall as its words: two lines as a rule, more where a guide has more to say.
             float words = Mathf.Max(52, CozyGui.TextHeight(guide.body, w - 56 - 44, 18)),
                 tall = 88 + words + 56;

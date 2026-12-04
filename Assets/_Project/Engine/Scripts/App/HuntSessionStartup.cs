@@ -73,8 +73,8 @@ namespace ArHunt
                 desktopInput.Initialize(settings, Frame);
             boardView.SetViewer(ViewerCamera.transform);
             boardView.HoleLift = !Platform.HasArCamera || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
-            var portrait = gameObject.AddComponent<MonsterPortrait>();
-            targetSelection = new HuntTargetSelection(settings, boardView, portrait);
+            Portrait = gameObject.AddComponent<MonsterPortrait>();
+            targetSelection = new HuntTargetSelection(settings, boardView, Portrait);
             boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
         }
 

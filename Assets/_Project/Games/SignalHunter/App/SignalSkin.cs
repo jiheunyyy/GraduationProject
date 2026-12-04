@@ -24,6 +24,12 @@ namespace SignalHunter
             ControlHeight = 52;
         /// <summary>The dark veil a popup lays over the page under it.</summary>
         public static readonly Color Scrim = new Color(.13f, .08f, .05f, .7f);
+
+        /// <summary>The same veil, dark enough that a busy page under it does not show through a popup's words.</summary>
+        public static readonly Color DeepScrim = new Color(.13f, .08f, .05f, .84f);
+
+        /// <summary>Words and icons on a button that cannot be pressed.</summary>
+        public static readonly Color DisabledInk = new Color(1, 1, 1, .85f);
         public static readonly Color Ink = new Color32(74, 52, 32, 255),
             InkSoft = new Color32(132, 104, 76, 255);
         public static readonly Color Light = new Color32(255, 246, 224, 255),
@@ -41,6 +47,14 @@ namespace SignalHunter
             GreyTint = new Color(.66f, .7f, .78f);
         static readonly Color SelectedTint = new Color(1f, .88f, .56f),
             DimIcon = new Color(.7f, .66f, .6f, .5f);
+
+        // A pressed button's face and a pressed icon darken by these; an icon button's picture has this shadow.
+        static readonly Color PressedTint = new Color(.92f, .92f, .92f, 1),
+            PressedIconTint = new Color(.85f, .85f, .85f, 1),
+            IconShadow = new Color(.2f, .12f, .06f, .35f);
+
+        // Multiplied into a panel's tint when its art is missing and a plain box stands in.
+        static readonly Color PlainPanelTint = new Color(.8f, .7f, .5f, 1);
         static readonly Dictionary<string, GUIStyle> styles = new Dictionary<string, GUIStyle>();
 
         static SignalPresentation assets;
@@ -67,7 +81,7 @@ namespace SignalHunter
             var style = Slice(name, horizontal, top, bottom);
             if (!style.normal.background)
             {
-                CozyGui.Box(rect, tint * new Color(.8f, .7f, .5f, 1), 8);
+                CozyGui.Box(rect, tint * PlainPanelTint, 8);
                 return;
             }
             var color = GUI.color;
@@ -251,17 +265,17 @@ namespace SignalHunter
             bool clicked = CozyGui.Clickable(rect, enabled, out bool hot);
             var top = new Rect(rect.x, rect.y + (hot ? 2 : 0), rect.width, rect.height);
             Color tint =
-                !enabled ? new Color(GreyTint.r, GreyTint.g, GreyTint.b, .75f)
+                !enabled ? CozyGui.Faded(GreyTint, .75f)
                 : tone == Tone.Gold ? GoldTint
                 : tone == Tone.Red ? RedTint
                 : tone == Tone.Grey ? GreyTint
                 : Color.white;
             if (hot && enabled)
-                tint *= new Color(.92f, .92f, .92f, 1);
+                tint *= PressedTint;
             Draw(top, "button", 8, 8, 12, tint);
             // Parchment and gold faces carry dark ink. Red and grey carry light text.
             Color content =
-                !enabled ? new Color(1, 1, 1, .85f)
+                !enabled ? DisabledInk
                 : tone == Tone.Gold || tone == Tone.Wood ? Ink
                 : Light;
             // The art's bottom lip is not part of the face: centre the label above it.
@@ -308,15 +322,11 @@ namespace SignalHunter
             );
             float sink = hot ? 2 : 0;
             // A dark copy underneath keeps the icon readable on wood and parchment alike.
-            CozyIcons.Draw(
-                new Rect(rect.x, rect.y + sink + 2, rect.width, rect.height),
-                icon,
-                new Color(.2f, .12f, .06f, .35f)
-            );
+            CozyIcons.Draw(new Rect(rect.x, rect.y + sink + 2, rect.width, rect.height), icon, IconShadow);
             CozyIcons.Draw(
                 new Rect(rect.x, rect.y + sink, rect.width, rect.height),
                 icon,
-                hot ? color * new Color(.85f, .85f, .85f, 1) : color
+                hot ? color * PressedIconTint : color
             );
             if (clicked)
                 SignalAudio.Play(icon == CozyIcon.Close || icon == CozyIcon.Back ? SignalSound.Back : SignalSound.Click);
@@ -326,7 +336,7 @@ namespace SignalHunter
         /// <summary>The arrow that leaves a page: outlined, because it stands on the scenery.</summary>
         public static bool Back(Rect rect)
         {
-            bool clicked = CozyGui.BareIconButton(rect, CozyIcon.Back, true, 10, Light, new Color32(64, 40, 28, 255));
+            bool clicked = CozyGui.BareIconButton(rect, CozyIcon.Back, true, 10, Light, TitleOutline);
             if (clicked)
                 SignalAudio.Play(SignalSound.Back);
             return clicked;
@@ -573,7 +583,7 @@ namespace SignalHunter
                 return Button(rect, label, tone, enabled, size);
             bool clicked = Button(rect, "", tone, enabled, size);
             Color content =
-                !enabled ? new Color(1, 1, 1, .85f)
+                !enabled ? DisabledInk
                 : tone == Tone.Gold || tone == Tone.Wood ? Ink
                 : Light;
             // A control-height button has just enough room for the icon at twice its pixel size; less margin keeps it there.

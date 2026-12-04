@@ -52,17 +52,9 @@ namespace SignalHunter
                 // Settings (the gear) pauses the fight and opens over it; the battle under it takes no input.
                 if (Event.current.type == EventType.Repaint)
                     PlayBattleSounds(battle);
-                bool settings = session.FlowHud.SettingsOpen,
-                    inert = CozyGui.Inert;
-                CozyGui.Inert = inert || settings;
-                try
-                {
+                bool settings = session.FlowHud.SettingsOpen;
+                using (CozyGui.InertScope(CozyGui.Inert || settings))
                     DrawBattleScreen(battle, CozyGui.Width, CozyGui.Height);
-                }
-                finally
-                {
-                    CozyGui.Inert = inert;
-                }
                 DrawBattleIntro(battle, CozyGui.Width, CozyGui.Height);
                 if (settings)
                     session.FlowHud.DrawSettingsPopup(CozyGui.Width, CozyGui.Height);
@@ -171,14 +163,9 @@ namespace SignalHunter
             return id != null && spellAssets.TryGetValue(id, out var found) ? found : null;
         }
 
-        static readonly Color[] FingerColors =
-        {
-            Color.yellow,
-            Color.cyan,
-            Color.green,
-            new Color(1, .55f, .15f),
-            Color.magenta,
-        };
+        // One colour a finger in the hand trace: thumb, index, middle, ring, little.
+        static readonly Color Orange = new Color(1, .55f, .15f);
+        static readonly Color[] FingerColors = { Color.yellow, Color.cyan, Color.green, Orange, Color.magenta };
 
         void DrawHandTrace(float w, float h, float labelY)
         {
@@ -533,7 +520,7 @@ namespace SignalHunter
             );
             if (Catalog.chargesEnabled)
             {
-                Color ink = enabled ? SignalSkin.Ink : new Color(1, 1, 1, .85f);
+                Color ink = enabled ? SignalSkin.Ink : SignalSkin.DisabledInk;
                 CozyGui.Title(
                     new Rect(rect.x, rect.y + 9, rect.width, 30),
                     label,

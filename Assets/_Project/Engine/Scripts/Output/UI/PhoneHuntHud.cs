@@ -10,6 +10,10 @@ namespace ArHunt
     /// </summary>
     public sealed class PhoneHuntHud
     {
+        // The soft disc behind the mark that pops up when an object lures or scares the target.
+        static readonly Color LureGlow = new Color(.05f, .3f, .1f, .3f),
+            ScareGlow = new Color(.4f, .08f, .05f, .3f);
+
         readonly HuntDebugReport debugReport;
         readonly ObstacleNotice obstacleNotice;
         readonly ReactionFeedbackState reactionFeedback;
@@ -44,12 +48,13 @@ namespace ArHunt
         {
             var sim = app.Simulation;
             var round = app.Round;
-            if (MonsterPortrait.Instance)
+            var portrait = app.Portrait;
+            if (portrait)
             {
-                MonsterPortrait.Instance.Startled = sim != null && sim.State == TargetState.Startled;
-                MonsterPortrait.Instance.Calm = true;
-                MonsterPortrait.Instance.Still = false;
-                MonsterPortrait.Instance.Moving = sim != null && sim.Moving && !app.GameplayPaused;
+                portrait.Startled = sim != null && sim.State == TargetState.Startled;
+                portrait.Calm = true;
+                portrait.Still = false;
+                portrait.Moving = sim != null && sim.Moving && !app.GameplayPaused;
             }
             if (sim == null)
                 return; // preparation screens belong to FlowHud
@@ -70,7 +75,7 @@ namespace ArHunt
             if (app.Torch.ScreenAlpha > 0)
             {
                 var saved = GUI.color;
-                GUI.color = new Color(1, 1, .85f, app.Torch.ScreenAlpha);
+                GUI.color = CozyGui.Faded(CozyGui.Shades.TorchFlash, app.Torch.ScreenAlpha);
                 GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
                 GUI.color = saved;
             }
@@ -81,7 +86,7 @@ namespace ArHunt
         {
             var card = new Rect(w * .5f - 160, CozyGui.SafeTop, 320, 124);
             CozyGui.Card(card);
-            CozyGui.Mole(new Rect(card.x + 20, card.center.y - 42, 84, 84), card);
+            CozyGui.Mole(app.Portrait, new Rect(card.x + 20, card.center.y - 42, 84, 84), card);
             CozyGui.Numbers(
                 new Rect(card.x + 130, card.y + 8, 170, 66),
                 Mathf.CeilToInt(round.Remaining).ToString(),
@@ -177,7 +182,7 @@ namespace ArHunt
             CozyGui.Card(CozyGui.HeaderFrameRect(w, top));
             // Body slot centred on the bar height; only the flapping arms may reach past the card.
             float slot = 52;
-            CozyGui.Mole(new Rect(bar.x + 10, bar.center.y - slot * .5f, slot, slot), bar);
+            CozyGui.Mole(app.Portrait, new Rect(bar.x + 10, bar.center.y - slot * .5f, slot, slot), bar);
             bool tired = sim.Breath <= app.settings.exhaustedThreshold;
             float x = bar.x + 72,
                 bw = bar.xMax - 18 - x;
@@ -198,7 +203,7 @@ namespace ArHunt
                     4,
                     breath.height + 8
                 ),
-                new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .35f)
+                CozyGui.Faded(CozyGui.Ink, .35f)
             );
             CozyGui.Numbers(
                 new Rect(breath.xMax + 6, rows + 4, 58, 36),
@@ -269,10 +274,7 @@ namespace ArHunt
                 float pop = age < .25f ? Mathf.SmoothStep(.4f, 1.15f, age / .25f) : 1 + .04f * Mathf.Sin(age * 10);
                 float d = 76 * pop;
                 var c = new Vector2(w * .5f, h * .36f);
-                CozyGui.Circle(
-                    new Rect(c.x - d * .5f - 8, c.y - d * .5f, d + 16, d + 16),
-                    lure ? new Color(.05f, .3f, .1f, .3f) : new Color(.4f, .08f, .05f, .3f)
-                );
+                CozyGui.Circle(new Rect(c.x - d * .5f - 8, c.y - d * .5f, d + 16, d + 16), lure ? LureGlow : ScareGlow);
                 CozyGui.Circle(new Rect(c.x - d * .5f - 8, c.y - d * .5f - 8, d + 16, d + 16), Color.white);
                 CozyGui.Circle(new Rect(c.x - d * .5f, c.y - d * .5f, d, d), reactionColor);
                 CozyIcons.Draw(new Rect(c.x - d * .3f, c.y - d * .3f, d * .6f, d * .6f), CozyIcon.Alert, Color.white);

@@ -61,7 +61,7 @@ public static class VerifyFieldMainLight
                 {
                     for (int i = 0; i < 12; i++)
                     {
-                        MonsterPortrait.Instance.Use();
+                        app.Portrait.Use();
                         await Task.Delay(30);
                     }
                 }

@@ -18,7 +18,6 @@ namespace ArHunt
         /// <summary>Render layer of the portrait model; the field light (FieldLighting) excludes it.</summary>
         public const int Layer = 29;
         const int Size = 384;
-        public static MonsterPortrait Instance { get; internal set; }
         public RenderTexture Texture { get; private set; }
 
         /// <summary>Startled: in the play HUD the mole freezes (no flapping, no breathing).</summary>
@@ -56,7 +55,12 @@ namespace ArHunt
         Vector3 originalScale;
         public float DisplaySpread => framing != null && framing.customFraming ? 1 : Spread;
 
-        public void Initialize(GameObject prefab, MonsterPortraitSettings configuration = null, bool register = true)
+        /// <param name="hud">
+        /// The hunt's own portrait (HuntSession.Portrait): its model stands far under the field and brings the
+        /// portrait layer's light. Any other (a row of a product's codex) stands where its object is and is lit by
+        /// that light.
+        /// </param>
+        public void Initialize(GameObject prefab, MonsterPortraitSettings configuration = null, bool hud = true)
         {
             if (root)
             {
@@ -75,13 +79,11 @@ namespace ArHunt
             MaxReach = 0;
             framing = configuration == null ? new MonsterPortraitSettings() : configuration.Copy();
             framing.Validate(prefab);
-            if (register)
-                Instance = this;
             if (!prefab)
                 return;
             root = new GameObject("UI mole portrait").transform;
             root.SetParent(transform, false);
-            root.position = register ? new Vector3(0, -500, 0) : transform.position;
+            root.position = hud ? new Vector3(0, -500, 0) : transform.position;
             model = Instantiate(prefab, root, false).transform;
             model.localPosition = Vector3.zero;
             model.localRotation = Quaternion.identity;
@@ -114,14 +116,14 @@ namespace ArHunt
             portraitCamera.farClipPlane = 50;
             portraitCamera.cullingMask = 1 << Layer;
             portraitCamera.clearFlags = CameraClearFlags.SolidColor;
-            portraitCamera.backgroundColor = new Color(0, 0, 0, 0);
+            portraitCamera.backgroundColor = Color.clear;
             portraitCamera.targetTexture = Texture;
             portraitCamera.depth = -50;
             portraitCamera.allowHDR = false;
             Fit();
-            // Codex previews reuse the registered HUD portrait's light. Directional lights affect
+            // Codex previews reuse the hunt portrait's light. Directional lights affect
             // every portrait on this layer, so adding one per row would multiply their brightness.
-            if (register)
+            if (hud)
             {
                 var light = new GameObject("UI mole light").AddComponent<Light>();
                 light.transform.SetParent(root, false);
@@ -304,8 +306,6 @@ namespace ArHunt
 
         void OnDestroy()
         {
-            if (Instance == this)
-                Instance = null;
             if (Texture)
             {
                 Texture.Release();

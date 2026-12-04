@@ -7,21 +7,19 @@ namespace ArHunt
     /// <summary>The three preparation steps: looking around (scan), the word to scare with, and the start.</summary>
     public sealed partial class FlowHud
     {
+        // The disc behind the microphone that swells with the voice.
+        static readonly Color MicrophoneHalo = new Color(1, 1, 1, .85f);
+
         void DrawPreparation(float w, float h)
         {
             int step = Step;
             // Same frame as the play status bar: the card spans exactly the settings and debug buttons on the right.
             var header = CozyGui.HeaderRect(w, CozyGui.SafeTop);
             // The steps stand on the header card; a skinned product makes that its dark bar.
-            CozyGui.OnDark = CozyGui.DarkCard(CozyGui.HeaderFrameRect(w, CozyGui.SafeTop));
-            try
+            using (CozyGui.DarkScope(CozyGui.DarkCard(CozyGui.HeaderFrameRect(w, CozyGui.SafeTop))))
             {
                 CozyGui.Steps(new Rect(header.x + 12, header.center.y - 28, header.width - 24, 56), StepNames, step);
                 DrawToolColumn(app, w, CozyGui.SafeTop, OpenSettings);
-            }
-            finally
-            {
-                CozyGui.OnDark = false;
             }
             // Under the header; the start card moves it below its quest toggle.
             fieldNoteTop = header.yMax + CozyGui.Gap;
@@ -211,7 +209,7 @@ namespace ArHunt
                 gap = 3;
             var bar = new Rect(rect.x, barY, rect.width, 16);
             float X(float value) => bar.x + bar.width * Mathf.Clamp01(value / max);
-            CozyGui.Box(bar, new Color32(236, 224, 196, 255));
+            CozyGui.Box(bar, CozyGui.Shades.Track);
             float fill = ScanReadiness.BarValue(area, prepared, target, rule, max);
             if (fill > 0)
                 CozyGui.Box(new Rect(bar.x, bar.y, Mathf.Max(16, X(fill) - bar.x), bar.height), CozyGui.Leaf);
@@ -247,8 +245,8 @@ namespace ArHunt
             CozyGui.Box(
                 pill,
                 heard ? CozyGui.Leaf
-                    : has ? new Color32(226, 243, 214, 255)
-                    : new Color32(240, 232, 214, 255)
+                    : has ? CozyGui.Shades.OwnFace
+                    : CozyGui.Shades.PlainFace
             );
             Color ink =
                 heard ? Color.white
@@ -304,7 +302,7 @@ namespace ArHunt
                 var centre = new Vector2(card.center.x, card.yMax - 66);
                 CozyGui.Circle(
                     new Rect(centre.x - pulse * .5f - 10, centre.y - pulse * .5f - 10, pulse + 20, pulse + 20),
-                    new Color(1, 1, 1, .85f)
+                    MicrophoneHalo
                 );
                 Color micFace = CozyGui.Skin?.MicrophoneFace(sensors.SpeechActive)
                     ?? (sensors.SpeechActive ? CozyGui.Leaf : CozyGui.Sun);

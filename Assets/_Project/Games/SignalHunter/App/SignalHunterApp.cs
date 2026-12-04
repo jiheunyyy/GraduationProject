@@ -331,6 +331,9 @@ namespace SignalHunter
         const float TitleDrop = .55f,
             TitleWash = .22f;
         static readonly Color TitleWashColor = new Color32(255, 246, 224, 255);
+
+        // The veil under the choice of a hunt, which opens over the home page.
+        static readonly Color HuntMenuScrim = new Color(.16f, .1f, .06f, .55f);
         float titleShown = -1,
             titleLeft = -1;
 
@@ -418,7 +421,7 @@ namespace SignalHunter
             }
             var color = TitleWashColor;
             color.a = t < 1 ? t : 2 - t;
-            CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), color, 0);
+            CozyGui.Box(CozyGui.Overscan(w, h), color, 0);
         }
 
         bool quitAsked;
@@ -517,7 +520,7 @@ namespace SignalHunter
                 return;
             }
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), SignalSkin.Scrim, 0);
             var panel = new Rect(48, (h - 212) * .5f, w - 96, 212);
             SignalSkin.Popup(panel);
             CozyGui.Title(
@@ -564,17 +567,10 @@ namespace SignalHunter
         public void DrawHome(float w, float h)
         {
             // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
-            bool inert = CozyGui.Inert;
-            if (celebrations.Showing || detailPopup.Showing || quitAsked || cameraGate.Refused || manualWindow.Open)
-                CozyGui.Inert = true;
-            try
-            {
+            bool modal =
+                celebrations.Showing || detailPopup.Showing || quitAsked || cameraGate.Refused || manualWindow.Open;
+            using (CozyGui.InertScope(CozyGui.Inert || modal))
                 DrawPage(w, h);
-            }
-            finally
-            {
-                CozyGui.Inert = inert;
-            }
             detailPopup.Draw(w, h);
             celebrations.DrawLevelUp(w, h);
             celebrations.DrawCrafted(w, h);
@@ -600,34 +596,37 @@ namespace SignalHunter
             // Home, inventory, codex and crafting are the four places of the bottom bar. The boss stages are a
             // step into a hunt: entered from home's hunt choice, left with "뒤로", and shown without the bar.
             int place = System.Array.IndexOf(BarPages, CurrentPage);
-            // The hunt choice is a modal: everything of home under it is drawn but takes no input.
-            bool inert = CozyGui.Inert;
-            CozyGui.Inert = inert || HuntMenuOpen;
-            if (place >= 0)
+            // The hunt choice is a modal: the bar and the status of home under it are drawn but take no input.
+            int picked = -1;
+            using (CozyGui.InertScope(CozyGui.Inert || HuntMenuOpen))
             {
-                float barTop = bottom - BarHeight;
-                session.Marks.Set(SignalGuides.MarkBar, new Rect(x, barTop, width, BarHeight));
-                int picked = SignalSkin.NavBar(
-                    new Rect(-4, barTop - 10, w + 8, h - barTop + 14),
-                    new Rect(x, barTop, width, BarHeight),
-                    BarLabels,
-                    BarIcons,
-                    place
-                );
-                if (picked >= 0 && picked != place)
+                if (place >= 0)
                 {
-                    CozyGui.Inert = inert;
-                    Navigate(BarPages[picked]);
-                    return;
+                    float barTop = bottom - BarHeight;
+                    session.Marks.Set(SignalGuides.MarkBar, new Rect(x, barTop, width, BarHeight));
+                    picked = SignalSkin.NavBar(
+                        new Rect(-4, barTop - 10, w + 8, h - barTop + 14),
+                        new Rect(x, barTop, width, BarHeight),
+                        BarLabels,
+                        BarIcons,
+                        place
+                    );
+                    if (picked == place)
+                        picked = -1;
+                    bottom = barTop - 22;
                 }
-                bottom = barTop - 22;
+                // Top: who you are and what you can spend. Under it: how far along you are. The scenery stays open
+                // in the middle, and the one large button within thumb reach opens the hunt choice in place.
+                if (picked < 0 && CurrentPage == Page.Home)
+                    DrawStatus(x, top, width);
+            }
+            if (picked >= 0)
+            {
+                Navigate(BarPages[picked]);
+                return;
             }
             if (CurrentPage == Page.Home)
             {
-                // Top: who you are and what you can spend. Under it: how far along you are. The scenery stays open
-                // in the middle, and the one large button within thumb reach opens the hunt choice in place.
-                DrawStatus(x, top, width);
-                CozyGui.Inert = inert;
                 session.Marks.Set(
                     SignalGuides.MarkHunt,
                     new Rect(x, bottom - SignalSkin.MainHeight, width, SignalSkin.MainHeight)
@@ -647,7 +646,6 @@ namespace SignalHunter
                     OpenHuntMenu();
                 return;
             }
-            CozyGui.Inert = inert;
             string title =
                 CurrentPage == Page.Inventory ? Words.home.inventory
                 : CurrentPage == Page.Codex ? Words.home.codex
@@ -857,7 +855,7 @@ namespace SignalHunter
             float height = pad + head + 10 + choice + (warn ? 10 + 52 : 0) + pad;
             var panel = new Rect(x, bottom - height, width, height);
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.16f, .1f, .06f, .55f), 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), HuntMenuScrim, 0);
             SignalSkin.Panel(panel);
             SignalSkin.Text(
                 new Rect(panel.x + pad, panel.y + pad, panel.width - pad * 2, head),

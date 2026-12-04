@@ -34,6 +34,10 @@ namespace ArHunt
         public static Rect CloseRect(Rect card) =>
             new Rect(card.xMax - Padding - ToolSize, card.y + Padding, ToolSize, ToolSize);
 
+        /// <summary>The whole screen and a margin past each edge: what a veil or a backdrop fills, so that no strip of
+        /// what lies under it shows at the border.</summary>
+        public static Rect Overscan(float width, float height) => new Rect(-20, -20, width + 40, height + 40);
+
         /// <summary>The built-in palette. The colours the screens use (below) are these, unless a product's skin answers with its own.</summary>
         public static class BuiltIn
         {
@@ -58,8 +62,118 @@ namespace ArHunt
                 DisabledDark = new Color32(196, 204, 197, 255);
         }
 
-        /// <summary>Set while drawing on a dark card (DarkCard): the palette answers with colours that read on it.</summary>
-        public static bool OnDark { get; set; }
+        /// <summary>
+        /// Colours with one meaning each that no skin changes: the shadows, washes and faces the screens lay over a
+        /// card or over the camera's picture. A screen names one of these or a constant of its own; none writes
+        /// numbers where it draws.
+        /// </summary>
+        public static class Shades
+        {
+            /// <summary>Under a card, under the crosshair, and behind text drawn straight on the camera's picture.</summary>
+            public static readonly Color CardShadow = new Color(0, 0, 0, .1f),
+                CrosshairShadow = new Color(0, 0, 0, .45f),
+                LabelShadow = new Color(0, 0, 0, .6f),
+                TextShadow = new Color(0, 0, 0, .85f);
+
+            /// <summary>The inner face of a glass panel (Glass).</summary>
+            public static readonly Color GlassFace = new Color(1, .97f, .89f, .78f);
+
+            /// <summary>The empty part of a bar that fills.</summary>
+            public static readonly Color Track = new Color32(236, 224, 196, 255);
+
+            /// <summary>A row or pill that is the player's own or already done, and one that is neither.</summary>
+            public static readonly Color OwnFace = new Color32(226, 243, 214, 255),
+                PlainFace = new Color32(240, 232, 214, 255);
+
+            /// <summary>Laid over a pressed cell of a dark bar.</summary>
+            public static readonly Color PressedWash = new Color(1, 1, 1, .14f);
+
+            /// <summary>
+            /// The screen's flash when the light is used, in play and in the PC and test screens; Faded gives it
+            /// the flash's strength.
+            /// </summary>
+            public static readonly Color TorchFlash = new Color(1, 1, .85f),
+                TestTorchFlash = new Color(1, 1, .8f);
+        }
+
+        /// <summary>The colour at another opacity (0 to 1).</summary>
+        public static Color Faded(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
+
+        /// <summary>
+        /// Everything this toolkit remembers between calls, in one place: the product's look, the two drawing modes,
+        /// the screen in reference units, and what the current event pass has queued. The rest of the class is
+        /// functions of it, and caches of the styles and textures they made.
+        /// </summary>
+        sealed class State
+        {
+            // The product's look (UseSkin, UseTypeface); the fonts are the shared ones until a product sets its own.
+            public ISkin skin;
+            public Font font,
+                headingFont,
+                numberFont;
+
+            // Screen pixels per design pixel row of a bitmap-style typeface (0: an outline font, any size is fine),
+            // and the scale the cached styles were made for.
+            public int pixelGrid;
+            public float styledScale;
+
+            // The drawing modes (DarkScope, InertScope).
+            public bool onDark,
+                inert;
+
+            // The screen in reference units (Begin).
+            public float scale = 1,
+                width,
+                height;
+
+            // The areas registered in the current event pass that must not pass a tap to the world.
+            public readonly List<Rect> blocks = new List<Rect>();
+            public int blockFrame = -1;
+            public EventType blockEvent;
+
+            // The portraits and scrims of the current repaint, drawn at End().
+            public readonly List<(MonsterPortrait portrait, Rect slot, Rect? clip)> portraits =
+                new List<(MonsterPortrait, Rect, Rect?)>();
+            public readonly List<(int below, Color color)> scrims = new List<(int, Color)>();
+        }
+
+        static readonly State state = new State();
+
+        /// <summary>
+        /// Puts the drawing modes back to what they were when the block that changed one ends, also when it throws.
+        /// </summary>
+        public readonly struct ModeScope : System.IDisposable
+        {
+            readonly bool onDark,
+                inert;
+
+            internal ModeScope(bool onDark, bool inert)
+            {
+                this.onDark = onDark;
+                this.inert = inert;
+            }
+
+            public void Dispose()
+            {
+                state.onDark = onDark;
+                state.inert = inert;
+            }
+        }
+
+        /// <summary>
+        /// True while drawing on a dark card (DarkCard): the palette answers with colours that read on it.
+        /// </summary>
+        public static bool OnDark => state.onDark;
+
+        /// <summary>
+        /// Draws the block as on a dark card, or not: <c>using (CozyGui.DarkScope(CozyGui.DarkCard(rect)))</c>.
+        /// </summary>
+        public static ModeScope DarkScope(bool onDark)
+        {
+            var scope = new ModeScope(state.onDark, state.inert);
+            state.onDark = onDark;
+            return scope;
+        }
 
         static Color Tone(Color builtIn) => Skin == null ? builtIn : Skin.Tone(builtIn, OnDark);
 
@@ -82,13 +196,6 @@ namespace ArHunt
         public static Color AlertRed => Tone(BuiltIn.AlertRed);
         public static Color Disabled => Tone(BuiltIn.Disabled);
         public static Color DisabledDark => Tone(BuiltIn.DisabledDark);
-        static Font font,
-            headingFont,
-            numberFont;
-
-        // Screen pixels per design pixel row of a bitmap-style typeface (0: an outline font, any size is fine).
-        static int pixelGrid;
-        static float styledScale;
         static Texture2D circle;
         static readonly Dictionary<int, GUIStyle> labels = new Dictionary<int, GUIStyle>();
 
@@ -96,21 +203,21 @@ namespace ArHunt
         static readonly int[] Radii = { 2, 4, 6, 8, 12 };
         static GUIStyle[] roundedStyles;
         public const float ReferenceWidth = 540;
-        public static float Scale { get; private set; } = 1;
-        public static float Width { get; private set; }
-        public static float Height { get; private set; }
+        public static float Scale => state.scale;
+        public static float Width => state.width;
+        public static float Height => state.height;
         public static float SafeTop => Mathf.Max(Margin, (Screen.height - Screen.safeArea.yMax) / Scale + Gap);
         public static float SafeBottom => Mathf.Max(Margin, Screen.safeArea.yMin / Scale + Gap);
 
         /// <summary>Sets the GUI matrix; returns the screen size in reference units (Width × Height).</summary>
         public static void Begin()
         {
-            if (!font)
-                font = Resources.Load<Font>(EngineResources.BodyFont);
-            if (!numberFont)
-                numberFont = Resources.Load<Font>(EngineResources.NumberFont);
-            if (!headingFont)
-                headingFont = Resources.Load<Font>(EngineResources.HeadingFont);
+            if (!state.font)
+                state.font = Resources.Load<Font>(EngineResources.BodyFont);
+            if (!state.numberFont)
+                state.numberFont = Resources.Load<Font>(EngineResources.NumberFont);
+            if (!state.headingFont)
+                state.headingFont = Resources.Load<Font>(EngineResources.HeadingFont);
             if (roundedStyles == null || !roundedStyles[0].normal.background)
             {
                 roundedStyles = new GUIStyle[Radii.Length];
@@ -124,13 +231,13 @@ namespace ArHunt
             if (!circle)
                 circle = MakeRounded(96, 48);
             // Portrait phones use the width; landscape/desktop keeps everything readable by the shorter side.
-            Scale = Mathf.Max(.1f, Mathf.Min(Screen.width, Screen.height * .62f) / ReferenceWidth);
-            Width = Screen.width / Scale;
-            Height = Screen.height / Scale;
+            state.scale = Mathf.Max(.1f, Mathf.Min(Screen.width, Screen.height * .62f) / ReferenceWidth);
+            state.width = Screen.width / Scale;
+            state.height = Screen.height / Scale;
             // Snapped sizes depend on the scale: a resized window gets fresh styles.
-            if (pixelGrid > 0 && !Mathf.Approximately(styledScale, Scale))
+            if (state.pixelGrid > 0 && !Mathf.Approximately(state.styledScale, Scale))
                 ClearStyles();
-            styledScale = Scale;
+            state.styledScale = Scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
         }
 
@@ -140,12 +247,12 @@ namespace ArHunt
         /// to a whole multiple of it on screen, so its pixels stay square.
         /// </summary>
         /// <summary>The product's typeface while one is set (null: the built-in fonts), for text drawn outside IMGUI.</summary>
-        public static Font Typeface => font;
+        public static Font Typeface => state.font;
 
         public static void UseTypeface(Font typeface, int grid = 0)
         {
-            font = headingFont = numberFont = typeface;
-            pixelGrid = typeface ? Mathf.Max(0, grid) : 0;
+            state.font = state.headingFont = state.numberFont = typeface;
+            state.pixelGrid = typeface ? Mathf.Max(0, grid) : 0;
             ClearStyles();
         }
 
@@ -189,24 +296,24 @@ namespace ArHunt
         }
 
         /// <summary>The running product's skin; null draws the built-in rounded shapes.</summary>
-        public static ISkin Skin { get; private set; }
+        public static ISkin Skin => state.skin;
 
-        public static void UseSkin(ISkin skin) => Skin = skin;
+        public static void UseSkin(ISkin skin) => state.skin = skin;
 
         static Rect Face(Rect button) =>
             Skin == null ? button : new Rect(button.x, button.y, button.width, button.height - Skin.ButtonLip);
 
         static int FontSize(int size)
         {
-            if (pixelGrid <= 0)
+            if (state.pixelGrid <= 0)
                 return size;
-            int steps = Mathf.Max(1, Mathf.RoundToInt(size * Scale / pixelGrid));
-            return Mathf.Max(1, Mathf.RoundToInt(steps * pixelGrid / Scale));
+            int steps = Mathf.Max(1, Mathf.RoundToInt(size * Scale / state.pixelGrid));
+            return Mathf.Max(1, Mathf.RoundToInt(steps * state.pixelGrid / Scale));
         }
 
         public static void End()
         {
-            DrawMoles();
+            DrawPortraits();
             GUI.matrix = Matrix4x4.identity;
         }
 
@@ -217,20 +324,16 @@ namespace ArHunt
         // buttons and card backgrounds do not, so UI containers register their area here during each event pass;
         // the touch router (which runs after every HUD) asks Covers() for the same pass. Plain Box/Circle never block:
         // the crosshair and other world cues are drawn with them.
-        static readonly List<Rect> blocks = new List<Rect>();
-        static int blockFrame = -1;
-        static EventType blockEvent;
-
         static void BeginBlockPass()
         {
             var e = Event.current;
             if (e == null)
                 return;
-            if (blockFrame != Time.frameCount || blockEvent != e.type)
+            if (state.blockFrame != Time.frameCount || state.blockEvent != e.type)
             {
-                blocks.Clear();
-                blockFrame = Time.frameCount;
-                blockEvent = e.type;
+                state.blocks.Clear();
+                state.blockFrame = Time.frameCount;
+                state.blockEvent = e.type;
             }
         }
 
@@ -238,22 +341,24 @@ namespace ArHunt
         public static void BlockWorldInput(Rect guiRect)
         {
             BeginBlockPass();
-            blocks.Add(new Rect(guiRect.x * Scale, guiRect.y * Scale, guiRect.width * Scale, guiRect.height * Scale));
+            state.blocks.Add(
+                new Rect(guiRect.x * Scale, guiRect.y * Scale, guiRect.width * Scale, guiRect.height * Scale)
+            );
         }
 
         /// <summary>Whether a top-left-origin screen pixel lies in a UI area registered in this event pass.</summary>
         public static bool Covers(Vector2 screenPixelTopLeft)
         {
             var e = Event.current;
-            if (e == null || blockFrame != Time.frameCount || blockEvent != e.type)
+            if (e == null || state.blockFrame != Time.frameCount || state.blockEvent != e.type)
                 return false;
-            foreach (var r in blocks)
+            foreach (var r in state.blocks)
                 if (r.Contains(screenPixelTopLeft))
                     return true;
             return false;
         }
 
-        public static int BlockCount => blocks.Count;
+        public static int BlockCount => state.blocks.Count;
 
         // Anti-aliased rounded square, white, used tinted through GUI.color and 9-sliced.
         static Texture2D MakeRounded(int size, float radius)
@@ -314,8 +419,8 @@ namespace ArHunt
         public static void Glass(Rect rect)
         {
             BlockWorldInput(rect);
-            Box(rect, new Color(CreamEdge.r, CreamEdge.g, CreamEdge.b, .75f));
-            Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), new Color(1, .97f, .89f, .78f));
+            Box(rect, Faded(CreamEdge, .75f));
+            Box(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6), Shades.GlassFace);
         }
 
         /// <summary>Cream card with a soft shadow and a warm edge.</summary>
@@ -328,7 +433,7 @@ namespace ArHunt
                 Skin.Panel(rect, face);
                 return;
             }
-            Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(0, 0, 0, .1f), radius);
+            Box(new Rect(rect.x, rect.y + 3, rect.width, rect.height), Shades.CardShadow, radius);
             Box(rect, CreamEdge, radius);
             Box(
                 new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2),
@@ -338,7 +443,7 @@ namespace ArHunt
         }
 
         /// <summary>
-        /// A header card. A skinned product draws it as its dark bar and returns true: set OnDark while drawing on it.
+        /// A header card. A skinned product draws it as its dark bar and returns true: draw on it in a DarkScope.
         /// </summary>
         public static bool DarkCard(Rect rect)
         {
@@ -363,7 +468,7 @@ namespace ArHunt
             if (!labels.TryGetValue(key, out var style))
                 labels[key] = style = new GUIStyle
                 {
-                    font = display && headingFont ? headingFont : font,
+                    font = display && state.headingFont ? state.headingFont : state.font,
                     fontSize = FontSize(size),
                     alignment = anchor,
                     wordWrap = true,
@@ -472,10 +577,10 @@ namespace ArHunt
             if (!numberStyles.TryGetValue(key, out var style))
                 numberStyles[key] = style = new GUIStyle
                 {
-                    font = numberFont,
+                    font = state.numberFont,
                     fontSize = FontSize(size),
                     alignment = anchor,
-                    fontStyle = bold && pixelGrid <= 0 ? FontStyle.Bold : FontStyle.Normal,
+                    fontStyle = bold && state.pixelGrid <= 0 ? FontStyle.Bold : FontStyle.Normal,
                 };
             style.normal.textColor = color ?? Ink;
             GUI.Label(rect, text, style);
@@ -632,7 +737,7 @@ namespace ArHunt
         {
             const float t = 6,
                 arm = 22;
-            var shadow = new Color(0, 0, 0, .45f);
+            var shadow = Shades.CrosshairShadow;
             Box(new Rect(c.x - arm - 2, c.y - t * .5f - 2, arm * 2 + 4, t + 4), shadow);
             Box(new Rect(c.x - t * .5f - 2, c.y - arm - 2, t + 4, arm * 2 + 4), shadow);
             Box(new Rect(c.x - arm, c.y - t * .5f, arm * 2, t), Color.white);
@@ -670,9 +775,19 @@ namespace ArHunt
         }
 
         /// <summary>
-        /// While set, controls are drawn but take no input: for the screen that stays visible under a popup.
+        /// While true, controls are drawn but take no input: for the screen that stays visible under a popup.
         /// </summary>
-        public static bool Inert { get; set; }
+        public static bool Inert => state.inert;
+
+        /// <summary>
+        /// Draws the block with its controls inert, or live again: <c>using (CozyGui.InertScope(true))</c>.
+        /// </summary>
+        public static ModeScope InertScope(bool inert)
+        {
+            var scope = new ModeScope(state.onDark, state.inert);
+            state.inert = inert;
+            return scope;
+        }
 
         public static bool Clickable(Rect rect, bool enabled, out bool hot)
         {
@@ -745,13 +860,13 @@ namespace ArHunt
             // No background: white text with a soft shadow so it reads over any camera image.
             float s = rect.height - 16;
             Circle(new Rect(rect.x + 10, rect.y + 8, s, s), Color.white);
-            Circle(new Rect(rect.x + 13, rect.y + 11, s - 6, s - 6), new Color(swatch.r, swatch.g, swatch.b, 1));
+            Circle(new Rect(rect.x + 13, rect.y + 11, s - 6, s - 6), Faded(swatch, 1));
             var text = new Rect(rect.x + s + 22, rect.y, rect.width - s - 30, rect.height);
             Text(
                 new Rect(text.x + 2, text.y + 2, text.width, text.height),
                 label,
                 22,
-                new Color(0, 0, 0, .6f),
+                Shades.LabelShadow,
                 TextAnchor.MiddleLeft,
                 true
             );
@@ -772,7 +887,7 @@ namespace ArHunt
             float s = rect.height;
             CozyIcons.Draw(new Rect(rect.x, rect.y, s, s), icon, InkSoft);
             var bar = new Rect(rect.x + s + 12, rect.center.y - 12, rect.width - s - 24 - valueWidth, 24);
-            Box(bar, new Color32(236, 224, 196, 255));
+            Box(bar, Shades.Track);
             float v = Mathf.Clamp01(value);
             if (v > 0)
                 Box(new Rect(bar.x, bar.y, Mathf.Max(24, bar.width * v), bar.height), v >= 1 ? Leaf : fill);
@@ -822,17 +937,14 @@ namespace ArHunt
             }
         }
 
-        static readonly List<(Rect slot, Rect? clip)> moles = new List<(Rect, Rect?)>();
-        static readonly List<(int below, Color color)> scrims = new List<(int, Color)>();
-
         /// <summary>
-        /// The game's mole model at a fixed size: the body fills `rect`, arms may reach past it.
+        /// The hunt target's animated portrait at a fixed size: the body fills `rect`, arms may reach past it.
         /// Drawn at End(), above every other element of this UI; a scrim laid after it still darkens it.
         /// </summary>
-        public static void Mole(Rect rect, Rect? clip = null)
+        public static void Mole(MonsterPortrait portrait, Rect rect, Rect? clip = null)
         {
             if (Event.current.type == EventType.Repaint)
-                moles.Add((rect, clip));
+                state.portraits.Add((portrait, rect, clip));
         }
 
         /// <summary>
@@ -843,46 +955,43 @@ namespace ArHunt
         {
             Box(new Rect(-20, -20, width + 40, height + 40), color, 0);
             if (Event.current.type == EventType.Repaint)
-                scrims.Add((moles.Count, color));
+                state.scrims.Add((state.portraits.Count, color));
         }
 
-        static void DrawMoles()
+        static void DrawPortraits()
         {
-            var portrait = MonsterPortrait.Instance;
-            if (portrait && portrait.Texture)
-                for (int i = 0; i < moles.Count; i++)
+            for (int i = 0; i < state.portraits.Count; i++)
+            {
+                var item = state.portraits[i];
+                var portrait = item.portrait;
+                if (!portrait || !portrait.Texture)
+                    continue;
+                var rect = item.slot;
+                // What the scrims above this portrait would have made of it, had it been drawn in its turn.
+                var tint = Color.white;
+                foreach (var scrim in state.scrims)
+                    if (scrim.below > i)
+                        tint = Color.Lerp(tint, Faded(scrim.color, 1), scrim.color.a);
+                if (item.clip.HasValue)
                 {
-                    var item = moles[i];
-                    var rect = item.slot;
-                    // What the scrims above this portrait would have made of it, had it been drawn in its turn.
-                    var tint = Color.white;
-                    foreach (var scrim in scrims)
-                        if (scrim.below > i)
-                            tint = Color.Lerp(
-                                tint,
-                                new Color(scrim.color.r, scrim.color.g, scrim.color.b, 1),
-                                scrim.color.a
-                            );
-                    if (item.clip.HasValue)
-                    {
-                        GUI.BeginClip(item.clip.Value);
-                        rect.position -= item.clip.Value.position;
-                    }
-                    float s = rect.width * portrait.DisplaySpread;
-                    var color = GUI.color;
-                    GUI.color = tint;
-                    GUI.DrawTexture(
-                        new Rect(rect.center.x - s * .5f, rect.center.y - s * .5f, s, s),
-                        portrait.Use(),
-                        ScaleMode.ScaleToFit,
-                        true
-                    );
-                    GUI.color = color;
-                    if (item.clip.HasValue)
-                        GUI.EndClip();
+                    GUI.BeginClip(item.clip.Value);
+                    rect.position -= item.clip.Value.position;
                 }
-            moles.Clear();
-            scrims.Clear();
+                float s = rect.width * portrait.DisplaySpread;
+                var color = GUI.color;
+                GUI.color = tint;
+                GUI.DrawTexture(
+                    new Rect(rect.center.x - s * .5f, rect.center.y - s * .5f, s, s),
+                    portrait.Use(),
+                    ScaleMode.ScaleToFit,
+                    true
+                );
+                GUI.color = color;
+                if (item.clip.HasValue)
+                    GUI.EndClip();
+            }
+            state.portraits.Clear();
+            state.scrims.Clear();
         }
     }
 }

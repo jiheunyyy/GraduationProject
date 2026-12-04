@@ -23,8 +23,6 @@ public static class VerifyPortrait
                         throw new Exception(label);
                     checks.Add(label);
                 }
-                var previous = MonsterPortrait.Instance;
-                scope.Defer(() => MonsterPortrait.Instance = previous);
                 var prefab = scope.Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
                 prefab.transform.localScale = new Vector3(2, 3, 4);
                 var anchor = new GameObject("Face");

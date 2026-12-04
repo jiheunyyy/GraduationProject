@@ -265,29 +265,21 @@ namespace ArHunt
             CozyGui.Begin();
             float w = CozyGui.Width,
                 h = CozyGui.Height;
-            if (MonsterPortrait.Instance && (app.Opening || Previewing || app.Platform.ScansFloor && app.Simulation == null))
+            var portrait = app.Portrait;
+            if (portrait && (app.Opening || Previewing || app.Platform.ScansFloor && app.Simulation == null))
             {
-                MonsterPortrait.Instance.Calm = !app.Opening;
-                MonsterPortrait.Instance.Still = false;
-                MonsterPortrait.Instance.Moving = false;
-                MonsterPortrait.Instance.Startled = false;
+                portrait.Calm = !app.Opening;
+                portrait.Still = false;
+                portrait.Moving = false;
+                portrait.Startled = false;
             }
             // Records and settings are popups: on the product's home screen they open over it (drawn inert), not
             // over the bare camera view.
             if (RecordsOpen || SettingsOpen)
             {
                 if (app.Opening && app.FrontEnd != null)
-                {
-                    CozyGui.Inert = true;
-                    try
-                    {
+                    using (CozyGui.InertScope(true))
                         app.FrontEnd.DrawHome(w, h);
-                    }
-                    finally
-                    {
-                        CozyGui.Inert = false;
-                    }
-                }
                 if (RecordsOpen)
                     RecordsPanel.Draw(app, w, h);
                 else
@@ -323,7 +315,7 @@ namespace ArHunt
 
         void DrawOpening(float w, float h)
         {
-            CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
+            CozyGui.Box(CozyGui.Overscan(w, h), CozyGui.Cream);
             CozyGui.Title(
                 new Rect(30, h * .06f, w - 60, 80),
                 GameTitle,
@@ -372,6 +364,7 @@ namespace ArHunt
             var start = new Rect(100, records.y - 12 - CozyGui.Action, w - 200, CozyGui.Action);
             float moleSize = Mathf.Clamp(start.y - textEnd - 24, 110, 190);
             CozyGui.Mole(
+                app.Portrait,
                 new Rect(w * .5f - moleSize * .5f, textEnd + (start.y - textEnd - moleSize) * .5f, moleSize, moleSize)
             );
             var normalStart = new Rect(start.x, start.y, (start.width - 8) * .5f, start.height);
