@@ -61,7 +61,7 @@ namespace ArHunt
             var cells = layout.CopyCells();
             for (int b = 0; b < layout.Definitions.Count; b++)
             {
-                var definition = layout.Definitions[b];
+                var definition = (BiomeAsset)layout.Definitions[b];
                 if (definition == null)
                     continue;
                 bool any = false;
@@ -96,7 +96,7 @@ namespace ArHunt
         /// <summary>One decoration on every decorationSpacing-th edge cell of the biome's patches, inset a little from the cell centre.</summary>
         void Decorate(
             FloorGrid grid,
-            BiomeDefinition definition,
+            BiomeAsset definition,
             int biome,
             int seed,
             Func<int, int, bool> outside,
@@ -157,7 +157,7 @@ namespace ArHunt
                     }
                 Vector2 p = grid.Centre(i) + (local - Vector2.one * .5f) * grid.CellSize;
                 if (!sizes.TryGetValue(prefab, out float radius))
-                    sizes[prefab] = radius = VisualFootprint.PrefabRadius(prefab);
+                    sizes[prefab] = radius = PrefabFootprint.Radius(prefab);
                 // The random draws above happen before this test so the layout stays the same whether or not a cell is blocked.
                 if (blocked != null && blocked(p, radius))
                     continue;

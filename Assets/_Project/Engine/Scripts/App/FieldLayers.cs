@@ -265,14 +265,7 @@ namespace ArHunt
                 var definition = Objects.DefinitionOf(i);
                 if (definition == null)
                     continue;
-                if (
-                    VisualFootprint.Overlaps(
-                        point,
-                        radius,
-                        Objects.Objects[i].Position,
-                        VisualFootprint.ObjectRadius(definition)
-                    )
-                )
+                if (VisualFootprint.Overlaps(point, radius, Objects.Objects[i].Position, definition.FootprintRadius))
                     return true;
             }
             return false;

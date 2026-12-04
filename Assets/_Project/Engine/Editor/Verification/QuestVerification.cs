@@ -247,7 +247,7 @@ namespace ArHunt.Editor
             for (int v = 0; v < 3; v++)
                 b2.Observe(new Vector3((x + .5f) * .1f, 0, (z + .5f) * .1f), Color.white, 1, 1, FloorMaterial.Stone, 1);
             var grid = b2.Freeze(1);
-            var swamp = ScriptableObject.CreateInstance<BiomeDefinition>();
+            var swamp = ScriptableObject.CreateInstance<BiomeAsset>();
             swamp.id = "swamp";
             swamp.hideFlags = HideFlags.HideAndDontSave;
             try

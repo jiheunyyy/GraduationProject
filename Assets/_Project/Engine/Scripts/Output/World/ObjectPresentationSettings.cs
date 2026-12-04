@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ArHunt.Core
+namespace ArHunt
 {
     [Serializable]
     public sealed class ObjectPresentationSettings

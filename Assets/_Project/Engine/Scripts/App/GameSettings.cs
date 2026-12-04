@@ -540,7 +540,7 @@ namespace ArHunt
         public bool biomesEnabled = true;
 
         [Tooltip("검증용 임시 정의 A/B. 실제 바이옴은 에셋을 추가해 끼웁니다.")]
-        public BiomeDefinition[] biomeDefinitions;
+        public BiomeAsset[] biomeDefinitions;
 
         [Tooltip("같은 재질 영역이 이 면적(㎡) 이상이면 보강 대상")]
         [Min(0)]
@@ -665,7 +665,7 @@ namespace ArHunt
         public bool objectsEnabled = true;
 
         [Tooltip("정의 에셋. 임시 2종으로 시작해 10종을 추가합니다.")]
-        public InteractiveObjectDefinition[] objectDefinitions;
+        public InteractiveObjectAsset[] objectDefinitions;
 
         [Tooltip("관측 면적 이 넓이(㎡)당 오브젝트 1개 (최소 2, 최대 objectMaximum)")]
         [Min(.5f)]

@@ -198,7 +198,7 @@ namespace ArHunt.Editor
             );
 
             // 3. Object states around blocking: no refill, cooldown keeps running, status restored by what is left.
-            var def = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
+            var def = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
             def.id = "bell";
             def.usesPerRound = 2;
             def.cooldownSeconds = 8;

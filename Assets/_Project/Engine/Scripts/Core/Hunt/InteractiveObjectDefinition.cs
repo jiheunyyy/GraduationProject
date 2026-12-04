@@ -21,44 +21,20 @@ namespace ArHunt.Core
     }
 
     /// <summary>
-    /// A touchable object kind (plan stage 4). New scare/lure variants are assets + prefabs only; a new effect
-    /// needs code. Floor tags: "real:<FloorMaterial>" or "biome:<id>"; empty = anywhere outside biome patches.
+    /// A touchable object kind as the rules see it (plan stage 4): what it does, how far and how often, where it may
+    /// stand and how much floor it takes. Its model, sounds and motion are no rule: the engine's asset type adds
+    /// them, and the content is saved as that type. New scare/lure variants are assets + prefabs only; a new effect
+    /// needs code. Floor tags: "real:&lt;FloorMaterial&gt;" or "biome:&lt;id&gt;"; empty = anywhere outside biome patches.
     /// </summary>
-    [CreateAssetMenu(menuName = "AR Hunt/Interactive Object Definition")]
-    public sealed class InteractiveObjectDefinition : ScriptableObject
+    public class InteractiveObjectDefinition : ScriptableObject
     {
-        [Header("오브젝트별 연출")]
-        public ObjectPresentationSettings presentation = new ObjectPresentationSettings();
         public string id;
         public string displayName;
-
-        [Tooltip("모델 프리팹. 비어 있으면 임시 도형(쫓기: 빨간 원기둥, 끌기: 초록 구)")]
-        public GameObject prefab;
-
-        [Tooltip(
-            "열매·먹이 프리팹(DropFruit·SpillFood). 나무와 분리된 모델이라 세 나무가 같은 연출을 쓴다. 비어 있으면 임시 구"
-        )]
-        public GameObject fruitPrefab;
         public InteractiveEffect effect = InteractiveEffect.Scare;
         public InteractiveAnimation animation = InteractiveAnimation.Topple;
 
-        [Tooltip("흔들 부위의 이름. 종처럼 지지대가 고정된 모델에서만 지정")]
-        public string motionTarget;
-
         [Min(.1f)]
         public float foodScale = 1;
-
-        [Tooltip("통 안쪽 채움면 높이와 가로·세로 크기(m). 높이 0이면 채움면 없음")]
-        public float containerFillHeight;
-        public Vector2 containerInteriorSize;
-        public bool roundContainer;
-        public float containerYaw;
-        public float stockBaseHeight;
-        public Vector3 stockSpacing;
-
-        [Tooltip("개별 내용물의 통 내부 위치와 회전. 비어 있으면 일정 간격 배치")]
-        public Vector3[] stockPositions;
-        public Vector3[] stockEulerAngles;
 
         [Tooltip("효과 반경(m): 이 안의 두더지만 반응")]
         [Min(.1f)]
@@ -79,22 +55,12 @@ namespace ArHunt.Core
         [Tooltip("끌기 도착 뒤 오브젝트 앞에 머무는 시간(초). 머문 뒤 다시 평소처럼 굴을 고른다")]
         [Min(0)]
         public float lureDwellSeconds = HuntInput.DefaultLureDwellSeconds;
-        public AudioClip touchClip,
-            effectClip;
 
         [Tooltip("배치 가능한 바닥 태그. 비어 있으면 바이옴 밖 어디든.")]
         public string[] floorTags;
 
         [Min(0)]
         public float weight = 1;
-
-        [Header("터치 영역 (오브젝트 루트 기준 m)")]
-        public bool automaticTouchBounds = true;
-
-        [Min(0)]
-        public float touchPadding = .025f;
-        public Vector3 touchCenter = new Vector3(0, .1f, 0);
-        public Vector3 touchSize = new Vector3(.2f, .2f, .2f);
 
         [Tooltip("모델 높이(m). 임시 도형과 연출 크기에 쓴다.")]
         [Min(.05f)]
@@ -123,6 +89,45 @@ namespace ArHunt.Core
                     if (!t.StartsWith("biome:"))
                         return false;
                 return true;
+            }
+        }
+
+        /// <summary>
+        /// How far the object's model reaches from its pivot (m): over the floor, or in any direction when
+        /// <paramref name="swept"/> (a model that falls over). 0 without a model; the engine's asset measures its own.
+        /// </summary>
+        protected virtual float ModelRadius(bool swept) => 0;
+
+        /// <summary>How far the food's model reaches from its pivot (m); null without one.</summary>
+        protected virtual float? FoodModelRadius => null;
+
+        /// <summary>The floor one piece of food takes (m).</summary>
+        public float FoodRadius => (FoodModelRadius ?? height * .125f) * foodScale;
+
+        /// <summary>
+        /// How far from the object its food comes to rest (m). Shared by placement and presentation: the food must
+        /// clear the container and other objects at any yaw.
+        /// </summary>
+        public float FoodLandingDistance => Mathf.Max(ModelRadius(false), height * .25f) + FoodRadius + .015f;
+
+        /// <summary>
+        /// The circle around the pivot the object keeps to itself (m), valid for every random yaw: its model, and
+        /// the room its touch animation takes.
+        /// </summary>
+        public float FootprintRadius
+        {
+            get
+            {
+                float footprint = Mathf.Max(height * .75f, ModelRadius(animation == InteractiveAnimation.Topple));
+                if (animation == InteractiveAnimation.Topple)
+                    footprint = Mathf.Max(footprint, height);
+                if (animation == InteractiveAnimation.Ring)
+                    footprint = Mathf.Max(footprint, ModelRadius(false) + height * .33f);
+                if (animation == InteractiveAnimation.Wobble)
+                    footprint = Mathf.Max(footprint, ModelRadius(false) + height * .15f);
+                if (animation == InteractiveAnimation.DropFruit || animation == InteractiveAnimation.SpillFood)
+                    footprint = Mathf.Max(footprint, FoodLandingDistance + FoodRadius);
+                return footprint;
             }
         }
     }

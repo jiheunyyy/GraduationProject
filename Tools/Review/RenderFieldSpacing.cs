@@ -115,7 +115,7 @@ public static class RenderFieldSpacing
                             p,
                             radius,
                             layout.Objects[i].Position,
-                            VisualFootprint.ObjectRadius(layout.DefinitionOf(i))
+                            layout.DefinitionOf(i).FootprintRadius
                         )
                     )
                         return true;
@@ -128,7 +128,7 @@ public static class RenderFieldSpacing
                 if (child.name.StartsWith("Decoration "))
                 {
                     var point = new Vector2(child.localPosition.x, child.localPosition.z);
-                    float radius = VisualFootprint.PrefabRadius(child.gameObject);
+                    float radius = PrefabFootprint.Radius(child.gameObject);
                     // The footprint is measured in the root's own coordinate system, independent of its placement yaw.
                     if (Blocked(point, radius))
                         throw new Exception("Decoration overlaps object/hole");
@@ -147,9 +147,9 @@ public static class RenderFieldSpacing
                 if (
                     VisualFootprint.Overlaps(
                         layout.Objects[a].Position,
-                        VisualFootprint.ObjectRadius(layout.DefinitionOf(a)),
+                        layout.DefinitionOf(a).FootprintRadius,
                         layout.Objects[b].Position,
-                        VisualFootprint.ObjectRadius(layout.DefinitionOf(b)),
+                        layout.DefinitionOf(b).FootprintRadius,
                         .079f
                     )
                 )
@@ -168,7 +168,7 @@ public static class RenderFieldSpacing
             for (int i = 0; i < layout.Objects.Count; i++)
             {
                 float yaw = (float)rotation.NextDouble() * 360;
-                var d = layout.DefinitionOf(i);
+                var d = (InteractiveObjectAsset)layout.DefinitionOf(i);
                 if (!d.prefab)
                     continue;
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(d.prefab, scene);

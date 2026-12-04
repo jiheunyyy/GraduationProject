@@ -42,7 +42,7 @@ public static class RefreshPresentationAssets
     {
         if (Application.isPlaying)
             throw new InvalidOperationException("Exit Play before editing assets.");
-        var paths = AssetDatabase.FindAssets("t:BiomeDefinition").Select(AssetDatabase.GUIDToAssetPath).ToList();
+        var paths = AssetDatabase.FindAssets("t:BiomeAsset").Select(AssetDatabase.GUIDToAssetPath).ToList();
         paths.Add("Assets/_Project/Games/MoleHunt/Settings/GameSettings.asset");
         AssetDatabase.ForceReserializeAssets(paths);
         return new { assets = paths.Count };

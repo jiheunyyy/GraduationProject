@@ -330,7 +330,7 @@ public static class PrepareSounds
         }
         foreach (var (asset, touch, effect) in ObjectClips)
         {
-            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(
+            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectAsset>(
                 $"Assets/_Project/Games/MoleHunt/Settings/Objects/{asset}.asset"
             );
             if (!d)
@@ -341,7 +341,7 @@ public static class PrepareSounds
         }
         foreach (var (asset, loop) in BiomeClips)
         {
-            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(
+            var d = AssetDatabase.LoadAssetAtPath<BiomeAsset>(
                 $"Assets/_Project/Games/SignalHunter/Settings/Biomes/{asset}.asset"
             );
             if (!d)

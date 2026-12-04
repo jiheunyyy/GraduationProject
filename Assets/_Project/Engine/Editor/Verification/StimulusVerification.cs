@@ -105,7 +105,7 @@ namespace ArHunt.Editor
             string[] tags = null
         )
         {
-            var d = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
+            var d = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
             d.id = id;
             d.effect = effect;
             d.radius = radius;
@@ -405,7 +405,7 @@ namespace ArHunt.Editor
                         "objects keep clear of obstacles"
                     );
                 // Biome patch: its own object inside, with the biome tag.
-                var biome = ScriptableObject.CreateInstance<BiomeDefinition>();
+                var biome = ScriptableObject.CreateInstance<BiomeAsset>();
                 biome.id = "biomeA";
                 biome.hideFlags = HideFlags.HideAndDontSave;
                 var patchCells = new List<int>();
@@ -643,7 +643,7 @@ namespace ArHunt.Editor
                 for (int cx = 10; cx < 20; cx++)
                 for (int cz = 10; cz < 20; cz++)
                     farPatch.Add(plainFloor.Index(new Vector2(cx * .1f + .05f, cz * .1f + .05f)));
-                var farBiome = ScriptableObject.CreateInstance<BiomeDefinition>();
+                var farBiome = ScriptableObject.CreateInstance<BiomeAsset>();
                 farBiome.id = "biomeA";
                 farBiome.hideFlags = HideFlags.HideAndDontSave;
                 var tinyReach = Definition("tiny", InteractiveEffect.Scare, .1f, 3, 8, new[] { "biome:biomeA" });

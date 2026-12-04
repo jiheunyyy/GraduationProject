@@ -112,12 +112,12 @@ public static class VerifyPresentationData
                 player.attackSeconds = .05f;
             }
             var paths = AssetDatabase
-                .FindAssets("t:InteractiveObjectDefinition")
+                .FindAssets("t:InteractiveObjectAsset")
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .ToArray();
             foreach (var path in paths)
             {
-                var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(path);
+                var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectAsset>(path);
                 Check(
                     d.presentation.touchVolume == .6f
                         && d.presentation.effectVolume == .6f

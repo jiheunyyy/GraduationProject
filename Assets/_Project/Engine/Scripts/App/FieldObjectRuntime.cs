@@ -84,7 +84,7 @@ namespace ArHunt
             if (!ObjectActive(index))
                 return LastObjectEvent = "바이옴이 꺼져 있어 비활성";
             var placement = field.Layout.Objects[index];
-            var definition = field.Layout.DefinitionOf(index);
+            var definition = (InteractiveObjectAsset)field.Layout.DefinitionOf(index);
             var state = objectStates[index];
             var pose = field.Pose;
             var words = text().objects;

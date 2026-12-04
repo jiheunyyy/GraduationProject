@@ -21,30 +21,30 @@ namespace ArHunt.Editor
             cube.transform.SetParent(root.transform, false);
             cube.transform.localScale = new Vector3(1.2f, .25f, .8f);
             cube.transform.localPosition = new Vector3(.35f, .125f, 0);
-            var definition = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
+            var definition = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
             definition.prefab = root;
             definition.height = .25f;
             definition.animation = InteractiveAnimation.Jump;
             definition.radius = 2;
             try
             {
-                float radius = VisualFootprint.PrefabRadius(root);
+                float radius = PrefabFootprint.Radius(root);
                 Check(radius > 1, "Offset wide mesh must exceed its small height/touch radius");
                 root.transform.rotation = Quaternion.Euler(0, 123, 0);
                 Check(
-                    Mathf.Abs(radius - VisualFootprint.PrefabRadius(root)) < .0001f,
+                    Mathf.Abs(radius - PrefabFootprint.Radius(root)) < .0001f,
                     "Root yaw must not shrink the reserved circle"
                 );
                 root.transform.localScale = Vector3.one * 2;
                 Check(
-                    Mathf.Abs(radius * 2 - VisualFootprint.PrefabRadius(root)) < .0001f,
+                    Mathf.Abs(radius * 2 - PrefabFootprint.Radius(root)) < .0001f,
                     "Prefab root scale must be included"
                 );
                 root.transform.localScale = Vector3.one;
                 cube.transform.localScale = new Vector3(.1f, 1.5f, .1f);
                 cube.transform.localPosition = new Vector3(0, .75f, 0);
                 definition.animation = InteractiveAnimation.Topple;
-                Check(VisualFootprint.ObjectRadius(definition) >= 1.5f, "Falling model reserves its full swept reach");
+                Check(definition.FootprintRadius >= 1.5f, "Falling model reserves its full swept reach");
                 cube.transform.localScale = new Vector3(1.2f, .25f, .8f);
                 cube.transform.localPosition = new Vector3(.35f, .125f, 0);
                 definition.animation = InteractiveAnimation.Jump;

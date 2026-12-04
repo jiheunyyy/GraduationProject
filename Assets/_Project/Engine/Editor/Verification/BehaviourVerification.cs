@@ -835,9 +835,9 @@ namespace ArHunt.Editor
             );
             // Production settings: slow swamp travel takes longer than the former six-second deadline.
             // Exercise the actual object assets, not just a hand-picked long timeout at the faster test speed.
-            foreach (var guid in AssetDatabase.FindAssets("t:InteractiveObjectDefinition"))
+            foreach (var guid in AssetDatabase.FindAssets("t:InteractiveObjectAsset"))
             {
-                var definition = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(
+                var definition = AssetDatabase.LoadAssetAtPath<InteractiveObjectAsset>(
                     AssetDatabase.GUIDToAssetPath(guid)
                 );
                 if (definition.effect != InteractiveEffect.Lure)

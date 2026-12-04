@@ -52,7 +52,7 @@ public static class VerifyRuleConnections
                 new Vector2(3.5f, 3.5f),
             };
             var nav = new HuntNavigation(grid, holes, .4f, .3f);
-            var definition = Own(ScriptableObject.CreateInstance<BiomeDefinition>());
+            var definition = Own(ScriptableObject.CreateInstance<BiomeAsset>());
             definition.tileColor = new Color(.55f, .55f, .55f);
             var settings = BiomeSettings.Default;
             var provider = new RuleBasedBiomeLayoutProvider();

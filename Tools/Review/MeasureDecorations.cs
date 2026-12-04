@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using ArHunt;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -11,12 +12,12 @@ public static class MeasureDecorations
         var usage = new Dictionary<GameObject, List<string>>();
         foreach (
             var guid in AssetDatabase.FindAssets(
-                "t:BiomeDefinition",
+                "t:BiomeAsset",
                 new[] { "Assets/_Project/Games/SignalHunter/Settings/Biomes" }
             )
         )
         {
-            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            var d = AssetDatabase.LoadAssetAtPath<BiomeAsset>(AssetDatabase.GUIDToAssetPath(guid));
             if (d.decorations == null)
                 continue;
             foreach (var p in d.decorations)

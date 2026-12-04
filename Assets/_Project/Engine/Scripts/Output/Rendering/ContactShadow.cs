@@ -14,11 +14,7 @@ namespace ArHunt
         Vector3 offset;
         bool followRotation;
 
-        public static Bounds ModelFootprint(
-            GameObject owner,
-            GameObject model,
-            ArHunt.Core.ObjectPresentationSettings settings
-        )
+        public static Bounds ModelFootprint(GameObject owner, GameObject model, ObjectPresentationSettings settings)
         {
             var bounds = settings.automaticShadowBounds
                 ? ObjectTouchBounds.ModelBounds(owner.transform, model)
@@ -43,7 +39,7 @@ namespace ArHunt
             GameObject owner,
             Transform board,
             GameObject model,
-            ArHunt.Core.ObjectPresentationSettings settings,
+            ObjectPresentationSettings settings,
             float height
         )
         {

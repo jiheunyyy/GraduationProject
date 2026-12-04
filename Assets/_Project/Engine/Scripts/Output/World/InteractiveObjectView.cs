@@ -24,7 +24,7 @@ namespace ArHunt
             public Vector3[] StockPositions = Array.Empty<Vector3>();
             public Quaternion[] StockRotations = Array.Empty<Quaternion>();
             public Quaternion FoodRestRotation;
-            public InteractiveObjectDefinition Definition;
+            public InteractiveObjectAsset Definition;
             public readonly ObjectAnimationClock Clock = new ObjectAnimationClock();
             public readonly ObjectFoodVisibility Food = new ObjectFoodVisibility();
             public Vector2 Position;
@@ -163,7 +163,7 @@ namespace ArHunt
             {
                 float yaw = (float)orientation.NextDouble() * 360f;
                 var placement = layout.Objects[i];
-                var definition = layout.DefinitionOf(i);
+                var definition = (InteractiveObjectAsset)layout.DefinitionOf(i);
                 if (definition == null)
                     continue;
                 var root = new GameObject($"Object {i} {definition.Id}");
@@ -231,7 +231,7 @@ namespace ArHunt
                     BaseScale = model.transform.localScale,
                     BasePosition = model.transform.localPosition,
                     BaseRotation = model.transform.localRotation,
-                    FoodLanding = VisualFootprint.FoodLandingDistance(definition),
+                    FoodLanding = definition.FoodLandingDistance,
                     MotionTarget = motionTarget,
                     TargetRotation = motionTarget ? motionTarget.localRotation : Quaternion.identity,
                     Renderers = model.GetComponentsInChildren<Renderer>(true),

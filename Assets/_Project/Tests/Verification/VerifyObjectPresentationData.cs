@@ -19,9 +19,9 @@ public static class VerifyObjectPresentationData
                 throw new Exception(label);
             checks.Add(label);
         }
-        var biome = ScriptableObject.CreateInstance<BiomeDefinition>();
-        var a = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
-        var b = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
+        var biome = ScriptableObject.CreateInstance<BiomeAsset>();
+        var a = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
+        var b = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
         var owner = new GameObject("Object data verification");
         try
         {
@@ -252,12 +252,12 @@ public static class VerifyObjectPresentationData
                         Check(food.gameObject.activeSelf && b.min.y >= -.002f, d.Id + ": food rests above floor");
                         Check(
                             food.localPosition.x
-                                >= VisualFootprint.PrefabRadius(d.prefab) + VisualFootprint.FoodRadius(d),
+                                >= PrefabFootprint.Radius(d.prefab) + d.FoodRadius,
                             d.Id + ": food clears object"
                         );
                         Check(
-                            VisualFootprint.ObjectRadius(d) + .00001f
-                                >= food.localPosition.x + VisualFootprint.FoodRadius(d),
+                            d.FootprintRadius + .00001f
+                                >= food.localPosition.x + d.FoodRadius,
                             d.Id + ": placement reserves food space"
                         );
                         view.Present(states, 0);

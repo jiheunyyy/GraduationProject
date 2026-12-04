@@ -236,16 +236,7 @@ public static class VerifySignalElements
                 new MonsterAttackRule { damage = incoming, elementId = attackElement },
             },
         };
-        var spell = new AttackSpell(
-            "test",
-            "test",
-            damage,
-            new SpellPresentation(),
-            SpellAcquisition.Level,
-            1,
-            spellElement,
-            HandSign.Rock
-        );
+        var spell = new AttackSpell("test", "test", damage, SpellAcquisition.Level, 1, spellElement, HandSign.Rock);
         return new BossBattle(rules, 1, new AttackSpellCatalog(new[] { spell }));
     }
 

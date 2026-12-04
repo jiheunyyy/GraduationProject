@@ -7,7 +7,7 @@ namespace ArHunt
     /// <summary>Stable touch region at the resting pose. Model animation does not move the input target.</summary>
     public static class ObjectTouchBounds
     {
-        public static BoxCollider Attach(GameObject root, GameObject model, InteractiveObjectDefinition definition)
+        public static BoxCollider Attach(GameObject root, GameObject model, InteractiveObjectAsset definition)
         {
             var bounds = Calculate(root.transform, model, definition);
             // Prefab colliders must not extend or bypass the authored touch area.
@@ -19,7 +19,7 @@ namespace ArHunt
             return box;
         }
 
-        public static Bounds Calculate(Transform root, GameObject model, InteractiveObjectDefinition definition)
+        public static Bounds Calculate(Transform root, GameObject model, InteractiveObjectAsset definition)
         {
             if (!definition.automaticTouchBounds)
             {

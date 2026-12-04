@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 43202b0afa6f6f64197b0cc7b2784268, type: 3}
+  m_Script: {fileID: 11500000, guid: 6f1c2a8e4b7d4c39a5e0d1f2b3c4a5e6, type: 3}
   m_Name: Biome Flower
-  m_EditorClassIdentifier: ArHunt.Core::ArHunt.Core.BiomeDefinition
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.BiomeAsset
   id: flower
   displayName: "\uAF43\uBC2D"
   movementLoop: {fileID: 8300000, guid: 078fafe075578b44d975af20d27a5d8e, type: 3}

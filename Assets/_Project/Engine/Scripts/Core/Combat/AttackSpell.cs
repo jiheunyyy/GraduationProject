@@ -9,7 +9,11 @@ namespace ArHunt.Core
         RecipeCraft,
     }
 
-    public sealed class AttackSpell
+    /// <summary>
+    /// A spell as a battle's rules see it: the signs that cast it, its damage and how it is obtained. The effect it
+    /// is shown with is the engine's.
+    /// </summary>
+    public class AttackSpell
     {
         public readonly string Id,
             Name;
@@ -23,31 +27,16 @@ namespace ArHunt.Core
             string id,
             string name,
             int damage,
-            SpellPresentation presentation,
             SpellAcquisition acquisition,
             int unlockLevel,
             string elementId,
             params HandSign[] sequence
         )
-            : this(id, name, damage, presentation, sequence)
+            : this(id, name, damage, sequence)
         {
             Acquisition = acquisition;
             UnlockLevel = unlockLevel;
             ElementId = elementId;
-        }
-
-        public SpellPresentation Presentation { get; }
-
-        public AttackSpell(
-            string id,
-            string name,
-            int damage,
-            SpellPresentation presentation,
-            params HandSign[] sequence
-        )
-            : this(id, name, damage, sequence)
-        {
-            Presentation = presentation.Copy();
         }
 
         public AttackSpell(string id, string name, int damage, params HandSign[] sequence)

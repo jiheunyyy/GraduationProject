@@ -23,7 +23,7 @@ public static class VerifyBiomeDataConnections
         view.Initialize();
         var prefab = GameObject.CreatePrimitive(PrimitiveType.Cube);
         prefab.transform.localScale = Vector3.one * .02f;
-        var definition = ScriptableObject.CreateInstance<BiomeDefinition>();
+        var definition = ScriptableObject.CreateInstance<BiomeAsset>();
         definition.decorations = new[] { prefab };
         definition.decorationSpacing = 1;
         try

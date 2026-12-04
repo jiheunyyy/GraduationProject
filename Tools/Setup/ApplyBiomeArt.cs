@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ArHunt;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -113,9 +114,7 @@ public static class ApplyBiomeArt
             double actual = Mean(texture.GetPixels32());
             if (Math.Abs(actual - target) > .0005)
                 throw new Exception("Brightness mismatch: " + id);
-            var definition = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(
-                Definitions + "Biome " + Names[i] + ".asset"
-            );
+            var definition = AssetDatabase.LoadAssetAtPath<BiomeAsset>(Definitions + "Biome " + Names[i] + ".asset");
             definition.tileTexture = texture;
             definition.textureWorldSize = WorldSize[i];
             EditorUtility.SetDirty(definition);
@@ -177,7 +176,7 @@ public static class ApplyBiomeArt
             tile = new Texture2D(size, size, TextureFormat.RGB24, false);
             for (int i = 0; i < Names.Length; i++)
             {
-                var definition = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(
+                var definition = AssetDatabase.LoadAssetAtPath<BiomeAsset>(
                     Definitions + "Biome " + Names[i] + ".asset"
                 );
                 var model = new GameObject("Biome comparison");

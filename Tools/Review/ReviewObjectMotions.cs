@@ -54,12 +54,9 @@ public static class ReviewObjectMotions
             camera.backgroundColor = new Color(.84f, .87f, .88f);
             camera.targetTexture = rt;
             var definitions = AssetDatabase
-                .FindAssets(
-                    "t:InteractiveObjectDefinition",
-                    new[] { "Assets/_Project/Games/MoleHunt/Settings/Objects" }
-                )
+                .FindAssets("t:InteractiveObjectAsset", new[] { "Assets/_Project/Games/MoleHunt/Settings/Objects" })
                 .Select(g =>
-                    AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(AssetDatabase.GUIDToAssetPath(g))
+                    AssetDatabase.LoadAssetAtPath<InteractiveObjectAsset>(AssetDatabase.GUIDToAssetPath(g))
                 )
                 .Where(d => !foodOnly || d.animation == InteractiveAnimation.SpillFood)
                 .OrderBy(d => d.Id)
@@ -92,12 +89,8 @@ public static class ReviewObjectMotions
                 float size = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z, .25f);
                 bool drops =
                     d.animation == InteractiveAnimation.DropFruit || d.animation == InteractiveAnimation.SpillFood;
-                camera.orthographicSize = Mathf.Max(size * .85f, drops ? VisualFootprint.ObjectRadius(d) : 0);
-                var aim = new Vector3(
-                    drops ? VisualFootprint.FoodLandingDistance(d) * .4f : size * .12f,
-                    size * .38f,
-                    0
-                );
+                camera.orthographicSize = Mathf.Max(size * .85f, drops ? d.FootprintRadius : 0);
+                var aim = new Vector3(drops ? d.FoodLandingDistance * .4f : size * .12f, size * .38f, 0);
                 camera.transform.position = aim + new Vector3(.8f, .7f, -1.4f).normalized * 2;
                 camera.transform.LookAt(aim);
                 if (top)

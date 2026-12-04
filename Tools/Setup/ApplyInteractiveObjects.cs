@@ -10,7 +10,7 @@ using UnityEngine;
 /// <summary>
 /// Links the downloaded object models (Assets/_Project/Engine/Models/Objects, originals in ModelSources/오브젝트)
 /// to the game: one prefab per model, scaled to its gameplay height with the pivot on the ground and URP Lit
-/// materials; the ten InteractiveObjectDefinition assets and the four biome definitions; both lists in
+/// materials; the ten InteractiveObjectAsset assets and the four biome definitions; both lists in
 /// GameSettings. Re-runnable: existing prefabs, materials and definitions are overwritten in place.
 /// Run: unity command run_script --file Tools/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
 /// </summary>
@@ -340,14 +340,14 @@ public static class ApplyInteractiveObjects
             }
             return p;
         }
-        var definitions = new List<InteractiveObjectDefinition>();
+        var definitions = new List<InteractiveObjectAsset>();
         foreach (var o in Catalogue)
         {
             string path = $"{Objects}/{o.asset}.asset";
-            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(path);
+            var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectAsset>(path);
             if (!d)
             {
-                d = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
+                d = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
                 AssetDatabase.CreateAsset(d, path);
             }
             d.id = o.id;
@@ -423,14 +423,14 @@ public static class ApplyInteractiveObjects
             EditorUtility.SetDirty(d);
             definitions.Add(d);
         }
-        var biomes = new List<BiomeDefinition>();
+        var biomes = new List<BiomeAsset>();
         foreach (var b in BiomeCatalogue)
         {
             string path = $"{Biomes}/{b.asset}.asset";
-            var d = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(path);
+            var d = AssetDatabase.LoadAssetAtPath<BiomeAsset>(path);
             if (!d)
             {
-                d = ScriptableObject.CreateInstance<BiomeDefinition>();
+                d = ScriptableObject.CreateInstance<BiomeAsset>();
                 AssetDatabase.CreateAsset(d, path);
             }
             d.id = b.id;
@@ -452,7 +452,7 @@ public static class ApplyInteractiveObjects
         }
         // The two placeholder biomes (Biome A / Biome B) are replaced by the four real ones.
         foreach (var old in new[] { "Biome A", "Biome B" })
-            if (AssetDatabase.LoadAssetAtPath<BiomeDefinition>($"{Biomes}/{old}.asset"))
+            if (AssetDatabase.LoadAssetAtPath<BiomeAsset>($"{Biomes}/{old}.asset"))
                 AssetDatabase.DeleteAsset($"{Biomes}/{old}.asset");
         settings.objectDefinitions = definitions.ToArray();
         settings.biomeDefinitions = biomes.ToArray();

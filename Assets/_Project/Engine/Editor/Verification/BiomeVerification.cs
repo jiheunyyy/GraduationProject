@@ -36,7 +36,7 @@ namespace ArHunt.Editor
 
         static BiomeDefinition Definition(string id, Color colour, float weight = 1)
         {
-            var d = ScriptableObject.CreateInstance<BiomeDefinition>();
+            var d = ScriptableObject.CreateInstance<BiomeAsset>();
             d.id = id;
             d.tileColor = colour;
             d.weight = weight;

@@ -511,7 +511,7 @@ namespace ArHunt
                 return false;
             var ray = Camera.ViewportPointToRay(new Vector3(.5f, .5f, 0));
             AimPart = boss.Pick(ray, out var hit, true);
-            var presentation = Battle.Spell.Presentation;
+            var presentation = ((PresentedSpell)Battle.Spell).Presentation;
             if (!Battle.Attack(AimPart))
                 return false;
             app.HandForeground.ResetGestureInput();

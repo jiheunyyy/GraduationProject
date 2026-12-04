@@ -278,7 +278,7 @@ namespace ArHunt.Editor
             passed = 0;
             var root = new GameObject("Rendering verification");
             var settings = ScriptableObject.CreateInstance<GameSettings>();
-            var definition = ScriptableObject.CreateInstance<BiomeDefinition>();
+            var definition = ScriptableObject.CreateInstance<BiomeAsset>();
             var originalMode = RenderSettings.ambientMode;
             var originalProbe = RenderSettings.ambientProbe;
             try

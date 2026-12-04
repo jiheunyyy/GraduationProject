@@ -109,7 +109,7 @@ namespace ArHunt.Core
                 random = new System.Random(seed);
                 footprints = new float[definitions.Count];
                 for (int d = 0; d < definitions.Count; d++)
-                    footprints[d] = VisualFootprint.ObjectRadius(definitions[d]);
+                    footprints[d] = definitions[d] ? definitions[d].FootprintRadius : 0;
                 for (int a = 0; a < navigation.Holes.Count; a++)
                 for (int b = a + 1; b < navigation.Holes.Count; b++)
                 {

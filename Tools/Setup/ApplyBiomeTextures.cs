@@ -1,4 +1,5 @@
 using System.IO;
+using ArHunt;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -65,7 +66,7 @@ public static class ApplyBiomeTextures
         var report = new System.Collections.Generic.List<object>();
         foreach (var job in Jobs)
         {
-            var definition = AssetDatabase.LoadAssetAtPath<BiomeDefinition>($"{Biomes}/{job.asset}.asset");
+            var definition = AssetDatabase.LoadAssetAtPath<BiomeAsset>($"{Biomes}/{job.asset}.asset");
             if (!definition)
                 throw new System.InvalidOperationException("biome definition missing: " + job.asset);
             var source = new Texture2D(2, 2);

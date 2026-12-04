@@ -32,7 +32,7 @@ public static class VerifyTouchAndParts
             model.transform.SetParent(root.transform, false);
             model.transform.localScale = new Vector3(2, .1f, .3f);
             model.transform.localPosition = new Vector3(.2f, .05f, 0);
-            var data = Own(ScriptableObject.CreateInstance<InteractiveObjectDefinition>());
+            var data = Own(ScriptableObject.CreateInstance<InteractiveObjectAsset>());
             data.touchPadding = .02f;
             var bounds = ObjectTouchBounds.Calculate(root.transform, model, data);
             Check(

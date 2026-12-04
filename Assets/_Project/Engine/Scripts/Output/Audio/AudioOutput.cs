@@ -110,7 +110,7 @@ namespace ArHunt
         }
 
         /// <summary>One extra slot per biome, after the material slots. Call once after Initialize; later calls are ignored.</summary>
-        public void SetBiomes(IReadOnlyList<BiomeDefinition> definitions)
+        public void SetBiomes(IReadOnlyList<BiomeAsset> definitions)
         {
             if (loops.Count > MovementSoundResolver.MaterialSlots || definitions == null)
                 return;

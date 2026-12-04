@@ -65,8 +65,8 @@ namespace ArHunt
             return errors;
         }
 
-        public AttackSpell CreateSnapshot() =>
-            new AttackSpell(
+        public PresentedSpell CreateSnapshot() =>
+            new PresentedSpell(
                 id.Trim(),
                 displayName.Trim(),
                 damage,

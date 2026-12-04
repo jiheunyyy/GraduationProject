@@ -43,7 +43,7 @@ namespace ArHunt.Editor
             List<UnityEngine.Object> owned
         )
         {
-            var d = ScriptableObject.CreateInstance<InteractiveObjectDefinition>();
+            var d = ScriptableObject.CreateInstance<InteractiveObjectAsset>();
             d.id = id;
             d.effect = effect;
             d.radius = radius;
@@ -144,7 +144,7 @@ namespace ArHunt.Editor
 
                 // 2. A 4×4 m floor (16 ㎡ → 7): the search finds a layout that meets every hard condition.
                 var square = Floor(4, 4);
-                var dark = ScriptableObject.CreateInstance<BiomeDefinition>();
+                var dark = ScriptableObject.CreateInstance<BiomeAsset>();
                 dark.id = "dark";
                 dark.tileColor = new Color(.1f, .1f, .1f);
                 dark.hideFlags = HideFlags.HideAndDontSave;

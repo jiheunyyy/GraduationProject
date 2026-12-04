@@ -135,7 +135,7 @@ public static class VerifyFoodAndReaction
                         stock.Count(t => t.gameObject.activeSelf) == state.UsesLeft,
                         id + ": one food removed per use"
                     );
-                    var end = new Vector3(VisualFootprint.FoodLandingDistance(d), 0, 0);
+                    var end = new Vector3(d.FoodLandingDistance, 0, 0);
                     var p0 = InteractiveObjectView.FoodArc(origin, end, 0, d.height, d.presentation);
                     var p1 = InteractiveObjectView.FoodArc(origin, end, .1f, d.height, d.presentation);
                     var p2 = InteractiveObjectView.FoodArc(origin, end, .2f, d.height, d.presentation);

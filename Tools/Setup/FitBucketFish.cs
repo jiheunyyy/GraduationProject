@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ArHunt;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -10,7 +11,7 @@ public static class FitBucketFish
 {
     public static object Apply()
     {
-        var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectDefinition>(
+        var d = AssetDatabase.LoadAssetAtPath<InteractiveObjectAsset>(
             "Assets/_Project/Games/MoleHunt/Settings/Objects/Object Bait Bucket.asset"
         );
         var source = Object.Instantiate(d.fruitPrefab);
