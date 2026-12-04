@@ -58,33 +58,64 @@ namespace ArHunt
             if (CozyGui.IconButton(CozyGui.CloseRect(card), CozyIcon.Close, CozyGui.Sky))
                 hud.CloseSettings();
             float y = card.y + Pad + 40 + CozyGui.Gap;
-            bool Toggle(string label, bool on, CozyIcon icon)
-            {
-                CozyIcons.Draw(new Rect(x, y + (CozyGui.Touch - 24) * .5f, 24, 24), icon, CozyGui.InkSoft);
-                CozyGui.Text(
-                    new Rect(x + 32, y, cw - 168, CozyGui.Touch),
-                    label,
-                    CozyGui.BodySize,
-                    CozyGui.Ink,
-                    TextAnchor.MiddleLeft
-                );
-                bool clicked = CozyGui.Button(
-                    new Rect(x + cw - 128, y, 128, CozyGui.Touch),
-                    on ? T.settings.on : T.settings.off,
-                    on ? CozyGui.Leaf : CozyGui.Sky,
-                    true
-                );
-                y += CozyGui.Touch + CozyGui.Gap;
-                return clicked ? !on : on;
-            }
-            bool sound = Toggle(T.settings.sound, hud.SoundOn, CozyIcon.Sound),
-                haptics = Toggle(T.settings.haptics, hud.HapticsOn, CozyIcon.Vibration);
+            bool sound = Toggle(T.settings.sound, hud.SoundOn, CozyIcon.Sound, x, ref y, cw),
+                haptics = Toggle(T.settings.haptics, hud.HapticsOn, CozyIcon.Vibration, x, ref y, cw);
             hud.SetOutput(sound, haptics);
-            // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.
             float half = (cw - CozyGui.Gap) * .5f;
             float buttons = card.yMax - Pad - CozyGui.TouchSmall - CozyGui.Gap - CozyGui.Action;
             bool battle = app.BossActive,
                 productHome = app.Opening && app.FrontEnd != null && !battle;
+            DrawCredits(card, x, y, cw, buttons, productHome);
+            if (battle)
+            {
+                DrawGiveUp(x, cw, half, buttons);
+                return;
+            }
+            // A product's home has nothing to leave from this card.
+            if (productHome)
+                return;
+            DrawLeave(x, cw, half, buttons);
+            // Developer test screens, kept out of the way at the bottom of the card.
+            if (
+                !app.Opening
+                && CozyGui.Button(
+                    new Rect(x, card.yMax - Pad - CozyGui.TouchSmall, cw, CozyGui.TouchSmall),
+                    T.settings.developerScreen,
+                    CozyGui.Cream,
+                    true
+                )
+            )
+            {
+                hud.CloseSettings();
+                app.SetDiagnostics(true);
+            }
+        }
+
+        /// <summary>One setting with its on/off button; returns the value after this pass and moves y to the next row.</summary>
+        bool Toggle(string label, bool on, CozyIcon icon, float x, ref float y, float cw)
+        {
+            CozyIcons.Draw(new Rect(x, y + (CozyGui.Touch - 24) * .5f, 24, 24), icon, CozyGui.InkSoft);
+            CozyGui.Text(
+                new Rect(x + 32, y, cw - 168, CozyGui.Touch),
+                label,
+                CozyGui.BodySize,
+                CozyGui.Ink,
+                TextAnchor.MiddleLeft
+            );
+            bool clicked = CozyGui.Button(
+                new Rect(x + cw - 128, y, 128, CozyGui.Touch),
+                on ? T.settings.on : T.settings.off,
+                on ? CozyGui.Leaf : CozyGui.Sky,
+                true
+            );
+            y += CozyGui.Touch + CozyGui.Gap;
+            return clicked ? !on : on;
+        }
+
+        /// <summary>The credits, scrolled in the room between the settings and the buttons.</summary>
+        void DrawCredits(Rect card, float x, float y, float cw, float buttons, bool productHome)
+        {
+            // Model and sound credits (the CC BY models need the line; the rest are CC0), out of the opening screen.
             float creditsWidth = cw - 20;
             float creditsHeight = CozyGui.TextHeight(hud.CreditsText, creditsWidth, CozyGui.SmallSize);
             CozyGui.Title(new Rect(x, y, cw, 24), T.settings.creditsTitle, CozyGui.BodySize, CozyGui.Ink);
@@ -97,59 +128,62 @@ namespace ArHunt
             creditsScroll = GUI.BeginScrollView(creditView, creditsScroll, new Rect(0, 0, creditsWidth, creditsHeight));
             CozyGui.Text(new Rect(0, 0, creditsWidth, creditsHeight), hud.CreditsText, CozyGui.SmallSize, CozyGui.InkSoft);
             GUI.EndScrollView();
-            bool inRound = !app.Platform.ScansFloor || app.Round != null && app.Round.Phase != RoundPhase.Ready;
-            if (battle)
+        }
+
+        /// <summary>The battle's one button, and the question it asks first.</summary>
+        void DrawGiveUp(float x, float cw, float half, float buttons)
+        {
+            // In a battle the one thing to do here is to give it up (a finished one is left from its result card).
+            if (app.Boss.Battle == null || app.Boss.Battle.Finished)
+                return;
+            if (confirm != Confirm.None)
             {
-                // In a battle the one thing to do here is to give it up (a finished one is left from its result card).
-                if (app.Boss.Battle == null || app.Boss.Battle.Finished)
-                    return;
-                if (confirm != Confirm.None)
-                {
-                    CozyGui.Text(
-                        new Rect(x, buttons - 48, cw, 40),
-                        T.settings.giveUpBattle,
-                        CozyGui.HintSize,
-                        CozyGui.PeachDark,
-                        TextAnchor.MiddleLeft
-                    );
-                    if (
-                        CozyGui.Secondary(
-                            new Rect(x, buttons, half, CozyGui.Action),
-                            T.common.cancel,
-                            true,
-                            CozyIcon.Back
-                        )
-                    )
-                        confirm = Confirm.None;
-                    if (
-                        CozyGui.Button(
-                            new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
-                            T.settings.giveUp,
-                            CozyGui.AlertRed,
-                            true,
-                            CozyIcon.Check
-                        )
-                    )
-                    {
-                        hud.CloseSettings();
-                        app.Boss.Exit(!app.Boss.Captured);
-                    }
-                }
-                else if (
-                    CozyGui.Button(
-                        new Rect(x, buttons, cw, CozyGui.Action),
-                        T.settings.giveUp,
-                        CozyGui.AlertRed,
+                CozyGui.Text(
+                    new Rect(x, buttons - 48, cw, 40),
+                    T.settings.giveUpBattle,
+                    CozyGui.HintSize,
+                    CozyGui.PeachDark,
+                    TextAnchor.MiddleLeft
+                );
+                if (
+                    CozyGui.Secondary(
+                        new Rect(x, buttons, half, CozyGui.Action),
+                        T.common.cancel,
                         true,
                         CozyIcon.Back
                     )
                 )
-                    confirm = Confirm.GiveUp;
-                return;
+                    confirm = Confirm.None;
+                if (
+                    CozyGui.Button(
+                        new Rect(x + half + CozyGui.Gap, buttons, half, CozyGui.Action),
+                        T.settings.giveUp,
+                        CozyGui.AlertRed,
+                        true,
+                        CozyIcon.Check
+                    )
+                )
+                {
+                    hud.CloseSettings();
+                    app.Boss.Exit(!app.Boss.Captured);
+                }
             }
-            // A product's home has nothing to leave from this card.
-            if (productHome)
-                return;
+            else if (
+                CozyGui.Button(
+                    new Rect(x, buttons, cw, CozyGui.Action),
+                    T.settings.giveUp,
+                    CozyGui.AlertRed,
+                    true,
+                    CozyIcon.Back
+                )
+            )
+                confirm = Confirm.GiveUp;
+        }
+
+        /// <summary>Outside a battle: the records on the opening, otherwise again and home, each asked once more first.</summary>
+        void DrawLeave(float x, float cw, float half, float buttons)
+        {
+            bool inRound = !app.Platform.ScansFloor || app.Round != null && app.Round.Phase != RoundPhase.Ready;
             if (app.Opening)
             {
                 if (CozyGui.Secondary(new Rect(x, buttons, cw, CozyGui.Action), T.common.records, true, CozyIcon.Clock))
@@ -219,20 +253,6 @@ namespace ArHunt
                     )
                 )
                     confirm = Confirm.Home;
-            }
-            // Developer test screens, kept out of the way at the bottom of the card.
-            if (
-                !app.Opening
-                && CozyGui.Button(
-                    new Rect(x, card.yMax - Pad - CozyGui.TouchSmall, cw, CozyGui.TouchSmall),
-                    T.settings.developerScreen,
-                    CozyGui.Cream,
-                    true
-                )
-            )
-            {
-                hud.CloseSettings();
-                app.SetDiagnostics(true);
             }
         }
     }

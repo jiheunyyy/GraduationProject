@@ -47,17 +47,8 @@ namespace ArHunt
             var score = app.Settlement.LastScore;
             // Height from the content: header (mole, outcome, reason), the score rows, rank (+ save error), two button rows.
             float contentWidth = w - CozyGui.Margin * 2 - CozyGui.Padding * 2 - 24;
-            float rowsH = 0;
             string progressText = app.Rules.HuntResultText(round.RoundId);
-            if (score != null)
-            {
-                rowsH = 26;
-                foreach (var q in score.Quests)
-                    rowsH += QuestResultHeight(app.Text, q, contentWidth - 90);
-                rowsH += 60 + 52 + (app.Records.Problem != RecordProblem.None ? 26 : 0);
-            }
-            if (!string.IsNullOrEmpty(progressText))
-                rowsH += 55;
+            float rowsH = RowsHeight(app, score, progressText, contentWidth);
             var layout = new ResultPanelLayout(w, h, CozyGui.SafeTop, CozyGui.SafeBottom, rowsH);
             var card = layout.Card;
             CozyGui.Card(card);
@@ -77,6 +68,35 @@ namespace ArHunt
                 shown = items;
                 Event.current.Use();
             }
+            DrawHeadline(app, result, card, x, cw);
+            // Items in order; the running total adds each item as it appears and counts up to it.
+            resultScroll = GUI.BeginScrollView(layout.List, resultScroll, new Rect(0, 0, contentWidth, rowsH));
+            DrawScoreRows(app, result, score, progressText, contentWidth, shown, items, elapsed);
+            GUI.EndScrollView();
+            if (shown < items)
+                return false;
+            return DrawButtons(app, layout, x, cw);
+        }
+
+        /// <summary>Height of the scrolled rows: the progress line, the capture points, each quest, the total and the rank (with a save problem under it).</summary>
+        static float RowsHeight(HuntSession app, RoundScore score, string progressText, float contentWidth)
+        {
+            float rowsH = 0;
+            if (score != null)
+            {
+                rowsH = 26;
+                foreach (var q in score.Quests)
+                    rowsH += QuestResultHeight(app.Text, q, contentWidth - 90);
+                rowsH += 60 + 52 + (app.Records.Problem != RecordProblem.None ? 26 : 0);
+            }
+            if (!string.IsNullOrEmpty(progressText))
+                rowsH += 55;
+            return rowsH;
+        }
+
+        /// <summary>The monster's portrait, whether it was caught, and why the round ended.</summary>
+        static void DrawHeadline(HuntSession app, RoundResult result, Rect card, float x, float cw)
+        {
             // Caught mole sways dizzily; a mole that got away hops and waves.
             if (MonsterPortrait.Instance)
                 MonsterPortrait.Instance.SetMood(result.Won ? PortraitMood.Caught : PortraitMood.Escaped);
@@ -98,15 +118,28 @@ namespace ArHunt
                 CozyGui.InkSoft,
                 TextAnchor.MiddleCenter
             );
-            // Items in order; the running total adds each item as it appears and counts up to it.
-            resultScroll = GUI.BeginScrollView(layout.List, resultScroll, new Rect(0, 0, contentWidth, rowsH));
-            float ly = 0;
+        }
+
+        /// <summary>
+        /// The rows inside the scroll view, in the order they appear: the running total adds each item as it shows
+        /// and counts up to it, and the rank comes once every item is out.
+        /// </summary>
+        void DrawScoreRows(
+            HuntSession app,
+            RoundResult result,
+            RoundScore score,
+            string progressText,
+            float contentWidth,
+            int shown,
+            int items,
+            float elapsed
+        )
+        {
+            float x = 0,
+                cw = contentWidth,
+                ly = 0;
             int running = 0,
                 item = 1;
-            float outerX = x,
-                outerWidth = cw;
-            x = 0;
-            cw = contentWidth;
             if (!string.IsNullOrEmpty(progressText))
             {
                 CozyGui.Text(new Rect(x, ly, cw, 50), progressText, CozyGui.HintSize, CozyGui.LeafDark);
@@ -215,11 +248,11 @@ namespace ArHunt
                         );
                 }
             }
-            GUI.EndScrollView();
-            x = outerX;
-            cw = outerWidth;
-            if (shown < items)
-                return false;
+        }
+
+        /// <summary>The buttons under the card: the same field again, the records, and home; true when one of them left the result.</summary>
+        static bool DrawButtons(HuntSession app, ResultPanelLayout layout, float x, float cw)
+        {
             bool navigated = false;
             // Same field again on its own row; the records and the opening share the row under it.
             float half = (cw - 12) * .5f,
