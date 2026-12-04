@@ -10,9 +10,11 @@ Signal Hunter 경제 검증은 `VerifySignalEconomy.Core`(AP·BP/골드 저장·
 
 게임 코드와 콘텐츠 데이터는 `Assets/_Project`에 있다. Tools는 Unity CLI로 명시적으로 실행하며 게임 빌드에는 포함되지 않는다. 공통 검증 준비·복구는 에디터 전용 `Assets/_Project/Engine/Editor/Verification/VerificationScope.cs` 하나를 사용한다.
 
+검증 스크립트(`Verify*.cs`, `DesktopBugSweep.cs`)는 `Assets/_Project/Tests/Verification`에 있고, 에디터 전용 테스트 어셈블리 `ArHunt.Tests`로 프로젝트와 함께 컴파일된다(2026-12-04 이동). 같은 폴더 위의 `EditModeTests.cs`와 `PlayModeTests.cs`가 묶음별 진입점을 Unity Test Framework의 테스트로 감싼다. 진입점 하나가 테스트 하나이고, 확인 항목이 실패하면 예외로 테스트가 실패한다. 검증은 운영 코드의 `internal` 멤버를 직접 읽는다(`InternalsVisibleTo`). Play 중에는 검증 스크립트도 고치지 않는다.
+
 | 폴더 | 용도 |
 |---|---|
-| `Verification` | 자동 판정·회귀 검증과 실행 목록 |
+| `Verification` | 검증 러너(`RunVerification.ps1`), 개별 진입점 실행(`RunEntry.cs`), 진입점 목록. 검증 스크립트는 `Assets/_Project/Tests/Verification` |
 | `Review` | 화면 캡처·모델 미리보기·측정·에셋 사용 후보 조회 |
 | `Setup` | 에셋 생성·수정·이관·앱 아이콘 적용 |
 | `Export` | Blender·GLB·음원 변환 |
@@ -24,35 +26,37 @@ Signal Hunter 경제 검증은 `VerifySignalEconomy.Core`(AP·BP/골드 저장·
 프로젝트 루트에서 실행한다. Unity 에디터가 켜져 있고 Pipeline이 연결되어 있어야 한다.
 
 ```powershell
-# 도구 전체 컴파일만 검사한다. Setup의 에셋 수정은 실행하지 않는다.
+# Tools/Review와 Tools/Setup의 스크립트를 컴파일만 검사한다. Setup의 에셋 수정은 실행하지 않는다.
 ./Tools/Verification/RunVerification.ps1 -CompileAll
 
-# 기본 규칙과 통합 데이터 검증 (Edit mode)
+# 기본 규칙과 통합 데이터 검증 (편집 모드)
 ./Tools/Verification/RunVerification.ps1 -Suite Core
-# Signal Hunter 전용 데이터·저장 검증 (Edit mode)
+# Signal Hunter 전용 데이터·저장 검증 (편집 모드)
 ./Tools/Verification/RunVerification.ps1 -Suite SignalCore
 
-# Play mode 회귀. 연속 실행과 역순 실행도 지원한다.
+# Play 회귀. 묶음이 SignalHunter_Main 씬을 열고 Play에 들어갔다가 끝나면 멈춘다.
+# 시작할 때 에디터는 Play가 꺼져 있어야 한다. -Repeat는 묶음을 처음부터 다시 돌린다.
 unity command set_autotick --enable true --format json
-unity command editor_play --format json
-./Tools/Verification/RunVerification.ps1 -Suite Runtime -Repeat 2
-./Tools/Verification/RunVerification.ps1 -Suite Runtime -Reverse
-./Tools/Verification/RunVerification.ps1 -Suite Tooling
+./Tools/Verification/RunVerification.ps1 -Suite Runtime
+./Tools/Verification/RunVerification.ps1 -Suite SignalRuntime
 ./Tools/Verification/RunVerification.ps1 -Suite StateCleanup -Repeat 2
-# SignalHunter_Main 씬에서 실행: 실제 모델·보상·횟수·메뉴 및 화면 캡처
-./Tools/Verification/RunVerification.ps1 -Suite SignalRuntime -Repeat 2
-unity command editor_stop --format json
+./Tools/Verification/RunVerification.ps1 -Suite Tooling
 ```
 
-Runner는 CLI 종료 코드와 바깥/안쪽 success를 모두 확인하고 첫 실패에서 멈춘다. 상세 결과는 `Logs/Verification/run-*.json`에 남긴다. Core/Runtime은 아래 통합 대상의 중점 회귀 묶음이며 모든 검증 파일을 자동 실행하는 목록은 아니다. 전체 개별 진입점은 [검증 목록](Verification/EntryPoints.md), 이전 명령 대응은 [이동·통합 표](Verification/Migration.md)를 참고한다. 일부 구형 도구의 결과는 개수 대신 항목별 bool/문자열로 반환한다.
+묶음 하나는 `ArHunt.Tests`의 테스트 클래스 하나(`<묶음>Tests`)다. 에디터의 Test Runner 창(Window > General > Test Runner의 EditMode 탭)에서도 같은 테스트를 고르거나 전부 실행할 수 있다. Play 묶음도 에디터 기능(검증 범위, 에셋 조회)을 쓰기 때문에 편집 모드 테스트로 분류되며, 스스로 Play에 들어간다. 묶음 안의 순서는 테스트 클래스의 `[Order]`로 고정되어 있어 예전의 역순 실행(`-Reverse`)은 없다.
+
+Runner는 테스트 어셈블리가 실행 종료 때 쓰는 결과 파일(`Logs/Verification/test-run.json`)을 읽어, 실패한 테스트가 하나라도 있거나 해당 묶음의 결과가 아니면 실패로 끝난다. 상세 결과는 `Logs/Verification/run-*.json`에 남긴다. 걸리는 시간은 편집 모드 묶음 두 개가 합쳐 20초 안팎, Play 묶음 네 개가 합쳐 3분 안팎, `-CompileAll`이 2분 안팎이다(2026-12-04 측정).
+
+Play 묶음은 Play 세션 하나에서 진입점을 순서대로 돈다. 검증 범위는 끝날 때 대상 몬스터를 기본 몬스터로 되돌리므로, 뒤 진입점(예: `EngineModels`)은 앞 진입점이 남긴 그 상태에서 시작한다. Play 진입점 하나만 따로 고르면 세션이 처음 뽑은 몬스터로 돌아 결과가 달라질 수 있다. Play 테스트 메서드가 `IEnumerator`가 아니라 `Task`를 돌려주는 것도 이 때문이다. Test Runner는 에디터 어셈블리의 `IEnumerator` 테스트가 끝날 때마다 Play를 끄므로, 그렇게 쓰면 진입점마다 세션이 새로 시작된다. Core/Runtime은 아래 통합 대상의 중점 회귀 묶음이며 모든 검증 파일을 자동 실행하는 목록은 아니다. 전체 개별 진입점은 [검증 목록](Verification/EntryPoints.md), 이전 명령 대응은 [이동·통합 표](Verification/Migration.md)를 참고한다. 일부 구형 도구의 결과는 개수 대신 항목별 bool/문자열로 반환한다.
 
 ## 기능별 개별 실행
 
-파일명과 클래스명은 같다. 예를 들어:
+파일명과 클래스명은 같다. 묶음에 든 진입점은 테스트 이름으로 하나만 고를 수 있고, 묶음에 없는 진입점은 `RunEntry`로 `클래스.메서드`를 지정해 실행한다(Play가 필요한 진입점은 해당 씬을 Play한 상태에서). 예를 들어:
 
 ```powershell
-unity command run_script --file Tools/Verification/VerifyMonsterCombat.cs --entry VerifyMonsterCombat.HitAndMesh --format json
-unity command run_script --file Tools/Verification/VerifyHuntModel.cs --entry VerifyHuntModel.Facing --format json
+unity command run_tests --mode editor --filter ArHunt.Tests.CoreTests.MonsterCombat --async_tests true
+unity command run_script --file Tools/Verification/RunEntry.cs --entry RunEntry.Run --args '[\"VerifyMonsterCombat.HitAndMesh\"]' --format json
+unity command run_script --file Tools/Verification/RunEntry.cs --entry RunEntry.Run --args '[\"VerifyHuntModel.Facing\"]' --format json
 ```
 
 | 파일 | 개별 메서드 / 검증 내용 |
@@ -111,7 +115,9 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, �
 
 보스 명중 검증은 현재 피격 메시를 갱신한 뒤 조준·공격 사이에 프레임을 넘기지 않는다. 움직이는 보스의 이전 위치를 조준해 간헐적으로 빗나가던 테스트 경쟁 조건을 제거했다.
 
-`RunVerification.ps1`의 타임아웃 경고는 알림일 뿐이다. run_script는 시간 초과 작업을 중단시키지 않으며, Play 모드 재진입도 모든 작업의 종료를 보장하지 않는다. 의심되면 에디터를 재시작한다.
+`RunVerification.ps1`이 시간 초과로 끝나도 테스트는 에디터 안에서 계속 돈다. `unity command cancel_tests`로 멈추고 Play가 켜져 있으면 끈다. 의심되면 에디터를 재시작한다.
+
+포획 전투 검증(`VerifySharedEncounters.Runtime`)은 조준한 광선이 약점에 맞으면 한 번에 전투가 끝난다. 어느 부위에 맞는지는 모델 자세에 따라 달라져서, "반격 없이 입력으로 돌아온다"는 확인은 승리로 끝난 경우도 받아들인다(2026-12-04, 간헐 실패의 원인).
 
 
 리뷰로 보관하는 화면은 [Docs/Images/Reviews](../Docs/Images/Reviews)에 저장합니다. 자동 검증에서 매번 만드는 임시 비교본은 `Temp`에 있습니다.
@@ -119,5 +125,5 @@ Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, �
 각 Android 빌드가 끝난 직후 아래 명령은 Unity 패킹 보고서에서 시그널 전용 연출 자산의 포함 여부를 검사합니다. 시그널 APK에서는 전체가, 두더지 몰이 APK에서는 0개가 검출돼야 통과합니다.
 
 ```powershell
-unity command run_script --file Tools/Verification/VerifyPlayerPresentation.cs --entry VerifyPlayerPresentation.Run
+unity command run_script --file Tools/Verification/RunEntry.cs --entry RunEntry.Run --args '[\"VerifyPlayerPresentation.Run\"]'
 ```

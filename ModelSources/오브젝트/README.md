@@ -35,7 +35,7 @@ GLB는 `Tools/Export/ConvertGlbToObj.py`로 OBJ로 바꿨다(정적 메시, 색�
 
 바이옴 가장자리 장식(3~7 cm, 세 칸마다 하나, Kenney Nature Kit CC0): 눈밭 `stone_smallA/B`, 꽃밭 `flower_purpleA/redA/yellowA`, 늪 `mushroom_tan`·`lily_small`·`grass_leafs`, 낙엽 `mushroom_red`·`log`. `Kenney_NatureKit/`에 원본, `Models/Objects/Decor/`에 프리팹.
 
-앱 아이콘: `Tools/Verification/RenderObjectPreviews.cs`의 `RenderIcon`이 두더지 프리팹을 크림색 배경에 렌더해 `Textures/Icon/app_icon.png`로 저장하고 기본 아이콘으로 등록한다.
+앱 아이콘: `Tools/Review/RenderObjectPreviews.cs`의 `RenderIcon`이 두더지 프리팹을 크림색 배경에 렌더해 `Textures/Icon/app_icon.png`로 저장하고 기본 아이콘으로 등록한다.
 
 팩 전체: Kenney Nature Kit https://kenney.nl/assets/nature-kit (OpenGameArt 미러 `Nature Kit (2.1).zip`),
 Kenney Food Kit https://kenney.nl/assets/food-kit (OpenGameArt 미러 `kenney_food-kit.zip`). 여기에는 쓰는 파일만 복사했다.

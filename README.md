@@ -72,7 +72,7 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 .\Tools\Verification\RunVerification.ps1 -Suite SignalRuntime
 ```
 
-`SignalCore`는 편집 모드에서, `SignalRuntime`은 `SignalHunter_Main` 씬을 Play한 상태에서 돌립니다. 검증은 임시 저장소를 써서 실제 진행도를 건드리지 않습니다. 묶음별 내용은 [검증 진입점 목록](Tools/Verification/EntryPoints.md)에 있습니다.
+검증은 Unity Test Framework의 테스트로 돌아가며, 에디터의 Test Runner 창에서도 같은 테스트를 실행할 수 있습니다. `SignalCore`는 편집 모드에서 돌고, `SignalRuntime`은 스스로 `SignalHunter_Main` 씬을 열어 Play에 들어갔다가 끝나면 멈춥니다. 검증은 임시 저장소를 써서 실제 진행도를 건드리지 않습니다. 묶음별 내용은 [검증 진입점 목록](Tools/Verification/EntryPoints.md)에 있습니다.
 
 실기기 시험 기록과 남은 확인 항목은 [`Docs/Testing`](Docs/Testing)과 [`Docs/Archive`](Docs/Archive)의 단계별 기록에 있습니다.
 
