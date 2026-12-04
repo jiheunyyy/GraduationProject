@@ -9,6 +9,9 @@ namespace ArHunt
     /// </summary>
     public sealed class QuestPanel
     {
+        // The check mark of a quest that is not achieved yet.
+        static readonly Color PendingCheck = new Color32(150, 154, 150, 255);
+
         /// <summary>Whether the list is open under the toggle.</summary>
         public bool Expanded { get; set; }
         Vector2 scroll;
@@ -133,7 +136,7 @@ namespace ArHunt
                 CozyIcons.Draw(
                     new Rect(x, lineY + 1, 24, 24),
                     CozyIcon.Check,
-                    quest.Achieved ? CozyGui.LeafDark : new Color32(150, 154, 150, 255)
+                    quest.Achieved ? CozyGui.LeafDark : PendingCheck
                 );
                 CozyGui.Title(
                     new Rect(x + 32, lineY, width - 32, titleHeight),
@@ -180,10 +183,10 @@ namespace ArHunt
             if (hot)
                 CozyGui.Box(
                     new Rect(rect.x + 6, rect.y + 6, rect.width - 12, rect.height - 14),
-                    new Color(1, 1, 1, .14f)
+                    CozyGui.Shades.PressedWash
                 );
             var face = new Rect(rect.x, rect.y, rect.width, rect.height - 6);
-            Color ink = new Color(CozyGui.Cream.r, CozyGui.Cream.g, CozyGui.Cream.b, enabled ? 1 : .45f);
+            Color ink = CozyGui.Faded(CozyGui.Cream, enabled ? 1 : .45f);
             const float s = 30;
             float textWidth = CozyGui
                 .Style(CozyGui.ButtonSize, TextAnchor.MiddleLeft, true, true)

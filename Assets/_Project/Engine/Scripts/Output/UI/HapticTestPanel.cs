@@ -28,19 +28,19 @@ namespace ArHunt
             ScaledGui.Begin();
             ScaledGui.Panel(new Rect(16, 12, width - 32, 675));
             ScaledGui.Label(new Rect(30, 23, 450, 40), "7단계 재질·거리 진동 시험", 24, Color.cyan);
-            if (GUI.Button(new Rect(width - 416, 23, 120, 38), "깊이 시험"))
+            if (GUI.Button(ScaledGui.TabButton(width, 2), "깊이 시험"))
             {
                 output.Stop("시험 화면 변경");
                 host.hapticTab = false;
                 host.depthTab = true;
             }
-            if (GUI.Button(new Rect(width - 284, 23, 120, 38), "손전등 시험"))
+            if (GUI.Button(ScaledGui.TabButton(width, 1), "손전등 시험"))
             {
                 output.Stop("시험 화면 변경");
                 host.hapticTab = host.depthTab = false;
                 host.torchTab = true;
             }
-            if (GUI.Button(new Rect(width - 152, 23, 120, 38), "입력 시험"))
+            if (GUI.Button(ScaledGui.TabButton(width), "입력 시험"))
             {
                 output.Stop("시험 화면 변경");
                 host.hapticTab = host.depthTab = host.torchTab = false;

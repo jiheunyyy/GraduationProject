@@ -77,7 +77,7 @@ namespace SignalHunter
                 return;
             }
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), SignalSkin.Scrim, 0);
             var panel = new Rect(48, (h - 280) * .5f, w - 96, 280);
             SignalSkin.Popup(panel);
             CozyGui.Title(

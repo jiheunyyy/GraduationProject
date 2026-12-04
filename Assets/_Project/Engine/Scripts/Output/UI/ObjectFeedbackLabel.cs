@@ -10,6 +10,9 @@ namespace ArHunt
     /// </summary>
     public sealed class ObjectFeedbackLabel : MonoBehaviour
     {
+        // The plate behind the words when no product skin gives its own ink.
+        static readonly Color PlainPlate = new Color(.10f, .14f, .12f, .92f);
+
         Camera viewer;
         Text label;
         double until;
@@ -27,7 +30,7 @@ namespace ArHunt
             canvas.worldCamera = camera;
             bool skinned = CozyGui.Skin != null;
             var background = go.AddComponent<Image>();
-            background.color = skinned ? CozyGui.Ink : new Color(.10f, .14f, .12f, .92f);
+            background.color = skinned ? CozyGui.Ink : PlainPlate;
             background.raycastTarget = false;
             if (skinned)
             {

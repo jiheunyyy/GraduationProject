@@ -115,25 +115,17 @@ namespace ArHunt
         /// <summary>After a capture on to the hunt's result; after a won stage back; after a lost one again or back.</summary>
         static void DrawResultButtons(BossBattleController controller, UiText text, bool won, float w, float h)
         {
+            // The button every result has, at the foot of the screen.
+            var main = new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56);
             if (controller.Captured)
             {
-                if (
-                    CozyGui.Primary(
-                        new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56),
-                        text.battle.toHuntResult
-                    )
-                )
+                if (CozyGui.Primary(main, text.battle.toHuntResult))
                     controller.Exit(false);
             }
             else if (won)
             {
                 // A cleared stage is not replayed from here; the stage list decides what opens next.
-                if (
-                    CozyGui.Primary(
-                        new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56),
-                        text.battle.back
-                    )
-                )
+                if (CozyGui.Primary(main, text.battle.back))
                     controller.Exit();
             }
             else
@@ -141,13 +133,7 @@ namespace ArHunt
                 bool retryEnabled = controller.CanRetry;
                 if (!retryEnabled)
                     AimText(w, h - CozyGui.SafeBottom - 118, controller.RetryHint, 18);
-                if (
-                    CozyGui.Primary(
-                        new Rect(w * .5f - 140, h - CozyGui.SafeBottom - 80, 280, 56),
-                        controller.RetryText,
-                        retryEnabled
-                    )
-                )
+                if (CozyGui.Primary(main, controller.RetryText, retryEnabled))
                     controller.Retry();
                 if (
                     CozyGui.Secondary(
@@ -210,7 +196,7 @@ namespace ArHunt
             var rect = new Rect(16, y, width - 32, height);
             var shadow = rect;
             shadow.position += new Vector2(1, 1);
-            CozyGui.Text(shadow, text, size, new Color(0, 0, 0, .85f), TextAnchor.MiddleCenter);
+            CozyGui.Text(shadow, text, size, CozyGui.Shades.TextShadow, TextAnchor.MiddleCenter);
             CozyGui.Text(rect, text, size, Color.white, TextAnchor.MiddleCenter);
         }
 

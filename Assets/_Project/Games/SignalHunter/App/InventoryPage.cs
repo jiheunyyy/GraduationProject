@@ -20,6 +20,15 @@ namespace SignalHunter
     /// </summary>
     internal sealed class InventoryPage
     {
+        // The letter on a tile without a picture, by what the tile holds, and the tone of a material's row.
+        static readonly Color ItemGlyph = new Color(.7f, .85f, .98f),
+            EquipmentGlyph = new Color(.82f, .86f, .95f),
+            MaterialTone = new Color(.8f, .9f, .7f);
+
+        // A caption's line over a row of tiles, and how far under the caption's top the row starts.
+        const float CaptionHeight = 24,
+            CaptionRoom = 26;
+
         readonly SignalHunterApp game;
         readonly HuntSession session;
         readonly MenuState menu;
@@ -76,7 +85,7 @@ namespace SignalHunter
                 .ToArray();
             int Count(ItemDefinition item) => data.inventory.Count(item.id);
             const float gap = CellGap,
-                listTop = 26 + ItemCell + 38;
+                listTop = CaptionRoom + ItemCell + 38;
             string message =
                 !canChange ? Words.equipment.itemsLocked
                 : !string.IsNullOrEmpty(menu.Notice) ? menu.Notice
@@ -85,9 +94,10 @@ namespace SignalHunter
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
             int cells = FillCells(owned.Length, height - listTop - messageRoom, ItemCell);
             float cell = CellWidth(width, height - listTop - messageRoom, cells, ItemCell);
-            SignalSkin.Text(new Rect(x, y, width, 24), Words.equipment.carrying, 15, true, TextAnchor.MiddleLeft);
+            var caption = new Rect(x, y, width, CaptionHeight);
+            SignalSkin.Text(caption, Words.equipment.carrying, 15, true, TextAnchor.MiddleLeft);
             SignalSkin.Text(
-                new Rect(x, y, width, 24),
+                caption,
                 $"{carried.Length} / {PlayerInventoryData.CarriedLimit}",
                 15,
                 true,
@@ -95,7 +105,7 @@ namespace SignalHunter
             );
             for (int i = 0; i < PlayerInventoryData.CarriedLimit && i < Columns; i++)
             {
-                var r = new Rect(x + i * (cell + gap), y + 26, cell, ItemCell);
+                var r = new Rect(x + i * (cell + gap), y + CaptionRoom, cell, ItemCell);
                 if (i >= carried.Length)
                 {
                     SignalSkin.Slot(r);
@@ -111,7 +121,7 @@ namespace SignalHunter
                             sprite = item.icon,
                             iconId = item.id,
                             glyph = Glyph(item.displayName),
-                            glyphColor = new Color(.7f, .85f, .98f),
+                            glyphColor = ItemGlyph,
                             badge = "×" + Count(item),
                             selected = true,
                         }
@@ -120,7 +130,7 @@ namespace SignalHunter
                     details.ShowItem(item);
             }
             SignalSkin.Text(
-                new Rect(x, y + listTop - 26, width, 24),
+                new Rect(x, y + listTop - CaptionRoom, width, CaptionHeight),
                 Words.equipment.ownedItems,
                 15,
                 true,
@@ -144,7 +154,7 @@ namespace SignalHunter
                             sprite = item.icon,
                             iconId = item.id,
                             glyph = Glyph(item.displayName),
-                            glyphColor = new Color(.7f, .85f, .98f),
+                            glyphColor = ItemGlyph,
                             badge = "×" + Count(item),
                             mark = taken ? Words.equipment.carry : null,
                             selected = taken,
@@ -175,14 +185,20 @@ namespace SignalHunter
                 .ToArray();
             // The worn row lines up with the owned grid under it, with or without that grid's scrollbar gutter.
             const float gap = CellGap,
-                wornTop = 26,
+                wornTop = CaptionRoom,
                 listTop = wornTop + ItemCell + 38;
             // The line under the grid is only there while it has something to say.
             string message = canChange ? menu.Notice : Words.equipment.gearLocked;
             float messageRoom = string.IsNullOrEmpty(message) ? 0 : 34;
             int cells = FillCells(owned.Length, height - listTop - messageRoom, ItemCell);
             float cell = CellWidth(width, height - listTop - messageRoom, cells, ItemCell);
-            SignalSkin.Text(new Rect(x, y, width, 24), Words.equipment.wearing, 15, true, TextAnchor.MiddleLeft);
+            SignalSkin.Text(
+                new Rect(x, y, width, CaptionHeight),
+                Words.equipment.wearing,
+                15,
+                true,
+                TextAnchor.MiddleLeft
+            );
             // Beside the worn slots (the game has two, so half the row is free): the hunter's totals, one under the
             // other, the name against the left edge and the number against the right.
             int shown = Mathf.Min(slots.Length, Columns);
@@ -218,7 +234,7 @@ namespace SignalHunter
                             sprite = item ? item.icon : Catalog.equipmentSlots.FirstOrDefault(s => s.id == slot)?.icon,
                             iconId = item ? item.id : SignalIconId.Slot(slot),
                             glyph = item ? Glyph(item.displayName) : "+",
-                            glyphColor = new Color(.82f, .86f, .95f),
+                            glyphColor = EquipmentGlyph,
                             badge = item ? label : null,
                             selected = item,
                             dim = !item,
@@ -229,7 +245,7 @@ namespace SignalHunter
                     details.ShowGear(item, equipped.itemId, slot, true);
             }
             SignalSkin.Text(
-                new Rect(x, y + listTop - 26, width, 24),
+                new Rect(x, y + listTop - CaptionRoom, width, CaptionHeight),
                 Words.equipment.ownedGear,
                 15,
                 true,
@@ -253,7 +269,7 @@ namespace SignalHunter
                             sprite = item.icon,
                             iconId = item.id,
                             glyph = Glyph(item.displayName),
-                            glyphColor = new Color(.82f, .86f, .95f),
+                            glyphColor = EquipmentGlyph,
                             badge = worn ? Words.equipment.worn : "×" + data.inventory.Count(item.id),
                             selected = worn,
                         }
@@ -291,7 +307,7 @@ namespace SignalHunter
                         name: Catalog.Material(m.id)?.displayName ?? m.id,
                         count: m.quantity,
                         text: Catalog.Material(m.id)?.description,
-                        color: new Color(.8f, .9f, .7f)
+                        color: MaterialTone
                     )
                 )
                 .ToArray();

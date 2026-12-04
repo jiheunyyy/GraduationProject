@@ -229,14 +229,15 @@ namespace ArHunt
                 var round = app.Round;
                 if (round != null)
                 {
+                    var roundButton = new Rect(x + 12, 195, w - 24, 45);
                     if (round.Phase == RoundPhase.Ready)
                     {
-                        if (GUI.Button(new Rect(x + 12, 195, w - 24, 45), "굴 표시 / 한 판 시작"))
+                        if (GUI.Button(roundButton, "굴 표시 / 한 판 시작"))
                             app.StartRound();
                     }
                     else if (round.Finished)
                     {
-                        if (GUI.Button(new Rect(x + 12, 195, w - 24, 45), "새 판 준비"))
+                        if (GUI.Button(roundButton, "새 판 준비"))
                             app.Restart();
                     }
                     ScaledGui.Label(
@@ -288,7 +289,7 @@ namespace ArHunt
             if (app.Torch.ScreenAlpha > 0)
             {
                 Color previous = GUI.color;
-                GUI.color = new Color(1, 1, .8f, app.Torch.ScreenAlpha);
+                GUI.color = CozyGui.Faded(CozyGui.Shades.TestTorchFlash, app.Torch.ScreenAlpha);
                 GUI.DrawTexture(new Rect(0, 0, width, ScaledGui.ReferenceHeight), Texture2D.whiteTexture);
                 GUI.color = previous;
             }

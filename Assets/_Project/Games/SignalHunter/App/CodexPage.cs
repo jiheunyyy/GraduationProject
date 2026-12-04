@@ -20,6 +20,14 @@ namespace SignalHunter
     /// </summary>
     internal sealed class CodexPage
     {
+        // The number on a spell's tile when the spell has no element.
+        static readonly Color PlainSpellGlyph = new Color(.9f, .88f, .82f);
+
+        // Each tab opens with one line that counts what has been found; with the gap under it, that head takes
+        // this much of the tab.
+        const float CountHeight = 26,
+            Head = 32;
+
         readonly SignalHunterApp game;
         readonly HuntSession session;
         readonly MenuState menu;
@@ -62,13 +70,13 @@ namespace SignalHunter
             var monsters = Catalog.monsters.OrderBy(m => m.order).ToArray();
             int found = monsters.Count(m => data.codex.Any(c => c.monsterId == m.monster.id));
             SignalSkin.Text(
-                new Rect(x, y, width, 26),
+                new Rect(x, y, width, CountHeight),
                 string.Format(Words.codex.found, found, monsters.Length),
                 16,
                 true,
                 TextAnchor.MiddleLeft
             );
-            Grid(ref menu.Scroll, x, y + 32, width, height - 32, monsters.Length, PortraitCell, (i, r) =>
+            Grid(ref menu.Scroll, x, y + Head, width, height - Head, monsters.Length, PortraitCell, (i, r) =>
             {
                 var m = monsters[i];
                 var entry = data.codex.Find(c => c.monsterId == m.monster.id);
@@ -98,7 +106,7 @@ namespace SignalHunter
             // A boss counts as found once its stage is cleared: until then it is a silhouette with no name, and a
             // tap opens nothing. That its stage has opened does not show it here (the list of stages does that).
             SignalSkin.Text(
-                new Rect(x, y, width, 26),
+                new Rect(x, y, width, CountHeight),
                 string.Format(
                     Words.codex.found,
                     Catalog.bosses.Count(b => b.stage <= data.bossStagesCleared),
@@ -108,7 +116,7 @@ namespace SignalHunter
                 true,
                 TextAnchor.MiddleLeft
             );
-            Grid(ref menu.Scroll, x, y + 32, width, height - 32, Catalog.bosses.Length, PortraitCell, (i, r) =>
+            Grid(ref menu.Scroll, x, y + Head, width, height - Head, Catalog.bosses.Length, PortraitCell, (i, r) =>
             {
                 var b = Catalog.bosses[i];
                 bool cleared = b.stage <= data.bossStagesCleared;
@@ -140,13 +148,13 @@ namespace SignalHunter
                 .ToArray();
             int usable = spells.Count(s => s.Available(Progress.Player.Level, data.craftedSpellIds));
             SignalSkin.Text(
-                new Rect(x, y, width, 26),
+                new Rect(x, y, width, CountHeight),
                 string.Format(Words.codex.learned, usable, spells.Length),
                 16,
                 true,
                 TextAnchor.MiddleLeft
             );
-            Grid(ref menu.Scroll, x, y + 32, width, height - 32, spells.Length, ItemCell, (i, r) =>
+            Grid(ref menu.Scroll, x, y + Head, width, height - Head, spells.Length, ItemCell, (i, r) =>
             {
                 var s = spells[i];
                 bool available = s.Available(Progress.Player.Level, data.craftedSpellIds);
@@ -165,7 +173,7 @@ namespace SignalHunter
                             sprite = available ? s.icon : null,
                             iconId = available ? SignalIconId.Element(element ? element.id : null) : SignalIconId.Lock,
                             glyph = available ? s.sequence.Length.ToString() : "?",
-                            glyphColor = element ? element.color : new Color(.9f, .88f, .82f),
+                            glyphColor = element ? element.color : PlainSpellGlyph,
                             badge = available ? null : locked,
                             stripe = available && element ? element.color : (Color?)null,
                             dim = !available,

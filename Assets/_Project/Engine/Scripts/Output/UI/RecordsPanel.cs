@@ -58,7 +58,7 @@ namespace ArHunt
         {
             var store = app.Records;
             var text = app.Text;
-            CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), CozyGui.Cream);
+            CozyGui.Box(CozyGui.Overscan(w, h), CozyGui.Cream);
             float top = CozyGui.SafeTop;
             if (DrawHeader(app, w, top))
                 return;
@@ -215,7 +215,7 @@ namespace ArHunt
         /// <summary>One record: on the first line the outcome or rank with the score and time, below it when, the burrow count and "방금" for the round just played.</summary>
         void DrawRow(UiText text, RoundRecord r, int i, Rect row, bool mine)
         {
-            CozyGui.Box(row, mine ? new Color32(226, 243, 214, 255) : Color.white);
+            CozyGui.Box(row, mine ? CozyGui.Shades.OwnFace : Color.white);
             string rank =
                 tab == 0
                     ? (r.won ? text.records.success : text.records.failure)
@@ -267,13 +267,10 @@ namespace ArHunt
         void DrawScrollMark(float w, float viewH, float contentH, float maxScroll)
         {
             float thumb = Mathf.Max(40, viewH * viewH / contentH);
-            CozyGui.Box(
-                new Rect(w - 22, 0, 6, viewH),
-                new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .08f)
-            );
+            CozyGui.Box(new Rect(w - 22, 0, 6, viewH), CozyGui.Faded(CozyGui.Ink, .08f));
             CozyGui.Box(
                 new Rect(w - 22, scroll / maxScroll * (viewH - thumb), 6, thumb),
-                new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .35f)
+                CozyGui.Faded(CozyGui.Ink, .35f)
             );
         }
 

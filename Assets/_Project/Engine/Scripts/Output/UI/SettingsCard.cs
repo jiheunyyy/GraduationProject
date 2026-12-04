@@ -39,7 +39,7 @@ namespace ArHunt
         /// <summary>Called inside a GUI pass (CozyGui units) while FlowHud.SettingsOpen.</summary>
         public void Draw(float w, float h)
         {
-            CozyGui.Scrim(w, h, new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .45f));
+            CozyGui.Scrim(w, h, CozyGui.Faded(CozyGui.Ink, .45f));
             float cardHeight = Mathf.Min(640, h - CozyGui.SafeTop - CozyGui.SafeBottom);
             var card = new Rect(CozyGui.Margin, (h - cardHeight) * .5f, w - CozyGui.Margin * 2, cardHeight);
             if (HuntHud.DismissOutside(card, Event.current))

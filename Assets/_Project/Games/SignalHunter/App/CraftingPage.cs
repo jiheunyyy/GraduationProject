@@ -14,6 +14,9 @@ namespace SignalHunter
     /// </summary>
     internal sealed class CraftingPage
     {
+        // The letter on a recipe's tile when its result has no picture.
+        static readonly Color RecipeGlyph = new Color(1f, .84f, .5f);
+
         readonly SignalHunterApp game;
         readonly HuntSession session;
         readonly MenuState menu;
@@ -185,7 +188,7 @@ namespace SignalHunter
                                     ? SignalIconId.Element(recipe.resultSpell.elementId)
                                     : recipe.resultItem.id,
                                 glyph = Glyph(name),
-                                glyphColor = new Color(1f, .84f, .5f),
+                                glyphColor = RecipeGlyph,
                                 badge = recipe.resultAmount > 1 ? "×" + recipe.resultAmount : null,
                                 selected = Workbench.Selected == recipe,
                                 dim = !ready,

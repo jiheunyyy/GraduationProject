@@ -18,6 +18,9 @@ namespace SignalHunter
         internal static readonly Color Hurt = new Color32(255, 132, 110, 255),
             Faint = new Color32(206, 214, 226, 255);
 
+        // The plate of a direction that is not the lit one.
+        static readonly Color UnlitPlate = new Color(.16f, .1f, .06f, .7f);
+
         /// <summary>
         /// The three sides as plates in a row: the two outer ones arrows pointing their way, the middle one plain.
         /// One of them is lit in the given colour (the side the player faces, or the side the boss struck).
@@ -30,7 +33,7 @@ namespace SignalHunter
             for (int side = 0; side < 3; side++)
             {
                 var rect = new Rect(x + side * (plate + gap), y, plate, 40);
-                SignalSkin.ArrowPlate(rect, side - 1, side == lit ? colour : new Color(.16f, .1f, .06f, .7f));
+                SignalSkin.ArrowPlate(rect, side - 1, side == lit ? colour : UnlitPlate);
                 CozyGui.Text(
                     rect,
                     text.battle.Direction((DodgeDirection)side),
@@ -148,12 +151,8 @@ namespace SignalHunter
                 alpha = enabled ? 1 : .35f;
             const float s = 38;
             var at = new Rect(rect.center.x - s * .5f, rect.y + 8 + sink, s, s);
-            CozyIcons.Draw(
-                new Rect(at.x, at.y + 3, s, s),
-                icon,
-                new Color(SignalSkin.TitleOutline.r, SignalSkin.TitleOutline.g, SignalSkin.TitleOutline.b, alpha)
-            );
-            CozyIcons.Draw(at, icon, new Color(SignalSkin.Light.r, SignalSkin.Light.g, SignalSkin.Light.b, alpha));
+            CozyIcons.Draw(new Rect(at.x, at.y + 3, s, s), icon, CozyGui.Faded(SignalSkin.TitleOutline, alpha));
+            CozyIcons.Draw(at, icon, CozyGui.Faded(SignalSkin.Light, alpha));
             if (enabled)
                 SignalSkin.Outlined(
                     new Rect(rect.x, rect.y + 50 + sink, rect.width, 26),
@@ -168,7 +167,7 @@ namespace SignalHunter
                     new Rect(rect.x, rect.y + 50, rect.width, 26),
                     label,
                     17,
-                    new Color(SignalSkin.Light.r, SignalSkin.Light.g, SignalSkin.Light.b, alpha),
+                    CozyGui.Faded(SignalSkin.Light, alpha),
                     TextAnchor.MiddleCenter,
                     true
                 );
@@ -188,7 +187,7 @@ namespace SignalHunter
         )
         {
             bool clicked = SignalSkin.Button(rect, "", tone, enabled, size);
-            Color ink = !enabled ? new Color(1, 1, 1, .85f) : SignalSkin.Ink;
+            Color ink = !enabled ? SignalSkin.DisabledInk : SignalSkin.Ink;
             var face = new Rect(rect.x, rect.y, rect.width, rect.height - 6);
             if (rect.width < 120)
             {
@@ -258,8 +257,10 @@ namespace SignalHunter
 
         internal const float RowHeight = 44;
 
+        // The marks of a result row: what was earned, what is done, and one that only informs.
         internal static readonly Color Earned = new Color32(172, 84, 58, 255),
-            Done = new Color32(92, 122, 52, 255);
+            Done = new Color32(92, 122, 52, 255),
+            SoftMark = new Color32(176, 160, 138, 255);
 
         /// <summary>Height of a captioned list box holding up to <paramref name="most"/> rows before it scrolls.</summary>
         internal static float ListHeight(int count, int most) =>
@@ -295,15 +296,11 @@ namespace SignalHunter
                 var row = rows[i];
                 float ry = i * RowHeight;
                 if (i > 0)
-                    CozyGui.Box(new Rect(0, ry, inner, 2), new Color(.55f, .42f, .28f, .35f), 0);
+                    CozyGui.Box(new Rect(0, ry, inner, 2), DetailWidgets.DetailRule, 0);
                 if (row.Icon)
                     SignalSkin.DrawIcon(new Rect(2, ry + 6, 32, 32), row.Icon);
                 else if (row.Mark.HasValue)
-                    CozyIcons.Draw(
-                        new Rect(6, ry + 10, 24, 24),
-                        row.Mark.Value,
-                        row.Soft ? new Color32(176, 160, 138, 255) : Done
-                    );
+                    CozyIcons.Draw(new Rect(6, ry + 10, 24, 24), row.Mark.Value, row.Soft ? SoftMark : Done);
                 Color amount =
                     row.Highlight ? Earned
                     : row.Soft ? SignalSkin.InkSoft

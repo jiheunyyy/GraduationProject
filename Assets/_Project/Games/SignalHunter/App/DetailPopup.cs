@@ -17,6 +17,9 @@ namespace SignalHunter
     /// </summary>
     internal sealed class DetailPopup
     {
+        // The colour of the words "no element" where an element's own colour would stand.
+        static readonly Color NoElement = new Color(.86f, .84f, .8f);
+
         readonly SignalHunterApp game;
         readonly HuntSession session;
         readonly MenuState menu;
@@ -71,7 +74,7 @@ namespace SignalHunter
             if (!Showing)
                 return;
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), SignalSkin.Scrim, 0);
             // One window, one size, for every entry: what it holds starts at the top and the rest stays empty.
             var panel = SignalSkin.PopupRect(w, h);
             SignalSkin.Popup(panel);
@@ -373,10 +376,7 @@ namespace SignalHunter
 
         /// <summary>An element as a chip of the detail card: its name on its colour (grey for none).</summary>
         (string text, Color? color) ElementChip(ElementDefinition element) =>
-            (
-                element ? element.displayName : Words.common.noElement,
-                element ? element.color : new Color(.86f, .84f, .8f)
-            );
+            (element ? element.displayName : Words.common.noElement, element ? element.color : NoElement);
 
         /// <summary>Where a recipe is learnt, as a sentence for the codex: the first boss stage that drops it, else the first monster.</summary>
         string RecipeSource(RecipeDefinition recipe)

@@ -102,7 +102,7 @@ namespace SignalHunter
         {
             // Dark enough that a busy page under it (the workbench) does not show through the words.
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), new Color(.13f, .08f, .05f, .84f), 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), SignalSkin.DeepScrim, 0);
             const float pad = ResultPad;
             float x = 24,
                 width = w - 48,
@@ -130,7 +130,7 @@ namespace SignalHunter
                 SignalSkin.Star(
                     new Vector2(centre + star.dx, emblem + 40 + star.dy),
                     star.size * (.8f + .2f * glow),
-                    new Color(SignalSkin.Gold.r, SignalSkin.Gold.g, SignalSkin.Gold.b, glow)
+                    CozyGui.Faded(SignalSkin.Gold, glow)
                 );
             }
             SignalSkin.Outlined(new Rect(0, top + 104, w, 70), sheet.title, 56, SignalSkin.Gold, SignalSkin.TitleOutline, 3);
@@ -248,7 +248,7 @@ namespace SignalHunter
                 : recipe.displayName;
             float age = Time.unscaledTime - craftedAt;
             if (Event.current.type == EventType.Repaint)
-                CozyGui.Box(new Rect(-20, -20, w + 40, h + 40), SignalSkin.Scrim, 0);
+                CozyGui.Box(CozyGui.Overscan(w, h), SignalSkin.Scrim, 0);
             // A small card, as tall as what it holds, that settles into place: the news, the thing in a golden
             // frame with stars twinkling at its corners, its name, then what it is worth.
             const float pad = 24,
@@ -366,7 +366,7 @@ namespace SignalHunter
                 SignalSkin.Star(
                     new Vector2(slot.center.x + star.dx * (frame + 22), slot.center.y + star.dy * (frame + 14) - 3),
                     star.size * (.8f + .2f * glow),
-                    new Color(DetailStar.r, DetailStar.g, DetailStar.b, .35f + .65f * glow)
+                    CozyGui.Faded(DetailStar, .35f + .65f * glow)
                 );
             }
         }

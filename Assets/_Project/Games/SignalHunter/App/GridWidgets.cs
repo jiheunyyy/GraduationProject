@@ -42,6 +42,9 @@ namespace SignalHunter
     /// </summary>
     internal static class GridWidgets
     {
+        // The disc behind a tile's letter when the tile is dimmed.
+        static readonly Color DimGlyph = new Color(.82f, .78f, .7f);
+
         internal const int Columns = 4;
 
         // Item cells are about as tall as they are wide on a phone (a bag of square slots); portraits get a little more room.
@@ -119,7 +122,7 @@ namespace SignalHunter
                     SignalSkin.DrawIcon(circle, icon, tile.dim);
                 else
                 {
-                    CozyGui.Circle(circle, tile.dim ? new Color(.82f, .78f, .7f) : tile.glyphColor ?? SignalSkin.Gold);
+                    CozyGui.Circle(circle, tile.dim ? DimGlyph : tile.glyphColor ?? SignalSkin.Gold);
                     CozyGui.Title(
                         circle,
                         tile.glyph,

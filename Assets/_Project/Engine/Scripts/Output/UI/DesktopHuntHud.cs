@@ -9,6 +9,17 @@ namespace ArHunt
     /// </summary>
     public sealed class DesktopHuntHud
     {
+        // The PC screen's own colours: good news and the breath bar, a lost round, a tired target, and the light
+        // button when it is ready (its pulsing frame, face and label) and while it recharges.
+        static readonly Color Good = new Color(.3f, .95f, .8f),
+            Lost = new Color(1, .65f, .4f),
+            Tired = new Color(1, .5f, .2f),
+            LightPulse = new Color(1, .82f, .15f),
+            LightReadyFace = new Color(1, .85f, .3f),
+            LightReadyInk = new Color(1, .92f, .4f),
+            LightWaitingFace = new Color(.4f, .4f, .4f),
+            LightWaitingInk = new Color(.6f, .6f, .6f);
+
         readonly HuntDebugReport report;
         readonly ObstacleNotice obstacleNotice;
         readonly ReactionFeedbackState reactionFeedback;
@@ -51,7 +62,7 @@ namespace ArHunt
                 new Rect(28, 18, 670, 30),
                 $"소리로 찾는 {app.ActiveHuntMonster.displayName} · 한 판 플레이",
                 23,
-                new Color(.3f, .95f, .8f)
+                Good
             );
             if (sim == null)
             {
@@ -82,7 +93,7 @@ namespace ArHunt
             if (app.Torch.ScreenAlpha > 0)
             {
                 Color saved = GUI.color;
-                GUI.color = new Color(1, 1, .8f, app.Torch.ScreenAlpha);
+                GUI.color = CozyGui.Faded(CozyGui.Shades.TestTorchFlash, app.Torch.ScreenAlpha);
                 GUI.DrawTexture(new Rect(0, 0, Width, Height), Texture2D.whiteTexture);
                 GUI.color = saved;
             }
@@ -138,7 +149,7 @@ namespace ArHunt
                 new Rect(Width * .5f - 205, 177, 410, 55),
                 result.Won ? "성공!" : "몰이 종료 · 다시 도전",
                 32,
-                result.Won ? new Color(.3f, .95f, .8f) : new Color(1, .65f, .4f)
+                result.Won ? Good : Lost
             );
             ScaledGui.Label(
                 new Rect(Width * .5f - 205, 246, 410, 150),
@@ -179,8 +190,7 @@ namespace ArHunt
             var bar = new Rect(28, 87, 340, 15);
             GUI.Box(bar, GUIContent.none);
             Color previous = GUI.color;
-            GUI.color =
-                sim.Breath <= app.settings.exhaustedThreshold ? new Color(1, .5f, .2f) : new Color(.3f, .95f, .8f);
+            GUI.color = sim.Breath <= app.settings.exhaustedThreshold ? Tired : Good;
             GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * sim.Breath, bar.height), Texture2D.whiteTexture);
             GUI.color = Color.yellow;
             GUI.DrawTexture(
@@ -261,7 +271,7 @@ namespace ArHunt
             if (lightReady)
             {
                 // Pulsing yellow frame behind the button: the dark button skin hides a plain background tint.
-                GUI.color = new Color(1, .82f, .15f, .55f + .45f * Mathf.PingPong(Time.unscaledTime * 2, 1));
+                GUI.color = CozyGui.Faded(LightPulse, .55f + .45f * Mathf.PingPong(Time.unscaledTime * 2, 1));
                 GUI.DrawTexture(
                     new Rect(lightRect.x - 4, lightRect.y - 4, lightRect.width + 8, lightRect.height + 8),
                     Texture2D.whiteTexture
@@ -269,8 +279,8 @@ namespace ArHunt
                 GUI.color = savedColor;
             }
             GUI.enabled = lightReady;
-            GUI.backgroundColor = lightReady ? new Color(1, .85f, .3f) : new Color(.4f, .4f, .4f);
-            GUI.contentColor = lightReady ? new Color(1, .92f, .4f) : new Color(.6f, .6f, .6f);
+            GUI.backgroundColor = lightReady ? LightReadyFace : LightWaitingFace;
+            GUI.contentColor = lightReady ? LightReadyInk : LightWaitingInk;
             if (
                 GUI.Button(
                     lightRect,

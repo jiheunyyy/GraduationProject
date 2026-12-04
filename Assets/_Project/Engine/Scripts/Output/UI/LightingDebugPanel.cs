@@ -20,7 +20,7 @@ namespace ArHunt
             ScaledGui.Begin();
             ScaledGui.Panel(new Rect(16, 12, width - 32, 675));
             ScaledGui.Label(new Rect(30, 23, 450, 40), "조명 · 색 · 바이옴 · 오브젝트 진단", 24, Color.cyan);
-            if (GUI.Button(new Rect(width - 152, 23, 120, 38), "다른 시험"))
+            if (GUI.Button(ScaledGui.TabButton(width), "다른 시험"))
                 host.lightingTab = false;
 
             float leftWidth = Mathf.Min(470, width * .46f),

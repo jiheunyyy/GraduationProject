@@ -9,6 +9,13 @@ namespace ArHunt
     /// </summary>
     public sealed class ToolPanels
     {
+        // The line between the two cells of the tool bar.
+        static readonly Color PlankDivider = new Color(.3f, .2f, .12f, .6f);
+
+        // The wash under a bottom sheet: a skinned product's is warmer and darker than the plain one.
+        static readonly Color SkinnedSheetScrim = new Color(.13f, .08f, .05f, .6f),
+            PlainSheetScrim = new Color(0, 0, 0, .18f);
+
         const float SheetPad = 20,
             SheetHead = 54;
 
@@ -367,10 +374,7 @@ namespace ArHunt
                     quests.Expanded = false;
                 }
                 // A divider between the two, as between the cells of a tab bar.
-                CozyGui.Box(
-                    new Rect(plank.center.x - 1, plank.y + 14, 2, plank.height - 34),
-                    new Color(.3f, .2f, .12f, .6f)
-                );
+                CozyGui.Box(new Rect(plank.center.x - 1, plank.y + 14, 2, plank.height - 34), PlankDivider);
             }
             else
             {
@@ -416,7 +420,7 @@ namespace ArHunt
             new Rect(CozyGui.Margin, bottom - 256, width - CozyGui.Margin * 2, 256);
 
         /// <summary>The wash under a bottom sheet (the bag, installation): one and the same for both. A skinned product's is warmer and darker.</summary>
-        static Color SheetScrim => CozyGui.Skin != null ? new Color(.13f, .08f, .05f, .6f) : new Color(0, 0, 0, .18f);
+        static Color SheetScrim => CozyGui.Skin != null ? SkinnedSheetScrim : PlainSheetScrim;
 
         /// <summary>
         /// The one header of a skinned product's bottom sheets (the bag, installation): the picture, the title, the
@@ -542,7 +546,7 @@ namespace ArHunt
             for (; index < rows * columns; index++)
                 CozyGui.Box(
                     new Rect(index % columns * (cellWidth + gap), index / columns * (cell + gap), cellWidth, cell),
-                    new Color(CozyGui.Ink.r, CozyGui.Ink.g, CozyGui.Ink.b, .08f),
+                    CozyGui.Faded(CozyGui.Ink, .08f),
                     6
                 );
             GUI.EndScrollView();
@@ -595,8 +599,8 @@ namespace ArHunt
         {
             bool clicked = CozyGui.Clickable(cell, enabled, out bool hot);
             if (hot)
-                CozyGui.Box(cell, new Color(1, 1, 1, .14f));
-            Color ink = new Color(CozyGui.Cream.r, CozyGui.Cream.g, CozyGui.Cream.b, enabled ? 1 : .45f);
+                CozyGui.Box(cell, CozyGui.Shades.PressedWash);
+            Color ink = CozyGui.Faded(CozyGui.Cream, enabled ? 1 : .45f);
             const float s = 32;
             float textWidth = CozyGui.Style(20, TextAnchor.MiddleLeft, true, true).CalcSize(new GUIContent(label)).x;
             float start = cell.center.x - (s + 10 + textWidth) * .5f;

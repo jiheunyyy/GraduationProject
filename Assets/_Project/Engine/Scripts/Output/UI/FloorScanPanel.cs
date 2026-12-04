@@ -6,6 +6,9 @@ namespace ArHunt
 {
     public sealed class FloorScanPanel
     {
+        // A cell of the map that can be walked on but has not been seen by the camera yet.
+        static readonly Color WalkableCell = new Color(.2f, .55f, .7f);
+
         bool compact;
 
         public void Draw(HuntSession app, PhoneTestHud hud)
@@ -201,7 +204,7 @@ namespace ArHunt
             {
                 GUI.color =
                     grid[i].Observed ? Color.green
-                    : grid[i].Walkable ? new Color(.2f, .55f, .7f)
+                    : grid[i].Walkable ? WalkableCell
                     : Color.gray;
                 var cell = new Rect(
                     rect.x + i % grid.Width * size,

@@ -5,9 +5,17 @@ namespace ArHunt
     /// <summary>Resolution-independent HUD with a bundled Korean font for desktop and Android.</summary>
     public static class ScaledGui
     {
+        // The dark face of the test screens' panels.
+        static readonly Color PanelFace = new Color(0.025f, 0.045f, 0.065f, 0.94f);
+
         /// <summary>The space every ScaledGui screen is laid out in; the real screen's tighter side sets the scale.</summary>
         public const float ReferenceWidth = 1000,
             ReferenceHeight = 700;
+
+        /// <summary>A test screen's button in its top right corner that changes the screen: the one against the edge,
+        /// or one <paramref name="fromRight"/> places to its left.</summary>
+        public static Rect TabButton(float width, int fromRight = 0) =>
+            new Rect(width - (152 + 132 * fromRight), 23, 120, 38);
 
         /// <summary>Real pixels per unit of the reference space on the current screen.</summary>
         public static float Scale => Mathf.Min(Screen.width / ReferenceWidth, Screen.height / ReferenceHeight);
@@ -34,7 +42,7 @@ namespace ArHunt
         public static void Panel(Rect rect)
         {
             Color previous = GUI.color;
-            GUI.color = new Color(0.025f, 0.045f, 0.065f, 0.94f);
+            GUI.color = PanelFace;
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = previous;
         }

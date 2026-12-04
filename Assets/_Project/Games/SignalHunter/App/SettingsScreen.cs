@@ -14,6 +14,9 @@ namespace SignalHunter
     /// </summary>
     public sealed class SettingsScreen
     {
+        // The inside of a switch that is off.
+        static readonly Color SwitchOff = new Color32(214, 204, 190, 255);
+
         readonly SignalHunterApp game;
         readonly HuntSession session;
         readonly SignalHunterFade fade;
@@ -223,7 +226,7 @@ namespace SignalHunter
             CozyGui.Box(track, SignalSkin.Ink, 0);
             CozyGui.Box(
                 new Rect(track.x + 3, track.y + 3, track.width - 6, track.height - 6),
-                on ? SignalSkin.Gold : new Color32(214, 204, 190, 255),
+                on ? SignalSkin.Gold : SwitchOff,
                 0
             );
             CozyGui.Box(new Rect(knob, track.y - 3, 30, track.height + 6), SignalSkin.Ink, 0);

@@ -16,8 +16,11 @@ namespace SignalHunter
         /// <summary>Where an entry's one action stands: against the bottom of the sheet, whatever is above it.</summary>
         internal static Rect DetailButton(Rect area) => new Rect(area.x, area.yMax - 60, area.width, 60);
 
+        // The star of a rarity, the thin line between the rows or cells of a box, and the dark stage a spell's
+        // effect plays on.
         internal static readonly Color DetailStar = new Color32(236, 168, 64, 255),
             DetailRule = new Color(.55f, .42f, .28f, .35f);
+        static readonly Color EffectStage = new Color32(38, 30, 34, 255);
 
         /// <summary>
         /// The head of every centre popup (an entry, settings): its name on the sheet itself, a thin rule under it
@@ -122,7 +125,7 @@ namespace SignalHunter
             {
                 float ry = box.y + 4 + i * row;
                 if (i > 0)
-                    CozyGui.Box(new Rect(box.x + 10, ry, box.width - 20, 2), new Color(.55f, .42f, .28f, .35f), 0);
+                    CozyGui.Box(new Rect(box.x + 10, ry, box.width - 20, 2), DetailRule, 0);
                 if (rows[i].icon)
                     SignalSkin.DrawIcon(new Rect(box.x + 10, ry + 6, 26, 26), rows[i].icon, false, true);
                 SignalSkin.Text(
@@ -154,7 +157,7 @@ namespace SignalHunter
             {
                 var r = new Rect(box.x + i * cell, box.y, cell, box.height);
                 if (i > 0)
-                    CozyGui.Box(new Rect(r.x - 1, r.y + 10, 2, r.height - 20), new Color(.55f, .42f, .28f, .35f), 0);
+                    CozyGui.Box(new Rect(r.x - 1, r.y + 10, 2, r.height - 20), DetailRule, 0);
                 CozyGui.Title(
                     new Rect(r.x, r.y + 6, r.width, 30),
                     counts[i].value.ToString(),
@@ -225,7 +228,7 @@ namespace SignalHunter
         {
             if (Event.current.type != EventType.Repaint)
                 return;
-            CozyGui.Box(rect, new Color32(38, 30, 34, 255), 0);
+            CozyGui.Box(rect, EffectStage, 0);
             if (effect == null || !effect.effectSheet)
                 return;
             int columns = Mathf.Max(1, effect.effectColumns),
