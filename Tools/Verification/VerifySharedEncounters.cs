@@ -31,7 +31,7 @@ public static class VerifySharedEncounters
             "Independent normal and boss models and combat profiles"
         );
         Check(
-            !normal.counterattacks && normal.attacks.Length == 0 && boss.counterattacks && boss.attacks.Length > 0,
+            !normal.Counterattacks && normal.Attacks.Count == 0 && boss.Counterattacks && boss.Attacks.Count > 0,
             "Normal profiles do not require attack patterns"
         );
         var battle = new BossBattle(normal, 1, catalog);

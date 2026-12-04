@@ -238,18 +238,18 @@ public static class VerifySignalLootEquipment
         new BossBattle(
             new BossBattleRules
             {
-                counterattacks = true,
-                bossHealth = 1000,
-                playerHealth = 200,
-                damageReductionPercent = reduction,
-                maximumCombo = 5,
-                attackSeconds = .1f,
-                resultSeconds = .1f,
-                parts = new[]
+                Counterattacks = true,
+                BossHealth = 1000,
+                PlayerHealth = 200,
+                DamageReductionPercent = reduction,
+                MaximumCombo = 5,
+                AttackSeconds = .1f,
+                ResultSeconds = .1f,
+                Parts = new[]
                 {
                     new MonsterPartRule { part = BossPart.Body, multiplier = 1 },
                 },
-                attacks = new[] { new MonsterAttackRule { damage = 40 } },
+                Attacks = new[] { new MonsterAttackRule { damage = 40 } },
             },
             1,
             new AttackSpellCatalog(new[] { new AttackSpell("p", "p", 1, HandSign.Rock) })

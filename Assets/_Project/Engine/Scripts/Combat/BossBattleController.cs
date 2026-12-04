@@ -150,8 +150,7 @@ namespace ArHunt
             BossBattle battle;
             try
             {
-                var rules = next.Monster.BuildRules(player, captured);
-                rules.elements = elements;
+                var rules = next.Monster.BuildRules(player, captured, elements);
                 battle = new BossBattle(rules, System.Environment.TickCount, catalog);
             }
             catch

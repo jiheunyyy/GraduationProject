@@ -216,7 +216,7 @@ public static class VerifyBossBattle
                 single.CanAttack
                     && keys.Add(single.Spell.Id)
                     && single.Attack(BossPart.Body)
-                    && single.BossHealth == rules.bossHealth - single.LastDamage,
+                    && single.BossHealth == rules.BossHealth - single.LastDamage,
                 "One-pose attack applies damage " + a
             );
             foreach (var b in new[] { HandSign.Scissors, HandSign.Rock, HandSign.Paper })
@@ -230,7 +230,7 @@ public static class VerifyBossBattle
                     pair.CanAttack
                         && keys.Add(pair.Spell.Id)
                         && pair.Attack(BossPart.Body)
-                        && pair.BossHealth == rules.bossHealth - pair.LastDamage,
+                        && pair.BossHealth == rules.BossHealth - pair.LastDamage,
                     "Distinct two-pose attack applies damage " + a + b
                 );
             }
@@ -251,7 +251,7 @@ public static class VerifyBossBattle
             Ready(b);
             b.Attack(part);
             damages.Add(b.LastDamage);
-            Check(b.BossHealth == rules.bossHealth - b.LastDamage, "Health applies " + part);
+            Check(b.BossHealth == rules.BossHealth - b.LastDamage, "Health applies " + part);
         }
         Check(
             damages[0] > damages[1] && damages[1] > damages[2] && damages[2] > damages[3],
@@ -286,7 +286,7 @@ public static class VerifyBossBattle
         );
         miss.Tick(10, DodgeDirection.Centre);
         Check(
-            miss.Phase == BattlePhase.BossTell && miss.Remaining == rules.attacks[0].tellSeconds,
+            miss.Phase == BattlePhase.BossTell && miss.Remaining == rules.Attacks[0].tellSeconds,
             "Tell receives full reaction time"
         );
         miss.Tick(10, miss.BossDirection);
@@ -321,8 +321,7 @@ public static class VerifyBossBattle
             loss.Phase == BattlePhase.Lost && loss.PlayerHealth == 0 && !loss.Add(HandSign.Rock),
             "Zero player health ends battle"
         );
-        var winRules = settings.testBoss.BuildRules(settings.playerBattle);
-        winRules.bossHealth = 1;
+        var winRules = new BossBattleRules(settings.testBoss.BuildRules(settings.playerBattle)) { BossHealth = 1 };
         var win = new BossBattle(winRules, 1, catalog);
         Ready(win);
         win.Attack(BossPart.Head);

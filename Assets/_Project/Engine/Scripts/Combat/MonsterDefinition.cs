@@ -41,12 +41,16 @@ namespace ArHunt
                 yield return "The gold reward must be 0 or more.";
         }
 
-        public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured = false)
+        public BossBattleRules BuildRules(
+            PlayerBattleSettings player,
+            bool captured = false,
+            BattleElements elements = null
+        )
         {
             var errors = new List<string>(ValidationErrors());
             if (errors.Count > 0)
                 throw new InvalidOperationException(displayName + ": " + string.Join("\n", errors));
-            return combatProfile.BuildRules(player, captured);
+            return combatProfile.BuildRules(player, captured, elements);
         }
 
         public MonsterDefinition CreateRuntimeCopy()

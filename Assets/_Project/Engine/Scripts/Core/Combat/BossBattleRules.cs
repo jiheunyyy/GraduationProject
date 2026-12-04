@@ -66,26 +66,50 @@ namespace ArHunt.Core
         public static bool ValidDuration(float value, float minimum) =>
             !float.IsNaN(value) && !float.IsInfinity(value) && value >= minimum;
 
-        public bool counterattacks;
-        public int bossHealth,
-            playerHealth;
-        public float damageReductionPercent;
+        public BossBattleRules() { }
 
         /// <summary>
-        /// What the player's weapon adds to spell damage, in percent: attackBonusPercent to every spell, and
-        /// elementAttackBonusPercent on top of it to spells of elementAttackBonusId only.
+        /// A copy to change in its initializer: the values are set where the rules are made and read-only after
+        /// that, so a battle's rules cannot change under it.
         /// </summary>
-        public float attackBonusPercent,
-            elementAttackBonusPercent;
-        public string elementAttackBonusId;
-        public BattleElements elements = BattleElements.Neutral;
-        public int maximumCombo;
-        public MonsterPartRule[] parts;
-        public MonsterAttackRule[] attacks;
-        public float attackSeconds,
-            resultSeconds;
+        public BossBattleRules(BossBattleRules other)
+        {
+            Counterattacks = other.Counterattacks;
+            BossHealth = other.BossHealth;
+            PlayerHealth = other.PlayerHealth;
+            DamageReductionPercent = other.DamageReductionPercent;
+            AttackBonusPercent = other.AttackBonusPercent;
+            ElementAttackBonusPercent = other.ElementAttackBonusPercent;
+            ElementAttackBonusId = other.ElementAttackBonusId;
+            Elements = other.Elements;
+            MaximumCombo = other.MaximumCombo;
+            Parts = other.Parts;
+            Attacks = other.Attacks;
+            AttackSeconds = other.AttackSeconds;
+            ResultSeconds = other.ResultSeconds;
+            InterruptRestTurns = other.InterruptRestTurns;
+        }
+
+        public bool Counterattacks { get; init; }
+        public int BossHealth { get; init; }
+        public int PlayerHealth { get; init; }
+        public float DamageReductionPercent { get; init; }
+
+        /// <summary>
+        /// What the player's weapon adds to spell damage, in percent: AttackBonusPercent to every spell, and
+        /// ElementAttackBonusPercent on top of it to spells of ElementAttackBonusId only.
+        /// </summary>
+        public float AttackBonusPercent { get; init; }
+        public float ElementAttackBonusPercent { get; init; }
+        public string ElementAttackBonusId { get; init; }
+        public BattleElements Elements { get; init; } = BattleElements.Neutral;
+        public int MaximumCombo { get; init; }
+        public IReadOnlyList<MonsterPartRule> Parts { get; init; }
+        public IReadOnlyList<MonsterAttackRule> Attacks { get; init; }
+        public float AttackSeconds { get; init; }
+        public float ResultSeconds { get; init; }
 
         /// <summary>Turns a boss holds out after its attack was stopped: hits that would stop it again do not (0: none).</summary>
-        public int interruptRestTurns;
+        public int InterruptRestTurns { get; init; }
     }
 }

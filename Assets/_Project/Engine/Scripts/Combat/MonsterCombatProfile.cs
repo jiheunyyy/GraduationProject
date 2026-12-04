@@ -347,7 +347,11 @@ namespace ArHunt
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
 
-        public BossBattleRules BuildRules(PlayerBattleSettings player, bool captured = false)
+        public BossBattleRules BuildRules(
+            PlayerBattleSettings player,
+            bool captured = false,
+            BattleElements elements = null
+        )
         {
             if (
                 player == null
@@ -367,19 +371,20 @@ namespace ArHunt
             var copy = JsonUtility.FromJson<MonsterDefinitionData>(JsonUtility.ToJson(this));
             return new BossBattleRules
             {
-                counterattacks = counterattacks && !captured,
-                bossHealth = health,
-                playerHealth = player.health,
-                maximumCombo = player.maximumCombo,
-                damageReductionPercent = player.damageReductionPercent,
-                attackBonusPercent = Mathf.Max(0, player.attackBonusPercent),
-                elementAttackBonusPercent = Mathf.Max(0, player.elementAttackBonusPercent),
-                elementAttackBonusId = player.elementAttackBonusId,
-                attackSeconds = player.attackSeconds,
-                resultSeconds = interruptedSeconds,
-                interruptRestTurns = Mathf.Max(0, interruptRestTurns),
-                parts = copy.parts,
-                attacks = copy.attacks,
+                Counterattacks = counterattacks && !captured,
+                BossHealth = health,
+                PlayerHealth = player.health,
+                MaximumCombo = player.maximumCombo,
+                DamageReductionPercent = player.damageReductionPercent,
+                AttackBonusPercent = Mathf.Max(0, player.attackBonusPercent),
+                ElementAttackBonusPercent = Mathf.Max(0, player.elementAttackBonusPercent),
+                ElementAttackBonusId = player.elementAttackBonusId,
+                Elements = elements ?? BattleElements.Neutral,
+                AttackSeconds = player.attackSeconds,
+                ResultSeconds = interruptedSeconds,
+                InterruptRestTurns = Mathf.Max(0, interruptRestTurns),
+                Parts = copy.parts,
+                Attacks = copy.attacks,
             };
         }
 

@@ -65,8 +65,10 @@ public static class VerifyResultAndCombo
             Check(rejected, "Unreachable spell rejected at catalog construction");
             Check(database.ValidationErrors(0).Count > 0, "Nonpositive combo limit rejected");
             var catalog = database.BuildCatalog(6);
-            var rules = app.settings.testBoss.BuildRules(app.settings.playerBattle);
-            rules.maximumCombo = 6;
+            var rules = new BossBattleRules(app.settings.testBoss.BuildRules(app.settings.playerBattle))
+            {
+                MaximumCombo = 6,
+            };
             var battle = new BossBattle(rules, 1, catalog);
             foreach (var sign in spell.sequence)
                 Check(battle.Add(sign), "Expanded combo accepts sign " + battle.Combo.Count);

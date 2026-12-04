@@ -60,10 +60,10 @@ namespace ArHunt.Core
         public bool Braced => Turn <= bracedThroughTurn;
         int bracedThroughTurn;
         public MonsterAttackRule CurrentAttack { get; private set; }
-        public bool Counterattacks => rules.counterattacks;
-        public int MaximumBossHealth => rules.bossHealth;
-        public int MaximumPlayerHealth => rules.playerHealth;
-        public float DamageReductionPercent => rules.damageReductionPercent;
+        public bool Counterattacks => rules.Counterattacks;
+        public int MaximumBossHealth => rules.BossHealth;
+        public int MaximumPlayerHealth => rules.PlayerHealth;
+        public float DamageReductionPercent => rules.DamageReductionPercent;
         public int LastReceivedDamage { get; private set; }
 
         /// <summary>The boss's last strike went to a side the player was not facing.</summary>
@@ -73,8 +73,8 @@ namespace ArHunt.Core
         public double LastAttackElementMultiplier { get; private set; } = 1;
         public float DodgeAngle =>
             CurrentAttack?.dodgeAngle
-            ?? (rules.counterattacks ? rules.attacks[0].dodgeAngle : MonsterAttackRule.DefaultDodgeAngle);
-        public string AttackName => CurrentAttack?.name ?? (rules.counterattacks ? rules.attacks[0].name : "");
+            ?? (rules.Counterattacks ? rules.Attacks[0].dodgeAngle : MonsterAttackRule.DefaultDodgeAngle);
+        public string AttackName => CurrentAttack?.name ?? (rules.Counterattacks ? rules.Attacks[0].name : "");
         public int LastDamage { get; private set; }
         public BossPart LastHitPart { get; private set; } = BossPart.Miss;
 
@@ -89,10 +89,10 @@ namespace ArHunt.Core
         public double AttackBonus(string spellElementId) =>
             1
             + (
-                Math.Max(0, rules.attackBonusPercent)
+                Math.Max(0, rules.AttackBonusPercent)
                 + (
-                    !string.IsNullOrEmpty(rules.elementAttackBonusId) && rules.elementAttackBonusId == spellElementId
-                        ? Math.Max(0, rules.elementAttackBonusPercent)
+                    !string.IsNullOrEmpty(rules.ElementAttackBonusId) && rules.ElementAttackBonusId == spellElementId
+                        ? Math.Max(0, rules.ElementAttackBonusPercent)
                         : 0
                 )
             ) / 100d;
@@ -106,21 +106,21 @@ namespace ArHunt.Core
             spells = catalog ?? throw new ArgumentNullException(nameof(catalog));
             rules = configuration ?? throw new ArgumentNullException(nameof(configuration));
             random = new Random(seed);
-            elements = rules.elements ?? BattleElements.Neutral;
+            elements = rules.Elements ?? BattleElements.Neutral;
             if (
-                !float.IsFinite(rules.damageReductionPercent)
-                || rules.damageReductionPercent < 0
-                || rules.damageReductionPercent > 100
+                !float.IsFinite(rules.DamageReductionPercent)
+                || rules.DamageReductionPercent < 0
+                || rules.DamageReductionPercent > 100
             )
                 throw new ArgumentException("Invalid player damage reduction");
             if (
-                rules.parts == null
-                || rules.parts.Length == 0
-                || rules.counterattacks && (rules.attacks == null || rules.attacks.Length == 0)
+                rules.Parts == null
+                || rules.Parts.Count == 0
+                || rules.Counterattacks && (rules.Attacks == null || rules.Attacks.Count == 0)
             )
                 throw new ArgumentException("Monster rules are required.");
-            BossHealth = Math.Max(1, rules.bossHealth);
-            PlayerHealth = Math.Max(1, rules.playerHealth);
+            BossHealth = Math.Max(1, rules.BossHealth);
+            PlayerHealth = Math.Max(1, rules.PlayerHealth);
             Combo = combo.AsReadOnly();
         }
 
@@ -128,7 +128,7 @@ namespace ArHunt.Core
         {
             if (Phase != BattlePhase.PlayerTurn || sign == HandSign.None || (int)sign < 1 || (int)sign > 3)
                 return false;
-            if (combo.Count >= Math.Max(1, rules.maximumCombo))
+            if (combo.Count >= Math.Max(1, rules.MaximumCombo))
             {
                 Notice = BattleNotice.ComboFull;
                 return false;
@@ -152,8 +152,14 @@ namespace ArHunt.Core
             }
         }
 
-        MonsterPartRule Part(BossPart part) =>
-            rules.parts == null ? null : Array.Find(rules.parts, p => p.part == part);
+        MonsterPartRule Part(BossPart part)
+        {
+            if (rules.Parts != null)
+                foreach (var rule in rules.Parts)
+                    if (rule.part == part)
+                        return rule;
+            return null;
+        }
 
         public float Multiplier(BossPart part) => Part(part)?.multiplier ?? 0;
 
@@ -172,15 +178,15 @@ namespace ArHunt.Core
                         (double)Multiplier(part) * LastAttackElementMultiplier * AttackBonus(Spell.ElementId)
                     );
             BossHealth = Math.Max(0, BossHealth - LastDamage);
-            bool stops = rules.counterattacks && (Part(part)?.interruptsAttack ?? false);
+            bool stops = rules.Counterattacks && (Part(part)?.interruptsAttack ?? false);
             Interrupted = stops && !Braced;
             InterruptRefused = stops && Braced;
             if (Interrupted)
-                bracedThroughTurn = Turn + Math.Max(0, rules.interruptRestTurns);
+                bracedThroughTurn = Turn + Math.Max(0, rules.InterruptRestTurns);
             Notice = BattleNotice.Attacked;
             combo.Clear();
             Phase = BossHealth == 0 ? BattlePhase.Won : BattlePhase.PlayerAttack;
-            Remaining = Math.Max(BossBattleRules.MinimumAttackSeconds, rules.attackSeconds);
+            Remaining = Math.Max(BossBattleRules.MinimumAttackSeconds, rules.AttackSeconds);
             return true;
         }
 
@@ -200,7 +206,7 @@ namespace ArHunt.Core
             // At most one transition per tick: every tell receives its full reaction window, even after a stall.
             if (Phase == BattlePhase.PlayerAttack)
             {
-                if (!rules.counterattacks)
+                if (!rules.Counterattacks)
                 {
                     Turn++;
                     Interrupted = false;
@@ -210,7 +216,7 @@ namespace ArHunt.Core
                 else if (Interrupted)
                 {
                     Phase = BattlePhase.BossResult;
-                    Remaining = Math.Max(BossBattleRules.MinimumResultSeconds, rules.resultSeconds);
+                    Remaining = Math.Max(BossBattleRules.MinimumResultSeconds, rules.ResultSeconds);
                     Notice = BattleNotice.AttackStopped;
                 }
                 else
@@ -234,7 +240,7 @@ namespace ArHunt.Core
                 LastReceivedDamage = hit
                     ? BattleElements.Damage(
                         CurrentAttack.damage,
-                        IncomingElementMultiplier * (1 - rules.damageReductionPercent / 100d)
+                        IncomingElementMultiplier * (1 - rules.DamageReductionPercent / 100d)
                     )
                     : 0;
                 if (hit)
@@ -256,16 +262,16 @@ namespace ArHunt.Core
         MonsterAttackRule SelectAttack()
         {
             double total = 0;
-            foreach (var a in rules.attacks)
+            foreach (var a in rules.Attacks)
                 total += a.weight;
             double pick = random.NextDouble() * total;
-            foreach (var a in rules.attacks)
+            foreach (var a in rules.Attacks)
             {
                 pick -= a.weight;
                 if (pick < 0)
                     return a;
             }
-            return rules.attacks[rules.attacks.Length - 1];
+            return rules.Attacks[rules.Attacks.Count - 1];
         }
 
         public static DodgeDirection Direction(float yawDelta, float threshold)

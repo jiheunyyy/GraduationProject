@@ -221,19 +221,19 @@ public static class VerifySignalElements
     {
         var rules = new BossBattleRules
         {
-            elements = elements,
-            counterattacks = true,
-            bossHealth = 1000,
-            playerHealth = 200,
-            damageReductionPercent = reduction,
-            maximumCombo = 5,
-            attackSeconds = .1f,
-            resultSeconds = .1f,
-            parts = new[]
+            Elements = elements,
+            Counterattacks = true,
+            BossHealth = 1000,
+            PlayerHealth = 200,
+            DamageReductionPercent = reduction,
+            MaximumCombo = 5,
+            AttackSeconds = .1f,
+            ResultSeconds = .1f,
+            Parts = new[]
             {
                 new MonsterPartRule { part = BossPart.Body, multiplier = part },
             },
-            attacks = new[]
+            Attacks = new[]
             {
                 new MonsterAttackRule { damage = incoming, elementId = attackElement },
             },

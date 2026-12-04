@@ -41,9 +41,9 @@ public static class VerifyMonsterCombat
                 m.combatProfile.attacks[0].centreWeight = 0;
                 m.combatProfile.attacks[0].rightWeight = 1;
                 Check(
-                    old.bossHealth == 400
-                        && old.parts.First(p => p.part == BossPart.Head).multiplier == 2
-                        && old.attacks[0].damage == 25,
+                    old.BossHealth == 400
+                        && old.Parts.First(p => p.part == BossPart.Head).multiplier == 2
+                        && old.Attacks[0].damage == 25,
                     "Existing battle rules remain isolated from asset edits"
                 );
                 BossBattle New() => new BossBattle(m.BuildRules(s.playerBattle), 1, s.attackSpells.BuildCatalog());
