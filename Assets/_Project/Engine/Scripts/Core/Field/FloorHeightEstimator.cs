@@ -6,8 +6,6 @@ namespace ArHunt.Core
     /// <summary>Each vote is a distinct 10cm horizontal cell in the CURRENT depth frame.</summary>
     public sealed class FloorHeightEstimator
     {
-        // The numbers of this class are tuning values chosen during development, apart from the wide view below
-        // (see its device log); none of the others comes from a recorded measurement.
         // Near view: heights from 0.4 m under the board to 0.6 m above it, in 1 cm bins. A point votes once per
         // horizontal cell of 10 cm.
         const float NearMin = -.4f,

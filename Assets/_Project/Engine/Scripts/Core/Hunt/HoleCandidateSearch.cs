@@ -87,7 +87,6 @@ namespace ArHunt.Core
         const int SeedStride = 7919,
             SeedOffset = 17;
 
-        // Scoring values chosen during development; none comes from a recorded measurement.
         // The objects' share of a layout's extras when it has scares or lures but not a usable set of them.
         const float PartialObjectsScore = .4f;
 

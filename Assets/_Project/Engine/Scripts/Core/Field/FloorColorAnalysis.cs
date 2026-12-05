@@ -102,7 +102,6 @@ namespace ArHunt.Core
             UpdateRate = .1f;
         public Vector3 Gains { get; private set; } = Vector3.one;
 
-        // The numbers below are tuning values chosen during development; none comes from a recorded measurement.
         // A channel mean at or under this (of a 0 to 1 scale) is no evidence: it is not divided by.
         const float DarkestMean = .0001f;
 
@@ -171,8 +170,7 @@ namespace ArHunt.Core
             LumaBlue = .114f;
 
         // How sure each classification path is. A confidence is a weighted sum of pieces of evidence, each from 0
-        // to 1, and the weights of a path add up to 1. The weights and spans are tuning values chosen during
-        // development; none comes from a recorded measurement.
+        // to 1, and the weights of a path add up to 1.
 
         // A faded warm colour read as wood: a base, plus saturation (rising from FadedWoodSaturationFrom over
         // FadedWoodSaturationSpan) and how uniform the floor is.

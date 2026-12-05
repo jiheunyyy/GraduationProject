@@ -33,7 +33,6 @@ namespace ArHunt.Core
             public Color? color;
         }
 
-        // The numbers below are tuning values chosen during development; none comes from a recorded measurement.
         // Seconds between two samples at first. At MaximumSamples every other sample is dropped and the interval
         // doubles, so the kept samples stay spread over the whole scan.
         const double FirstInterval = .2;

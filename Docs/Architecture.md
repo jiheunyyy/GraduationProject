@@ -64,7 +64,7 @@ Core의 정의에는 규칙이 읽는 값만 있습니다. 바이옴은 이름·
 
 땅속 몬스터의 움직임(`HuntSimulation`)은 상태 기계 하나라서 클래스는 하나로 두고, 파일을 나눴습니다: 상태와 시간 진행, 놀람과 유인(`HuntSimulation.Stimuli.cs`), 장애물(`HuntSimulation.Obstacles.cs`). 어느 굴로 갈 수 있는지 고르는 일(`HuntRouteChoice`)과 장애물을 그 자리에 놓을 수 있는지 판정하는 일(`ObstaclePlacement`)은 상태를 바꾸지 않는 질의여서 별도 클래스로 뺐습니다.
 
-판정에 쓰는 수치는 쓰는 자리에 숫자로 두지 않고, 클래스 위쪽에 이름과 단위를 붙인 상수로 모았습니다. 바닥 색 분류(`FloorColorAnalysis`, `FloorMaterials`), 조명 보정(`FieldLightingState`), 바닥 높이 추정(`FloorHeightEstimator`), 굴 후보 채점(`HoleCandidateSearch`)이 그렇습니다. 값의 근거는 상수 옆 주석에 적었습니다. 밝기 가중치(Rec. 601)처럼 출처가 있는 것을 빼면 개발 중에 맞춘 값이고, 따로 남긴 측정 기록은 없습니다.
+판정에 쓰는 수치는 쓰는 자리에 숫자로 두지 않고, 클래스 위쪽에 이름과 단위를 붙인 상수로 모았습니다. 바닥 색 분류(`FloorColorAnalysis`, `FloorMaterials`), 조명 보정(`FieldLightingState`), 바닥 높이 추정(`FloorHeightEstimator`), 굴 후보 채점(`HoleCandidateSearch`)이 그렇습니다. 각 값이 무엇을 뜻하는지는 상수 옆 주석에 적었습니다.
 
 규칙을 이렇게 떼어 둔 덕분에 카메라도 씬도 없이 편집 모드에서 검증할 수 있습니다. 몰이 한 판을 시간만 흘려 돌려 보거나, 저장 파일을 일부러 깨뜨려 복구를 확인하는 검사가 그렇게 돕니다.
 
