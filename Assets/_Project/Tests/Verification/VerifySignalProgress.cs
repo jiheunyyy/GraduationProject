@@ -398,7 +398,7 @@ public static class VerifySignalProgress
                 isolated.Player.Data.bossCharges.lastRefillUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 string blockedId = app.Boss.Encounter.Id;
                 Check(
-                    !app.Boss.CanRetry && app.Boss.RetryHint.Contains("충전"),
+                    !app.Boss.CanRetry && app.Boss.RetryHint.Contains(product.Words.common.bp),
                     "Empty retry disabled with refill hint"
                 );
                 app.Boss.Retry();
@@ -458,7 +458,7 @@ public static class VerifySignalProgress
                     app.BeginScanning();
                     app.Restart();
                     Check(
-                        !app.StartRound() && app.Rules.HuntRetryHint.Contains("저장 복구"),
+                        !app.StartRound() && app.Rules.HuntRetryHint == product.StorageHint,
                         "Hunt start is locked while the save cannot be written"
                     );
                     Check(!product.BeginStage(1), "Boss entry is locked while the save cannot be written");
