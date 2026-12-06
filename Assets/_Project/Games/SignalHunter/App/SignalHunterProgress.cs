@@ -162,37 +162,8 @@ namespace SignalHunter
             return $"Lv.{Progress.Player.Level}, {d.gold:N0} G, 재료 {d.inventory.materials.Count}종, 제작 {crafted}회, 제작법 {d.knownRecipeIds.Count}개, 보스 {d.bossStagesCleared}단계, 도감 {d.codex.Count}종";
         }
 
-        internal string RewardText(string id)
-        {
-            if (!Progress.Results.TryGetValue(id, out var grant))
-                return "";
-            if (!grant.Changed)
-                return Words.progress.alreadyGranted;
-            return string.Format(Words.progress.experience, grant.Experience)
-                + (
-                    grant.LeveledUp
-                        ? "\n" + string.Format(Words.progress.levelUp, grant.LevelBefore, grant.LevelAfter)
-                        : ""
-                )
-                + (RewardIds.IsBattle(id) ? "\n" + string.Format(Words.progress.gold, grant.Gold) : "")
-                + LootText(grant.Loot);
-        }
-
-        string LootText(LootReward loot)
-        {
-            if (loot == null || loot.IsEmpty)
-                return "";
-            var lines = loot
-                .Materials.Select(m =>
-                    $"{catalog.Material(m.Id)?.displayName ?? m.Id} ×{m.Quantity}"
-                )
-                .Concat(
-                    loot.Recipes.Select(id =>
-                        string.Format(Words.progress.recipeGained, catalog.Recipe(id)?.displayName ?? id)
-                    )
-                );
-            return "\n" + string.Join("\n", lines);
-        }
+        /// <summary>What a reward paid, in the words of the result screen (BattleScreen lists it).</summary>
+        internal string RewardText(string id) => battleScreen.RewardText(id);
 
         internal string ChargeHint(ActionCharges charges, string label)
         {

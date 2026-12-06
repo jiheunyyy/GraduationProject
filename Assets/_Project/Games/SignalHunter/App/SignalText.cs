@@ -78,19 +78,6 @@ namespace SignalHunter
         public sealed class Progress
         {
             public string storageBusy;
-            public string alreadyGranted;
-
-            [Tooltip("{0}은 받은 경험치입니다.")]
-            public string experience;
-
-            [Tooltip("{0}은 오르기 전 레벨, {1}은 오른 뒤 레벨입니다.")]
-            public string levelUp;
-
-            [Tooltip("{0}은 받은 골드입니다.")]
-            public string gold;
-
-            [Tooltip("{0}은 제작법의 이름입니다.")]
-            public string recipeGained;
 
             [Tooltip("{0}은 AP나 BP, {1}은 남은 분, {2}는 남은 초입니다.")]
             public string chargeShort;

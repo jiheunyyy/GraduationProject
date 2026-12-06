@@ -428,6 +428,26 @@ namespace SignalHunter
         readonly List<ResultRow> rewardRows = new List<ResultRow>();
         internal readonly List<ResultRow> scoreRows = new List<ResultRow>();
 
+        /// <summary>
+        /// What a grant paid, written out: the rows of the result screen, one to a line. For where a reward is only
+        /// text (the developer overlay on a PC), so it reads what the player's screen lists.
+        /// </summary>
+        internal string RewardText(string grantId)
+        {
+            var rows = new List<ResultRow>();
+            CollectRewards(rows, grantId);
+            var text = new System.Text.StringBuilder();
+            foreach (var row in rows)
+            {
+                if (text.Length > 0)
+                    text.Append('\n');
+                text.Append(row.Name);
+                if (!string.IsNullOrEmpty(row.Amount))
+                    text.Append(' ').Append(row.Amount);
+            }
+            return text.ToString();
+        }
+
         /// <summary>What a grant paid, as rows: experience (and a level up), gold, each material, each recipe.</summary>
         void CollectRewards(List<ResultRow> rows, string grantId)
         {

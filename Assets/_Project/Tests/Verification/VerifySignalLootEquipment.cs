@@ -397,7 +397,7 @@ public static class VerifySignalLootEquipment
             Check(
                 Material(store.Player.Data, material) == 3
                     && app.Boss.RewardText.Contains("×3")
-                    && app.Boss.RewardText.Contains(recipe.displayName),
+                    && app.Boss.RewardText.Contains(vest.displayName),
                 "Repeated completion preserves single loot and result display"
             );
             await Until(() => !app.Boss.Active && !front.Fading);

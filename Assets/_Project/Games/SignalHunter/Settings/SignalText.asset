@@ -26,11 +26,6 @@ MonoBehaviour:
     stage: "{0}\uB2E8\uACC4"
   progress:
     storageBusy: "\uC800\uC7A5 \uBCF5\uAD6C \uC911\uC774\uC5D0\uC694. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694"
-    alreadyGranted: "\uC774\uBBF8 \uC9C0\uAE09\uB41C \uBCF4\uC0C1"
-    experience: "\uACBD\uD5D8\uCE58 +{0}"
-    levelUp: "\uB808\uBCA8 \uC5C5! Lv.{0} \u2192 Lv.{1}"
-    gold: "\uACE8\uB4DC +{0:N0} G"
-    recipeGained: "{0} \uD68D\uB4DD"
     chargeShort: "{0}\uAC00 \uBD80\uC871\uD574\uC694. {1:00}:{2:00} \uB4A4\uC5D0 \uD558\uB098 \uCDA9\uC804\uB3FC\uC694"
   inventory:
     noMaterials: "\uC544\uC9C1 \uC7AC\uB8CC\uAC00 \uC5C6\uC5B4\uC694. \uBAAC\uC2A4\uD130\uB97C \uD1A0\uBC8C\uD558\uBA74 \uC5BB\uC5B4\uC694."
