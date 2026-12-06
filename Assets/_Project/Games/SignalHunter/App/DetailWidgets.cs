@@ -115,6 +115,37 @@ namespace SignalHunter
             return y + height + 12;
         }
 
+        /// <summary>
+        /// What a piece of gear gives, one row per figure it has: what it adds to spells, what it takes off a blow and
+        /// what it adds to health. A figure of zero has no row. Every screen that shows gear lists these rows, so
+        /// they agree with each other and with what the gear does in a battle (PlayerLoadout).
+        /// </summary>
+        internal static (Texture2D icon, string name, string value)[] GearStats(ItemDefinition item, SignalText words)
+        {
+            var rows = new List<(Texture2D icon, string name, string value)>();
+            if (item.attackBonusPercent > 0)
+                rows.Add(
+                    (
+                        SignalSkin.Icon(SignalIconId.ActionBoss),
+                        item.element
+                            ? string.Format(words.equipment.elementDamage, item.element.displayName)
+                            : words.equipment.allSpellDamage,
+                        $"+{item.attackBonusPercent:0.#}%"
+                    )
+                );
+            if (item.damageReductionPercent > 0)
+                rows.Add(
+                    (
+                        SignalSkin.Icon(SignalIconId.BodySlot),
+                        words.equipment.damageTaken,
+                        $"-{item.damageReductionPercent:0.#}%"
+                    )
+                );
+            if (item.bonusHealth > 0)
+                rows.Add((SignalSkin.Icon(SignalIconId.RewardHealth), words.equipment.maxHealth, "+" + item.bonusHealth));
+            return rows.ToArray();
+        }
+
         /// <summary>Figures in a recessed box, one per row: a picture, what it is against the left edge, how much against the right.</summary>
         internal static float Stats(Rect area, float y, params (Texture2D icon, string name, string value)[] rows)
         {

@@ -317,34 +317,9 @@ namespace SignalHunter
                 craftedRows.Add(
                     new ResultRow(icon, Words.levelUp.ownedCount, string.Format(Words.levelUp.count, owned))
                 );
-                if (item.kind == ItemKind.Equipment && item.attackBonusPercent > 0)
-                    craftedRows.Add(
-                        new ResultRow(
-                            SignalSkin.Icon(SignalIconId.ActionBoss),
-                            item.element
-                                ? string.Format(Words.equipment.elementDamage, item.element.displayName)
-                                : Words.equipment.allSpellDamage,
-                            $"+{item.attackBonusPercent:0.#}%"
-                        )
-                    );
-                else if (item.kind == ItemKind.Equipment)
-                {
-                    craftedRows.Add(
-                        new ResultRow(
-                            SignalSkin.Icon(SignalIconId.BodySlot),
-                            Words.equipment.damageTaken,
-                            $"-{item.damageReductionPercent:0.#}%"
-                        )
-                    );
-                    if (item.bonusHealth > 0)
-                        craftedRows.Add(
-                            new ResultRow(
-                                SignalSkin.Icon(SignalIconId.RewardHealth),
-                                Words.equipment.maxHealth,
-                                "+" + item.bonusHealth
-                            )
-                        );
-                }
+                if (item.kind == ItemKind.Equipment)
+                    foreach (var (statIcon, name, value) in GearStats(item, Words))
+                        craftedRows.Add(new ResultRow(statIcon, name, value));
             }
         }
 

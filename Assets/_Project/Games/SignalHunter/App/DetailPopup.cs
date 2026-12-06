@@ -325,29 +325,9 @@ namespace SignalHunter
                     (worn ? Words.equipment.wearing : null, SignalSkin.Gold)
                 );
                 // A weapon says what it adds to spells; armour, what it takes off a blow and adds to health.
-                bottom =
-                    item.attackBonusPercent > 0
-                        ? Stats(
-                            a,
-                            bottom,
-                            (
-                                SignalSkin.Icon(SignalIconId.ActionBoss),
-                                item.element
-                                    ? string.Format(Words.equipment.elementDamage, item.element.displayName)
-                                    : Words.equipment.allSpellDamage,
-                                $"+{item.attackBonusPercent:0.#}%"
-                            )
-                        )
-                        : Stats(
-                            a,
-                            bottom,
-                            (
-                                SignalSkin.Icon(SignalIconId.BodySlot),
-                                Words.equipment.damageTaken,
-                                $"-{item.damageReductionPercent:0.#}%"
-                            ),
-                            (SignalSkin.Icon(SignalIconId.RewardHealth), Words.equipment.maxHealth, "+" + item.bonusHealth)
-                        );
+                var stats = GearStats(item, Words);
+                if (stats.Length > 0)
+                    bottom = Stats(a, bottom, stats);
                 bottom = Paragraph(a, bottom, item.description);
             }
             bool wearable = item && item.equipmentSlot && Catalog.equipmentSlots.Contains(item.equipmentSlot);
