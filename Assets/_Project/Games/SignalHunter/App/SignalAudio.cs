@@ -13,7 +13,6 @@ namespace SignalHunter
         SignalPresentation presentation;
         AudioSource effects,
             music;
-        public static bool Muted { get; set; }
 
         /// <summary>Catalog-driven levels. Effects sit at the hunt's own UI level; music stays well under them.</summary>
         public static float EffectVolume { get; set; } = .12f;
@@ -58,7 +57,7 @@ namespace SignalHunter
 
         public static void Play(string name, float volume = 1)
         {
-            if (Muted || !instance)
+            if (!instance)
                 return;
             var clip = Clip(name);
             if (!clip)
@@ -108,7 +107,7 @@ namespace SignalHunter
             if (!instance)
                 return;
             var source = instance.music;
-            var tracks = Muted || set == null ? noTracks : MusicSet(set);
+            var tracks = set == null ? noTracks : MusicSet(set);
             if (tracks.Length == 0)
             {
                 if (source.isPlaying)

@@ -138,8 +138,6 @@ namespace SignalHunter
 
         /// <summary>Whether this hunter's device is asked for its permissions (the verification's open hunter is not).</summary>
         internal bool NeedsDevice => Hunter.NeedsDevice;
-        /// <summary>Enables transitions when previewing them with verification saves disabled.</summary>
-        public bool FadeInVerification;
         public bool Fading => fade != null && fade.Fading;
         public float FadeAlpha => fade?.Alpha ?? 0;
         bool CameraSees => session.Viewer.Tracking;
@@ -159,7 +157,7 @@ namespace SignalHunter
             session.gameIdentity.Validate();
             // The layout event is kept: without it Unity does not order this behaviour by its GUI depth, and the
             // guide and the fade must be drawn over every other screen.
-            fade = new SignalHunterFade(() => session.Boss.Active, () => !Hunter.Fades && !FadeInVerification);
+            fade = new SignalHunterFade(() => session.Boss.Active, () => !Hunter.Fades);
             manualSigns = new ManualSignSetting(session);
             Settings = new SettingsScreen(this, fade, manualSigns);
             cameraGate = new CameraGate(this);

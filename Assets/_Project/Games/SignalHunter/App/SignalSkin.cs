@@ -427,23 +427,6 @@ namespace SignalHunter
                 );
         }
 
-        /// <summary>An amount of gold: the coin, then the number (no letter for the currency). Against the left edge of the rect, or the right.</summary>
-        public static void Coins(
-            Rect rect,
-            string amount,
-            int size = 17,
-            bool soft = false,
-            bool right = false,
-            bool bold = false
-        )
-        {
-            float s = Mathf.Min(rect.height, size + 7),
-                width = CozyGui.Style(size, TextAnchor.MiddleLeft, bold).CalcSize(new GUIContent(amount)).x + 4;
-            float x = right ? rect.xMax - width - s - 4 : rect.x;
-            DrawIcon(new Rect(x, rect.center.y - s * .5f, s, s), Icon(SignalIconId.Gold), false, true);
-            Text(new Rect(x + s + 4, rect.y, width + 2, rect.height), amount, size, soft, TextAnchor.MiddleLeft, bold);
-        }
-
         /// <summary>
         /// A plate with a stepped arrowhead on one side (direction -1: pointing left, 1: right, 0: no head), drawn
         /// in pixel steps like the rest of the art.
@@ -482,9 +465,6 @@ namespace SignalHunter
         public static bool Main(Rect rect, string label, bool enabled = true) =>
             Button(rect, label, Tone.Gold, enabled);
 
-        public static bool Small(Rect rect, string label, bool enabled = true) =>
-            Button(rect, label, Tone.Wood, enabled, 20);
-
         /// <summary>Selectable parchment card; returns true when tapped.</summary>
         public static bool Card(Rect rect, bool selected = false, bool clickable = true)
         {
@@ -506,29 +486,6 @@ namespace SignalHunter
                 CozyGui.Box(inner, fill, 0);
             if (!string.IsNullOrEmpty(label))
                 CozyGui.Text(rect, label, 16, Light, TextAnchor.MiddleCenter);
-        }
-
-        /// <summary>Small parchment pill with a caption and a value (AP, BP, gold).</summary>
-        public static void Chip(Rect rect, string caption, string value)
-        {
-            Draw(rect, "card", 4, 4, 10, Color.white);
-            var face = new Rect(rect.x, rect.y, rect.width, rect.height - 6);
-            CozyGui.Text(
-                new Rect(face.x + 14, face.y, face.width * .4f, face.height),
-                caption,
-                16,
-                InkSoft,
-                TextAnchor.MiddleLeft,
-                true
-            );
-            CozyGui.Text(
-                new Rect(face.x + 8, face.y, face.width - 22, face.height),
-                value,
-                17,
-                Ink,
-                TextAnchor.MiddleRight,
-                true
-            );
         }
 
         public static Texture2D Icon(string id) => assets?.Icon(id);
