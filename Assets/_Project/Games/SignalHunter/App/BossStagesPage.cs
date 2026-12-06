@@ -56,7 +56,7 @@ namespace SignalHunter
             {
                 var stage = Catalog.bosses[i];
                 int cleared = Progress.Player.Data.bossStagesCleared;
-                bool open = stage.stage <= cleared + 1;
+                bool open = game.Hunter.StageOpen(stage.stage);
                 var card = new Rect(0, i * row, cardWidth, tall);
                 // The whole card is the way in; a closed stage is not tappable.
                 bool chosen = SignalSkin.Card(card, false, open);

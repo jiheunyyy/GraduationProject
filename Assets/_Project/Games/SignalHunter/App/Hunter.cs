@@ -36,6 +36,9 @@ namespace SignalHunter
         /// <summary>Why an exploration cannot be entered now, or null when it can.</summary>
         string ExplorationRefusal();
 
+        /// <summary>Whether a boss stage has opened for this hunter. The stage list shows it and the way in asks it first.</summary>
+        bool StageOpen(int stage);
+
         /// <summary>Whether a boss stage is closed now; `why` is what to tell the player, null when nothing is said.</summary>
         bool StageRefused(int stage, out string why);
 
@@ -75,6 +78,8 @@ namespace SignalHunter
         public HuntInventory Supplies() => null;
 
         public string ExplorationRefusal() => null;
+
+        public bool StageOpen(int stage) => true;
 
         public bool StageRefused(int stage, out string why)
         {
@@ -148,10 +153,13 @@ namespace SignalHunter
             return Catalog.chargesEnabled && charges.current == 0 ? game.ChargeHint(charges, "AP") : null;
         }
 
+        /// <summary>A boss stage opens once the one before it is cleared.</summary>
+        public bool StageOpen(int stage) => stage <= Progress.Player.Data.bossStagesCleared + 1;
+
         public bool StageRefused(int stage, out string why)
         {
             why = null;
-            if (stage > Progress.Player.Data.bossStagesCleared + 1)
+            if (!StageOpen(stage))
                 return true;
             if (!Progress.CanSpend)
             {
