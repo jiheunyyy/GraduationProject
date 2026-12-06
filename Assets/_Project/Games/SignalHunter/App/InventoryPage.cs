@@ -18,7 +18,7 @@ namespace SignalHunter
     /// The menu's inventory: the materials as a bag of slots, the consumables with the four that are taken along,
     /// and the gear with what is worn. A tap opens the entry's detail, where it is equipped or taken along.
     /// </summary>
-    internal sealed class InventoryPage
+    internal sealed class InventoryPage : ISheetPage
     {
         // The letter on a tile without a picture, by what the tile holds, and the tone of a material's row.
         static readonly Color ItemGlyph = new Color(.7f, .85f, .98f),
@@ -47,6 +47,9 @@ namespace SignalHunter
         SignalHunterCatalog Catalog => game.catalog;
         SignalText Words => game.Words;
         ProgressStore Progress => game.Progress;
+
+        public string Title => Words.home.inventory;
+        public string[] Tabs => Words.inventory.tabs;
 
         public void Draw(float x, float y, float width, float height)
         {

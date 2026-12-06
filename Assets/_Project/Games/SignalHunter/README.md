@@ -26,7 +26,7 @@ English title: **Listen Up! AR Signal Hunter**.
 | 파일 | 내용 |
 |---|---|
 | `Hunter.cs`, `SignalHunterRules.cs` | 저장된 헌터와 검증용 헌터(`IHunter`), 이 게임이 엔진에 주는 진행 규칙 |
-| `MenuState.cs` | 메뉴 페이지들이 함께 쓰는 상태: 선택된 탭, 목록 스크롤, 알림 문구 |
+| `MenuState.cs` | 메뉴 페이지들이 함께 쓰는 상태: 선택된 탭, 목록 스크롤, 알림 문구. 시트에 그려지는 페이지의 약속(`ISheetPage`: 제목, 탭, 그리기)도 여기 있다 |
 | `InventoryPage.cs`, `HunterLoadout.cs` | 재료·아이템·장비 탭, 장착과 휴대의 실행과 저장 |
 | `CodexPage.cs` | 몬스터·보스·마법 도감 |
 | `CraftingPage.cs`, `CraftingWorkbench.cs` | 제작 실행과 화면, 선택한 레시피와 재료 스크롤 |

@@ -12,7 +12,7 @@ namespace SignalHunter
     /// makes it, and under it the known recipes as a grid. Something made is shown by the celebration popup; only
     /// what went wrong is said here.
     /// </summary>
-    internal sealed class CraftingPage
+    internal sealed class CraftingPage : ISheetPage
     {
         // The letter on a recipe's tile when its result has no picture.
         static readonly Color RecipeGlyph = new Color(1f, .84f, .5f);
@@ -106,6 +106,9 @@ namespace SignalHunter
         }
 
         public CraftingWorkbench Workbench { get; } = new CraftingWorkbench();
+
+        public string Title => Words.home.crafting;
+        public string[] Tabs => Words.crafting.tabs;
 
         public void Draw(float x, float y, float width, float height)
         {

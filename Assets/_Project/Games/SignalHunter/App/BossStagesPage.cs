@@ -9,7 +9,7 @@ namespace SignalHunter
     /// The list of boss stages: who waits at each (a silhouette until the stage opens), where it stands, and the
     /// way in. Entering is the app's (the camera permission, the fade, the charge): this only says which stage.
     /// </summary>
-    internal sealed class BossStagesPage
+    internal sealed class BossStagesPage : ISheetPage
     {
         readonly SignalHunterApp game;
         readonly MenuState menu;
@@ -27,6 +27,9 @@ namespace SignalHunter
         SignalHunterCatalog Catalog => game.catalog;
         SignalText Words => game.Words;
         ProgressStore Progress => game.Progress;
+
+        public string Title => Words.home.boss;
+        public string[] Tabs => Array.Empty<string>();
 
         public void Draw(float ix, float iy, float iw, float ih)
         {

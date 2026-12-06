@@ -18,7 +18,7 @@ namespace SignalHunter
     /// The menu's codex: the monsters met, the bosses beaten and the spells learnt, each a grid of tiles that stay
     /// dark until they are earned. A tap opens the entry's detail.
     /// </summary>
-    internal sealed class CodexPage
+    internal sealed class CodexPage : ISheetPage
     {
         // The number on a spell's tile when the spell has no element.
         static readonly Color PlainSpellGlyph = new Color(.9f, .88f, .82f);
@@ -46,6 +46,9 @@ namespace SignalHunter
         SignalHunterCatalog Catalog => game.catalog;
         SignalText Words => game.Words;
         ProgressStore Progress => game.Progress;
+
+        public string Title => Words.home.codex;
+        public string[] Tabs => Words.codex.tabs;
 
         public void Draw(float x, float y, float width, float height)
         {

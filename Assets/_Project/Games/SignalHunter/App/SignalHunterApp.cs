@@ -646,11 +646,7 @@ namespace SignalHunter
                     OpenHuntMenu();
                 return;
             }
-            string title =
-                CurrentPage == Page.Inventory ? Words.home.inventory
-                : CurrentPage == Page.Codex ? Words.home.codex
-                : CurrentPage == Page.Crafting ? Words.home.crafting
-                : Words.home.boss;
+            string title = Sheet.Title;
             // The title ribbon is a label, not the loudest thing on the page: one control tall, no wider than it needs.
             const float bar = SignalSkin.ControlHeight;
             if (place >= 0)
@@ -687,19 +683,31 @@ namespace SignalHunter
         string[] BarLabels => Words.home.bar;
         const float BarHeight = 88;
 
-        string[] InventoryTabs => Words.inventory.tabs;
-        string[] CodexTabs => Words.codex.tabs;
-        string[] CraftTabs => Words.crafting.tabs;
-
-        string[] PageTabs =>
-            CurrentPage == Page.Inventory ? InventoryTabs
-            : CurrentPage == Page.Codex ? CodexTabs
-            : CraftTabs;
+        /// <summary>The page that is on the sheet now: it says its own title and tabs and draws itself. Home and the title screen are no sheet.</summary>
+        ISheetPage Sheet
+        {
+            get
+            {
+                switch (CurrentPage)
+                {
+                    case Page.Inventory:
+                        return inventoryPage;
+                    case Page.Codex:
+                        return codexPage;
+                    case Page.Crafting:
+                        return craftingPage;
+                    case Page.BossStages:
+                        return bossStagesPage;
+                    default:
+                        throw new System.InvalidOperationException($"{CurrentPage} is not a page of the sheet.");
+                }
+            }
+        }
 
         /// <summary>The page's categories as folder tabs. Drawn in two passes around the sheet: unselected first, the selected one last.</summary>
         void DrawTabs(Rect row, bool selected)
         {
-            string[] tabs = PageTabs;
+            string[] tabs = Sheet.Tabs;
             const float gap = 4;
             float tw = (row.width - gap * (tabs.Length - 1)) / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
@@ -719,7 +727,7 @@ namespace SignalHunter
 
         public void SelectTab(int index)
         {
-            if (index < 0 || index >= PageTabs.Length)
+            if (index < 0 || index >= Sheet.Tabs.Length)
                 throw new System.ArgumentOutOfRangeException(nameof(index));
             portraits.Clear();
             menu.Open(index);
@@ -733,21 +741,7 @@ namespace SignalHunter
                 iw = sheet.width - 44,
                 iy = sheet.y + 22,
                 ih = sheet.height - 44;
-            switch (CurrentPage)
-            {
-                case Page.BossStages:
-                    bossStagesPage.Draw(ix, iy, iw, ih);
-                    break;
-                case Page.Crafting:
-                    craftingPage.Draw(ix, iy, iw, ih);
-                    break;
-                case Page.Inventory:
-                    inventoryPage.Draw(ix, iy, iw, ih);
-                    break;
-                default:
-                    codexPage.Draw(ix, iy, iw, ih);
-                    break;
-            }
+            Sheet.Draw(ix, iy, iw, ih);
         }
 
         const float StatusHeight = 136;

@@ -26,4 +26,15 @@ namespace SignalHunter
             Notice = "";
         }
     }
+
+    /// <summary>
+    /// A page of the menu that is drawn on the sheet. It says what its ribbon reads and which folder tabs stand on
+    /// the sheet (none for a page without tabs), and draws what is inside; the app only picks the page.
+    /// </summary>
+    internal interface ISheetPage
+    {
+        string Title { get; }
+        string[] Tabs { get; }
+        void Draw(float x, float y, float width, float height);
+    }
 }
