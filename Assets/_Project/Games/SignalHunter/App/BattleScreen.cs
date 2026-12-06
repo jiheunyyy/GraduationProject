@@ -466,7 +466,7 @@ namespace SignalHunter
                     new ResultRow(
                         SignalSkin.Icon(SignalIconId.RewardLevel),
                         Words.common.levelUp,
-                        $"Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}",
+                        $"{Words.common.LevelOf(grant.LevelBefore)} → {Words.common.LevelOf(grant.LevelAfter)}",
                         true
                     )
                 );
@@ -632,7 +632,7 @@ namespace SignalHunter
                         bx,
                         y,
                         bw,
-                        "BP",
+                        Words.common.bp,
                         SignalIconId.ChargeBp,
                         Progress.BossCharges(SignalHunterApp.Now),
                         Words.common.retry,
@@ -716,7 +716,7 @@ namespace SignalHunter
                     bx,
                     y,
                     bw,
-                    "AP",
+                    Words.common.ap,
                     SignalIconId.ChargeAp,
                     Progress.ExplorationCharges(SignalHunterApp.Now),
                     Words.common.retry,
@@ -793,7 +793,7 @@ namespace SignalHunter
                         new ResultRow(
                             SignalSkin.Icon(SignalIconId.RewardLevel),
                             Words.common.levelUp,
-                            $"Lv.{(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → Lv.{(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}",
+                            $"{Words.common.LevelOf(huntGrant.Changed ? huntGrant.LevelBefore : combatGrant.LevelBefore)} → {Words.common.LevelOf(combatGrant.Changed ? combatGrant.LevelAfter : huntGrant.LevelAfter)}",
                             true
                         )
                     );

@@ -208,7 +208,7 @@ namespace SignalHunter
                     {
                         picture = picture,
                         title = Words.common.levelUp,
-                        subtitle = $"Lv.{levelUpFrom}  →  Lv.{levelUpTo}",
+                        subtitle = $"{Words.common.LevelOf(levelUpFrom)}  →  {Words.common.LevelOf(levelUpTo)}",
                         caption = Words.levelUp.gained,
                         rows = levelUpRows,
                     },

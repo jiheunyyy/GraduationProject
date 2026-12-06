@@ -211,7 +211,7 @@ namespace SignalHunter
         Action<Rect> BossDetail(BossStage b, bool cleared) =>
             a =>
             {
-                DetailHeader(a, cleared ? b.displayName : "???");
+                DetailHeader(a, cleared ? b.displayName : Words.common.unknown);
                 var frame = Frame(a, a.y + 6, 150);
                 var color = GUI.color;
                 GUI.color = cleared ? Color.white : Color.black;
@@ -252,7 +252,7 @@ namespace SignalHunter
                 bool available = s.Available(Progress.Player.Level, data.craftedSpellIds);
                 var element = Catalog.elements.FirstOrDefault(e => e && e.id == s.elementId);
                 var recipe = Catalog.RecipeFor(s);
-                DetailHeader(a, available ? s.displayName : "???");
+                DetailHeader(a, available ? s.displayName : Words.common.unknown);
                 if (available)
                 {
                     bool effect = s.presentation != null && s.presentation.effectSheet;

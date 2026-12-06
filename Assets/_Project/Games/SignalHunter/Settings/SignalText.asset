@@ -24,6 +24,10 @@ MonoBehaviour:
     noElement: "\uBB34\uC18D\uC131"
     cleared: "\uD074\uB9AC\uC5B4"
     stage: "{0}\uB2E8\uACC4"
+    ap: AP
+    bp: BP
+    level: Lv.{0}
+    unknown: '???'
   progress:
     storageBusy: "\uC800\uC7A5 \uBCF5\uAD6C \uC911\uC774\uC5D0\uC694. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694"
     chargeShort: "{0}\uAC00 \uBD80\uC871\uD574\uC694. {1:00}:{2:00} \uB4A4\uC5D0 \uD558\uB098 \uCDA9\uC804\uB3FC\uC694"

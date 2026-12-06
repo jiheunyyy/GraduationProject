@@ -88,7 +88,7 @@ namespace SignalHunter
                         r,
                         new TileContent
                         {
-                            caption = entry == null ? "???" : m.monster.displayName,
+                            caption = entry == null ? Words.common.unknown : m.monster.displayName,
                             picture = portraits.Of(m.monster),
                             silhouette = entry == null,
                             stripe = entry == null ? (Color?)null
@@ -128,7 +128,7 @@ namespace SignalHunter
                         r,
                         new TileContent
                         {
-                            caption = cleared ? b.displayName : "???",
+                            caption = cleared ? b.displayName : Words.common.unknown,
                             picture = portraits.Of(b.boss),
                             silhouette = !cleared,
                             badge = string.Format(Words.common.stage, b.stage),
@@ -172,7 +172,7 @@ namespace SignalHunter
                         r,
                         new TileContent
                         {
-                            caption = available ? s.displayName : "???",
+                            caption = available ? s.displayName : Words.common.unknown,
                             sprite = available ? s.icon : null,
                             iconId = available ? SignalIconId.Element(element ? element.id : null) : SignalIconId.Lock,
                             glyph = available ? s.sequence.Length.ToString() : "?",

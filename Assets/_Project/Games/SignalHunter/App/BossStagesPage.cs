@@ -37,7 +37,7 @@ namespace SignalHunter
             ChargeWidgets.Draw(
                 Progress,
                 new Rect(ix, iy, iw, ChargeWidgets.Line),
-                "BP",
+                Words.common.bp,
                 SignalIconId.ChargeBp,
                 Progress.BossCharges(SignalHunterApp.Now)
             );
@@ -89,7 +89,7 @@ namespace SignalHunter
                 );
                 SignalSkin.Text(
                     new Rect(tx, card.y + 32, tw, 30),
-                    open ? stage.displayName : "???",
+                    open ? stage.displayName : Words.common.unknown,
                     21,
                     false,
                     TextAnchor.MiddleLeft,

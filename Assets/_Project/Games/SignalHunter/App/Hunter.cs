@@ -150,7 +150,7 @@ namespace SignalHunter
         public string ExplorationRefusal()
         {
             var charges = Progress.ExplorationCharges(Now);
-            return Catalog.chargesEnabled && charges.current == 0 ? game.ChargeHint(charges, "AP") : null;
+            return Catalog.chargesEnabled && charges.current == 0 ? game.ChargeHint(charges, game.Words.common.ap) : null;
         }
 
         /// <summary>A boss stage opens once the one before it is cleared.</summary>
@@ -169,7 +169,7 @@ namespace SignalHunter
             var charges = Progress.BossCharges(Now);
             if (Catalog.chargesEnabled && charges.current == 0)
             {
-                why = game.ChargeHint(charges, "BP");
+                why = game.ChargeHint(charges, game.Words.common.bp);
                 return true;
             }
             return false;

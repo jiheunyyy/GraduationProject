@@ -71,6 +71,20 @@ namespace SignalHunter
 
             [Tooltip("{0}은 토벌 단계의 번호입니다.")]
             public string stage;
+
+            [Tooltip("탐험에 쓰는 충전의 이름입니다.")]
+            public string ap;
+
+            [Tooltip("토벌에 쓰는 충전의 이름입니다.")]
+            public string bp;
+
+            [Tooltip("{0}은 레벨입니다.")]
+            public string level;
+
+            [Tooltip("아직 열리지 않은 것의 이름 자리에 씁니다.")]
+            public string unknown;
+
+            public string LevelOf(int value) => string.Format(level, value);
         }
 
         /// <summary>Reward lines and the notes about saving and charges.</summary>

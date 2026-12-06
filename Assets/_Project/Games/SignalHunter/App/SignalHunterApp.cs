@@ -763,7 +763,7 @@ namespace SignalHunter
                 right = x + width - 20;
             CozyGui.Title(
                 new Rect(left, rowY, 96, row),
-                $"Lv.{p.Level}",
+                Words.common.LevelOf(p.Level),
                 26,
                 SignalSkin.Gold,
                 TextAnchor.MiddleLeft,
@@ -798,7 +798,7 @@ namespace SignalHunter
             ChargeWidgets.Draw(
                 Progress,
                 new Rect(left, spendY, slot, lines),
-                "AP",
+                Words.common.ap,
                 SignalIconId.ChargeAp,
                 Progress.ExplorationCharges(Now),
                 false,
@@ -807,7 +807,7 @@ namespace SignalHunter
             ChargeWidgets.Draw(
                 Progress,
                 new Rect(left + slot + 6, spendY, slot, lines),
-                "BP",
+                Words.common.bp,
                 SignalIconId.ChargeBp,
                 Progress.BossCharges(Now),
                 false,

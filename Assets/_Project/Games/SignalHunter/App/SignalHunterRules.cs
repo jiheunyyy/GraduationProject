@@ -25,7 +25,7 @@ namespace SignalHunter
         public override string HuntRetryHint =>
             !game.Progress.CanSpend
                 ? game.StorageHint
-                : game.ChargeHint(game.Progress.ExplorationCharges(Now), "AP");
+                : game.ChargeHint(game.Progress.ExplorationCharges(Now), game.Words.common.ap);
 
         public override string HuntRetryText => game.Words.common.retry;
 
@@ -53,7 +53,7 @@ namespace SignalHunter
         public override bool CanRetryBoss => game.Hunter.CanRetryBoss;
 
         public override string BossRetryHint =>
-            !game.Progress.CanSpend ? game.StorageHint : game.ChargeHint(game.Progress.BossCharges(Now), "BP");
+            !game.Progress.CanSpend ? game.StorageHint : game.ChargeHint(game.Progress.BossCharges(Now), game.Words.common.bp);
 
         public override string BossRetryText => game.Words.common.retry;
 
