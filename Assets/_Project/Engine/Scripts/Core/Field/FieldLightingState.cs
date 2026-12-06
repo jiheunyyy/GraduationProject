@@ -192,56 +192,106 @@ namespace ArHunt.Core
             return Mathf.Lerp(values[lo], values[Math.Min(lo + 1, values.Count - 1)], p - lo);
         }
 
-        public string Summary()
+        /// <summary>The samples by what they measure; each kind with the seconds from its first sample to its last.</summary>
+        sealed class Reading
         {
-            var b = new List<float>();
-            var r = new List<float>();
-            var g = new List<float>();
-            var bl = new List<float>();
-            double bf = 0,
-                bt = 0,
-                cf = 0,
-                ct = 0;
+            public readonly List<float> Brightness = new List<float>(),
+                Red = new List<float>(),
+                Green = new List<float>(),
+                Blue = new List<float>();
+            public double BrightnessSpan,
+                ColorSpan;
+        }
+
+        Reading Read()
+        {
+            var reading = new Reading();
+            double firstBrightness = 0,
+                firstColor = 0;
             foreach (var s in samples)
             {
                 if (s.brightness.HasValue)
                 {
-                    if (b.Count == 0)
-                        bf = s.time;
-                    bt = s.time;
-                    b.Add(s.brightness.Value);
+                    if (reading.Brightness.Count == 0)
+                        firstBrightness = s.time;
+                    reading.BrightnessSpan = s.time - firstBrightness;
+                    reading.Brightness.Add(s.brightness.Value);
                 }
                 if (s.color.HasValue)
                 {
-                    if (r.Count == 0)
-                        cf = s.time;
-                    ct = s.time;
-                    r.Add(s.color.Value.r);
-                    g.Add(s.color.Value.g);
-                    bl.Add(s.color.Value.b);
+                    if (reading.Red.Count == 0)
+                        firstColor = s.time;
+                    reading.ColorSpan = s.time - firstColor;
+                    reading.Red.Add(s.color.Value.r);
+                    reading.Green.Add(s.color.Value.g);
+                    reading.Blue.Add(s.color.Value.b);
                 }
             }
-            float median = b.Count > 0 ? Quantile(b, .5f) : float.NaN;
-            float iqr = b.Count > 0 ? Quantile(b, .75f) - Quantile(b, .25f) : float.NaN;
-            string br =
-                b.Count < MinimumSamples || bt - bf < MinimumSpan ? "insufficient"
-                : median <= SmallestMedian ? "zero-median"
-                : iqr / median > MaximumSpread ? "high-spread"
-                : "usable";
-            float cr = r.Count > 0 ? Quantile(r, .5f) : float.NaN,
-                cg = g.Count > 0 ? Quantile(g, .5f) : float.NaN,
-                cb = bl.Count > 0 ? Quantile(bl, .5f) : float.NaN;
-            string co =
-                r.Count < MinimumSamples || ct - cf < MinimumSpan ? "insufficient"
-                : Mathf.Max(Mathf.Abs(cr - 1), Mathf.Max(Mathf.Abs(cg - 1), Mathf.Abs(cb - 1))) > NeutralRange
-                    ? "out-of-neutral-range"
-                : (Quantile(r, .75f) - Quantile(r, .25f)) / cr > MaximumSpread
-                || (Quantile(g, .75f) - Quantile(g, .25f)) / cg > MaximumSpread
-                || (Quantile(bl, .75f) - Quantile(bl, .25f)) / cb > MaximumSpread
-                    ? "high-spread"
-                : "usable";
+            return reading;
+        }
+
+        /// <summary>Whether an estimate may be used and, if not, what is wrong with it. The summary names it; the lock acts on it.</summary>
+        enum Estimate
+        {
+            Insufficient,
+            ZeroMedian,
+            OutOfNeutralRange,
+            HighSpread,
+            Usable,
+        }
+
+        static string Name(Estimate estimate) =>
+            estimate == Estimate.Insufficient ? "insufficient"
+            : estimate == Estimate.ZeroMedian ? "zero-median"
+            : estimate == Estimate.OutOfNeutralRange ? "out-of-neutral-range"
+            : estimate == Estimate.HighSpread ? "high-spread"
+            : "usable";
+
+        /// <summary>The interquartile range as a share of the median.</summary>
+        static float Spread(List<float> values) =>
+            (Quantile(values, .75f) - Quantile(values, .25f)) / Quantile(values, .5f);
+
+        static Estimate JudgeBrightness(Reading reading)
+        {
+            if (reading.Brightness.Count < MinimumSamples || reading.BrightnessSpan < MinimumSpan)
+                return Estimate.Insufficient;
+            if (Quantile(reading.Brightness, .5f) <= SmallestMedian)
+                return Estimate.ZeroMedian;
+            return Spread(reading.Brightness) > MaximumSpread ? Estimate.HighSpread : Estimate.Usable;
+        }
+
+        static Estimate JudgeColor(Reading reading)
+        {
+            if (reading.Red.Count < MinimumSamples || reading.ColorSpan < MinimumSpan)
+                return Estimate.Insufficient;
+            float r = Quantile(reading.Red, .5f),
+                g = Quantile(reading.Green, .5f),
+                b = Quantile(reading.Blue, .5f);
+            // Extreme casts are refused; a channel this near neutral is also far above SmallestMedian.
+            if (Mathf.Max(Mathf.Abs(r - 1), Mathf.Max(Mathf.Abs(g - 1), Mathf.Abs(b - 1))) > NeutralRange)
+                return Estimate.OutOfNeutralRange;
+            return
+                Spread(reading.Red) > MaximumSpread
+                || Spread(reading.Green) > MaximumSpread
+                || Spread(reading.Blue) > MaximumSpread
+                ? Estimate.HighSpread
+                : Estimate.Usable;
+        }
+
+        public string Summary()
+        {
+            var reading = Read();
+            bool anyBrightness = reading.Brightness.Count > 0,
+                anyColor = reading.Red.Count > 0;
+            float median = anyBrightness ? Quantile(reading.Brightness, .5f) : float.NaN;
+            float iqr = anyBrightness
+                ? Quantile(reading.Brightness, .75f) - Quantile(reading.Brightness, .25f)
+                : float.NaN;
+            float r = anyColor ? Quantile(reading.Red, .5f) : float.NaN,
+                g = anyColor ? Quantile(reading.Green, .5f) : float.NaN,
+                b = anyColor ? Quantile(reading.Blue, .5f) : float.NaN;
             return FormattableString.Invariant(
-                $"samples={Count} interval={interval:F2}s brightness[n={b.Count},span={bt - bf:F1}s,median={median:F3},iqr={iqr:F3},{br}] color[n={r.Count},span={ct - cf:F1}s,median={cr:F3}/{cg:F3}/{cb:F3},{co}] scale={BrightnessScale:F3} tint={Tint.r:F3}/{Tint.g:F3}/{Tint.b:F3} calibration={Calibration}"
+                $"samples={Count} interval={interval:F2}s brightness[n={reading.Brightness.Count},span={reading.BrightnessSpan:F1}s,median={median:F3},iqr={iqr:F3},{Name(JudgeBrightness(reading))}] color[n={reading.Red.Count},span={reading.ColorSpan:F1}s,median={r:F3}/{g:F3}/{b:F3},{Name(JudgeColor(reading))}] scale={BrightnessScale:F3} tint={Tint.r:F3}/{Tint.g:F3}/{Tint.b:F3} calibration={Calibration}"
             );
         }
 
@@ -249,63 +299,25 @@ namespace ArHunt.Core
         {
             if (Locked)
                 return;
-            var brightness = new List<float>();
-            var red = new List<float>();
-            var green = new List<float>();
-            var blue = new List<float>();
-            double firstB = 0,
-                lastB = 0,
-                firstC = 0,
-                lastC = 0;
-            foreach (var s in samples)
-            {
-                if (s.brightness.HasValue)
-                {
-                    if (brightness.Count == 0)
-                        firstB = s.time;
-                    lastB = s.time;
-                    brightness.Add(s.brightness.Value);
-                }
-                if (s.color.HasValue)
-                {
-                    if (red.Count == 0)
-                        firstC = s.time;
-                    lastC = s.time;
-                    red.Add(s.color.Value.r);
-                    green.Add(s.color.Value.g);
-                    blue.Add(s.color.Value.b);
-                }
-            }
-            bool Stable(List<float> values, double span)
-            {
-                if (values.Count < MinimumSamples || span < MinimumSpan)
-                    return false;
-                float median = Quantile(values, .5f);
-                return median > SmallestMedian
-                    && (Quantile(values, .75f) - Quantile(values, .25f)) / median <= MaximumSpread;
-            }
-            bool usableB = Stable(brightness, lastB - firstB);
-            bool usableC = Stable(red, lastC - firstC) && Stable(green, lastC - firstC) && Stable(blue, lastC - firstC);
-            BrightnessScale = usableB ? Mathf.Lerp(DimmestScale, BrightestScale, Quantile(brightness, .5f)) : 1;
+            var reading = Read();
+            bool usableB = JudgeBrightness(reading) == Estimate.Usable,
+                usableC = JudgeColor(reading) == Estimate.Usable;
+            BrightnessScale = usableB
+                ? Mathf.Lerp(DimmestScale, BrightestScale, Quantile(reading.Brightness, .5f))
+                : 1;
             Tint = Color.white;
             if (usableC)
             {
-                float r = Quantile(red, .5f),
-                    g = Quantile(green, .5f),
-                    b = Quantile(blue, .5f);
-                // Reject extreme casts, then normalize away brightness and apply only a small tint.
-                usableC =
-                    Mathf.Min(r, Mathf.Min(g, b)) >= 1 - NeutralRange
-                    && Mathf.Max(r, Mathf.Max(g, b)) <= 1 + NeutralRange;
-                if (usableC)
-                {
-                    float peak = Mathf.Max(r, Mathf.Max(g, b));
-                    Tint = new Color(
-                        Mathf.Clamp(Mathf.Lerp(1, r / peak, TintShare), MinimumTint, 1),
-                        Mathf.Clamp(Mathf.Lerp(1, g / peak, TintShare), MinimumTint, 1),
-                        Mathf.Clamp(Mathf.Lerp(1, b / peak, TintShare), MinimumTint, 1)
-                    );
-                }
+                float r = Quantile(reading.Red, .5f),
+                    g = Quantile(reading.Green, .5f),
+                    b = Quantile(reading.Blue, .5f);
+                // Normalize away brightness and apply only a small tint.
+                float peak = Mathf.Max(r, Mathf.Max(g, b));
+                Tint = new Color(
+                    Mathf.Clamp(Mathf.Lerp(1, r / peak, TintShare), MinimumTint, 1),
+                    Mathf.Clamp(Mathf.Lerp(1, g / peak, TintShare), MinimumTint, 1),
+                    Mathf.Clamp(Mathf.Lerp(1, b / peak, TintShare), MinimumTint, 1)
+                );
             }
             Calibration = $"brightness:{(usableB ? "scan" : "fallback")},color:{(usableC ? "scan" : "fallback")}";
             calibratedFromScan = usableB || usableC;
