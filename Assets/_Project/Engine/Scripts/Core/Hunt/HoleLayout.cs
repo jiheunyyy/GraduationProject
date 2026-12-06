@@ -42,6 +42,12 @@ namespace ArHunt.Core
     /// <summary>What a set of burrows needs from the scanned floor. The burrows themselves are placed by HoleCandidateSearch.</summary>
     public static class HoleLayout
     {
+        // The observed share is a ratio of cell counts: one that is the required share to within this still passes.
+        const float CoverageTolerance = .0001f;
+
+        /// <summary>Whether an observed share is enough. The burrow search and the scan screen both ask here.</summary>
+        public static bool CoverageMet(float coverage, float required) => coverage + CoverageTolerance >= required;
+
         /// <summary>Observed coverage of hole footprints and all normal connecting routes, not the movement halo.</summary>
         public static float PlayCoverage(
             FloorGrid grid,
@@ -55,6 +61,34 @@ namespace ArHunt.Core
             missing = Vector2.zero;
             if (grid == null || holes == null || holes.Count < 2)
                 return 0;
+            var nav = new HuntNavigation(grid, holes, holeRadius, obstacleRadius);
+            var routes = new List<HuntPath>();
+            for (int a = 0; a < holes.Count; a++)
+            for (int b = 0; b < holes.Count; b++)
+            {
+                if (a == b)
+                    continue;
+                var route = nav.Find(holes[a], b);
+                if (route == null)
+                {
+                    missing = (holes[a] + holes[b]) * .5f;
+                    return 0;
+                }
+                routes.Add(route);
+            }
+            return RouteCoverage(grid, holes, routes, footprintRadius, out missing);
+        }
+
+        /// <summary>Observed share of the burrow footprints and all connecting routes (the routes are given, so no second A*).</summary>
+        public static float RouteCoverage(
+            FloorGrid grid,
+            IReadOnlyList<Vector2> holes,
+            IReadOnlyList<HuntPath> routes,
+            float footprintRadius,
+            out Vector2 missing
+        )
+        {
+            missing = Vector2.zero;
             var required = new HashSet<Vector2Int>();
             void Include(Vector2 p)
             {
@@ -69,44 +103,32 @@ namespace ArHunt.Core
                 for (int x = -reach; x <= reach; x++)
                 for (int z = -reach; z <= reach; z++)
                 {
-                    var offset = new Vector2(x, z) * grid.CellSize;
-                    if (offset.magnitude <= footprintRadius)
-                        Include(hole + offset);
+                    var o = new Vector2(x, z) * grid.CellSize;
+                    if (o.magnitude <= footprintRadius)
+                        Include(hole + o);
                 }
             }
-            var nav = new HuntNavigation(grid, holes, holeRadius, obstacleRadius);
-            for (int a = 0; a < holes.Count; a++)
-            for (int b = 0; b < holes.Count; b++)
-            {
-                if (a == b)
-                    continue;
-                var route = nav.Find(holes[a], b);
-                if (route == null)
-                {
-                    missing = (holes[a] + holes[b]) * .5f;
-                    return 0;
-                }
+            foreach (var route in routes)
                 for (int i = 1; i < route.Points.Count; i++)
                 {
-                    Vector2 start = route.Points[i - 1],
-                        end = route.Points[i];
-                    int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(start, end) / (grid.CellSize * .5f)));
-                    for (int s = 0; s <= steps; s++)
-                        Include(Vector2.Lerp(start, end, s / (float)steps));
+                    Vector2 s = route.Points[i - 1],
+                        e = route.Points[i];
+                    int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(s, e) / (grid.CellSize * .5f)));
+                    for (int k = 0; k <= steps; k++)
+                        Include(Vector2.Lerp(s, e, k / (float)steps));
                 }
-            }
             int seen = 0;
-            bool foundMissing = false;
+            bool found = false;
             foreach (var key in required)
             {
                 Vector2 centre = (new Vector2(key.x, key.y) + Vector2.one * .5f) * grid.CellSize;
                 int index = grid.Index(centre);
                 if (index >= 0 && grid[index].Observed)
                     seen++;
-                else if (!foundMissing)
+                else if (!found)
                 {
                     missing = centre;
-                    foundMissing = true;
+                    found = true;
                 }
             }
             return required.Count == 0 ? 0 : seen / (float)required.Count;

@@ -261,8 +261,8 @@ namespace ArHunt.Core
                 pairB++;
                 return;
             }
-            c.Coverage = RouteCoverage(Grid, c.Holes, c.Routes, Settings.FootprintRadius, out _);
-            if (c.Coverage + .0001f < Settings.RequiredCoverage)
+            c.Coverage = HoleLayout.RouteCoverage(Grid, c.Holes, c.Routes, Settings.FootprintRadius, out _);
+            if (!HoleLayout.CoverageMet(c.Coverage, Settings.RequiredCoverage))
             {
                 generatingReport.RejectionKind = HoleRejection.Coverage;
                 generatingReport.Rejection = $"길 관측 {c.Coverage:P0} < {Settings.RequiredCoverage:P0}";
@@ -508,61 +508,6 @@ namespace ArHunt.Core
             return true;
         }
 
-        /// <summary>Observed share of the burrow footprints and all connecting routes (the routes are given, so no second A*).</summary>
-        public static float RouteCoverage(
-            FloorGrid grid,
-            IReadOnlyList<Vector2> holes,
-            IReadOnlyList<HuntPath> routes,
-            float footprintRadius,
-            out Vector2 missing
-        )
-        {
-            missing = Vector2.zero;
-            var required = new HashSet<Vector2Int>();
-            void Include(Vector2 p)
-            {
-                required.Add(
-                    new Vector2Int(Mathf.FloorToInt(p.x / grid.CellSize), Mathf.FloorToInt(p.y / grid.CellSize))
-                );
-            }
-            foreach (var hole in holes)
-            {
-                Include(hole);
-                int reach = Mathf.CeilToInt(footprintRadius / grid.CellSize);
-                for (int x = -reach; x <= reach; x++)
-                for (int z = -reach; z <= reach; z++)
-                {
-                    var o = new Vector2(x, z) * grid.CellSize;
-                    if (o.magnitude <= footprintRadius)
-                        Include(hole + o);
-                }
-            }
-            foreach (var route in routes)
-                for (int i = 1; i < route.Points.Count; i++)
-                {
-                    Vector2 s = route.Points[i - 1],
-                        e = route.Points[i];
-                    int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(s, e) / (grid.CellSize * .5f)));
-                    for (int k = 0; k <= steps; k++)
-                        Include(Vector2.Lerp(s, e, k / (float)steps));
-                }
-            int seen = 0;
-            bool found = false;
-            foreach (var key in required)
-            {
-                Vector2 centre = (new Vector2(key.x, key.y) + Vector2.one * .5f) * grid.CellSize;
-                int index = grid.Index(centre);
-                if (index >= 0 && grid[index].Observed)
-                    seen++;
-                else if (!found)
-                {
-                    missing = centre;
-                    found = true;
-                }
-            }
-            return required.Count == 0 ? 0 : seen / (float)required.Count;
-        }
-
         public static HoleCandidateScore Evaluate(
             FloorGrid grid,
             Vector2[] holes,
@@ -724,8 +669,8 @@ namespace ArHunt.Core
                     return $"경로 끊김 {a + 1}→{b + 1}";
                 routes.Add(path);
             }
-            float coverage = RouteCoverage(latest, holes, routes, s.FootprintRadius, out _);
-            if (coverage + .0001f < s.RequiredCoverage)
+            float coverage = HoleLayout.RouteCoverage(latest, holes, routes, s.FootprintRadius, out _);
+            if (!HoleLayout.CoverageMet(coverage, s.RequiredCoverage))
                 return $"길 관측 {coverage:P0} < {s.RequiredCoverage:P0}";
             return null;
         }

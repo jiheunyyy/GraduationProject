@@ -31,7 +31,9 @@ namespace ArHunt
         public float PlayCoverage { get; private set; }
         public Vector2 MissingGround { get; private set; }
         public bool PlayAreaReady =>
-            app.Round != null && app.Round.CanStart && PlayCoverage >= app.settings.requiredRouteCoverage;
+            app.Round != null
+            && app.Round.CanStart
+            && HoleLayout.CoverageMet(PlayCoverage, app.settings.requiredRouteCoverage);
         public int PlayAreaEvaluations { get; private set; }
 
         public void EvaluatePlayArea(FloorGrid grid, System.Collections.Generic.IReadOnlyList<Vector2> holes)

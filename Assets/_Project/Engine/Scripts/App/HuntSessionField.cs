@@ -163,7 +163,7 @@ namespace ArHunt
             }
             FloorScanner.EvaluatePlayArea(Grid, shown.Holes);
             if (
-                FloorScanner.PlayCoverage < settings.requiredRouteCoverage
+                !HoleLayout.CoverageMet(FloorScanner.PlayCoverage, settings.requiredRouteCoverage)
                 || Grid.PlayableArea + .0001f < settings.minimumArea
             )
                 return false;
