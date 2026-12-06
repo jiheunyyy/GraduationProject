@@ -104,8 +104,6 @@ namespace ArHunt
         [Min(.01f)]
         public float holeVisualDiameter = .2f;
 
-        public float HoleSpacingForArea(float area) => area < 4 ? Mathf.Min(holeSpacing, 1f) : holeSpacing;
-
         public HoleCountRule HoleRule =>
             new HoleCountRule
             {

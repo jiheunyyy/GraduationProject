@@ -151,7 +151,7 @@
 
 전투 명중 결과는 `BossBattle.LastHitPart`로 피해량과 별도로 보관한다. HUD는 Miss 부위에만 MISS를 표시하며, 배율 0 또는 반올림으로 피해가 0인 명중은 0 피해로 표시한다. 피해와 무관하게 부위의 공격 차단 규칙을 유지한다. 전투 프로필은 일반/스킨 Renderer의 실제 sharedMesh와 삼각형 존재 여부를 검사하고, 누락·빈 메시를 몬스터 이름 및 표면 경로가 포함된 오류로 진입 전에 차단한다.
 
-`FieldPerformance`는 진단 전용이다. 자동 품질 하향과 함께 파이프라인 자산 복제·프레임률 재설정도 제거했으므로 모바일 프레임률은 `GameSettings.mobileFrameRate`만이 결정한다(이전에는 이 컴포넌트가 30으로 덮어썼다). `FieldQualityState`는 런타임에서 쓰지 않으며 규칙 검증용으로만 남아 있다. 손동작 표기는 `AttackSpellCatalog.SignName` 한 곳에서 가위·주먹·보로 통일한다.
+`FieldPerformance`는 진단 전용이다. 자동 품질 하향과 함께 파이프라인 자산 복제·프레임률 재설정도 제거했으므로 모바일 프레임률은 `GameSettings.mobileFrameRate`만이 결정한다(이전에는 이 컴포넌트가 30으로 덮어썼다). 손동작 표기는 `AttackSpellCatalog.SignName` 한 곳에서 가위·주먹·보로 통일한다.
 
 `FloorGrid.PlayableCellCount`/`PlayableArea`(이전 `ObservedCount`/`ObservedArea`)는 실측 셀에 1~2칸 틈 메우기 셀을 더한 게임판 크기이며 굴 개수·최소 면적·오브젝트 수 계산에 쓴다. 실측 개수는 `FloorGridBuilder.ObservedCount`와 `ArFloorScanner.ObservedCount/CollectedArea`다. 계산 결과는 바꾸지 않았고 이름만 의미에 맞췄다.
 

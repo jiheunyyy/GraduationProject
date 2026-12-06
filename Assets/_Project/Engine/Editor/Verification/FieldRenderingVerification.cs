@@ -154,23 +154,6 @@ namespace ArHunt.Editor
                 measurement.Summary().Contains("zero-median") && measurement.Summary().Contains("color[n=0"),
                 "Zero brightness is recorded without division by zero; channels are independent"
             );
-            var quality = new FieldQualityState();
-            quality.Sample(0, .2f, 90, 5);
-            Check(quality.Level == 0, "One slow sample does not degrade quality");
-            quality.Sample(0, .2f, 90, 5);
-            Check(quality.Level == 1, "Sustained overload reduces visual cost");
-            quality.Sample(3, float.NaN, 33, 5);
-            Check(quality.Level == 2, "Severe OS thermal status immediately limits cost");
-            for (int i = 0; i < 8; i++)
-                quality.Sample(0, .2f, 33, 5);
-            Check(quality.Level == 2, "Quality recovery waits for sustained cooling");
-            quality.Sample(0, .2f, 33, 5);
-            Check(quality.Level == 1, "Recovery moves one step after 45 seconds");
-            quality.Sample(0, 1.1f, 33, 5);
-            Check(quality.Level == 2, "Headroom predicts thermal pressure even at normal FPS");
-            quality.ResetEvidence();
-            quality.Sample(0, .2f, 33, 5);
-            Check(quality.Level == 2, "Pause clears recovery evidence without prematurely restoring quality");
             BiomeGeometry();
             foreach (var name in new[] { "ArHunt/BiomeGround", "ArHunt/ContactShadow" })
             {

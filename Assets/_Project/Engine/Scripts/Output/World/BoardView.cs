@@ -367,7 +367,6 @@ namespace ArHunt
             bool tracking,
             float obstacleRadius,
             float surfaceAmount = -1,
-            bool showAllHoles = false,
             bool showUnderground = true,
             RoundPhase phase = RoundPhase.Playing
         )

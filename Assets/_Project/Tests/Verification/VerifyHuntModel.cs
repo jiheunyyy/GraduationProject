@@ -90,7 +90,7 @@ public static class VerifyHuntModel
             view.ConfigureTarget(target);
             view.Initialize(app.Grid, false, target.hunt.contactShadowDiameter);
             view.SetHoles(app.Simulation.Navigation.Holes, 0, .1f);
-            view.Present(app.Simulation, true, app.settings.obstacleRadius, 1, true, false, RoundPhase.Confirming);
+            view.Present(app.Simulation, true, app.settings.obstacleRadius, 1, false, RoundPhase.Confirming);
             var model = view.surface;
             Check(
                 model.name.StartsWith("Alternative target") && !model.GetComponent<BurrowCharacterMotion>(),

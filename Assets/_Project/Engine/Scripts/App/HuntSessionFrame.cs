@@ -299,7 +299,6 @@ namespace ArHunt
                 Ready,
                 settings.obstacleRadius,
                 Round.SurfaceAmount,
-                Round.Phase == RoundPhase.Confirming,
                 Round.Phase == RoundPhase.Playing,
                 Round.Phase
             );

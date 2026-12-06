@@ -851,9 +851,6 @@ namespace ArHunt
         public static bool Secondary(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) =>
             Button(rect, label, Sky, enabled, icon);
 
-        public static bool Warm(Rect rect, string label, bool enabled = true, CozyIcon? icon = null) =>
-            Button(rect, label, Leaf, enabled, icon);
-
         /// <summary>Debug readout under the crosshair: the camera colour as a swatch plus the material it maps to.</summary>
         public static void MaterialChip(Rect rect, Color swatch, string label)
         {

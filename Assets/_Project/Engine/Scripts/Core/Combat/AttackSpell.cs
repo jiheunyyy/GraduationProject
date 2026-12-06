@@ -60,9 +60,6 @@ namespace ArHunt.Core
 
     public sealed class AttackSpellCatalog
     {
-        const HandSign S = HandSign.Scissors,
-            R = HandSign.Rock,
-            P = HandSign.Paper;
         public IReadOnlyList<AttackSpell> All { get; }
 
         public AttackSpellCatalog(IEnumerable<AttackSpell> spells)

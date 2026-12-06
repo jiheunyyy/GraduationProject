@@ -74,9 +74,9 @@ public static class VerifyEngineModels
                 var center = app.Frame.ToWorld(holePosition, 0);
                 camera.transform.position = center + new Vector3(.22f, .25f, .42f);
                 camera.transform.LookAt(center + Vector3.up * .03f);
-                view.Present(app.Simulation, true, app.settings.obstacleRadius, 0, false, false, RoundPhase.Emerging);
+                view.Present(app.Simulation, true, app.settings.obstacleRadius, 0, false, RoundPhase.Emerging);
                 Check(!character.gameObject.activeSelf, "Mole hidden underground");
-                view.Present(app.Simulation, true, app.settings.obstacleRadius, .5f, false, false, RoundPhase.Emerging);
+                view.Present(app.Simulation, true, app.settings.obstacleRadius, .5f, false, RoundPhase.Emerging);
                 for (int i = 0; i < 30 && character.DiggingBlend < .8f; i++)
                     await Task.Delay(50);
                 Check(
@@ -88,7 +88,6 @@ public static class VerifyEngineModels
                     true,
                     app.settings.obstacleRadius,
                     1,
-                    false,
                     false,
                     RoundPhase.AwaitingLight
                 );
@@ -114,7 +113,6 @@ public static class VerifyEngineModels
                     true,
                     app.settings.obstacleRadius,
                     .5f,
-                    false,
                     false,
                     RoundPhase.Submerging
                 );
