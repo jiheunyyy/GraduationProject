@@ -46,7 +46,6 @@ MonoBehaviour:
     - "\uBCF4\uC2A4"
     - "\uB9C8\uBC95"
   crafting:
-    goldCost: "\uACE8\uB4DC {0:N0} / {1:N0} G"
     lacking: "\uBD80\uC871"
     tabs:
     - "\uC544\uC774\uD15C"

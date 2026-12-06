@@ -124,9 +124,6 @@ namespace SignalHunter
         [Serializable]
         public sealed class Crafting
         {
-            [Tooltip("{0}은 가진 골드, {1}은 필요한 골드입니다.")]
-            public string goldCost;
-
             public string lacking;
 
             [Tooltip("제작대의 탭 이름입니다. 아이템, 장비, 마법 순서입니다.")]

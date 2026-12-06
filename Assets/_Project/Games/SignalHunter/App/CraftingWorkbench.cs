@@ -75,14 +75,14 @@ namespace SignalHunter
                 new Rect(0, 0, inner, lines * needLine)
             );
             // One line each: its picture and what it is against the left edge, how many against the right.
-            void Need(int index, Texture2D picture, string name, string amount, bool enough)
+            void Need(int index, Texture2D picture, string name, string written, bool enough)
             {
                 float line = index * needLine;
                 SignalSkin.DrawIcon(new Rect(0, line + 2, 24, 24), picture, false, true);
                 SignalSkin.Text(new Rect(32, line, inner - 32, needLine), name, 17, !enough, TextAnchor.MiddleLeft);
                 SignalSkin.Text(
                     new Rect(0, line, inner, needLine),
-                    amount + (enough ? "" : " " + words.crafting.lacking),
+                    written,
                     17,
                     !enough,
                     TextAnchor.MiddleRight
@@ -98,7 +98,7 @@ namespace SignalHunter
                         ? ingredient.material.icon.texture
                         : SignalSkin.Icon(ingredient.material.id),
                     ingredient.material.displayName,
-                    $"{have} / {ingredient.amount}",
+                    NeedText(words, $"{have} / {ingredient.amount}", have >= ingredient.amount),
                     have >= ingredient.amount
                 );
             }
@@ -106,11 +106,18 @@ namespace SignalHunter
                 lines - 1,
                 SignalSkin.Icon(SignalIconId.Gold),
                 words.common.gold,
-                $"{data.gold:N0} / {Selected.goldCost:N0}",
+                GoldNeed(words, Selected, data.gold),
                 Selected.CanAffordGold(data.gold)
             );
             GUI.EndScrollView();
         }
 
+        /// <summary>A need as the bench writes it: what is owned against what is asked, and a word when that is short.</summary>
+        static string NeedText(SignalText words, string amount, bool enough) =>
+            amount + (enough ? "" : " " + words.crafting.lacking);
+
+        /// <summary>The gold line of a recipe on the bench, for an owner of this much gold.</summary>
+        public static string GoldNeed(SignalText words, RecipeDefinition recipe, long gold) =>
+            NeedText(words, $"{gold:N0} / {recipe.goldCost:N0}", recipe.CanAffordGold(gold));
     }
 }

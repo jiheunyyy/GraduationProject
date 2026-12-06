@@ -220,7 +220,6 @@ namespace SignalHunter
 
         /// <summary>The gold a recipe costs against the gold owned, as the bench writes it.</summary>
         public string GoldText(RecipeDefinition recipe) =>
-            string.Format(Words.crafting.goldCost, Progress.Player.Data.gold, recipe.goldCost)
-            + (recipe.CanAffordGold(Progress.Player.Data.gold) ? "" : " " + Words.crafting.lacking);
+            CraftingWorkbench.GoldNeed(Words, recipe, Progress.Player.Data.gold);
     }
 }
