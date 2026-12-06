@@ -72,7 +72,7 @@ namespace ArHunt.Core
         public bool Allows(string tag)
         {
             if (IsCommon)
-                return tag != null && tag.StartsWith("real:");
+                return FloorTags.IsReal(tag);
             foreach (var t in floorTags)
                 if (t == tag)
                     return true;
@@ -86,7 +86,7 @@ namespace ArHunt.Core
                 if (IsCommon)
                     return false;
                 foreach (var t in floorTags)
-                    if (!t.StartsWith("biome:"))
+                    if (!FloorTags.IsBiome(t))
                         return false;
                 return true;
             }

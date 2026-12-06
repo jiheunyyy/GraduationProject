@@ -21,7 +21,7 @@ namespace ArHunt.Core
                 && biomes.BiomeAt(cell) < biomes.Definitions.Count
                     ? biomes.Definitions[biomes.BiomeAt(cell)]
                     : null;
-            return biome != null ? "biome:" + biome.Id : "real:" + grid[cell].Material;
+            return biome != null ? FloorTags.Biome(biome.Id) : FloorTags.Real(grid[cell].Material);
         }
 
         public static InteractiveObjectLayout Create(

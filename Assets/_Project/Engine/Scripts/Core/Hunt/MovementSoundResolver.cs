@@ -38,8 +38,8 @@ namespace ArHunt.Core
         public static string Name(int slot, BiomeLayout biomes) =>
             !IsBiome(slot) ? ((FloorMaterial)slot).ToString()
             : biomes?.Definitions != null && slot - MaterialSlots < biomes.Definitions.Count
-                ? "biome:" + biomes.Definitions[slot - MaterialSlots].Id
-            : "biome:" + (slot - MaterialSlots);
+                ? FloorTags.Biome(biomes.Definitions[slot - MaterialSlots].Id)
+            : FloorTags.Biome((slot - MaterialSlots).ToString());
     }
 
     /// <summary>

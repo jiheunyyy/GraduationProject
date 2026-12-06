@@ -214,11 +214,7 @@ namespace ArHunt
             return field.Layout != null
                 && index >= 0
                 && index < field.Layout.Objects.Count
-                && (
-                    field.BiomesEnabled
-                    || field.Layout.Objects[index].FloorTag == null
-                    || !field.Layout.Objects[index].FloorTag.StartsWith("biome:")
-                );
+                && (field.BiomesEnabled || !FloorTags.IsBiome(field.Layout.Objects[index].FloorTag));
         }
 
         public bool ObjectsUsable => context().Layout?.UsableWhere(ObjectActive) ?? false;
