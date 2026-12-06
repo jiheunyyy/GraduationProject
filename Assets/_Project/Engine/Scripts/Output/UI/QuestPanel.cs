@@ -89,15 +89,23 @@ namespace ArHunt
         /// <summary>Space between a quest card's edge and its text; a skinned card has a drawn rim inside that space.</summary>
         static float QuestPad => CozyGui.Skin != null ? CozyGui.Padding + 6 : CozyGui.Padding;
 
+        /// <summary>Room the check mark takes at the left of a quest's title.</summary>
+        const float QuestMarkWidth = 32;
+
         static float QuestCardHeight(UiText text, QuestProgress quest, float width)
         {
+            // The same widths the card is drawn with (DrawQuestList), so a line that wraps there is counted here.
+            float inner = width - QuestPad * 2;
             return QuestPad * 2
-                + Mathf.Max(24, CozyGui.TextHeight(quest.Quest.Name, width - 64, CozyGui.BodySize, true, true))
+                + Mathf.Max(
+                    24,
+                    CozyGui.TextHeight(quest.Quest.Name, inner - QuestMarkWidth, CozyGui.BodySize, true, true)
+                )
                 + CozyGui.Gap
-                + CozyGui.TextHeight(quest.Quest.Description, width - 32, CozyGui.SmallSize)
+                + CozyGui.TextHeight(quest.Quest.Description, inner, CozyGui.SmallSize)
                 + (
                     quest.Quest.BiomeIds.Length > 0
-                        ? CozyGui.Gap + CozyGui.TextHeight(text.QuestAreas(quest), width - 32, CozyGui.SmallSize)
+                        ? CozyGui.Gap + CozyGui.TextHeight(text.QuestAreas(quest), inner, CozyGui.SmallSize)
                         : 0
                 );
         }
@@ -130,7 +138,7 @@ namespace ArHunt
                     : CozyGui.InkSoft;
                 float titleHeight = Mathf.Max(
                     24,
-                    CozyGui.TextHeight(quest.Quest.Name, width - 32, CozyGui.BodySize, true, true)
+                    CozyGui.TextHeight(quest.Quest.Name, width - QuestMarkWidth, CozyGui.BodySize, true, true)
                 );
                 float lineY = card.y + QuestPad;
                 CozyIcons.Draw(
@@ -139,7 +147,7 @@ namespace ArHunt
                     quest.Achieved ? CozyGui.LeafDark : PendingCheck
                 );
                 CozyGui.Title(
-                    new Rect(x + 32, lineY, width - 32, titleHeight),
+                    new Rect(x + QuestMarkWidth, lineY, width - QuestMarkWidth, titleHeight),
                     quest.Quest.Name,
                     CozyGui.BodySize,
                     CozyGui.Ink,
