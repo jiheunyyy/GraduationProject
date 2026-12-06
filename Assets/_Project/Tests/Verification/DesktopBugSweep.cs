@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using ArHunt;
 using ArHunt.Editor;
@@ -41,58 +40,47 @@ public static class DesktopBugSweep
             {
                 var reports = new List<object>();
                 var failures = new List<Exception>();
-                var assembly = typeof(ArHunt.Editor.FoundationVerification).Assembly;
-                string[] suites =
+                // Each check is named by its method, so one that is renamed or removed fails the build, not the sweep.
+                var rules = new (string name, Func<object> run)[]
                 {
-                    "FoundationVerification.Rules",
-                    "BiomeVerification.Run",
-                    "BehaviourVerification.Run",
-                    "DepthVerification.Run",
-                    "EventVerification.Run",
-                    "FieldPreparationVerification.Run",
-                    "FieldRenderingVerification.Run",
-                    "FloorColorVerification.Run",
-                    "FloorScanVerification.Run",
-                    "HapticVerification.Run",
-                    "InstallationVerification.Run",
-                    "InteractionVerification.Run",
-                    "QuestVerification.Run",
-                    "RecordVerification.Run",
-                    "RoundVerification.Run",
-                    "SensorVerification.Run",
-                    "StimulusVerification.Run",
-                    "TorchVerification.Run",
-                    "VisualSpacingVerification.Run",
-                    "VoiceVerification.Run",
-                    "FoundationVerification.Live",
-                    "BehaviourVerification.Live",
-                    "RoundVerification.Live",
-                    "InteractionVerification.Live",
-                    "InteractionVerification.FeedbackAndOutlineLive",
+                    ("FoundationVerification.Rules", FoundationVerification.Rules),
+                    ("BiomeVerification.Run", BiomeVerification.Run),
+                    ("BehaviourVerification.Run", BehaviourVerification.Run),
+                    ("DepthVerification.Run", DepthVerification.Run),
+                    ("EventVerification.Run", EventVerification.Run),
+                    ("FieldPreparationVerification.Run", FieldPreparationVerification.Run),
+                    ("FieldRenderingVerification.Run", FieldRenderingVerification.Run),
+                    ("FloorColorVerification.Run", FloorColorVerification.Run),
+                    ("FloorScanVerification.Run", FloorScanVerification.Run),
+                    ("HapticVerification.Run", HapticVerification.Run),
+                    ("InstallationVerification.Run", InstallationVerification.Run),
+                    ("InteractionVerification.Run", InteractionVerification.Run),
+                    ("QuestVerification.Run", QuestVerification.Run),
+                    ("RecordVerification.Run", RecordVerification.Run),
+                    ("RoundVerification.Run", RoundVerification.Run),
+                    ("SensorVerification.Run", SensorVerification.Run),
+                    ("StimulusVerification.Run", StimulusVerification.Run),
+                    ("TorchVerification.Run", TorchVerification.Run),
+                    ("VisualSpacingVerification.Run", VisualSpacingVerification.Run),
+                    ("VoiceVerification.Run", VoiceVerification.Run),
                 };
-                foreach (var suite in suites)
+                var live = new (string name, Func<Task<object>> run)[]
                 {
-                    // Play-mode checks are the ones named ...Live (Live, FeedbackAndOutlineLive); the rest run in edit mode.
-                    if (suite.EndsWith("Live") != Application.isPlaying)
-                        continue;
+                    ("FoundationVerification.Live", FoundationVerification.Live),
+                    ("BehaviourVerification.Live", BehaviourVerification.Live),
+                    // In place of RoundVerification.Live: that older smoke test assumes a three-second countdown; the game now uses ten.
+                    ("RestartStress", RestartStress),
+                    ("InteractionVerification.Live", () => Task.FromResult(InteractionVerification.Live())),
+                    (
+                        "InteractionVerification.FeedbackAndOutlineLive",
+                        () => Task.FromResult(InteractionVerification.FeedbackAndOutlineLive())
+                    ),
+                };
+                async Task Sweep(string suite, Func<Task<object>> run)
+                {
                     try
                     {
-                        var parts = suite.Split('.');
-                        var method = assembly
-                            .GetType("ArHunt.Editor." + parts[0])
-                            .GetMethod(parts[1], BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-                        // The older round smoke test assumes a three-second countdown; the game now uses ten.
-                        if (suite == "RoundVerification.Live")
-                        {
-                            reports.Add(await RestartStress());
-                            continue;
-                        }
-                        object result = method.Invoke(null, null);
-                        if (result is Task task)
-                        {
-                            await task;
-                            result = task.GetType().GetProperty("Result")?.GetValue(task);
-                        }
+                        object result = await run();
                         reports.Add(
                             new
                             {
@@ -109,12 +97,19 @@ public static class DesktopBugSweep
                             {
                                 suite,
                                 ok = false,
-                                error = (e.InnerException ?? e).ToString(),
+                                error = e.ToString(),
                             }
                         );
-                        failures.Add(new Exception(suite, e.InnerException ?? e));
+                        failures.Add(new Exception(suite, e));
                     }
                 }
+                // The live checks need a running game; the rule checks run in edit mode.
+                if (Application.isPlaying)
+                    foreach (var (suite, run) in live)
+                        await Sweep(suite, run);
+                else
+                    foreach (var (suite, run) in rules)
+                        await Sweep(suite, () => Task.FromResult(run()));
                 if (failures.Count > 0)
                     throw new AggregateException(
                         "Desktop sweep failed: "

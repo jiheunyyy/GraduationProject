@@ -986,7 +986,7 @@ namespace ArHunt.Editor
             : !live.IsCompleted ? "Running"
             : live.GetAwaiter().GetResult();
 
-        static async Task<object> Live()
+        public static async Task<object> Live()
         {
             if (!EditorApplication.isPlaying)
                 throw new Exception("Enter Play first.");
