@@ -679,14 +679,15 @@ namespace ArHunt
             }
         }
 
-        void OnApplicationPause(bool value)
+        // Unity's two messages. Internal, not private, so a verification can say the app left or came back.
+        internal void OnApplicationPause(bool value)
         {
             paused = value;
             if (app)
                 app.HandForeground.ResetGestureInput();
         }
 
-        void OnApplicationFocus(bool value)
+        internal void OnApplicationFocus(bool value)
         {
             focused = value;
             if (app)

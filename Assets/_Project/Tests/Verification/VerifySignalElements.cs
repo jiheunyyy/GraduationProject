@@ -392,8 +392,8 @@ public static class VerifySignalElements
             var validation = scope.Own(Object.Instantiate(app.settings));
             validation.huntTarget = target;
             catalog.Validate(validation);
-            app.Boss.SendMessage("OnApplicationFocus", true);
-            app.Boss.SendMessage("OnApplicationPause", false);
+            app.Boss.OnApplicationFocus(true);
+            app.Boss.OnApplicationPause(false);
             await Task.Delay(100);
             front.Navigate(SignalHunterApp.Page.Inventory);
             Check(

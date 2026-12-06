@@ -135,7 +135,7 @@ public static class VerifySharedEncounters
                 // Selection changes after capture cannot replace the individual being fought.
                 app.settings.huntTarget = alternative;
                 await Task.Delay(150);
-                app.Boss.SendMessage("OnApplicationFocus", true);
+                app.Boss.OnApplicationFocus(true);
                 Check(app.Boss.Active && app.Boss.Captured, "Capture automatically transitions into combat");
                 Check(
                     app.Boss.Encounter.SourceRoundId == source && app.Boss.Encounter.Monster.id == species,
@@ -169,17 +169,17 @@ public static class VerifySharedEncounters
                         && c.Battle.PlayerHealth == playerHP,
                     "Captured combat returns to input without a counterattack"
                 );
-                c.SendMessage("OnApplicationPause", true);
+                c.OnApplicationPause(true);
                 c.Recognize(HandSign.Paper);
                 Check(!c.Attack() && c.Battle.Combo.Count == 0, "Pause blocks captured battle input");
-                c.SendMessage("OnApplicationPause", false);
+                c.OnApplicationPause(false);
                 System.IO.Directory.CreateDirectory("Temp/SharedEncounters");
                 UnityEditor
                     .EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"))
                     .Focus();
                 ScreenCapture.CaptureScreenshot("Temp/SharedEncounters/captured.png");
                 await Task.Delay(150);
-                c.SendMessage("OnApplicationFocus", true);
+                c.OnApplicationFocus(true);
                 for (int i = 0; i < 30 && !c.Battle.Finished; i++)
                 {
                     c.Recognize(HandSign.Rock);
@@ -211,7 +211,7 @@ public static class VerifySharedEncounters
                 await Task.Delay(100);
                 Check(!app.BossActive, "Failed hunt does not start combat");
                 app.ReturnToOpening();
-                c.SendMessage("OnApplicationFocus", true);
+                c.OnApplicationFocus(true);
                 c.Begin();
                 await Task.Delay(100);
                 Check(

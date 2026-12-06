@@ -233,8 +233,8 @@ public static class VerifySignalEconomy
             front.VerificationMode = false;
             try
             {
-                app.Boss.SendMessage("OnApplicationFocus", true);
-                app.Boss.SendMessage("OnApplicationPause", false);
+                app.Boss.OnApplicationFocus(true);
+                app.Boss.OnApplicationPause(false);
                 app.Hud.PhonePreview = true;
                 ruleOverride.Monster = monster;
                 app.BeginScanning();
@@ -383,7 +383,7 @@ public static class VerifySignalEconomy
 
     static async Task Win(BossBattleController controller)
     {
-        controller.SendMessage("OnApplicationFocus", true);
+        controller.OnApplicationFocus(true);
         for (int i = 0; i < 500 && !controller.Battle.Finished; i++)
         {
             var b = controller.Battle;

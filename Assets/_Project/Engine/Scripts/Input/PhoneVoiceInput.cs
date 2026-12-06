@@ -124,7 +124,7 @@ namespace ArHunt
             StopSensors();
         }
 
-        void Update()
+        internal void Update()
         {
             if (!Practicing)
                 return;
@@ -401,7 +401,8 @@ namespace ArHunt
             }
         }
 
-        void OnApplicationPause(bool value)
+        // Unity's message. Internal, not private (like Update above), so a verification can say the app left or came back.
+        internal void OnApplicationPause(bool value)
         {
             paused = value;
             if (value)

@@ -62,8 +62,8 @@ public static class VerifyVerificationTools
                 );
                 if (beginBattle)
                     app.Boss.Begin();
-                app.Boss.SendMessage("OnApplicationPause", !paused);
-                app.Boss.SendMessage("OnApplicationFocus", !focused);
+                app.Boss.OnApplicationPause(!paused);
+                app.Boss.OnApplicationFocus(!focused);
                 throw new InvalidOperationException("Intentional failure");
             }
             catch (InvalidOperationException e) when (e.Message == "Intentional failure")

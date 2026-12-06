@@ -325,7 +325,7 @@ public static class VerifyMonsterCombat
             m.combatProfile.movement.enabled = false;
             m.combatProfile.headHeightFraction = 0;
             app.settings.testBoss = m;
-            app.Boss.SendMessage("OnApplicationFocus", true);
+            app.Boss.OnApplicationFocus(true);
             var cameraPosition = app.Boss.Camera.transform.position;
             app.Boss.Begin();
             await Task.Delay(100);

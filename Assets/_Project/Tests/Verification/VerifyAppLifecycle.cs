@@ -126,7 +126,7 @@ public static class VerifyAppLifecycle
                 app.FloorScanner.enabled = false;
                 app.Round.Finish(true);
                 await Task.Delay(200);
-                app.Boss.SendMessage("OnApplicationFocus", true);
+                app.Boss.OnApplicationFocus(true);
                 Check(
                     app.BossActive && store.HasUnsaved && rewards == 1,
                     "Failed capture save still enters battle and settles reward once"

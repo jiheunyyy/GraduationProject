@@ -42,8 +42,8 @@ public static class VerifySignalHandInput
                     PlayerPrefs.DeleteKey(key);
                 PlayerPrefs.Save();
             });
-            battle.SendMessage("OnApplicationFocus", true);
-            battle.SendMessage("OnApplicationPause", false);
+            battle.OnApplicationFocus(true);
+            battle.OnApplicationPause(false);
             Check(front.BeginStage(1) && battle.Available, "Battle ready in isolated verification mode");
 
             // Deliver through the real recognizer event so the controller's subscription and product policy are tested.

@@ -141,7 +141,7 @@ namespace ArHunt.Editor
             );
             sensors.BeginPractice();
             sensors.practiceUntil = -1d;
-            sensors.SendMessage("Update");
+            sensors.Update();
             Check(
                 !sensors.Practicing && !sensors.PracticeSucceeded && !sensors.Running,
                 "practice timeout stops microphone"
@@ -151,8 +151,8 @@ namespace ArHunt.Editor
             Check(!sensors.Practicing && sensors.PracticeMessage == null, "opening settings cancels practice");
             app.FlowHud.CloseSettings();
             sensors.BeginPractice();
-            sensors.SendMessage("OnApplicationPause", true);
-            sensors.SendMessage("OnApplicationPause", false);
+            sensors.OnApplicationPause(true);
+            sensors.OnApplicationPause(false);
             Check(!sensors.Practicing && !sensors.Running, "resume does not restart cancelled practice");
             sensors.StartSensors();
             app.Restart();

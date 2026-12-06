@@ -23,7 +23,7 @@ public static class VerifyBossBattle
             var app = Object.FindAnyObjectByType<HuntSession>();
             app.ReturnToOpening();
             await Task.Delay(100);
-            app.Boss.SendMessage("OnApplicationFocus", true);
+            app.Boss.OnApplicationFocus(true);
             app.Boss.Begin();
             await Task.Delay(100);
             var c = app.Boss;
@@ -51,11 +51,11 @@ public static class VerifyBossBattle
                 Vector3.Distance(p, v.transform.position) > .005f && Quaternion.Angle(r, v.transform.rotation) > .1f,
                 "Boss continuously translates and turns"
             );
-            c.SendMessage("OnApplicationPause", true);
+            c.OnApplicationPause(true);
             p = v.transform.position;
             await Task.Delay(100);
             Check(v.transform.position == p, "Movement pauses with battle");
-            c.SendMessage("OnApplicationPause", false);
+            c.OnApplicationPause(false);
             c.ResetCombo();
             Check(c.Battle.Combo.Count == 0 && c.ComboText == "", "Reset clears displayed combo");
             foreach (
@@ -69,7 +69,7 @@ public static class VerifyBossBattle
             await Task.Delay(150);
             ScreenCapture.CaptureScreenshot("Temp/Boss/moving-ui.png");
             await Task.Delay(200);
-            c.SendMessage("OnApplicationFocus", true);
+            c.OnApplicationFocus(true);
             // Exact surface queries must still find every limb after multiple animation poses.
             for (int frame = 0; frame < 3; frame++)
             {
@@ -109,7 +109,7 @@ public static class VerifyBossBattle
             await Task.Delay(200);
             ScreenCapture.CaptureScreenshot("Temp/Boss/opening.png");
             await Task.Delay(200);
-            app.Boss.SendMessage("OnApplicationFocus", true);
+            app.Boss.OnApplicationFocus(true);
             app.Boss.Begin();
             await Task.Delay(200);
             foreach (var s in new[] { HandSign.Scissors, HandSign.Rock, HandSign.Paper })
@@ -124,7 +124,7 @@ public static class VerifyBossBattle
             var phase = app.Boss.Battle.Phase;
             for (int i = 0; i < 100 && app.Boss.Battle.Phase != BattlePhase.PlayerTurn; i++)
             {
-                app.Boss.SendMessage("OnApplicationFocus", true);
+                app.Boss.OnApplicationFocus(true);
                 await Task.Delay(50);
             }
             if (app.Boss.Battle.Phase != BattlePhase.PlayerTurn)
@@ -363,7 +363,7 @@ public static class VerifyBossBattle
             }
             app.ReturnToOpening();
             // The batch-mode editor has no OS focus. Simulate focus for the runtime input test.
-            app.Boss.SendMessage("OnApplicationFocus", true);
+            app.Boss.OnApplicationFocus(true);
             int frame = Time.frameCount;
             await Task.Delay(200);
             Check(Time.frameCount > frame, "Player loop advances");
@@ -415,14 +415,14 @@ public static class VerifyBossBattle
                 control.Battle.Combo.Count == 3 && control.Battle.CanAttack,
                 "Stable gesture event connects to battle combo"
             );
-            control.SendMessage("OnApplicationPause", true);
+            control.OnApplicationPause(true);
             emit(HandSign.Rock);
             Check(!control.Attack() && control.Battle.Combo.Count == 3, "Pause blocks attacks and gesture events");
-            control.SendMessage("OnApplicationPause", false);
-            control.SendMessage("OnApplicationFocus", false);
+            control.OnApplicationPause(false);
+            control.OnApplicationFocus(false);
             emit(HandSign.Rock);
             Check(!control.Attack() && control.Battle.Combo.Count == 3, "Lost focus blocks attacks and gesture events");
-            control.SendMessage("OnApplicationFocus", true);
+            control.OnApplicationFocus(true);
             control.Retry();
             control.Camera.transform.rotation = Quaternion.LookRotation(Vector3.up);
             control.Battle.Add(HandSign.Scissors);

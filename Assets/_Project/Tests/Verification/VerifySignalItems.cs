@@ -315,8 +315,8 @@ public static class VerifySignalItems
             front.Progress = store;
             front.VerificationMode = false;
             app.Hud.PhonePreview = true;
-            app.Boss.SendMessage("OnApplicationFocus", true);
-            app.Boss.SendMessage("OnApplicationPause", false);
+            app.Boss.OnApplicationFocus(true);
+            app.Boss.OnApplicationPause(false);
             await Task.Delay(150);
             Check(
                 catalog.startingRecipes.All(r => store.Player.Data.knownRecipeIds.Contains(r.id))

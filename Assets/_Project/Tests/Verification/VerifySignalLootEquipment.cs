@@ -374,8 +374,8 @@ public static class VerifySignalLootEquipment
             validation.huntTarget = catalog.monsters[0].monster;
             catalog.Validate(validation);
             app.Hud.PhonePreview = true;
-            app.Boss.SendMessage("OnApplicationFocus", true);
-            app.Boss.SendMessage("OnApplicationPause", false);
+            app.Boss.OnApplicationFocus(true);
+            app.Boss.OnApplicationPause(false);
             app.BeginScanning();
             app.Restart();
             Check(app.StartRound(), "Hunt starts");
@@ -528,7 +528,7 @@ public static class VerifySignalLootEquipment
 
     static async Task Win(BossBattleController controller)
     {
-        controller.SendMessage("OnApplicationFocus", true);
+        controller.OnApplicationFocus(true);
         for (int i = 0; i < 1000 && !controller.Battle.Finished; i++)
         {
             var b = controller.Battle;

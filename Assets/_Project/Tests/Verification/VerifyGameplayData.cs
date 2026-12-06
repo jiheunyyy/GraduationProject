@@ -156,7 +156,7 @@ public static class VerifyGameplayData
             try
             {
                 app.settings.attackSpells = db;
-                app.Boss.SendMessage("OnApplicationFocus", true);
+                app.Boss.OnApplicationFocus(true);
                 app.Boss.Begin();
                 await Task.Delay(100);
                 app.Boss.Recognize(spell.sequence[0]);

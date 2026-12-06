@@ -205,8 +205,8 @@ public static class VerifySignalProgress
             try
             {
                 Check(!product.BeginStage(2), "Stage 2 initially locked");
-                app.Boss.SendMessage("OnApplicationFocus", true);
-                app.Boss.SendMessage("OnApplicationPause", false);
+                app.Boss.OnApplicationFocus(true);
+                app.Boss.OnApplicationPause(false);
                 product.Navigate(SignalHunterApp.Page.BossStages);
                 product.Back();
                 Check(
