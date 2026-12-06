@@ -441,12 +441,20 @@ namespace ArHunt.Core
                     bool accepted = RemoveObstacle(input.InstallationId);
                     input.Complete(accepted, accepted ? "장애물 해제" : "이미 해제된 장애물");
                 }
-                else
+                else if (
+                    input.Kind == HuntInputKind.FlashRequested
+                    || input.Kind == HuntInputKind.SensorRequested
+                    || input.Kind == HuntInputKind.SensorReleaseRequested
+                )
                 {
-                    FlashInputs++;
+                    // The round takes the light and the sensors itself (HuntRound.Take); one that still arrives is refused.
+                    if (input.Kind == HuntInputKind.FlashRequested)
+                        FlashInputs++;
                     LastDecision = "빛 입력은 한 판 진행기가 처리해요";
                     input.Complete(false, LastDecision);
                 }
+                else
+                    throw new InvalidOperationException($"HuntSimulation has no rule for the input kind {input.Kind}.");
             }
             foreach (var lure in lures)
             {

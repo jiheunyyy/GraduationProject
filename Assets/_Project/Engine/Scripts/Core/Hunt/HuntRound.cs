@@ -484,18 +484,15 @@ namespace ArHunt.Core
                 bool accepted = HandleSensor(input, out var reason, out int number);
                 input.Complete(accepted, LastSensorResult, reason, number);
             }
-            else if (input.Kind == HuntInputKind.Stomp)
+            else
             {
-                Stomps++;
+                if (input.Kind == HuntInputKind.Stomp)
+                    Stomps++;
                 if (Phase == RoundPhase.Playing)
                     movementInputs.Submit(input);
                 else
                     input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
             }
-            else if (Phase == RoundPhase.Playing)
-                movementInputs.Submit(input);
-            else
-                input.Complete(false, "현재 몰이 시간이 아니에요", InputReason.NotPlaying);
         }
 
         /// <summary>A timed phase ran out: what comes after it.</summary>

@@ -132,7 +132,11 @@ namespace ArHunt.Core
                         Data.inventory.items.Remove(stack);
                 }
             }
-            else
+            else if (
+                e.Kind == ProgressEventKind.Seen
+                || e.Kind == ProgressEventKind.Captured
+                || e.Kind == ProgressEventKind.Defeated
+            )
             {
                 if (string.IsNullOrWhiteSpace(e.MonsterId))
                     throw new ArgumentException("Monster ID required");
@@ -153,6 +157,8 @@ namespace ArHunt.Core
                 else
                     entry.defeated++;
             }
+            else
+                throw new ArgumentException($"No rule for the progress event kind {e.Kind}");
             Data.grantedSources.Add(e.Id);
             granted.Add(e.Id);
             return new ExperienceGrant(true, Data.totalExperience - old, before, Level, Data.gold - oldGold, loot);

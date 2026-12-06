@@ -22,6 +22,10 @@ namespace ArHunt.Core
             minimumObservationConfidence,
             heightTolerance;
         readonly MaterialVoteRule voteRule;
+
+        // The largest board: this many cells along either side, and this many in all.
+        const int MaximumSide = 256,
+            MaximumCells = 65536;
         public int ObservedCount => observations.Count;
         public float ObservedArea => ObservedCount * cellSize * cellSize;
         public float CellSize => cellSize;
@@ -126,7 +130,7 @@ namespace ArHunt.Core
             }
             min -= Vector2Int.one;
             max += Vector2Int.one;
-            if ((long)(max.x - min.x + 1) * (max.y - min.y + 1) > 65536)
+            if ((long)(max.x - min.x + 1) * (max.y - min.y + 1) > MaximumCells)
                 return;
             var outside = new HashSet<Vector2Int> { min };
             var queue = new Queue<Vector2Int>();
@@ -401,7 +405,7 @@ namespace ArHunt.Core
             max += Vector2Int.one * padding;
             int width = checked(max.x - min.x + 1),
                 depth = checked(max.y - min.y + 1);
-            if (width > 256 || depth > 256 || (long)width * depth > 65536)
+            if (width > MaximumSide || depth > MaximumSide || (long)width * depth > MaximumCells)
             {
                 LastFreezeIssue = "바닥이 너무 넓게 흩어져 있어요. 한 구역에서 다시 스캔해 주세요.";
                 FreezeIssue = FloorFreezeIssue.TooScattered;
