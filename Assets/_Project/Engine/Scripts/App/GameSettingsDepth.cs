@@ -93,8 +93,8 @@ namespace ArHunt
         public int obstacleChangeMinimumCells = 3;
 
         [Tooltip("스캔 때 이 프레임 수 이상 본 칸만 비교합니다. 그 밖의 칸은 기존 환경으로 학습")]
-        [Min(1)]
-        public int obstacleReferenceFrames = 3;
+        [Min(5)]
+        public int obstacleReferenceFrames = 5;
 
         [Header("손 전경 가림 · 바닥 색상 판정과 독립")]
         [Tooltip("손 전경 가림 표시만 제어합니다. 꺼도 가위바위보 입력 인식은 계속합니다.")]

@@ -106,9 +106,16 @@ namespace ArHunt
             // Stage 5: a biome may slow the mole to a crawl or speed it up, but never stop it or make a patch unhearable.
             if (biomeDefinitions != null)
                 foreach (var b in biomeDefinitions)
-                    if (b && (b.speedMultiplier < .25f || b.speedMultiplier > 3 || float.IsNaN(b.speedMultiplier)))
+                    if (
+                        b
+                        && (
+                            b.speedMultiplier < BiomeDefinition.SlowestSpeed
+                            || b.speedMultiplier > BiomeDefinition.FastestSpeed
+                            || float.IsNaN(b.speedMultiplier)
+                        )
+                    )
                         throw new InvalidOperationException(
-                            $"GameSettings: biome '{b.Id}' speedMultiplier must be within 0.25~3."
+                            $"GameSettings: biome '{b.Id}' speedMultiplier must be within {BiomeDefinition.SlowestSpeed}~{BiomeDefinition.FastestSpeed}."
                         );
         }
     }

@@ -203,7 +203,7 @@ namespace ArHunt
             Heights.PersistSeconds = s.obstacleChangePersistSeconds;
             Heights.MinimumFraction = s.obstacleChangeFraction;
             Heights.MinimumCells = Mathf.Max(1, s.obstacleChangeMinimumCells);
-            Heights.ReferenceFrames = Mathf.Max(5, s.obstacleReferenceFrames);
+            Heights.ReferenceFrames = s.obstacleReferenceFrames;
             Heights.MinimumPoints = 4;
             if (!app.Platform.HasArCamera)
             {

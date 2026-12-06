@@ -17,9 +17,14 @@ namespace ArHunt.Core
         [Min(0)]
         public float weight = 1;
 
+        // A biome may slow the monster to a crawl or speed it up, but never stop it or make a patch unhearable.
+        // The inspector and the settings' start-up check (GameSettings.ValidateFoundation) both hold to this range.
+        public const float SlowestSpeed = .25f,
+            FastestSpeed = 3;
+
         [Header("5단계")]
         [Tooltip("이 바이옴 위에서 두더지 속도 배율 (1 = 변화 없음)")]
-        [Min(.1f)]
+        [Range(SlowestSpeed, FastestSpeed)]
         public float speedMultiplier = 1;
 
         public string Id => string.IsNullOrEmpty(id) ? name : id;
