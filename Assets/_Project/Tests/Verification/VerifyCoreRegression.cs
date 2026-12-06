@@ -18,6 +18,13 @@ public static class VerifyCoreRegression
                 (nameof(FloorScanVerification), FloorScanVerification.Run),
                 (nameof(RoundVerification), RoundVerification.Run),
                 (nameof(EventVerification), EventVerification.Run),
+                (nameof(DepthVerification), DepthVerification.Run),
+                (nameof(FieldRenderingVerification), FieldRenderingVerification.Run),
+                (nameof(HapticVerification), HapticVerification.Run),
+                (nameof(InstallationVerification), InstallationVerification.Run),
+                (nameof(InteractionVerification), InteractionVerification.Run),
+                (nameof(RecordVerification), RecordVerification.Run),
+                (nameof(TorchVerification), TorchVerification.Run),
             }
         )
         {

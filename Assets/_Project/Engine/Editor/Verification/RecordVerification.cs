@@ -74,10 +74,13 @@ namespace ArHunt.Editor
             log.Record(7, RoundEventKind.FlashUsed, RoundEventSource.Light, -1, default, "hit");
             log.Record(8, RoundEventKind.Captured);
             var db = VerificationScope.Settings.questDatabase;
+            var myWay = db.quests.First(q => q.condition == QuestKind.MyWay);
+            // What the points are is each game's data; the record must carry the capture and the one quest achieved.
+            int expectedTotal = db.capturePoints + myWay.points;
             var set = new QuestSet(
                 new[]
                 {
-                    new Quest(QuestKind.MyWay, data: db.quests.First(q => q.condition == QuestKind.MyWay)),
+                    new Quest(QuestKind.MyWay, data: myWay),
                     new Quest(QuestKind.PerfectHunt, data: db.quests.First(q => q.condition == QuestKind.PerfectHunt)),
                 },
                 3
@@ -87,12 +90,12 @@ namespace ArHunt.Editor
             var record = RoundRecord.From("r1", log, score, 48.4f, 5, "voice", 77, ended);
             Check(
                 record.won
-                    && record.total == 600
-                    && record.capture == 500
+                    && record.total == expectedTotal
+                    && record.capture == db.capturePoints
                     && record.quests.Length == 2
                     && record.quests[0].achieved
                     && !record.quests[1].achieved,
-                "record carries the score and quest outcomes (600: capture + 길은 내가 정한다, light spoiled 완벽한 사냥)"
+                $"record carries the score and quest outcomes ({expectedTotal}: capture + 길은 내가 정한다, light spoiled 완벽한 사냥)"
             );
             Check(
                 record.voiceScares == 1
@@ -189,7 +192,7 @@ namespace ArHunt.Editor
                 reopened.Load();
                 Check(
                     reopened.Records.Count == 2
-                        && reopened.Find("r1").total == 600
+                        && reopened.Find("r1").total == expectedTotal
                         && reopened.Find("r1").quests.Length == 2
                         && reopened.Find("r1").EndedText == "2026.10.25 오후 8:42",
                     "re-reading gives the same records, quests and times"
