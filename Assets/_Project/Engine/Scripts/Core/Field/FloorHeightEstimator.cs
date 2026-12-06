@@ -127,60 +127,39 @@ namespace ArHunt.Core
         /// lowest 15 cm band holding at least 35 % of the densest band's cells, with 30+ distinct 10 cm cells spread over
         /// 0.6 × 0.6 m. One frame only; the caller decides how many agreeing frames it wants before acting.
         /// </summary>
-        public bool TryWideFloor(out float height)
+        public bool TryWideFloor(out float height) =>
+            FindBand(wideBins, wideSamples, out height, out _, out _) == Band.Found;
+
+        enum Band
         {
-            height = 0;
-            int peak = 0,
-                chosen = -1;
-            for (int i = 1; i < wideBins.Length - 1; i++)
-                peak = Mathf.Max(peak, wideBins[i - 1] + wideBins[i] + wideBins[i + 1]);
-            if (peak < MinimumCells)
-                return false;
-            for (int i = 1; i < wideBins.Length - 1; i++)
-                if (wideBins[i - 1] + wideBins[i] + wideBins[i + 1] >= Mathf.Max(MinimumCells, peak * BandShare))
-                {
-                    chosen = i;
-                    break;
-                }
-            if (chosen < 0)
-                return false;
-            var cells = new HashSet<Vector2Int>();
-            Vector2 min = Vector2.one * float.PositiveInfinity,
-                max = Vector2.one * float.NegativeInfinity;
-            float sum = 0;
-            int count = 0;
-            foreach (var sample in wideSamples)
-            {
-                if (Mathf.Abs(sample.Key.y - chosen) > 1)
-                    continue;
-                var key = new Vector2Int(sample.Key.x, sample.Key.z);
-                if (!cells.Add(key))
-                    continue;
-                Vector2 p = new Vector2(sample.Value.x, sample.Value.z);
-                min = Vector2.Min(min, p);
-                max = Vector2.Max(max, p);
-                sum += sample.Value.y;
-                count++;
-            }
-            if (count < MinimumCells || max.x - min.x < MinimumExtent || max.y - min.y < MinimumExtent)
-                return false;
-            height = sum / count;
-            return true;
+            Found,
+            FewPoints,
+            NoBand,
+            Narrow,
         }
 
-        public bool TryCorrection(float cumulative, out float offset)
+        /// <summary>
+        /// The floor in one view's points: the lowest band of three neighbouring bins that holds enough cells, and the
+        /// mean height of its cells. When there is none, <paramref name="cells"/> says how many cells the densest band
+        /// (FewPoints) or the chosen band (Narrow) had and <paramref name="extent"/> how far the chosen band reached.
+        /// </summary>
+        static Band FindBand(
+            int[] bins,
+            Dictionary<Vector3Int, Vector3> samples,
+            out float height,
+            out int cells,
+            out Vector2 extent
+        )
         {
-            offset = 0;
+            height = 0;
+            extent = Vector2.zero;
             int peak = 0,
                 chosen = -1;
             for (int i = 1; i < bins.Length - 1; i++)
                 peak = Mathf.Max(peak, bins[i - 1] + bins[i] + bins[i + 1]);
+            cells = peak;
             if (peak < MinimumCells)
-            {
-                stable = 0;
-                LastReason = $"few points ({peak})";
-                return false;
-            }
+                return Band.FewPoints;
             for (int i = 1; i < bins.Length - 1; i++)
                 if (bins[i - 1] + bins[i] + bins[i + 1] >= Mathf.Max(MinimumCells, peak * BandShare))
                 {
@@ -188,12 +167,8 @@ namespace ArHunt.Core
                     break;
                 }
             if (chosen < 0)
-            {
-                stable = 0;
-                LastReason = "no band";
-                return false;
-            }
-            var cells = new HashSet<Vector2Int>();
+                return Band.NoBand;
+            var seen = new HashSet<Vector2Int>();
             Vector2 min = Vector2.one * float.PositiveInfinity,
                 max = Vector2.one * float.NegativeInfinity;
             float sum = 0;
@@ -203,7 +178,7 @@ namespace ArHunt.Core
                 if (Mathf.Abs(sample.Key.y - chosen) > 1)
                     continue;
                 var key = new Vector2Int(sample.Key.x, sample.Key.z);
-                if (!cells.Add(key))
+                if (!seen.Add(key))
                     continue;
                 Vector2 p = new Vector2(sample.Value.x, sample.Value.z);
                 min = Vector2.Min(min, p);
@@ -211,13 +186,26 @@ namespace ArHunt.Core
                 sum += sample.Value.y;
                 count++;
             }
-            if (count < MinimumCells || max.x - min.x < MinimumExtent || max.y - min.y < MinimumExtent)
+            cells = count;
+            extent = max - min;
+            if (count < MinimumCells || extent.x < MinimumExtent || extent.y < MinimumExtent)
+                return Band.Narrow;
+            height = sum / count;
+            return Band.Found;
+        }
+
+        public bool TryCorrection(float cumulative, out float offset)
+        {
+            var band = FindBand(bins, samples, out offset, out int cells, out var extent);
+            if (band != Band.Found)
             {
                 stable = 0;
-                LastReason = $"narrow ({count} cells, {max.x - min.x:F1}x{max.y - min.y:F1}m)";
+                LastReason =
+                    band == Band.FewPoints ? $"few points ({cells})"
+                    : band == Band.NoBand ? "no band"
+                    : $"narrow ({cells} cells, {extent.x:F1}x{extent.y:F1}m)";
                 return false;
             }
-            offset = sum / count;
             if (Mathf.Abs(offset) <= OnFloor)
             {
                 stable = 0;
