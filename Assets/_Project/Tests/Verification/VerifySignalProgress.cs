@@ -100,7 +100,7 @@ public static class VerifySignalProgress
             if (!product)
                 throw new Exception("Open Signal Hunter scene");
             var previous = product.Progress;
-            string dir = Path.Combine("Temp", "ProgressUi", Guid.NewGuid().ToString("N"));
+            string dir = scope.TemporaryDirectory("ProgressUi");
             var isolated = new ProgressStore(dir, product.catalog.levelThresholds);
             product.Progress = isolated;
             app.Hud.PhonePreview = true;
@@ -138,8 +138,6 @@ public static class VerifySignalProgress
             {
                 product.Navigate(SignalHunterApp.Page.Home);
                 product.Progress = previous;
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
             }
         });
 
@@ -188,7 +186,7 @@ public static class VerifySignalProgress
                 checks++;
             }
             var previous = product.Progress;
-            string dir = System.IO.Path.Combine("Temp", "ProgressRuntime", Guid.NewGuid().ToString("N"));
+            string dir = scope.TemporaryDirectory("ProgressRuntime");
             var isolated = new ProgressStore(dir, product.catalog.levelThresholds);
             var originalCatalog = product.catalog;
             var testCatalog = scope.Own(UnityEngine.Object.Instantiate(originalCatalog));
@@ -541,8 +539,6 @@ public static class VerifySignalProgress
                 app.ReturnToOpening();
                 product.Progress = previous;
                 product.catalog = originalCatalog;
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
             }
         });
 

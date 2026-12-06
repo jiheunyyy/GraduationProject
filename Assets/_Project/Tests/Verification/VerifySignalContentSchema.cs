@@ -186,13 +186,7 @@ public static class VerifySignalContentSchema
                     "Missing inventory lists normalize to empty"
                 );
 
-                string dir = Path.Combine("Temp", "ContentSchema", Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(dir);
-                scope.Defer(() =>
-                {
-                    if (Directory.Exists(dir))
-                        Directory.Delete(dir, true);
-                });
+                string dir = scope.TemporaryDirectory("ContentSchema");
                 var store = new ProgressStore(dir, source.levelThresholds);
                 store.Player.Data.inventory = inventory;
                 store.Player.Data.knownRecipeIds.Add(craft.id);

@@ -273,13 +273,7 @@ public static class VerifySignalElements
             var oldCatalog = front.catalog;
             var ruleOverride = scope.OverrideRules();
             var oldSpells = app.settings.attackSpells;
-            string dir = Path.GetFullPath(Path.Combine("Temp", "ElementRuntime", Guid.NewGuid().ToString("N")));
-            Directory.CreateDirectory(dir);
-            scope.Defer(() =>
-            {
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
-            });
+            string dir = scope.TemporaryDirectory("ElementRuntime");
             var catalog = scope.Own(Object.Instantiate(oldCatalog));
             ElementDefinition Element(string id)
             {

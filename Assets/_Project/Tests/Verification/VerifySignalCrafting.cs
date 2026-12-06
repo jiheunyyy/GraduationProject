@@ -77,12 +77,7 @@ public static class VerifySignalCrafting
                     }
                     Check(failed, label);
                 }
-                string dir = Path.GetFullPath(Path.Combine("Temp", "CraftCore", Guid.NewGuid().ToString("N")));
-                scope.Defer(() =>
-                {
-                    if (Directory.Exists(dir))
-                        Directory.Delete(dir, true);
-                });
+                string dir = scope.TemporaryDirectory("CraftCore");
                 Write(dir, Seed());
                 var store = new ProgressStore(dir, Levels);
                 var recipe = Recipe();
@@ -244,12 +239,7 @@ public static class VerifySignalCrafting
             var previous = front.Progress;
             var originalCatalog = front.catalog;
             var originalSpells = app.settings.attackSpells;
-            string dir = Path.GetFullPath(Path.Combine("Temp", "CraftRuntime", Guid.NewGuid().ToString("N")));
-            scope.Defer(() =>
-            {
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
-            });
+            string dir = scope.TemporaryDirectory("CraftRuntime");
             var catalog = scope.Own(Object.Instantiate(originalCatalog));
             var equipment = scope.Own(
                 Object.Instantiate(catalog.recipes.First(r => r.resultItem && r.resultItem.kind == ItemKind.Equipment))

@@ -45,6 +45,22 @@ namespace ArHunt.Editor
 
         public void Defer(Action action) => cleanup.Push(action);
 
+        /// <summary>
+        /// A new, empty folder of this run's own under Temp/<paramref name="name"/>, as a full path: where a
+        /// verification keeps a save it must not share with the player's. It is removed with the scope.
+        /// </summary>
+        public string TemporaryDirectory(string name)
+        {
+            string directory = Path.GetFullPath(Path.Combine("Temp", name, Guid.NewGuid().ToString("N")));
+            Directory.CreateDirectory(directory);
+            Defer(() =>
+            {
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            });
+            return directory;
+        }
+
         public T Own<T>(T value)
             where T : Object
         {

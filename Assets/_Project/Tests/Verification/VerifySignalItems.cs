@@ -249,13 +249,7 @@ public static class VerifySignalItems
             }
             var previous = front.Progress;
             var oldCatalog = front.catalog;
-            string dir = Path.GetFullPath(Path.Combine("Temp", "ItemRuntime", Guid.NewGuid().ToString("N")));
-            Directory.CreateDirectory(dir);
-            scope.Defer(() =>
-            {
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
-            });
+            string dir = scope.TemporaryDirectory("ItemRuntime");
             var catalog = scope.Own(Object.Instantiate(oldCatalog));
             var consumable = catalog.items.First(i =>
                 i.kind == ItemKind.Consumable && i.consumable && i.consumable.effect == HuntItemEffect.Freeze

@@ -41,9 +41,7 @@ public static class VerifySignalEconomy
                     }
                     Check(rejected, label);
                 }
-                string dir = Path.Combine("Temp", "EconomyCore", Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(dir);
-                scope.Defer(() => Directory.Delete(dir, true));
+                string dir = scope.TemporaryDirectory("EconomyCore");
                 int[] levels = { 0, 100, 250 };
                 var store = new ProgressStore(dir, levels);
                 var reward = new ProgressEvent("battle:one", ProgressEventKind.Experience, 100, 10000, gold: 17);
@@ -211,12 +209,7 @@ public static class VerifySignalEconomy
             var previous = front.Progress;
             var previousCatalog = front.catalog;
             var ruleOverride = scope.OverrideRules();
-            string dir = Path.Combine("Temp", "EconomyRuntime", Guid.NewGuid().ToString("N"));
-            scope.Defer(() =>
-            {
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
-            });
+            string dir = scope.TemporaryDirectory("EconomyRuntime");
             var store = new ProgressStore(dir, front.catalog.levelThresholds);
             var catalog = scope.Own(Object.Instantiate(front.catalog));
             catalog.bosses[0].goldReward = 73;

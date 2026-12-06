@@ -81,12 +81,7 @@ public static class VerifySignalLootEquipment
                     () => new LootTable(Array.Empty<LootRoll>(), new[] { new LootRoll("r", 1, 2, 1) }),
                     "Recipe stacks rejected"
                 );
-                string dir = Path.GetFullPath(Path.Combine("Temp", "LootEquipmentCore", Guid.NewGuid().ToString("N")));
-                scope.Defer(() =>
-                {
-                    if (Directory.Exists(dir))
-                        Directory.Delete(dir, true);
-                });
+                string dir = scope.TemporaryDirectory("LootEquipmentCore");
                 var data = new PlayerProgressData { gold = 20 };
                 data.inventory.items.Add(new OwnedQuantity { id = "vest", quantity = 1 });
                 Write(dir, data);
@@ -269,12 +264,7 @@ public static class VerifySignalLootEquipment
             var previous = front.Progress;
             var oldCatalog = front.catalog;
             var ruleOverride = scope.OverrideRules();
-            string dir = Path.GetFullPath(Path.Combine("Temp", "LootEquipmentRuntime", Guid.NewGuid().ToString("N")));
-            scope.Defer(() =>
-            {
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, true);
-            });
+            string dir = scope.TemporaryDirectory("LootEquipmentRuntime");
             var catalog = scope.Own(Object.Instantiate(oldCatalog));
             var chest = scope.Own(ScriptableObject.CreateInstance<EquipmentSlotDefinition>());
             chest.id = "test_chest";
