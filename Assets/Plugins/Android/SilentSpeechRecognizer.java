@@ -24,6 +24,12 @@ import org.json.JSONObject;
 
 /** On-device ASR with external PCM input (API 33+). Does not mute any audio stream or use a remote recognizer. */
 public final class SilentSpeechRecognizer {
+    /** The microphone's rate, also told to the recognizer: mono PCM16. */
+    private static final int SAMPLE_RATE = 16000;
+    /** What a session ends with when nothing went wrong; SpeechRecognizer's own error codes start at 1. */
+    private static final int NO_ERROR = 0;
+    /** How long the recognizer gets to deliver its result once its input has ended, before the session is closed. */
+    private static final int ENDPOINT_GRACE_MS = 3000;
     private final Activity activity;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final AtomicInteger generation = new AtomicInteger();
@@ -67,6 +73,20 @@ public final class SilentSpeechRecognizer {
         Session old = active; active = null;
         if (old != null) old.close();
     }
+    /** Errors that trying again cannot fix: the player has to grant the microphone or install the language. */
+    private static boolean unrecoverable(int error) {
+        return error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+            || error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
+            || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+            || error == SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT
+            || error == SpeechRecognizer.ERROR_CANNOT_LISTEN_TO_DOWNLOAD_EVENTS;
+    }
+    /** The issue the game is told for a recognizer error. */
+    private static String issueFor(int error) {
+        return error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "Permission"
+            : error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ? "LanguageMissing"
+            : "StartFailed";
+    }
     private void fatal(int token, String reason) { fatal(token, "StartFailed", reason); }
     private void fatal(int token, String issue, String reason) { closeActive(); emit(token, "fatal", reason, 0, issue); }
     private void open(int token) {
@@ -81,9 +101,12 @@ public final class SilentSpeechRecognizer {
 
     // The recognizer identifies speech. PCM is used only to end its input once that speech falls quiet.
     static final class SpeechEndpoint {
-        static final int FRAME_BYTES = 640; // 20 ms, mono PCM16 at 16 kHz
-        static final int QUIET_SAMPLES = 8000; // 500 ms
-        private double background = 80, peak;
+        static final int FRAME_BYTES = SAMPLE_RATE / 50 * 2; // 20 ms
+        static final int QUIET_SAMPLES = SAMPLE_RATE / 2; // 500 ms
+        // Speech has fallen quiet under the highest of three levels: a fixed floor, a margin over the room's
+        // background, and a share of the loudest the phrase has been.
+        static final double QUIET_FLOOR = 80, BACKGROUND_MARGIN = 1.7, PEAK_SHARE = .10;
+        private double background = QUIET_FLOOR, peak;
         private int quietSamples;
 
         boolean observe(byte[] pcm, int count, boolean speech) {
@@ -101,7 +124,7 @@ public final class SilentSpeechRecognizer {
                 return false;
             }
             peak = Math.max(peak * .99, rms);
-            double quietLevel = Math.max(80, Math.max(background * 1.7, peak * .10));
+            double quietLevel = Math.max(QUIET_FLOOR, Math.max(background * BACKGROUND_MARGIN, peak * PEAK_SHARE));
             quietSamples = rms < quietLevel ? quietSamples + samples : 0;
             return quietSamples >= QUIET_SAMPLES;
         }
@@ -130,7 +153,7 @@ public final class SilentSpeechRecognizer {
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, capture.readPipe);
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
             intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
-            intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000);
+            intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, SAMPLE_RATE);
             intent.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE);
             recognizer.checkRecognitionSupport(intent, activity.getMainExecutor(), new RecognitionSupportCallback() {
                 @Override public void onSupportResult(RecognitionSupport support) {
@@ -142,11 +165,11 @@ public final class SilentSpeechRecognizer {
                     if (!installed) { fatal(token, "LanguageMissing", "기기 내 한국어 음성 모델이 필요해요. 음성 인식 서비스에서 한국어를 다운로드해 주세요."); return; }
                     try {
                         capture.start(); recognizer.startListening(intent);
-                        emit(token, "log", "onDevice=true externalPCM=16000Hz segmented=true (no volume changes)", segment);
+                        emit(token, "log", "onDevice=true externalPCM=" + SAMPLE_RATE + "Hz segmented=true (no volume changes)", segment);
                     } catch (Exception e) { fatal(token, "마이크/음성 인식 시작 실패: " + e); }
                 }
                 @Override public void onError(int error) {
-                    if (current()) fatal(token, error == 9 ? "Permission" : error == 12 || error == 13 ? "LanguageMissing" : "StartFailed", "기기 내 음성 인식 지원 확인 실패: " + error);
+                    if (current()) fatal(token, issueFor(error), "기기 내 음성 인식 지원 확인 실패: " + error);
                 }
             });
         }
@@ -158,14 +181,14 @@ public final class SilentSpeechRecognizer {
         }
         void finish(int error) {
             if (!current()) return;
-            if (error == 9 || error == 12 || error == 13 || error == 14 || error == 15) {
-                fatal(token, error == 9 ? "Permission" : error == 12 || error == 13 ? "LanguageMissing" : "StartFailed", "기기 내 음성 인식 오류: " + error); return;
-            }
-            if (error != 0 && error != 6 && error != 7) errors++;
+            if (unrecoverable(error)) { fatal(token, issueFor(error), "기기 내 음성 인식 오류: " + error); return; }
+            // Nothing was said, or nothing said was understood: not a failure, the player simply was not heard.
+            boolean unheard = error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == SpeechRecognizer.ERROR_NO_MATCH;
+            if (error != NO_ERROR && !unheard) errors++;
             if (errors >= 4) { fatal(token, "음성 인식 반복 실패: " + error); return; }
-            emit(token, error == 6 || error == 7 ? "miss" : "log", "session ended error=" + error, segment);
+            emit(token, unheard ? "miss" : "log", "session ended error=" + error, segment);
             closeActive();
-            ui.postDelayed(() -> open(token), error == 0 ? 0 : Math.min(5000, 300 * (1 << errors)));
+            ui.postDelayed(() -> open(token), error == NO_ERROR ? 0 : Math.min(5000, 300 * (1 << errors)));
         }
         String text(Bundle bundle) {
             ArrayList<String> values = bundle == null ? null : bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -189,9 +212,9 @@ public final class SilentSpeechRecognizer {
         @Override public void onResults(Bundle results) {
             if (!current()) return;
             if (!hadSegments) { errors = 0; emit(token, "final", text(results), segment); }
-            finish(0);
+            finish(NO_ERROR);
         }
-        @Override public void onEndOfSegmentedSession() { finish(0); }
+        @Override public void onEndOfSegmentedSession() { finish(NO_ERROR); }
         @Override public void onError(int error) { finish(error); }
         @Override public void onRmsChanged(float rmsdB) { }
         @Override public void onBufferReceived(byte[] buffer) { }
@@ -206,8 +229,8 @@ public final class SilentSpeechRecognizer {
             Capture() throws Exception {
                 ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
                 readPipe = pipe[0]; writePipe = pipe[1];
-                bufferSize = Math.max(3200, AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT));
-                recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
+                bufferSize = Math.max(3200, AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT));
+                recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
                 if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
                     recorder.release(); readPipe.close(); writePipe.close();
@@ -228,12 +251,12 @@ public final class SilentSpeechRecognizer {
                             if (endpoint.observe(buffer, count, speechInProgress)) {
                                 // EOF after the trailing silence flushes Android's segmented external-audio session.
                                 Log.i("MoleVoice", "PCM endpoint after 500ms quiet");
-                                ui.postDelayed(() -> { if (current()) finish(6); }, 3000);
+                                ui.postDelayed(() -> { if (current()) finish(SpeechRecognizer.ERROR_SPEECH_TIMEOUT); }, ENDPOINT_GRACE_MS);
                                 break;
                             }
                         }
                     } catch (Exception e) {
-                        if (recording) ui.post(() -> { if (current()) { emit(token, "log", "PCM failed: " + e, segment); finish(3); } });
+                        if (recording) ui.post(() -> { if (current()) { emit(token, "log", "PCM failed: " + e, segment); finish(SpeechRecognizer.ERROR_AUDIO); } });
                     } finally { recorder.release(); }
                 }, "MoleVoicePCM");
                 thread.start();
