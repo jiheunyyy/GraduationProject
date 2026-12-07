@@ -200,7 +200,7 @@ namespace SignalHunter
             leaveAsked = false;
             hud.CloseSettings();
             if (fighting)
-                fade.Through(() => battle.Exit(!battle.Captured));
+                fade.Through(battle.Leave);
             else if (hunting)
                 fade.Through(session.AbandonHunt);
             else

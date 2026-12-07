@@ -166,7 +166,7 @@ namespace ArHunt
                 )
                 {
                     hud.CloseSettings();
-                    app.Boss.Exit(!app.Boss.Captured);
+                    app.Boss.Leave();
                 }
             }
             else if (

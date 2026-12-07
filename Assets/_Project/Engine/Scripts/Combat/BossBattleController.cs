@@ -452,6 +452,12 @@ namespace ArHunt
             boss = null;
         }
 
+        /// <summary>
+        /// Ends the battle and goes back to where it came from: the fight for a captured monster to its hunt's
+        /// result, a boss stage to the opening.
+        /// </summary>
+        public void Leave() => Exit(!Captured);
+
         public void Exit(bool returnToOpening = true)
         {
             if (!Active)

@@ -21,7 +21,7 @@ namespace ArHunt
             var top = new Rect(16, CozyGui.SafeTop, w - 32, CozyGui.Skin != null ? 114 : 106);
             if (DrawStatus(controller, text, top, w))
             {
-                controller.Exit(!controller.Captured);
+                controller.Leave();
                 CozyGui.End();
                 return;
             }
