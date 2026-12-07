@@ -1,4 +1,5 @@
 using ArHunt.Core;
+using UnityEngine;
 
 namespace ArHunt
 {
@@ -7,6 +8,10 @@ namespace ArHunt
     {
         readonly HuntSession app;
         PreparedField shownField;
+
+        // The scan as it was when a prepared field was last asked for, and the earliest time to ask again.
+        int checkedRevision = -1;
+        float nextCheck;
         public event System.Action ResetOccurred;
         public bool ShownReady { get; private set; }
         public bool ScanConfirmed { get; private set; }
@@ -52,6 +57,7 @@ namespace ArHunt
         public void Reset()
         {
             InvalidateScan();
+            checkedRevision = -1;
             VoiceReview = FieldShown = false;
             app.Sensors.CancelPractice();
             if (app.Sensors.Enrolling)
@@ -87,8 +93,38 @@ namespace ArHunt
 
         public void Tick()
         {
+            WatchScan();
             if (app.Platform.ScansFloor && !app.Opening && !app.BossActive && app.Simulation == null && Step == 2)
                 ShowReadyField();
+        }
+
+        /// <summary>
+        /// While the floor is being scanned, asks for a freshly prepared field when the scan has grown, at most once
+        /// a second. The session applies the request in its own preparation step.
+        /// </summary>
+        void WatchScan()
+        {
+            if (
+                app.BossActive
+                || app.Opening
+                || !app.Platform.ScansFloor
+                || app.DiagnosticsOpen
+                || app.FloorScanner.Frozen
+                || !app.arInput.Tracking
+            )
+                return;
+            int revision = app.FloorScanner.ObservationRevision;
+            if (app.FloorScanner.ObservedCount == 0)
+            {
+                checkedRevision = -1;
+                InvalidateScan();
+                return;
+            }
+            if (revision == checkedRevision || Time.unscaledTime < nextCheck)
+                return;
+            nextCheck = Time.unscaledTime + 1;
+            checkedRevision = revision;
+            app.RequestSnapshot();
         }
 
         public void ShowReadyField()

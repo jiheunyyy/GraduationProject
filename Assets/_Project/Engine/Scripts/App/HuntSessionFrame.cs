@@ -205,7 +205,7 @@ namespace ArHunt
 
         void StepFieldPreparation()
         {
-            // Field preparation runs here, once per frame: a snapshot the flow HUD asked for is applied first (it steps the preparer itself).
+            // Field preparation runs here, once per frame: a snapshot the preparation flow asked for is applied first (it steps the preparer itself).
             if (Platform.ScansFloor && Simulation == null && arInput.Tracking && !DiagnosticsOpen)
             {
                 if (snapshotRequested)

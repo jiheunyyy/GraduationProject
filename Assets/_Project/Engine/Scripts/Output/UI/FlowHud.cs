@@ -16,8 +16,6 @@ namespace ArHunt
         /// <summary>Editor preview of the phone preparation screens (0 scan, 1 voice, 2 ready).</summary>
         public int PreviewStep = -1;
 #endif
-        int checkedCells = -1;
-        float nextCheck;
         bool resetScanRequested;
 
         // Player settings card (gear button), with the developer test screens as a small link at the bottom.
@@ -153,32 +151,6 @@ namespace ArHunt
         /// <summary>How to play, one line per numbered step on the opening screen.</summary>
         string[] HowToPlay => T.home.howToPlay;
 
-        void Update()
-        {
-            if (
-                !app
-                || app.BossActive
-                || app.Opening
-                || !app.Platform.ScansFloor
-                || app.DiagnosticsOpen
-                || app.FloorScanner.Frozen
-                || !app.arInput.Tracking
-            )
-                return;
-            int count = app.FloorScanner.ObservationRevision;
-            if (app.FloorScanner.ObservedCount == 0)
-            {
-                checkedCells = -1;
-                app.Preparation.InvalidateScan();
-                return;
-            }
-            if (count == checkedCells || Time.unscaledTime < nextCheck)
-                return;
-            nextCheck = Time.unscaledTime + 1;
-            checkedCells = count;
-            app.RequestSnapshot(); // applied by the bootstrap's own preparation step, once per frame
-        }
-
         /// <summary>Opening button: the player's current spot becomes the board centre.</summary>
         /// <summary>The running product's screen text.</summary>
         UiText T => app.Text;
@@ -217,7 +189,6 @@ namespace ArHunt
         void ResetPresentation()
         {
             shownHint = pendingHint = null;
-            checkedCells = -1;
             resetScanRequested = false;
         }
 
