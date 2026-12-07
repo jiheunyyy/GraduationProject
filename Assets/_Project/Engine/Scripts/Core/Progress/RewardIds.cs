@@ -35,8 +35,10 @@ namespace ArHunt.Core
 
         public static string Craft(string operationId) => "craft:" + operationId;
 
+#if UNITY_EDITOR || SIGNAL_TEST_UNLOCK
         public static string TestInstall(string installId) => "test-install:" + installId;
 
         public static string TestCodex(string monsterId) => "test-codex:" + monsterId;
+#endif
     }
 }
