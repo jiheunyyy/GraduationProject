@@ -68,7 +68,6 @@ public static class DesktopBugSweep
                 {
                     ("FoundationVerification.Live", FoundationVerification.Live),
                     ("BehaviourVerification.Live", BehaviourVerification.Live),
-                    // In place of RoundVerification.Live: that older smoke test assumes a three-second countdown; the game now uses ten.
                     ("RestartStress", RestartStress),
                     ("InteractionVerification.Live", () => Task.FromResult(InteractionVerification.Live())),
                     (

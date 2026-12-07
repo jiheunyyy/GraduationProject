@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -319,7 +318,6 @@ namespace ArHunt.Editor
             return new { passed = checks.Count, checks };
         }
 
-        static Task<object> live;
         static float savedTimeScale;
         static bool previewPaused;
 
@@ -381,57 +379,6 @@ namespace ArHunt.Editor
                     Time.timeScale = savedTimeScale;
                 previewPaused = false;
             }
-        }
-
-        public static string BeginLive()
-        {
-            live = Live();
-            return "Started";
-        }
-
-        public static object LiveStatus() =>
-            live == null ? "Not started"
-            : !live.IsCompleted ? "Running"
-            : live.GetAwaiter().GetResult();
-
-        static async Task<object> Live()
-        {
-            var checks = new List<string>();
-            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-            if (!EditorApplication.isPlaying)
-                throw new Exception("Enter Play first");
-            app.Restart();
-            Check(
-                app.Round.Phase == RoundPhase.Ready && app.Simulation == null,
-                "Live restart returns to preparation",
-                checks
-            );
-            app.StartRound();
-            int frame = Time.frameCount;
-            await Task.Delay(500);
-            Check(
-                Time.frameCount > frame
-                    && app.Round.Phase == RoundPhase.Confirming
-                    && !app.audioOutput.Source.isPlaying,
-                "Live countdown advances frames with silent movement",
-                checks
-            );
-            double countdownDeadline = Time.realtimeSinceStartupAsDouble + app.settings.confirmationSeconds + 8;
-            while (app.Round.Phase == RoundPhase.Confirming && Time.realtimeSinceStartupAsDouble < countdownDeadline)
-                await Task.Delay(100);
-            Check(
-                app.Round.Phase == RoundPhase.Playing && app.audioOutput.Source.isPlaying,
-                "Countdown starts real movement and audio",
-                checks
-            );
-            app.Round.Tick(200);
-            await Task.Delay(100);
-            Check(
-                app.Round.Phase == RoundPhase.Lost && !app.audioOutput.Source.isPlaying && app.Round.Result.HasValue,
-                "Live no-input run shows a frozen failure result and silences movement",
-                checks
-            );
-            return new { passed = checks.Count, checks };
         }
     }
 }

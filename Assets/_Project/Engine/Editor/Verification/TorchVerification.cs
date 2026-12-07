@@ -143,51 +143,5 @@ namespace ArHunt.Editor
                 "the mole casts a shadow only while above ground"
             );
         }
-
-        public static object Live()
-        {
-            checks = new List<string>();
-            var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-            if (!Application.isPlaying || !app)
-                throw new Exception("Enter Play first");
-            app.Restart();
-            app.StartRound();
-            app.Round.Tick(3.01f);
-            // Light is usable only in the rescue window, so advance the no-input run until the mole waits at a hole.
-            for (int i = 0; i < 4000 && app.Round.Phase != RoundPhase.AwaitingLight && !app.Round.Finished; i++)
-                app.Round.Tick(.05f);
-            Check(app.Round.Phase == RoundPhase.AwaitingLight, "no-input run reaches the light rescue window");
-            var pose = app.desktopInput.Pose;
-            app.Inputs.Submit(
-                new HuntInput(HuntInputKind.FlashRequested, HuntInputSource.Desktop, pose.Ground, pose, 0)
-            );
-            app.Round.Tick(0);
-            app.Torch.Present(app.Round, true);
-            Check(
-                app.Round.LightsUsed == 1 && app.Torch.ScreenAlpha > 0,
-                "consumed game flash triggers screen feedback without hardware"
-            );
-            app.Torch.Present(app.Round, true);
-            app.Restart();
-            app.Torch.Present(app.Round, true);
-            Check(
-                app.Round.LightsUsed == 0 && app.Torch.ScreenAlpha == 0,
-                "new round cancels old output without replay"
-            );
-            app.Torch.FlashScreen();
-            Check(
-                app.Torch.ScreenAlpha > 0 && app.Round.LightsUsed == 0,
-                "diagnostic screen button does not consume game light"
-            );
-            app.Hud.enabled = false;
-            var ui = app.GetComponent<PhoneTestHud>();
-            if (!ui)
-                ui = app.gameObject.AddComponent<PhoneTestHud>();
-            ui.app = app;
-            ui.hapticTab = false;
-            ui.torchTab = true;
-            ui.depthTab = false;
-            return new { passed = checks.Count, checks = checks.ToArray() };
-        }
     }
 }

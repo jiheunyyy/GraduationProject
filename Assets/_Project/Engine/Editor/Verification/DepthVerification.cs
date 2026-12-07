@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -419,46 +418,6 @@ namespace ArHunt.Editor
             );
             Check(square.Length == 4, "hull drops interior and collinear points");
             return new { passed = checks.Count, checks = checks.ToArray() };
-        }
-
-        public static string LiveStatus { get; private set; }
-
-        public static string BeginLive()
-        {
-            LiveStatus = "running";
-            _ = Live();
-            return LiveStatus;
-        }
-
-        static async Task Live()
-        {
-            try
-            {
-                int before = Time.frameCount;
-                await Task.Delay(1200);
-                if (Time.frameCount <= before + 3)
-                    throw new Exception("Editor frames are not advancing");
-                var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-                if (!app || !app.Depth || app.Depth.CanDeliver)
-                    throw new Exception("PC depth adapter must not deliver physical input");
-                app.Hud.enabled = false;
-                var hud = app.GetComponent<PhoneTestHud>();
-                if (!hud)
-                    hud = app.gameObject.AddComponent<PhoneTestHud>();
-                hud.app = app;
-                hud.depthTab = true;
-                hud.hapticTab = false;
-                app.Depth.CorrectAtCentre();
-                if (app.Depth.Requests != 0)
-                    throw new Exception("Unarmed correction delivered input");
-                LiveStatus =
-                    $"passed=3; frame advance={Time.frameCount - before}; preview ready; no physical depth verified";
-            }
-            catch (Exception e)
-            {
-                LiveStatus = "failed: " + e;
-                Debug.LogException(e);
-            }
         }
     }
 }

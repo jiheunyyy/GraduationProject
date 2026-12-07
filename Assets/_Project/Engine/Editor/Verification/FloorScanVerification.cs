@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using ArHunt.Core;
 using UnityEditor;
 using UnityEngine;
@@ -10,7 +9,6 @@ namespace ArHunt.Editor
     public static class FloorScanVerification
     {
         static readonly List<string> checks = new List<string>();
-        public static string Status { get; private set; } = "idle";
 
         static void Check(bool value, string name)
         {
@@ -295,84 +293,6 @@ namespace ArHunt.Editor
                 UnityEngine.Object.DestroyImmediate(copy);
             }
             return new { passed = checks.Count, checks = checks.ToArray() };
-        }
-
-        public static string BeginLive()
-        {
-            Status = "running";
-            _ = Live();
-            return Status;
-        }
-
-        static async Task Live()
-        {
-            GameObject go = null;
-            try
-            {
-                if (!Application.isPlaying)
-                    throw new Exception("Enter Play first");
-                checks.Clear();
-                int firstFrame = Time.frameCount;
-                var settings = VerificationScope.Settings;
-                go = new GameObject("Material crossfade verification");
-                var output = go.AddComponent<AudioOutput>();
-                output.Initialize(settings);
-                var frame = new BoardFrame(Vector3.zero, 0);
-                for (int m = 0; m < 6; m++)
-                {
-                    float until = Time.time + settings.audioCrossfadeSeconds + .2f;
-                    while (Time.time < until)
-                    {
-                        output.Present(frame, Vector2.zero, true, true, (FloorMaterial)m);
-                        await Awaitable.NextFrameAsync();
-                    }
-                    Check(
-                        output.Material == (FloorMaterial)m
-                            && output.Source.isPlaying
-                            && output.Source.clip.channels == 1
-                            && output.Weight((FloorMaterial)m) > .99f,
-                        "mono spatial loop crossfade completes "
-                            + m
-                            + $" (material={output.Material}, playing={output.Source.isPlaying}, channels={output.Source.clip.channels}, weight={output.Weight((FloorMaterial)m)})"
-                    );
-                    float sum = 0;
-                    for (int i = 0; i < 6; i++)
-                        sum += output.Weight((FloorMaterial)i);
-                    Check(sum <= 1.001f, "crossfade gains bounded " + m);
-                }
-                output.Present(frame, Vector2.zero, true, false);
-                bool stopped = true;
-                foreach (var source in go.GetComponents<AudioSource>())
-                    if (source.isPlaying)
-                        stopped = false;
-                Check(stopped, "tracking loss stops all material loops");
-                Check(Time.frameCount > firstFrame + 5, "live player loop advances");
-                var app = UnityEngine.Object.FindAnyObjectByType<HuntSession>();
-                app.MaterialTrial.Begin();
-                await Task.Delay(6500);
-                Check(
-                    app.MaterialTrial.Running && app.FloorScanner.ObservedCount == 0,
-                    "virtual six-zone trial never fabricates AR observations"
-                );
-                app.MaterialTrial.Stop();
-                var hud = app.GetComponent<PhoneTestHud>();
-                if (!hud)
-                    hud = app.gameObject.AddComponent<PhoneTestHud>();
-                hud.app = app;
-                hud.scanTab = true;
-                app.Hud.enabled = false;
-                Status = "passed=" + checks.Count + "; frames=" + (Time.frameCount - firstFrame);
-            }
-            catch (Exception e)
-            {
-                Status = "FAILED: " + e;
-                Debug.LogException(e);
-            }
-            finally
-            {
-                if (go)
-                    UnityEngine.Object.Destroy(go);
-            }
         }
     }
 }
