@@ -128,7 +128,13 @@ namespace ArHunt
         {
             if (!Practicing)
                 return;
-            if (paused || !app || app.Opening || app.FlowHud.SettingsOpen || app.Round?.Phase == RoundPhase.Playing)
+            if (
+                paused
+                || !app
+                || app.Opening
+                || app.Pauses.Contains(PauseReason.Settings)
+                || app.Round?.Phase == RoundPhase.Playing
+            )
             {
                 CancelPractice();
                 return;

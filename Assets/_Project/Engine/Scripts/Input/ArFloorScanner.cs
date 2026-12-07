@@ -322,7 +322,7 @@ namespace ArHunt
                 app.Opening
                 || Frozen
                 || heightCorrection.Correcting
-                || app.FlowHud.SettingsOpen
+                || app.Pauses.Contains(PauseReason.Settings)
                 || !isActiveAndEnabled
                 || !app.arInput.Tracking
             )

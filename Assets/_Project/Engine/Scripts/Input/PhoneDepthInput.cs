@@ -299,7 +299,7 @@ namespace ArHunt
         {
             if (!isActiveAndEnabled || !Running || !app.arInput.Tracking)
                 return;
-            if (app.Opening || app.Round?.Finished == true || app.FlowHud.SettingsOpen)
+            if (app.Opening || app.Round?.Finished == true || app.Pauses.Contains(PauseReason.Settings))
                 return;
             bool scanning = !app.FloorScanner.Frozen;
             bool activeHunt = app.Round?.Phase == RoundPhase.Playing;

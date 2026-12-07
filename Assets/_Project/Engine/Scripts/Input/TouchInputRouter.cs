@@ -76,7 +76,7 @@ namespace ArHunt
             if (
                 !WorldTapAllowed(
                     app.Opening,
-                    app.FlowHud && app.FlowHud.SettingsOpen,
+                    app.Pauses.Contains(PauseReason.Settings),
                     app.DiagnosticsOpen,
                     app.GameplayPaused,
                     app.Tools.Mode == ToolMode.Placement,
