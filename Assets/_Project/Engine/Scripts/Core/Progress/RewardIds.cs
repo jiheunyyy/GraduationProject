@@ -1,5 +1,3 @@
-using System;
-
 namespace ArHunt.Core
 {
     /// <summary>
@@ -19,8 +17,6 @@ namespace ArHunt.Core
 
         /// <summary>A won battle's experience, gold and loot.</summary>
         public static string Battle(string encounterId) => BattlePrefix + encounterId;
-
-        public static bool IsBattle(string id) => id != null && id.StartsWith(BattlePrefix, StringComparison.Ordinal);
 
         public static string Seen(string roundId) => "seen:" + roundId;
 

@@ -87,7 +87,7 @@ namespace SignalHunter
             public string LevelOf(int value) => string.Format(level, value);
         }
 
-        /// <summary>Reward lines and the notes about saving and charges.</summary>
+        /// <summary>The notes about saving and charges.</summary>
         [Serializable]
         public sealed class Progress
         {
