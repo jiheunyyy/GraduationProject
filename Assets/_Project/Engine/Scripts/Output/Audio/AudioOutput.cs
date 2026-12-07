@@ -62,13 +62,7 @@ namespace ArHunt
             // Burrow sound: one-shot from the hole the mole comes out of (3D, same distance rule as the movement loop).
             emergeSource = new GameObject("Burrow emerge sound").AddComponent<AudioSource>();
             emergeSource.transform.SetParent(transform.parent, false);
-            emergeSource.playOnAwake = false;
-            emergeSource.dopplerLevel = 0;
-            emergeSource.spatialBlend = 1;
-            emergeSource.spatialize = true;
-            emergeSource.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
-            emergeSource.rolloffMode = AudioRolloffMode.Custom;
-            emergeSource.maxDistance = settings.audioFarDistance;
+            Spatial(emergeSource);
             uiPlaceholders = new[]
             {
                 Tone("Scare UI", 700, .12f),
@@ -78,20 +72,28 @@ namespace ArHunt
             };
         }
 
+        /// <summary>
+        /// Makes a source one that is heard in 3D. HRTF takes its real direction; its distance is applied once, in
+        /// board space, by the code that plays it, so the rolloff curve here is flat.
+        /// </summary>
+        void Spatial(AudioSource spatial, bool loop = false)
+        {
+            spatial.playOnAwake = false;
+            spatial.loop = loop;
+            spatial.dopplerLevel = 0;
+            spatial.spatialBlend = 1;
+            spatial.spatialize = true;
+            spatial.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
+            spatial.rolloffMode = AudioRolloffMode.Custom;
+            spatial.maxDistance = settings.audioFarDistance;
+        }
+
         void AddSlot(string placeholderName, int toneIndex, AudioClip clip)
         {
             var loop = gameObject.AddComponent<AudioSource>();
             loops.Add(loop);
-            loop.playOnAwake = false;
-            loop.loop = true;
-            loop.dopplerLevel = 0;
-            loop.spatialBlend = 1;
-            loop.spatialize = true;
-            // Distance is applied once, in board space below. HRTF still uses the actual 3D direction.
-            loop.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
-            loop.rolloffMode = AudioRolloffMode.Custom;
-            loop.minDistance = settings.audioNearDistance;
-            loop.maxDistance = settings.audioFarDistance;
+            loop.minDistance = settings.audioNearDistance; // before Spatial sets the far distance
+            Spatial(loop, true);
             loop.volume = 0;
             const int rate = 24000;
             var samples = new float[rate];
@@ -245,13 +247,7 @@ namespace ArHunt
                 {
                     var s = new GameObject("Object sound " + (i + 1)).AddComponent<AudioSource>();
                     s.transform.SetParent(transform.parent, false);
-                    s.playOnAwake = false;
-                    s.dopplerLevel = 0;
-                    s.spatialBlend = 1;
-                    s.spatialize = true;
-                    s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
-                    s.rolloffMode = AudioRolloffMode.Custom;
-                    s.maxDistance = settings.audioFarDistance;
+                    Spatial(s);
                     objectSources.Add(s);
                     objectStarts.Add(double.NegativeInfinity);
                 }
@@ -337,14 +333,7 @@ namespace ArHunt
                 {
                     audio = new GameObject("Sensor sound " + sensor.DisplayNumber).AddComponent<AudioSource>();
                     audio.transform.SetParent(transform, false);
-                    audio.playOnAwake = false;
-                    audio.loop = true;
-                    audio.dopplerLevel = 0;
-                    audio.spatialBlend = 1;
-                    audio.spatialize = true;
-                    audio.SetCustomCurve(AudioSourceCurveType.CustomRolloff, AnimationCurve.Linear(0, 1, 1, 1));
-                    audio.rolloffMode = AudioRolloffMode.Custom;
-                    audio.maxDistance = settings.audioFarDistance;
+                    Spatial(audio, true);
                     sensorSources.Add(sensor.Id, audio);
                 }
                 audio.transform.position = frame.ToWorld(sensor.Position, .05f);
