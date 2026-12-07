@@ -28,7 +28,7 @@ namespace ArHunt
 
         bool ISettingsSession.ScansFloor => Platform.ScansFloor;
 
-        bool IToolSession.GameFrozen => Sensors.FreezeGame;
+        bool IToolSession.GameFrozen => Pauses.Suspended;
         bool IToolSession.ViewerTracking => Viewer.Tracking;
         bool IToolSession.DebugVisible => boardView.DebugVisible;
 

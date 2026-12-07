@@ -147,7 +147,7 @@ namespace ArHunt
 
             // Bottom: the flashlight while the monster is out and near; otherwise the open tool's panel or the tool
             // bar (kept above the debug panel when it is open).
-            if (round.LightEnabled && lightInRange && app.Ready && !app.Sensors.FreezeGame)
+            if (round.LightEnabled && lightInRange && app.Ready && !app.Pauses.Suspended)
                 DrawFlashlightButton(app, round, w, h, bottom);
             else if (tools.Draw(app, w, h, sim, round, bottom))
                 return;

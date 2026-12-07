@@ -258,7 +258,7 @@ namespace ArHunt
             if (GUI.Button(new Rect(215, top + 61, 160, 30), "놀래키기 [Space]"))
                 app.SubmitButton(HuntInputKind.Stomp);
             // Grey while unusable; lights up (gently pulsing yellow) only during the rescue window.
-            bool lightReady = round.LightEnabled && app.Ready && !app.Sensors.FreezeGame;
+            bool lightReady = round.LightEnabled && app.Ready && !app.Pauses.Suspended;
             var lightRect = new Rect(387, top + 61, 160, 30);
             Color savedColor = GUI.color,
                 savedBackground = GUI.backgroundColor,
@@ -286,7 +286,7 @@ namespace ArHunt
             GUI.backgroundColor = savedBackground;
             GUI.contentColor = savedContent;
             GUI.enabled = true;
-            GUI.enabled = round.Phase == RoundPhase.Playing && !app.Sensors.FreezeGame;
+            GUI.enabled = round.Phase == RoundPhase.Playing && !app.Pauses.Suspended;
             if (GUI.Button(new Rect(560, top + 61, 190, 30), "물건 놓기 [E]"))
                 app.SubmitButton(HuntInputKind.ObstacleRequested);
             GUI.enabled = true;
