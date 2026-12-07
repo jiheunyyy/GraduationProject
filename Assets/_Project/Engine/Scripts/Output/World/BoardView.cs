@@ -400,16 +400,17 @@ namespace ArHunt
                     Mathf.Lerp(moleHiddenHeight, moleSurfaceHeight, emergence) * characterScale,
                     0
                 );
-                float animationPhase =
-                    phase == RoundPhase.Emerging ? .12f
-                    : phase == RoundPhase.Submerging || phase == RoundPhase.Confirming && amount < 1 ? .88f
-                    : .5f;
+                var passage =
+                    phase == RoundPhase.Emerging ? BurrowPassage.Rising
+                    : phase == RoundPhase.Submerging || phase == RoundPhase.Confirming && amount < 1
+                        ? BurrowPassage.Descending
+                    : BurrowPassage.Out;
                 surface.transform.localRotation = Quaternion.Euler(creature.modelEuler);
                 if (characterMotion)
-                    characterMotion.SetState(viewer, animationPhase);
+                    characterMotion.SetState(viewer, passage);
                 for (int i = 0; i < soils.Count; i++)
                     if (soils[i])
-                        soils[i].Present(tracking && i == simulation.CurrentHole ? amount : 0, animationPhase);
+                        soils[i].Present(tracking && i == simulation.CurrentHole ? amount : 0, passage);
             }
             else
             {

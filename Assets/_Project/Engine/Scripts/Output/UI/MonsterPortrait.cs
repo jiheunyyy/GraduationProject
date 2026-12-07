@@ -133,12 +133,9 @@ namespace ArHunt
                 light.cullingMask = 1 << Layer;
             }
             if (motion)
-                motion.SetState(null, Surfaced);
+                // The pose the board uses for a mole standing out of its hole (arms out, not tucked in).
+                motion.SetState(null, BurrowPassage.Out);
         }
-
-        // Same pose value the board uses for a mole standing out of its hole (arms out, not tucked in).
-        const float Surfaced = .5f,
-            Digging = .12f;
 
         /// <summary>The picture covers this many body half-sizes; UI draws it enlarged by the same factor so the body fills its slot.</summary>
         public const float Spread = 1.85f; // measured: arms and shake reach 1.76 body half-sizes
@@ -238,7 +235,7 @@ namespace ArHunt
                 }
                 else if (!Still && !motion.enabled)
                     motion.enabled = true;
-                motion.SetState(null, flap ? Digging : Surfaced);
+                motion.SetState(null, flap ? BurrowPassage.Rising : BurrowPassage.Out);
             }
             if (animator)
             {

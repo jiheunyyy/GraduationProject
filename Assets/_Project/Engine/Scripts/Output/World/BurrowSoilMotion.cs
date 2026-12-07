@@ -10,10 +10,10 @@ namespace ArHunt
         bool emitted;
         public float Opening => 0;
 
-        public void Present(float emergence, float surfaceProgress)
+        public void Present(float emergence, BurrowPassage passage)
         {
             // The mole passes through the opaque dirt surface; no opening or moving panels.
-            if (surfaceProgress < .25f && emergence > .08f && !emitted)
+            if (passage == BurrowPassage.Rising && emergence > .08f && !emitted)
             {
                 if (dust)
                     dust.Emit(12);

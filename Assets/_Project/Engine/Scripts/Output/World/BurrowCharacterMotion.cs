@@ -2,6 +2,19 @@ using UnityEngine;
 
 namespace ArHunt
 {
+    /// <summary>Which way a burrowing creature is going through the ground.</summary>
+    public enum BurrowPassage
+    {
+        /// <summary>Digging its way up.</summary>
+        Rising,
+
+        /// <summary>Standing out of the hole, arms out.</summary>
+        Out,
+
+        /// <summary>Digging its way back down.</summary>
+        Descending,
+    }
+
     /// <summary>Camera gaze and digging poses, optionally layered over an imported animation.</summary>
     public sealed class BurrowCharacterMotion : MonoBehaviour
     {
@@ -183,11 +196,11 @@ namespace ArHunt
             initialized = true;
         }
 
-        public void SetState(Transform cameraTransform, float surfaceProgress)
+        public void SetState(Transform cameraTransform, BurrowPassage passage)
         {
             viewer = cameraTransform;
-            digging = surfaceProgress < 0.25f || surfaceProgress > 0.75f;
-            descending = surfaceProgress > 0.75f;
+            digging = passage != BurrowPassage.Out;
+            descending = passage == BurrowPassage.Descending;
         }
 
         public void ResetMotion()
