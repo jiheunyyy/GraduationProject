@@ -34,6 +34,10 @@ namespace ArHunt
             }
         }
 
+        // The DirtBurrow model at unit scale, measured: inner radius 0.3905, highest lip 0.1275.
+        const float InnerRadius = .39f,
+            RimHeight = .128f;
+
         public void SetOpening(Transform board, Vector2 centre, float floor, float diameter)
         {
             if (renderers == null)
@@ -42,13 +46,12 @@ namespace ArHunt
             var normal = board.up;
             var world = board.TransformPoint(new Vector3(centre.x, floor, centre.y));
             var plane = new Vector4(normal.x, normal.y, normal.z, -Vector3.Dot(normal, world));
-            // DirtBurrow's measured inner radius is 0.3905 and highest lip 0.1275 at unit scale.
             foreach (var renderer in renderers)
             {
                 renderer.GetPropertyBlock(properties);
                 properties.SetVector("_BurrowPlane", plane);
-                properties.SetVector("_BurrowOpening", new Vector4(world.x, world.y, world.z, .39f * diameter));
-                properties.SetFloat("_BurrowRimHeight", .128f * diameter);
+                properties.SetVector("_BurrowOpening", new Vector4(world.x, world.y, world.z, InnerRadius * diameter));
+                properties.SetFloat("_BurrowRimHeight", RimHeight * diameter);
                 renderer.SetPropertyBlock(properties);
             }
         }

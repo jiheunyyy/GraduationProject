@@ -527,9 +527,9 @@ namespace ArHunt
             if (AimPart != BossPart.Miss && !Captured)
             {
                 if (Battle.Phase == BattlePhase.Won)
-                    dying = Trigger("Die");
+                    dying = Trigger(DefeatTrigger);
                 else
-                    Trigger("Hurt");
+                    Trigger(HurtTrigger);
             }
             effects.Show(
                 ray.origin + Camera.transform.TransformDirection(presentation.cameraOffset),
@@ -617,6 +617,13 @@ namespace ArHunt
 
         BattlePhase presentedPhase;
         bool dying;
+
+        /// <summary>
+        /// The animator triggers a hit sets on the monster's model, by the names the models' controllers use. A
+        /// model without one of them simply does not play it.
+        /// </summary>
+        const string HurtTrigger = "Hurt",
+            DefeatTrigger = "Die";
 
         /// <summary>Sets a trigger on the model's animator if its controller declares it (an unknown name would log a warning).</summary>
         bool Trigger(string trigger)
