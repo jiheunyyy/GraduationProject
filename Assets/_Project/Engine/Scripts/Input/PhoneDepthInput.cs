@@ -203,7 +203,7 @@ namespace ArHunt
             Heights.PersistSeconds = s.obstacleChangePersistSeconds;
             Heights.MinimumFraction = s.obstacleChangeFraction;
             Heights.MinimumCells = Mathf.Max(1, s.obstacleChangeMinimumCells);
-            Heights.ReferenceFrames = s.obstacleReferenceFrames;
+            Heights.ReferenceFrames = Mathf.Max(GameSettings.MinimumObstacleReferenceFrames, s.obstacleReferenceFrames);
             Heights.MinimumPoints = 4;
             if (!app.Platform.HasArCamera)
             {
@@ -383,6 +383,10 @@ namespace ArHunt
             }
         }
 
+        // Metres relative to the board. The height reference includes a wider band than the visible outline.
+        const float MinimumOutlineHeight = -.10f, MinimumReferenceHeight = -.15f;
+        const int MaximumOutlineSamples = 6000, MaximumFloorSamplesPerFrame = 300;
+
         void Read(XRCpuImage depth, XRCpuImage confidence, Matrix4x4 display, double now)
         {
             var d = depth.GetPlane(0);
@@ -439,23 +443,23 @@ namespace ArHunt
                 // Floor points are kept too: the outline measures the object against the floor around it.
                 if (
                     colorReady
-                    && p.y >= -.1f
+                    && p.y >= MinimumOutlineHeight
                     && p.y <= app.settings.obstacleMaximumHeight
-                    && recentColored.Count < 6000
+                    && recentColored.Count < MaximumOutlineSamples
                 )
                     recentColored.Add((p, ColorAt(uv), now));
-                if (p.y >= -.1f && p.y <= app.settings.obstacleMaximumHeight && recentRaised.Count < 6000)
+                if (p.y >= MinimumOutlineHeight && p.y <= app.settings.obstacleMaximumHeight && recentRaised.Count < MaximumOutlineSamples)
                     recentRaised.Add((p, now));
                 if (
                     Vector2.Distance(new Vector2(p.x, p.z), app.arInput.Pose.Ground)
                     < app.settings.obstaclePlayerExclusionRadius
                 )
                     continue;
-                if (p.y >= -.15f && p.y <= app.settings.obstacleMaximumHeight)
+                if (p.y >= MinimumReferenceHeight && p.y <= app.settings.obstacleMaximumHeight)
                     heightPoints.Add(p);
                 if (Mathf.Abs(p.y) <= app.settings.mergeHeightTolerance)
                 {
-                    if (floor.Count < 300)
+                    if (floor.Count < MaximumFloorSamplesPerFrame)
                         floor.Add(p);
                 }
                 else if (p.y >= app.settings.obstacleMinimumHeight && p.y <= app.settings.obstacleMaximumHeight)

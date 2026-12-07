@@ -279,7 +279,7 @@ public static class VerifySignalContentSchema
                 };
                 Check(!profile.ValidationErrors().Any(), "Per-pattern presentation accepts a registered stable ID");
                 Check(
-                    profile.BuildRules(settings.playerBattle).Attacks[0].id == profile.attacks[0].id,
+                    profile.BuildRules(settings.playerBattle).Attacks[0].Id == profile.attacks[0].id,
                     "Attack ID survives combat snapshot"
                 );
                 profile.attackPresentations[0].attackId = "missing";

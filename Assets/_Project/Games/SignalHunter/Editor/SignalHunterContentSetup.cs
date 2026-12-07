@@ -134,8 +134,12 @@ namespace SignalHunter.Editor
         {
             if (AssetDatabase.LoadAssetAtPath<SignalHunterCatalog>(Path + "/Catalog.asset"))
                 throw new InvalidOperationException("Content already exists");
+            var text = AssetDatabase.LoadAssetAtPath<SignalText>(Path + "/SignalText.asset");
+            if (!text)
+                throw new InvalidOperationException("Missing screen text asset: " + Path + "/SignalText.asset");
             var s = AssetDatabase.LoadAssetAtPath<GameSettings>(SignalHunterSetup.SettingsPath);
             var c = Save(ScriptableObject.CreateInstance<SignalHunterCatalog>(), "Catalog");
+            c.text = text;
             c.presentation = ReadPresentation();
             string[] ids =  { "wind", "lightning", "earth", "fire", "ice" },
                 names =  { "바람", "번개", "대지", "불", "얼음" };

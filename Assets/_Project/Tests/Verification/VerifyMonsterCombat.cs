@@ -41,10 +41,14 @@ public static class VerifyMonsterCombat
                 m.combatProfile.attacks[0].rightWeight = 1;
                 Check(
                     old.BossHealth == 400
-                        && old.Parts.First(p => p.part == BossPart.Head).multiplier == 2
-                        && old.Attacks[0].damage == 25,
+                        && old.Parts.First(p => p.Part == BossPart.Head).Multiplier == 2
+                        && old.Attacks[0].Damage == 25,
                     "Existing battle rules remain isolated from asset edits"
                 );
+                var copied = new BossBattleRules(old) { BossHealth = 1 };
+                Check(copied.BossHealth == 1 && old.BossHealth == 400
+                    && copied.Attacks[0].Damage == 25 && copied.Parts.First(p => p.Part == BossPart.Head).Multiplier == 2,
+                    "Copying rules can change the new battle without changing the original");
                 BossBattle New() => new BossBattle(m.BuildRules(s.playerBattle), 1, s.attackSpells.BuildCatalog());
                 var b = New();
                 b.Add(HandSign.Rock);

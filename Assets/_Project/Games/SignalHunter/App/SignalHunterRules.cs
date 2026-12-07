@@ -13,8 +13,6 @@ namespace SignalHunter
 
         public SignalHunterRules(SignalHunterApp game) => this.game = game;
 
-        static long Now => SignalHunterApp.Now;
-
         public override bool ChoosesMonster => true;
 
         public override MonsterDefinition SelectMonster(FloorGrid grid, int seed) =>
@@ -22,21 +20,9 @@ namespace SignalHunter
 
         public override bool CanStartHunt(HuntRound round) => game.Hunter.CanStartHunt;
 
-        public override string HuntRetryHint =>
-            !game.Progress.CanSpend
-                ? game.StorageHint
-                : game.ChargeHint(game.Progress.ExplorationCharges(Now), game.Words.common.ap);
-
-        public override string HuntRetryText => game.Words.common.retry;
-
         public override HuntInventory HuntSupplies() => game.Hunter.Supplies();
 
         // Shown once the field is confirmed: what the floor is, and whom it favours (the choice itself stays a draw).
-        public override string FieldNote => game.Hunter.FieldNote;
-
-        public override string HuntResultText(string roundId) => game.RewardText(RewardIds.Round(roundId));
-
-        public override bool DebugToggleOffered => SignalHunterApp.DeveloperTools;
 
         public override PlayerBattleSettings PlayerRules(PlayerBattleSettings basis) =>
             game.EquippedPlayerRules(basis);
@@ -51,13 +37,5 @@ namespace SignalHunter
 
         public override bool CameraSignsAllowed => !game.ManualSigns;
         public override bool CanRetryBoss => game.Hunter.CanRetryBoss;
-
-        public override string BossRetryHint =>
-            !game.Progress.CanSpend ? game.StorageHint : game.ChargeHint(game.Progress.BossCharges(Now), game.Words.common.bp);
-
-        public override string BossRetryText => game.Words.common.retry;
-
-        public override string BattleResultText(string encounterId) =>
-            game.RewardText(RewardIds.Battle(encounterId));
     }
 }

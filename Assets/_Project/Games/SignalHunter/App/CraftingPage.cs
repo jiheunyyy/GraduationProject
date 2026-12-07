@@ -220,9 +220,5 @@ namespace SignalHunter
                 CozyGui.Text(chip, menu.Notice, 16, SignalSkin.Light, TextAnchor.MiddleCenter, true);
             }
         }
-
-        /// <summary>The gold a recipe costs against the gold owned, as the bench writes it.</summary>
-        public string GoldText(RecipeDefinition recipe) =>
-            CraftingWorkbench.GoldNeed(Words, recipe, Progress.Player.Data.gold);
     }
 }

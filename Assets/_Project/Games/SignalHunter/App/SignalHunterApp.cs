@@ -10,6 +10,7 @@ namespace SignalHunter
     public sealed partial class SignalHunterApp
         : MonoBehaviour,
             IGameFrontEnd,
+            IGameHudPresentation,
             ISettingsFrontEnd,
             IBattleFrontEnd,
             IHuntResultFrontEnd,
@@ -90,8 +91,6 @@ namespace SignalHunter
 
         public CraftStatus Craft(string recipeId, string operationId) => craftingPage.Craft(recipeId, operationId);
 
-        public string CraftGoldText(RecipeDefinition recipe) => craftingPage.GoldText(recipe);
-
         /// <summary>Whether there is a save the menus may change (the verification's open hunter has none).</summary>
         internal bool Saves => Hunter.Saves;
 
@@ -104,16 +103,7 @@ namespace SignalHunter
         /// <summary>
         /// The menu page is all that is up: past the title, with nothing open over it. A guide waits for this.
         /// </summary>
-        internal bool MenuClear =>
-            CurrentPage != Page.Title
-            && titleLeft < 0
-            && !HuntMenuOpen
-            && !PopupOpen
-            && !celebrations.Showing
-            && !detailPopup.Showing
-            && !quitAsked
-            && !cameraGate.Refused
-            && !manualWindow.Open;
+        internal bool MenuClear => CurrentPage != Page.Title && titleLeft < 0 && TopMenuLayer == MenuLayer.Page;
 
         public void DrawBattle(BossBattleController battle) => battleScreen.Draw(battle);
 
@@ -424,17 +414,56 @@ namespace SignalHunter
 
         bool quitAsked;
 
-        /// <summary>
-        /// The device's back key. In the menu: whatever is open closes first, then the page goes back to home, and
-        /// on home (or the title) the game asks before it quits. On a phone, in a hunt or a battle, it opens and
-        /// closes settings, where leaving is; on a PC Escape there only frees the pointer, as before.
-        /// </summary>
-        void OnBackKey()
+        // Bottom to top. The shared HUD draws records/settings above DrawHome; the guide and fade draw last.
+        internal enum MenuLayer
         {
-            if (Fading)
+            Page,
+            HuntChoice,
+            Detail,
+            LevelUp,
+            Crafted,
+            Manual,
+            Camera,
+            Quit,
+            Settings,
+            Records,
+            Guide,
+            Fade,
+        }
+
+        bool IsOpen(MenuLayer layer) => layer switch
+        {
+            MenuLayer.HuntChoice => HuntMenuOpen,
+            MenuLayer.Detail => detailPopup.Showing,
+            MenuLayer.LevelUp => celebrations.LevelUpShowing,
+            MenuLayer.Crafted => celebrations.CraftedShowing,
+            MenuLayer.Manual => manualWindow.Open,
+            MenuLayer.Camera => cameraGate.Refused,
+            MenuLayer.Quit => quitAsked,
+            MenuLayer.Settings => session.FlowHud.SettingsOpen,
+            MenuLayer.Records => session.FlowHud.RecordsOpen,
+            MenuLayer.Guide => guides.Showing,
+            MenuLayer.Fade => Fading,
+            _ => false,
+        };
+
+        internal MenuLayer TopMenuLayer
+        {
+            get
+            {
+                for (var layer = MenuLayer.Fade; layer > MenuLayer.Page; layer--)
+                    if (IsOpen(layer))
+                        return layer;
+                return MenuLayer.Page;
+            }
+        }
+
+        internal void OnBackKey()
+        {
+            var top = TopMenuLayer;
+            if (top == MenuLayer.Fade)
                 return;
-            // A guide card is the topmost thing: the back key reads it on.
-            if (guides.Showing)
+            if (top == MenuLayer.Guide)
             {
                 guides.Advance();
                 return;
@@ -443,59 +472,53 @@ namespace SignalHunter
             {
                 if (session.Platform.HasPointer)
                     return;
-                if (session.FlowHud.SettingsOpen)
+                if (top == MenuLayer.Records)
+                    session.FlowHud.RecordsPanel.Close();
+                else if (session.FlowHud.SettingsOpen)
                     session.FlowHud.CloseSettings();
                 else
                     session.FlowHud.OpenSettings();
                 return;
             }
-            if (quitAsked)
+            switch (top)
             {
-                quitAsked = false;
-                return;
+                case MenuLayer.Records:
+                    session.FlowHud.RecordsPanel.Close();
+                    break;
+                case MenuLayer.Settings:
+                    session.FlowHud.CloseSettings();
+                    break;
+                case MenuLayer.Quit:
+                    quitAsked = false;
+                    break;
+                case MenuLayer.Camera:
+                    cameraGate.CloseNotice();
+                    break;
+                case MenuLayer.Manual:
+                    manualWindow.Close();
+                    break;
+                case MenuLayer.Crafted:
+                    celebrations.CloseCrafted();
+                    break;
+                case MenuLayer.LevelUp:
+                    celebrations.CloseLevelUp();
+                    break;
+                case MenuLayer.Detail:
+                    detailPopup.Close();
+                    break;
+                case MenuLayer.HuntChoice:
+                    CloseHuntMenu();
+                    break;
+                case MenuLayer.Page:
+                    if (CurrentPage != Page.Home && CurrentPage != Page.Title)
+                        Navigate(Page.Home);
+                    else
+                    {
+                        quitAsked = true;
+                        SignalAudio.Play(SignalSound.Click);
+                    }
+                    break;
             }
-            if (cameraGate.Refused)
-            {
-                cameraGate.CloseNotice();
-                return;
-            }
-            if (manualWindow.Open)
-            {
-                manualWindow.Close();
-                return;
-            }
-            if (session.FlowHud.SettingsOpen)
-            {
-                session.FlowHud.CloseSettings();
-                return;
-            }
-            if (celebrations.CraftedShowing)
-            {
-                celebrations.CloseCrafted();
-                return;
-            }
-            if (celebrations.LevelUpShowing)
-            {
-                celebrations.CloseLevelUp();
-                return;
-            }
-            if (detailPopup.Showing)
-            {
-                detailPopup.Close();
-                return;
-            }
-            if (HuntMenuOpen)
-            {
-                CloseHuntMenu();
-                return;
-            }
-            if (CurrentPage != Page.Home && CurrentPage != Page.Title)
-            {
-                Navigate(Page.Home);
-                return;
-            }
-            quitAsked = true;
-            SignalAudio.Play(SignalSound.Click);
         }
 
         internal static void QuitGame()
@@ -564,17 +587,38 @@ namespace SignalHunter
 
         public void DrawHome(float w, float h)
         {
-            // The level-up popup is a modal over whichever menu page is up: the page under it takes no input.
-            bool modal =
-                celebrations.Showing || detailPopup.Showing || quitAsked || cameraGate.Refused || manualWindow.Open;
-            using (CozyGui.InertScope(CozyGui.Inert || modal))
+            var top = TopMenuLayer;
+            using (CozyGui.InertScope(CozyGui.Inert || top > MenuLayer.HuntChoice))
                 DrawPage(w, h);
-            detailPopup.Draw(w, h);
-            celebrations.DrawLevelUp(w, h);
-            celebrations.DrawCrafted(w, h);
-            manualWindow.Draw(w, h);
-            cameraGate.DrawNotice(w, h);
-            DrawQuitAsk(w, h);
+            for (var layer = MenuLayer.Detail; layer <= MenuLayer.Quit; layer++)
+            {
+                if (!IsOpen(layer))
+                    continue;
+                using (CozyGui.InertScope(CozyGui.Inert || layer != top))
+                {
+                    switch (layer)
+                    {
+                        case MenuLayer.Detail:
+                            detailPopup.Draw(w, h);
+                            break;
+                        case MenuLayer.LevelUp:
+                            celebrations.DrawLevelUp(w, h);
+                            break;
+                        case MenuLayer.Crafted:
+                            celebrations.DrawCrafted(w, h);
+                            break;
+                        case MenuLayer.Manual:
+                            manualWindow.Draw(w, h);
+                            break;
+                        case MenuLayer.Camera:
+                            cameraGate.DrawNotice(w, h);
+                            break;
+                        case MenuLayer.Quit:
+                            DrawQuitAsk(w, h);
+                            break;
+                    }
+                }
+            }
             DrawTitleWash(w, h);
         }
 

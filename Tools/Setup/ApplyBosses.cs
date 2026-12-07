@@ -40,6 +40,9 @@ public static class ApplyBosses
 
         // The bone that carries the body through the clips, from the model's root: held in place during a battle.
         public string pin;
+        public string limbRendererPath;
+        public string[] handBones = { "Hand.L", "Hand.R" };
+        public string[] footBones = { "Foot.L", "Foot.R" };
         public int stage,
             health,
             quick,
@@ -140,6 +143,9 @@ public static class ApplyBosses
             dropMinimum = 2,
             dropMaximum = 3,
             pin = "Armature/FullBodyControl/UpperBodyControl/Pelvic",
+            limbRendererPath = "Model/Tree",
+            handBones = new[] { "Arm3.L", "Arm3.R" },
+            footBones = new[] { "BackLeg2.L", "BackLeg2.R", "FrontLeg2.L", "FrontLeg2.R" },
         },
         new Boss
         {
@@ -167,6 +173,7 @@ public static class ApplyBosses
             dropMinimum = 3,
             dropMaximum = 4,
             pin = "Armature/Root/Hips",
+            limbRendererPath = "Model/Goblin",
         },
         new Boss
         {
@@ -193,8 +200,27 @@ public static class ApplyBosses
             dropMinimum = 4,
             dropMaximum = 5,
             pin = "Golem Skeleton/Root/Hips",
+            limbRendererPath = "Model/Golem",
         },
     };
+
+    static MonsterSurface[] BuildSurfaces(Boss boss, GameObject prefab)
+    {
+        var surfaces = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+            .Select(renderer => new MonsterSurface
+            {
+                rendererPath = MonsterCombatProfile.RelativePath(renderer.transform, prefab.transform),
+                part = BossPart.Body,
+                splitHead = true,
+            })
+            .ToArray();
+        var limbs = surfaces.SingleOrDefault(surface => surface.rendererPath == boss.limbRendererPath)
+            ?? throw new InvalidOperationException(boss.id + ": limb renderer not found: " + boss.limbRendererPath);
+        limbs.boneParts = boss.handBones.Select(bone => new MonsterBonePart { bone = bone, part = BossPart.Hand })
+            .Concat(boss.footBones.Select(bone => new MonsterBonePart { bone = bone, part = BossPart.Foot }))
+            .ToArray();
+        return surfaces;
+    }
 
     static Bounds Measure(GameObject model, SkinnedMeshRenderer[] skin, AnimationClip idle)
     {
@@ -321,6 +347,7 @@ public static class ApplyBosses
         }
         importer.clipAnimations = clips;
         importer.materialImportMode = ModelImporterMaterialImportMode.None;
+        importer.isReadable = true;
         importer.SaveAndReimport();
         var animations = AssetDatabase
             .LoadAllAssetsAtPath(fbx)
@@ -453,15 +480,7 @@ public static class ApplyBosses
             combat.interruptRestTurns = InterruptRestTurns;
             combat.height = boss.height;
             combat.spawnDistance = boss.distance;
-            combat.surfaces = prefab
-                .GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                .Select(r => new MonsterSurface
-                {
-                    rendererPath = MonsterCombatProfile.RelativePath(r.transform, prefab.transform),
-                    part = BossPart.Body,
-                    splitHead = true,
-                })
-                .ToArray();
+            combat.surfaces = BuildSurfaces(boss, prefab);
             // Two patterns: a lighter blow that may come from any side, and a heavy one that favours the two sides.
             MonsterAttackRule Rule(
                 string id,

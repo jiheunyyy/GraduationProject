@@ -59,7 +59,7 @@ namespace ArHunt.Core
         /// <summary>A boss whose attack was just stopped braces itself: until this turn is over no hit stops it.</summary>
         public bool Braced => Turn <= bracedThroughTurn;
         int bracedThroughTurn;
-        public MonsterAttackRule CurrentAttack { get; private set; }
+        public BattleAttack CurrentAttack { get; private set; }
         public bool Counterattacks => rules.Counterattacks;
         public int MaximumBossHealth => rules.BossHealth;
         public int MaximumPlayerHealth => rules.PlayerHealth;
@@ -69,12 +69,12 @@ namespace ArHunt.Core
         /// <summary>The boss's last strike went to a side the player was not facing.</summary>
         public bool LastDodged { get; private set; }
         public double SpellElementMultiplier => elements.Outgoing(Spell?.ElementId);
-        public double IncomingElementMultiplier => elements.Incoming(CurrentAttack?.elementId);
+        public double IncomingElementMultiplier => elements.Incoming(CurrentAttack?.ElementId);
         public double LastAttackElementMultiplier { get; private set; } = 1;
         public float DodgeAngle =>
-            CurrentAttack?.dodgeAngle
-            ?? (rules.Counterattacks ? rules.Attacks[0].dodgeAngle : MonsterAttackRule.DefaultDodgeAngle);
-        public string AttackName => CurrentAttack?.name ?? (rules.Counterattacks ? rules.Attacks[0].name : "");
+            CurrentAttack?.DodgeAngle
+            ?? (rules.Counterattacks ? rules.Attacks[0].DodgeAngle : MonsterAttackRule.DefaultDodgeAngle);
+        public string AttackName => CurrentAttack?.Name ?? (rules.Counterattacks ? rules.Attacks[0].Name : "");
         public int LastDamage { get; private set; }
         public BossPart LastHitPart { get; private set; } = BossPart.Miss;
 
@@ -152,16 +152,16 @@ namespace ArHunt.Core
             }
         }
 
-        MonsterPartRule Part(BossPart part)
+        BattlePart Part(BossPart part)
         {
             if (rules.Parts != null)
                 foreach (var rule in rules.Parts)
-                    if (rule.part == part)
+                    if (rule.Part == part)
                         return rule;
             return null;
         }
 
-        public float Multiplier(BossPart part) => Part(part)?.multiplier ?? 0;
+        public float Multiplier(BossPart part) => Part(part)?.Multiplier ?? 0;
 
         public bool Attack(BossPart part)
         {
@@ -178,7 +178,7 @@ namespace ArHunt.Core
                         (double)Multiplier(part) * LastAttackElementMultiplier * AttackBonus(Spell.ElementId)
                     );
             BossHealth = Math.Max(0, BossHealth - LastDamage);
-            bool stops = rules.Counterattacks && (Part(part)?.interruptsAttack ?? false);
+            bool stops = rules.Counterattacks && (Part(part)?.InterruptsAttack ?? false);
             Interrupted = stops && !Braced;
             InterruptRefused = stops && Braced;
             if (Interrupted)
@@ -225,12 +225,12 @@ namespace ArHunt.Core
                     Phase = BattlePhase.BossTell;
                     double pick =
                         random.NextDouble()
-                        * ((double)CurrentAttack.leftWeight + CurrentAttack.centreWeight + CurrentAttack.rightWeight);
+                        * ((double)CurrentAttack.LeftWeight + CurrentAttack.CentreWeight + CurrentAttack.RightWeight);
                     BossDirection =
-                        pick < CurrentAttack.leftWeight ? DodgeDirection.Left
-                        : pick < (double)CurrentAttack.leftWeight + CurrentAttack.centreWeight ? DodgeDirection.Centre
+                        pick < CurrentAttack.LeftWeight ? DodgeDirection.Left
+                        : pick < (double)CurrentAttack.LeftWeight + CurrentAttack.CentreWeight ? DodgeDirection.Centre
                         : DodgeDirection.Right;
-                    Remaining = Math.Max(BossBattleRules.MinimumTellSeconds, CurrentAttack.tellSeconds);
+                    Remaining = Math.Max(BossBattleRules.MinimumTellSeconds, CurrentAttack.TellSeconds);
                     Notice = BattleNotice.BossAttacking;
                 }
             }
@@ -239,7 +239,7 @@ namespace ArHunt.Core
                 bool hit = playerDirection == BossDirection;
                 LastReceivedDamage = hit
                     ? BattleElements.Damage(
-                        CurrentAttack.damage,
+                        CurrentAttack.Damage,
                         IncomingElementMultiplier * (1 - rules.DamageReductionPercent / 100d)
                     )
                     : 0;
@@ -248,7 +248,7 @@ namespace ArHunt.Core
                 LastDodged = !hit;
                 Notice = BattleNotice.BossAttacked;
                 Phase = PlayerHealth == 0 ? BattlePhase.Lost : BattlePhase.BossResult;
-                Remaining = Math.Max(BossBattleRules.MinimumResultSeconds, CurrentAttack.resultSeconds);
+                Remaining = Math.Max(BossBattleRules.MinimumResultSeconds, CurrentAttack.ResultSeconds);
             }
             else if (Phase == BattlePhase.BossResult)
             {
@@ -259,15 +259,15 @@ namespace ArHunt.Core
             }
         }
 
-        MonsterAttackRule SelectAttack()
+        BattleAttack SelectAttack()
         {
             double total = 0;
             foreach (var a in rules.Attacks)
-                total += a.weight;
+                total += a.Weight;
             double pick = random.NextDouble() * total;
             foreach (var a in rules.Attacks)
             {
-                pick -= a.weight;
+                pick -= a.Weight;
                 if (pick < 0)
                     return a;
             }

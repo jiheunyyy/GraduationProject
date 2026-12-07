@@ -312,7 +312,7 @@ public static class VerifySignalEconomy
                 store.Player.Data.bossCharges.current = 0;
                 store.Player.Data.bossCharges.lastRefillUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 Check(
-                    !front.BeginStage(1) && app.Rules.BossRetryHint.StartsWith(front.Words.common.bp),
+                    !front.BeginStage(1) && app.Presentation.BossRetryHint.StartsWith(front.Words.common.bp),
                     "BP-empty entry blocked with BP hint"
                 );
                 store.Player.Data.explorationCharges.current = 0;
@@ -320,7 +320,7 @@ public static class VerifySignalEconomy
                 app.BeginScanning();
                 app.Restart();
                 Check(
-                    !app.StartRound() && app.Rules.HuntRetryHint.StartsWith(front.Words.common.ap),
+                    !app.StartRound() && app.Presentation.HuntRetryHint.StartsWith(front.Words.common.ap),
                     "AP-empty retry cannot start a free game"
                 );
                 app.ReturnToOpening();
@@ -328,13 +328,13 @@ public static class VerifySignalEconomy
                 var recipe = scope.Own(Object.Instantiate(catalog.recipes[0]));
                 recipe.goldCost = 200;
                 Check(
-                    front.CraftGoldText(recipe).Contains("200")
-                        && front.CraftGoldText(recipe).Contains(front.Words.crafting.lacking)
+                    CraftingWorkbench.GoldNeed(front.Words, recipe, store.Player.Data.gold).Contains("200")
+                        && CraftingWorkbench.GoldNeed(front.Words, recipe, store.Player.Data.gold).Contains(front.Words.crafting.lacking)
                         && store.Player.Data.gold == 184,
                     "Craft preview shows data cost and insufficient balance without spending"
                 );
                 recipe.goldCost = 25;
-                Check(!front.CraftGoldText(recipe).Contains(front.Words.crafting.lacking), "Affordable craft preview reads same balance");
+                Check(!CraftingWorkbench.GoldNeed(front.Words, recipe, store.Player.Data.gold).Contains(front.Words.crafting.lacking), "Affordable craft preview reads same balance");
                 store.Player.Data.knownRecipeIds.Add(catalog.recipes[0].id);
                 front.Navigate(SignalHunterApp.Page.Crafting);
                 front.SelectTab(1);

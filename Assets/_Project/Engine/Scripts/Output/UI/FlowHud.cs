@@ -396,7 +396,7 @@ namespace ArHunt
                 if (CozyGui.BareIconButton(gear, CozyIcon.Gear, true, 4, icon, outline))
                     openSettings();
                 if (
-                    app.Rules.DebugToggleOffered
+                    (app.Presentation?.DebugToggleOffered ?? true)
                     && CozyGui.BareIconButton(bug, CozyIcon.Bug, true, 4, debug ? lit : icon, outline)
                 )
                     app.BoardView.ToggleDebug();
@@ -405,7 +405,7 @@ namespace ArHunt
             if (CozyGui.IconButton(gear, CozyIcon.Gear, CozyGui.ToolFace, hitPadding: 4))
                 openSettings();
             if (
-                app.Rules.DebugToggleOffered
+                (app.Presentation?.DebugToggleOffered ?? true)
                 && CozyGui.IconButton(bug, CozyIcon.Bug, debug ? CozyGui.Leaf : CozyGui.ToolFace, hitPadding: 4)
             )
                 app.BoardView.ToggleDebug();

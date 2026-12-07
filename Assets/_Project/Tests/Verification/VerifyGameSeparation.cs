@@ -80,6 +80,21 @@ public static class VerifyGameSeparation
                 front.Navigate(SignalHunterApp.Page.Home);
                 front.OpenHuntMenu();
                 Check(front.HuntMenuOpen, "Hunt choice opens on home");
+                app.FlowHud.OpenSettings();
+                app.FlowHud.OpenRecords();
+                Check(front.TopMenuLayer == SignalHunterApp.MenuLayer.Records, "Records cover settings");
+                front.OnBackKey();
+                Check(front.TopMenuLayer == SignalHunterApp.MenuLayer.Settings && front.HuntMenuOpen,
+                    "Back closes only records");
+                front.OnBackKey();
+                Check(front.TopMenuLayer == SignalHunterApp.MenuLayer.HuntChoice, "Back reveals the hunt choice");
+                front.OnBackKey();
+                front.OnBackKey();
+                Check(front.TopMenuLayer == SignalHunterApp.MenuLayer.Quit && !front.MenuClear,
+                    "Home back opens the quit prompt and blocks the page");
+                front.OnBackKey();
+                Check(front.MenuClear && front.CurrentPage == SignalHunterApp.Page.Home, "Back dismisses quit");
+                front.OpenHuntMenu();
                 front.BeginExploration();
             }
             else

@@ -193,6 +193,7 @@ namespace SignalHunter
         /// <summary>Refuses a catalog the game cannot run on, naming the first fault found.</summary>
         public void Validate(GameSettings settings)
         {
+            Need(text, "Signal Hunter catalog requires a screen text asset.");
             new PlayerProgress(null, levelThresholds, baseHealth, healthPerLevel);
             ValidateTables(settings);
             ValidateSlotsAndElements();

@@ -71,7 +71,11 @@ namespace SignalHunter
         /// </summary>
         void EnsureStartingKit()
         {
-            Progress.KnowRecipes(catalog.startingRecipes.Where(recipe => recipe).Select(recipe => recipe.id));
+            if (!ReferenceEquals(startingRecipesPlayer, Progress.Player))
+            {
+                Progress.KnowRecipes(catalog.startingRecipes.Where(recipe => recipe).Select(recipe => recipe.id));
+                startingRecipesPlayer = Progress.Player;
+            }
             if (!startingSuppliesGiven)
                 startingSuppliesGiven = Progress.GrantStartingSupplies(
                     catalog.startingGold,
@@ -81,6 +85,7 @@ namespace SignalHunter
 
         // Asked of the save once it answers yes; until then (a save that cannot be written yet) every tick asks again.
         bool startingSuppliesGiven;
+        PlayerProgress startingRecipesPlayer;
 
         void Start()
         {
@@ -162,8 +167,17 @@ namespace SignalHunter
             return $"Lv.{Progress.Player.Level}, {d.gold:N0} G, 재료 {d.inventory.materials.Count}종, 제작 {crafted}회, 제작법 {d.knownRecipeIds.Count}개, 보스 {d.bossStagesCleared}단계, 도감 {d.codex.Count}종";
         }
 
-        /// <summary>What a reward paid, in the words of the result screen (BattleScreen lists it).</summary>
-        internal string RewardText(string id) => battleScreen.RewardText(id);
+        string IGameHudPresentation.RetryText => Words.common.retry;
+        string IGameHudPresentation.HuntRetryHint =>
+            Progress.CanSpend ? ChargeHint(Progress.ExplorationCharges(Now), Words.common.ap) : StorageHint;
+        string IGameHudPresentation.BossRetryHint =>
+            Progress.CanSpend ? ChargeHint(Progress.BossCharges(Now), Words.common.bp) : StorageHint;
+        string IGameHudPresentation.FieldNote => Hunter.FieldNote;
+        bool IGameHudPresentation.DebugToggleOffered => DeveloperTools;
+        string IGameHudPresentation.HuntResultText(string roundId) =>
+            RewardPresentation.Text(Progress, catalog, RewardIds.Round(roundId));
+        string IGameHudPresentation.BattleResultText(string encounterId) =>
+            RewardPresentation.Text(Progress, catalog, RewardIds.Battle(encounterId));
 
         internal string ChargeHint(ActionCharges charges, string label)
         {

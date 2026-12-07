@@ -20,6 +20,7 @@ namespace ArHunt
         public UiText Text => settings.text;
         public ArHunt.GameIdentity gameIdentity;
         public ArHunt.IGameFrontEnd FrontEnd { get; set; }
+        public IGameHudPresentation Presentation => FrontEnd as IGameHudPresentation;
         IGameRules rules = GameRules.Default;
 
         /// <summary>

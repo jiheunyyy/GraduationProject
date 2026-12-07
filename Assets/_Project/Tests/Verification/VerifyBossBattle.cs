@@ -286,7 +286,7 @@ public static class VerifyBossBattle
         );
         miss.Tick(10, DodgeDirection.Centre);
         Check(
-            miss.Phase == BattlePhase.BossTell && miss.Remaining == rules.Attacks[0].tellSeconds,
+            miss.Phase == BattlePhase.BossTell && miss.Remaining == rules.Attacks[0].TellSeconds,
             "Tell receives full reaction time"
         );
         miss.Tick(10, miss.BossDirection);

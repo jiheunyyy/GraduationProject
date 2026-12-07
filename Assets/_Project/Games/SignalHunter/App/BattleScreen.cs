@@ -429,85 +429,6 @@ namespace SignalHunter
         internal readonly List<ResultRow> scoreRows = new List<ResultRow>();
 
         /// <summary>
-        /// What a grant paid, written out: the rows of the result screen, one to a line. For where a reward is only
-        /// text (the developer overlay on a PC), so it reads what the player's screen lists.
-        /// </summary>
-        internal string RewardText(string grantId)
-        {
-            var rows = new List<ResultRow>();
-            CollectRewards(rows, grantId);
-            var text = new System.Text.StringBuilder();
-            foreach (var row in rows)
-            {
-                if (text.Length > 0)
-                    text.Append('\n');
-                text.Append(row.Name);
-                if (!string.IsNullOrEmpty(row.Amount))
-                    text.Append(' ').Append(row.Amount);
-            }
-            return text.ToString();
-        }
-
-        /// <summary>What a grant paid, as rows: experience (and a level up), gold, each material, each recipe.</summary>
-        void CollectRewards(List<ResultRow> rows, string grantId)
-        {
-            rows.Clear();
-            if (grantId == null || !Progress.Results.TryGetValue(grantId, out var grant))
-                return;
-            if (!grant.Changed)
-            {
-                rows.Add(new ResultRow(null, Words.result.alreadyGranted, ""));
-                return;
-            }
-            if (grant.Experience > 0)
-                rows.Add(new ResultRow(SignalSkin.Icon(SignalIconId.RewardExperience), Words.common.experience, "+" + grant.Experience));
-            if (grant.LeveledUp)
-                rows.Add(
-                    new ResultRow(
-                        SignalSkin.Icon(SignalIconId.RewardLevel),
-                        Words.common.levelUp,
-                        $"{Words.common.LevelOf(grant.LevelBefore)} → {Words.common.LevelOf(grant.LevelAfter)}",
-                        true
-                    )
-                );
-            AppendLoot(rows, grant);
-        }
-
-        void AppendLoot(List<ResultRow> rows, ExperienceGrant grant)
-        {
-            if (grant.Gold > 0)
-                rows.Add(new ResultRow(SignalSkin.Icon(SignalIconId.Gold), Words.common.gold, "+" + grant.Gold.ToString("N0")));
-            foreach (var stack in grant.Loot.Materials)
-            {
-                var material = System.Array.Find(Catalog.materials, m => m && m.id == stack.Id);
-                rows.Add(
-                    new ResultRow(
-                        material && material.icon ? material.icon.texture : SignalSkin.Icon(stack.Id),
-                        material ? material.displayName : stack.Id,
-                        "×" + stack.Quantity
-                    )
-                );
-            }
-            foreach (string recipeId in grant.Loot.Recipes)
-            {
-                var recipe = System.Array.Find(Catalog.recipes, r => r && r.id == recipeId);
-                string made =
-                    !recipe ? recipeId
-                    : recipe.resultSpell ? recipe.resultSpell.displayName
-                    : recipe.resultItem ? recipe.resultItem.displayName
-                    : recipe.displayName;
-                rows.Add(
-                    new ResultRow(
-                        recipe && recipe.icon ? recipe.icon.texture : null,
-                        string.Format(Words.result.recipe, made),
-                        Words.result.newlyLearned,
-                        true
-                    )
-                );
-            }
-        }
-
-        /// <summary>
         /// Trying again costs a charge. The orbs as they stand now go above the button (how many are left, and the
         /// countdown to the next one); the price sits inside the button, as it does on every button that spends one.
         /// </summary>
@@ -584,8 +505,10 @@ namespace SignalHunter
                 rewardScroll = Vector2.zero;
             }
             if (Event.current.type == EventType.Layout)
-                CollectRewards(
+                RewardPresentation.Collect(
                     rewardRows,
+                    Progress,
+                    Catalog,
                     battle.LastResult == null ? null : RewardIds.Battle(battle.LastResult.encounterId)
                 );
             const float pad = ResultPad;
@@ -678,7 +601,7 @@ namespace SignalHunter
                 bw = width - pad * 2;
             bool none = scoreRows.Count == 0;
             bool allowed = session.Rules.CanStartHunt(round);
-            string blocked = allowed ? null : session.Rules.HuntRetryHint;
+            string blocked = allowed ? null : session.Presentation?.HuntRetryHint;
             bool hint = !string.IsNullOrEmpty(blocked);
             float height =
                 pad
@@ -750,11 +673,8 @@ namespace SignalHunter
             scoreRows.Clear();
             if (success && score != null)
             {
-                int quests = 0;
-                foreach (var quest in score.Quests)
-                    quests += quest.Experience;
                 scoreRows.Add(
-                    new ResultRow(null, Words.result.capture, "+" + (score.Experience - quests), mark: CozyIcon.Check)
+                    new ResultRow(null, Words.result.capture, "+" + score.CaptureExperience, mark: CozyIcon.Check)
                 );
                 foreach (var quest in score.Quests)
                     scoreRows.Add(
@@ -798,7 +718,7 @@ namespace SignalHunter
                         )
                     );
                 if (combatGrant.Changed)
-                    AppendLoot(scoreRows, combatGrant);
+                    RewardPresentation.AppendLoot(scoreRows, Catalog, combatGrant);
                 scoreRows.Add(
                     new ResultRow(
                         null,

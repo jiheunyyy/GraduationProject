@@ -59,17 +59,18 @@ try {
         $report = Get-Content -LiteralPath $reportPath -Raw -Encoding utf8 | ConvertFrom-Json
         $tests = @($report.results)
         # A report of other tests, or of no test at all, is not a pass.
-        if ($tests.Count -eq 0 -or @($tests | Where-Object { !$_.name.StartsWith($filter) }).Count -gt 0) {
+        if (@($tests | Where-Object { !$_.name.StartsWith($filter) }).Count -gt 0) {
             throw "The run did not report the tests of $Suite."
         }
-        $failed = 0
-        foreach ($test in $tests) {
+        foreach ($test in ($tests + $report.suiteFailures)) {
             $ok = $test.status -eq 'Passed'
             $results.Add([pscustomobject]@{pass=$pass;entry=$test.name;passed=$ok;status=$test.status;duration=$test.duration;message=$test.message;stackTrace=$test.stackTrace})
-            if ($ok) { Write-Host "PASS $pass : $($test.name)" } else { $failed++; Write-Host "FAIL $pass : $($test.name)`n$($test.message)" }
+            if ($ok) { Write-Host "PASS $pass : $($test.name)" } else { Write-Host "FAIL $pass : $($test.name)`n$($test.message)" }
         }
         Save
-        if ($failed -gt 0) { throw "Verification failed: $failed of $($tests.Count) tests of $Suite. Details: $logPath" }
+        if ($report.status -ne 'Passed' -or $report.failed -gt 0 -or $tests.Count -eq 0) {
+            throw "Verification failed: $Suite ended as '$($report.status)' with $($report.failed) failure(s) and $($tests.Count) test(s). Details: $logPath"
+        }
     }
     Write-Host "Completed $($results.Count) entries. Results: $logPath"
 } finally { Pop-Location }

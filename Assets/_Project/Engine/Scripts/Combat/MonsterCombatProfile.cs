@@ -367,9 +367,7 @@ namespace ArHunt
             var errors = new List<string>(ValidationErrors());
             if (errors.Count > 0)
                 throw new InvalidOperationException(string.Join("\n", errors));
-            // Copy nested values: asset edits affect the next battle only.
-            var copy = JsonUtility.FromJson<MonsterDefinitionData>(JsonUtility.ToJson(this));
-            return new BossBattleRules
+            return new BossBattleRules(parts, attacks ?? Array.Empty<MonsterAttackRule>())
             {
                 Counterattacks = counterattacks && !captured,
                 BossHealth = health,
@@ -383,16 +381,7 @@ namespace ArHunt
                 AttackSeconds = player.attackSeconds,
                 ResultSeconds = interruptedSeconds,
                 InterruptRestTurns = Mathf.Max(0, interruptRestTurns),
-                Parts = copy.parts,
-                Attacks = copy.attacks,
             };
-        }
-
-        [Serializable]
-        sealed class MonsterDefinitionData
-        {
-            public MonsterPartRule[] parts;
-            public MonsterAttackRule[] attacks;
         }
 
         public static string RelativePath(Transform t, Transform root)

@@ -425,7 +425,7 @@ public static class VerifySignalItems
             battle.Attack(BossPart.Miss);
             battle.Tick(10, DodgeDirection.Centre);
             Check(
-                battle.Phase == BattlePhase.BossTell && battle.CurrentAttack.id == "tell",
+                battle.Phase == BattlePhase.BossTell && battle.CurrentAttack.Id == "tell",
                 "Boss tells the identified attack"
             );
             await Until(() => app.Boss.LastAttackPresentationId == "tell");

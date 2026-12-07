@@ -228,7 +228,13 @@ public static class VerifySignalLootEquipment
 
     static BossBattle Battle(float reduction) =>
         new BossBattle(
-            new BossBattleRules
+            new BossBattleRules(
+                new[]
+                {
+                    new MonsterPartRule { part = BossPart.Body, multiplier = 1 },
+                },
+                new[] { new MonsterAttackRule { damage = 40 } }
+            )
             {
                 Counterattacks = true,
                 BossHealth = 1000,
@@ -237,11 +243,6 @@ public static class VerifySignalLootEquipment
                 MaximumCombo = 5,
                 AttackSeconds = .1f,
                 ResultSeconds = .1f,
-                Parts = new[]
-                {
-                    new MonsterPartRule { part = BossPart.Body, multiplier = 1 },
-                },
-                Attacks = new[] { new MonsterAttackRule { damage = 40 } },
             },
             1,
             new AttackSpellCatalog(new[] { new AttackSpell("p", "p", 1, HandSign.Rock) })
@@ -469,7 +470,7 @@ public static class VerifySignalLootEquipment
             battle.Add(HandSign.Rock);
             battle.Attack(BossPart.Body);
             battle.Tick(10, DodgeDirection.Left);
-            int expected = (int)Math.Round(battle.CurrentAttack.damage * .75, MidpointRounding.AwayFromZero);
+            int expected = (int)Math.Round(battle.CurrentAttack.Damage * .75, MidpointRounding.AwayFromZero);
             int hp = battle.PlayerHealth;
             battle.Tick(10, battle.BossDirection);
             Check(

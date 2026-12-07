@@ -659,7 +659,7 @@ namespace ArHunt
         {
             ClearAttackEffect();
             LastAttackPresentationId = null;
-            string id = Battle.CurrentAttack?.id;
+            string id = Battle.CurrentAttack?.Id;
             if (string.IsNullOrEmpty(id) || !monster || !boss)
                 return;
             MonsterAttackPresentation entry = null;
@@ -729,7 +729,7 @@ namespace ArHunt
         }
 
         public string RewardText =>
-            LastResult == null ? "" : app.Rules.BattleResultText(LastResult.encounterId) ?? "";
+            LastResult == null ? "" : app.Presentation?.BattleResultText(LastResult.encounterId) ?? "";
 
         /// <summary>Retry exists for a lost or unfinished boss fight; a won stage is cleared and the player returns to the stage list.</summary>
         public bool CanRetry =>
@@ -739,7 +739,7 @@ namespace ArHunt
             && Battle.Phase != BattlePhase.Won
             && app.Rules.CanRetryBoss;
 
-        public string RetryHint => app.Rules.BossRetryHint ?? "";
-        public string RetryText => app.Rules.BossRetryText ?? app.Text.common.retry;
+        public string RetryHint => app.Presentation?.BossRetryHint ?? "";
+        public string RetryText => app.Presentation?.RetryText ?? app.Text.common.retry;
     }
 }

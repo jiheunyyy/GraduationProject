@@ -28,7 +28,7 @@ namespace ArHunt.Core
     public sealed class RoundScore
     {
         public readonly bool Won;
-        public readonly int Capture;
+        public readonly int Capture, CaptureExperience;
         public readonly QuestProgress[] Quests;
         public readonly int Total,
             Experience;
@@ -40,7 +40,8 @@ namespace ArHunt.Core
             Capture = won ? capturePoints : 0;
             Quests = quests ?? Array.Empty<QuestProgress>();
             Total = Capture;
-            Experience = won ? captureExperience : 0;
+            CaptureExperience = won ? captureExperience : 0;
+            Experience = CaptureExperience;
             foreach (var q in Quests)
             {
                 Total += q.Points;

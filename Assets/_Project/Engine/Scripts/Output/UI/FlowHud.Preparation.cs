@@ -31,7 +31,7 @@ namespace ArHunt
                 DrawReadyStep(w, h);
             // The monster is chosen the moment the scan is confirmed, so what the product has to say about this
             // field (its floor, what lives on it) goes up then, under the steps, and stays until the hunt starts.
-            string note = step == 0 ? null : app.Rules.FieldNote;
+            string note = step == 0 ? null : app.Presentation?.FieldNote;
             if (!string.IsNullOrEmpty(note))
             {
                 float width = w - CozyGui.Margin * 2,
@@ -355,7 +355,7 @@ namespace ArHunt
             bool pointsAvailable = app.Rules.CanStartHunt(app.Round);
             if (!pointsAvailable)
             {
-                blocked = app.Rules.HuntRetryHint ?? T.common.cannotStart;
+                blocked = app.Presentation?.HuntRetryHint ?? T.common.cannotStart;
                 help = blocked;
             }
             float helpHeight = Mathf.Max(

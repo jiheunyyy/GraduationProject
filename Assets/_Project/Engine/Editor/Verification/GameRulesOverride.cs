@@ -22,16 +22,7 @@ namespace ArHunt.Editor
 
         public bool CanStartHunt(HuntRound round) => game.CanStartHunt(round);
 
-        public string HuntRetryHint => game.HuntRetryHint;
-        public string HuntRetryText => game.HuntRetryText;
-
         public HuntInventory HuntSupplies() => game.HuntSupplies();
-
-        public string FieldNote => game.FieldNote;
-
-        public string HuntResultText(string roundId) => game.HuntResultText(roundId);
-
-        public bool DebugToggleOffered => game.DebugToggleOffered;
 
         public PlayerBattleSettings PlayerRules(PlayerBattleSettings basis) => game.PlayerRules(basis);
 
@@ -44,9 +35,5 @@ namespace ArHunt.Editor
 
         public bool CameraSignsAllowed => game.CameraSignsAllowed;
         public bool CanRetryBoss => game.CanRetryBoss;
-        public string BossRetryHint => game.BossRetryHint;
-        public string BossRetryText => game.BossRetryText;
-
-        public string BattleResultText(string encounterId) => game.BattleResultText(encounterId);
     }
 }

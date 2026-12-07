@@ -147,16 +147,25 @@ namespace ArHunt
             readonly bool onDark,
                 inert;
 
-            internal ModeScope(bool onDark, bool inert)
+            readonly Event maskedInput;
+            readonly EventType previousType;
+
+            internal ModeScope(bool onDark, bool inert, Event maskedInput = null)
             {
                 this.onDark = onDark;
                 this.inert = inert;
+                this.maskedInput = maskedInput;
+                previousType = maskedInput?.type ?? EventType.Ignore;
+                if (maskedInput != null)
+                    maskedInput.type = EventType.Ignore;
             }
 
             public void Dispose()
             {
                 state.onDark = onDark;
                 state.inert = inert;
+                if (maskedInput != null)
+                    maskedInput.type = previousType;
             }
         }
 
@@ -784,7 +793,12 @@ namespace ArHunt
         /// </summary>
         public static ModeScope InertScope(bool inert)
         {
-            var scope = new ModeScope(state.onDark, state.inert);
+            // Unity's scroll views handle wheel and drag events independently of Clickable.
+            // Hide the event while drawing a covered layer and return it to the foreground.
+            var input = Event.current;
+            bool mask = inert && input != null && (input.isMouse || input.isScrollWheel
+                || input.type is EventType.TouchDown or EventType.TouchMove or EventType.TouchUp);
+            var scope = new ModeScope(state.onDark, state.inert, mask ? input : null);
             state.inert = inert;
             return scope;
         }

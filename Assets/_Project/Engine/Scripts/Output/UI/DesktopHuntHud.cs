@@ -140,7 +140,7 @@ namespace ArHunt
         void DrawResult(HuntSession app, HuntRound round)
         {
             var result = round.Result.Value;
-            string progress = app.Rules.HuntResultText(round.RoundId);
+            string progress = app.Presentation?.HuntResultText(round.RoundId);
             if (!string.IsNullOrEmpty(progress))
                 ScaledGui.Label(new Rect(Width * .5f - 230, 100, 460, 45), progress, 20);
             ScaledGui.Label(new Rect(28, 54, Width - 56, 42), round.Message, 22);
@@ -158,8 +158,8 @@ namespace ArHunt
             );
             GUI.enabled = app.Rules.CanStartHunt(round);
             string retryLabel = GUI.enabled
-                ? (app.Rules.HuntRetryText ?? "새 판 준비 [R]")
-                : (app.Rules.HuntRetryHint ?? app.Text.common.cannotStart);
+                ? (app.Presentation?.RetryText ?? "새 판 준비 [R]")
+                : (app.Presentation?.HuntRetryHint ?? app.Text.common.cannotStart);
             if (GUI.Button(new Rect(Width * .5f - 200, 425, 400, 45), retryLabel))
             {
                 app.Restart();

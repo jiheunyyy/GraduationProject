@@ -55,6 +55,52 @@ namespace ArHunt.Core
             rightWeight = 1;
     }
 
+    public sealed class BattlePart
+    {
+        public BossPart Part { get; }
+        public float Multiplier { get; }
+        public bool InterruptsAttack { get; }
+
+        internal BattlePart(MonsterPartRule source)
+        {
+            Part = source.part;
+            Multiplier = source.multiplier;
+            InterruptsAttack = source.interruptsAttack;
+        }
+    }
+
+    public sealed class BattleAttack
+    {
+        public string Id { get; }
+        public string ElementId { get; }
+        public string Name { get; }
+        public MonsterAttackKind Kind { get; }
+        public int Damage { get; }
+        public float Weight { get; }
+        public float TellSeconds { get; }
+        public float ResultSeconds { get; }
+        public float DodgeAngle { get; }
+        public float LeftWeight { get; }
+        public float CentreWeight { get; }
+        public float RightWeight { get; }
+
+        internal BattleAttack(MonsterAttackRule source)
+        {
+            Id = source.id;
+            ElementId = source.elementId;
+            Name = source.name;
+            Kind = source.kind;
+            Damage = source.damage;
+            Weight = source.weight;
+            TellSeconds = source.tellSeconds;
+            ResultSeconds = source.resultSeconds;
+            DodgeAngle = source.dodgeAngle;
+            LeftWeight = source.leftWeight;
+            CentreWeight = source.centreWeight;
+            RightWeight = source.rightWeight;
+        }
+    }
+
     // Runtime configuration, assembled from monster and player assets; not an Inspector authoring surface.
     [Serializable]
     public sealed class BossBattleRules
@@ -66,7 +112,11 @@ namespace ArHunt.Core
         public static bool ValidDuration(float value, float minimum) =>
             !float.IsNaN(value) && !float.IsInfinity(value) && value >= minimum;
 
-        public BossBattleRules() { }
+        public BossBattleRules(MonsterPartRule[] parts, MonsterAttackRule[] attacks)
+        {
+            Parts = Array.AsReadOnly(Array.ConvertAll(parts, part => new BattlePart(part)));
+            Attacks = Array.AsReadOnly(Array.ConvertAll(attacks, attack => new BattleAttack(attack)));
+        }
 
         /// <summary>
         /// A copy to change in its initializer: the values are set where the rules are made and read-only after
@@ -104,8 +154,8 @@ namespace ArHunt.Core
         public string ElementAttackBonusId { get; init; }
         public BattleElements Elements { get; init; } = BattleElements.Neutral;
         public int MaximumCombo { get; init; }
-        public IReadOnlyList<MonsterPartRule> Parts { get; init; }
-        public IReadOnlyList<MonsterAttackRule> Attacks { get; init; }
+        public IReadOnlyList<BattlePart> Parts { get; }
+        public IReadOnlyList<BattleAttack> Attacks { get; }
         public float AttackSeconds { get; init; }
         public float ResultSeconds { get; init; }
 

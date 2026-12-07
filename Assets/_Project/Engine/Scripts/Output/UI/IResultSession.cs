@@ -9,6 +9,7 @@ namespace ArHunt
     {
         UiText Text { get; }
         IGameFrontEnd FrontEnd { get; }
+        IGameHudPresentation Presentation { get; }
         IGameRules Rules { get; }
         HuntRound Round { get; }
         MonsterPortrait Portrait { get; }

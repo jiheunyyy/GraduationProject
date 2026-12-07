@@ -217,7 +217,16 @@ public static class VerifySignalElements
         string attackElement = null
     )
     {
-        var rules = new BossBattleRules
+        var rules = new BossBattleRules(
+            new[]
+            {
+                new MonsterPartRule { part = BossPart.Body, multiplier = part },
+            },
+            new[]
+            {
+                new MonsterAttackRule { damage = incoming, elementId = attackElement },
+            }
+        )
         {
             Elements = elements,
             Counterattacks = true,
@@ -227,14 +236,6 @@ public static class VerifySignalElements
             MaximumCombo = 5,
             AttackSeconds = .1f,
             ResultSeconds = .1f,
-            Parts = new[]
-            {
-                new MonsterPartRule { part = BossPart.Body, multiplier = part },
-            },
-            Attacks = new[]
-            {
-                new MonsterAttackRule { damage = incoming, elementId = attackElement },
-            },
         };
         var spell = new AttackSpell("test", "test", damage, SpellAcquisition.Level, 1, spellElement, HandSign.Rock);
         return new BossBattle(rules, 1, new AttackSpellCatalog(new[] { spell }));

@@ -448,6 +448,9 @@ public static class VerifySignalProgress
                         && product.Progress.Player.Data.bossStagesCleared == 1,
                     "Actual app tick recovers without reward"
                 );
+                product.TickProgress();
+                Check(product.catalog.startingRecipes.All(r => product.Progress.Player.Data.knownRecipeIds.Contains(r.id)),
+                    "The recovered model receives its starting recipes");
                 product.Progress = isolated;
                 string recoveredRound,
                     seenAt;
@@ -458,7 +461,7 @@ public static class VerifySignalProgress
                     app.BeginScanning();
                     app.Restart();
                     Check(
-                        !app.StartRound() && app.Rules.HuntRetryHint == product.StorageHint,
+                        !app.StartRound() && app.Presentation?.HuntRetryHint == product.StorageHint,
                         "Hunt start is locked while the save cannot be written"
                     );
                     Check(!product.BeginStage(1), "Boss entry is locked while the save cannot be written");
@@ -759,8 +762,11 @@ public static class VerifySignalProgress
             questData.experience = 23;
             var quests = new QuestSet(new[] { new Quest(questData.condition, data: questData) }, 1);
             var score = RoundScore.Compute(quests, new RoundEventLog(), true, settings.questDatabase);
+            var loss = RoundScore.Compute(quests, new RoundEventLog(), false, settings.questDatabase);
+            Check(loss.CaptureExperience == 0 && loss.Experience == loss.Quests.Sum(q => q.Experience),
+                "Lost rounds grant only earned quest experience");
             Check(
-                score.Experience == settings.questDatabase.captureExperience + 23,
+                score.CaptureExperience == settings.questDatabase.captureExperience && score.Experience == score.CaptureExperience + 23,
                 "Changed quest XP reaches settlement"
             );
         }
@@ -1101,6 +1107,7 @@ public static class VerifySignalProgress
                 UnityEngine.Object.DestroyImmediate(copy);
             }
         }
+        Reject(c => c.text = null, "Missing screen text rejected");
         var item = UnityEngine.Object.Instantiate(original.items.First(i => i.kind == ItemKind.Consumable));
         var recipe = UnityEngine.Object.Instantiate(original.recipes.First());
         try
