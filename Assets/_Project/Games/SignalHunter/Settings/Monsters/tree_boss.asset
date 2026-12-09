@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e647285294802da4eac330efcb41e86b, type: 3}
+  m_Name: tree_boss
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.MonsterDefinition
+  id: tree_boss
+  displayName: "\uC131\uB09C \uACE0\uBAA9"
+  prefab: {fileID: 189359709112965003, guid: aaf2c57de84e13c4c9a23d1f168e1e6d, type: 3}
+  portraitPrefab: {fileID: 189359709112965003, guid: aaf2c57de84e13c4c9a23d1f168e1e6d, type: 3}
+  portrait:
+    customFraming: 1
+    anchorPath: 
+    localOffset: {x: 0.006534815, y: 1.478208, z: 0}
+    cameraEuler: {x: 0, y: 180, z: 0}
+    halfHeight: 2.4302757
+    distance: 8.52052
+  huntProfile: {fileID: 0}
+  combatProfile: {fileID: 11400000, guid: 46d798fd82c82934fa8d57206862623e, type: 2}
+  experienceReward: 0
+  goldReward: 0

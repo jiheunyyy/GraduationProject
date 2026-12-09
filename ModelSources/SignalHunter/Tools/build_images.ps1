@@ -5,22 +5,57 @@ $iconsOut = Join-Path $Resources "SignalIcons"
 $uiOut = Join-Path $Resources "SignalUI"
 
 # ---- Icons: 32x32 cells cut from Shikashi's transparent sheet (column, row) ----
+# Not here: the six elements, the three tunics and the four wands. On this sheet each of those groups is one
+# picture in several colours, so build_soul_icons.ps1 takes them from 7Soul1's pack, a different picture each.
+# The lure bell, the level trophy and the three hand signs are drawn in build_pixel_art.py.
 $sheetPath = Get-ChildItem -LiteralPath (Join-Path $Packs "itch_shikashi-fantasy-icons-v2") -Recurse -Filter "#1 - Transparent Icons.png" | Select-Object -First 1
 $sheet = New-Object System.Drawing.Bitmap $sheetPath.FullName
 $icons = [ordered]@{
   fur = @(8,17); claw = @(9,17); leather_vest = @(6,7); slot_body = @(4,7)
   freeze = @(15,10); reveal = @(8,10); gold = @(7,12); lock = @(9,11)
-  element_fire = @(9,3); element_ice = @(11,21); element_lightning = @(2,3)
-  element_earth = @(13,3); element_wind = @(12,3); element_none = @(0,21)
+  # Materials: one from each hunt monster, one from each boss.
+  mushroom_cap = @(12,14); frost_crystal = @(4,17); spark_feather = @(10,17); ember_bud = @(1,12); fossil = @(13,16)
+  old_skull = @(0,0); ancient_branch = @(0,17); oni_horn = @(8,11); golem_ore = @(2,17)
+  # Crafted items: the body armour that is not a tunic.
+  spark_cape = @(14,7); skull_armor = @(7,7); golem_armor = @(5,7)
+  # Weapons: the staff, the goblin's club, and the empty weapon slot.
+  wood_staff = @(7,6); oni_club = @(13,5)
+  slot_weapon = @(0,5)
   menu_inventory = @(0,10); menu_codex = @(4,13); menu_crafting = @(4,4); menu_hunting = @(9,5); menu_home = @(3,4)
+  action_explore = @(12,13); action_boss = @(1,5); action_craft = @(4,10); menu_quest = @(8,13)
+  # Action charges: one orb each. charge_empty (a spent one) is made below from the AP orb without its colour.
+  charge_ap = @(3,18); charge_bp = @(0,18)
+  # Reward list: experience and a level up.
+  reward_exp = @(5,0); reward_level = @(0,2); reward_health = @(6,0)
+  # One per attack spell (spell_<id>): wind, lightning, earth, fire, ice, then the blows without an element.
+  "spell_ATK-001" = @(12,3); "spell_ATK-002" = @(6,2); "spell_ATK-003" = @(0,3); "spell_ATK-011" = @(15,3)
+  "spell_ATK-004" = @(8,0); "spell_ATK-012" = @(2,3)
+  "spell_ATK-005" = @(6,10); "spell_ATK-006" = @(13,3); "spell_ATK-008" = @(1,17)
+  "spell_ATK-007" = @(9,3); "spell_ATK-009" = @(14,12); "spell_ATK-010" = @(11,21)
+  "spell_ATK-013" = @(15,5); "spell_ATK-014" = @(4,5); "spell_ATK-015" = @(0,8); "spell_ATK-016" = @(11,5); "spell_ATK-017" = @(0,21)
+  "spell_ATK-018" = @(11,3); "spell_ATK-019" = @(5,5); "spell_ATK-020" = @(0,6); "spell_ATK-021" = @(7,5)
+}
+# No two pictures may be the same cell: every icon stands for one thing only.
+$seen = @{}
+foreach ($k in $icons.Keys) {
+  $cell = "$($icons[$k][0]),$($icons[$k][1])"
+  if ($seen.ContainsKey($cell)) { throw "$k and $($seen[$cell]) share icon cell $cell" }
+  $seen[$cell] = $k
 }
 foreach ($k in $icons.Keys) {
   $c = $icons[$k]
   $cell = $sheet.Clone((New-Object System.Drawing.Rectangle ($c[0] * 32), ($c[1] * 32), 32, 32), [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $cell.Save((Join-Path $iconsOut "$k.png"), [System.Drawing.Imaging.ImageFormat]::Png); $cell.Dispose()
 }
+$spent = $sheet.Clone((New-Object System.Drawing.Rectangle (3 * 32), (18 * 32), 32, 32), [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+for ($y = 0; $y -lt 32; $y++) { for ($x = 0; $x -lt 32; $x++) {
+  $p = $spent.GetPixel($x, $y); if ($p.A -eq 0) { continue }
+  $l = [int](.3 * $p.R + .59 * $p.G + .11 * $p.B); $l = [int][math]::Min(255, 96 + $l * .5)
+  $spent.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($p.A, $l, [int]($l * .97), [int]($l * .92)))
+} }
+$spent.Save((Join-Path $iconsOut "charge_empty.png"), [System.Drawing.Imaging.ImageFormat]::Png); $spent.Dispose()
 $sheet.Dispose()
-"icons: $($icons.Count)"
+"icons: $($icons.Count + 1)"
 
 # ---- UI: Crusenho Flat sprites, palette-swapped to wood/parchment and doubled ----
 $sprites = Get-ChildItem -LiteralPath (Join-Path $Packs "crusenho") -Recurse -Directory -Filter "Sprites" | Select-Object -First 1

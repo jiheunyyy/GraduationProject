@@ -1,0 +1,301 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb5aa7fd7b1831b4dae46de37a07b03a, type: 3}
+  m_Name: GameSettings
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.GameSettings
+  text: {fileID: 11400000, guid: 2d4cc4be1cb2fab45b5b6ed6274d8bc7, type: 2}
+  testBoss: {fileID: 11400000, guid: 95c3de40675301849a7505dc2711854d, type: 2}
+  huntTarget: {fileID: 11400000, guid: 25017d852f1f19241aa3eec185ced921, type: 2}
+  playerBattle:
+    health: 100
+    damageReductionPercent: 0
+    maximumCombo: 5
+    attackSeconds: 0.65
+    attackBonusPercent: 0
+    elementAttackBonusPercent: 0
+    elementAttackBonusId: 
+  attackSpells: {fileID: 11400000, guid: ae669f2010326a64cbcfeee08ff1f316, type: 2}
+  itemLoadout: {fileID: 11400000, guid: 93969fc417b882a4b8dc50680f502148, type: 2}
+  questDatabase: {fileID: 11400000, guid: 92159bbdfcabad94eb654ff3bfd68a5c, type: 2}
+  handRecognition: {fileID: 11400000, guid: 72215c8f62933ea4ba116ca371203c44, type: 2}
+  cellSize: 0.1
+  mergeHeightTolerance: 0.05
+  walkableDistance: 1
+  boundsMargin: 0.1
+  desktopFloorSize: {x: 6, y: 6}
+  desktopMaterialZones: 1
+  minimumObservationConfidence: 0.7
+  minimumArea: 3
+  recommendedScanArea: 12
+  maximumScanArea: 18
+  maximumAreaMargin: 0.3
+  requiredRouteCoverage: 0.8
+  materialSmoothingRadius: 0.3
+  holeAreaSteps:
+  - 3
+  - 6
+  - 9
+  - 12
+  - 15
+  holeSpacingFactor: 0.85
+  holeSpacingMinimum: 1
+  holeEdgeMarginMinimum: 0.1
+  holeCandidates: 24
+  holeTopCandidates: 3
+  holeSearchBudgetMs: 2
+  holeScoreTolerance: 0.05
+  holeSampleAttempts: 40
+  holeScoreWeights:
+    DirectionSpread: 1
+    RouteVariety: 1
+    LengthMix: 1
+    TrapLure: 1
+    SpaceUse: 1
+    Extras: 1
+  smallBoardObstacleLimit: 2
+  largeBoardObstacleLimit: 3
+  holeEdgeMargin: 0.3
+  holeSpacing: 2
+  otherHoleAvoidanceRadius: 0.4
+  holePlacementExclusionDiameter: 0.2
+  confirmationSeconds: 10
+  mobileFrameRate: 30
+  idleDepthInterval: 0.5
+  debugRefreshSeconds: 0.25
+  voiceSimilarity: 0.6
+  obstacleRadius: 0.3
+  obstacleMinimumHeight: 0.1
+  obstacleOutlineSearchRadius: 0.4
+  obstacleOutlineMinimumHeight: 0.06
+  obstacleOutlineSeconds: 0.5
+  arOcclusion: 0
+  handForeground: 1
+  handImageLongEdge: 448
+  handFrameInterval: 0.05
+  handIdleFrameInterval: 0.15
+  handForearm: 1
+  handMotionPrediction: 1
+  handEdgeRefine: 1
+  handEdgeSlack: 3
+  handMaskMaximumAge: 0.3
+  holeOcclusionLift: 0.015
+  arOcclusionDepthMode: 2
+  obstacleDepthConfidence: 128
+  obstacleSampleInterval: 0.15
+  obstacleMinimumDepth: 0.25
+  obstacleScanRange: 3
+  obstacleMaximumHeight: 1.2
+  obstacleConfidenceTimeTolerance: 0.03
+  obstacleCameraTimeTolerance: 0.1
+  obstaclePlayerExclusionRadius: 0.5
+  obstacleScanColumns: 80
+  obstacleScanRows: 60
+  obstacleClusterCell: 0.1
+  obstacleMaximumWidth: 0.8
+  obstacleMinimumSamples: 5
+  obstacleStableFrames: 3
+  obstacleMaximumCandidates: 24
+  obstacleMatchDistance: 0.25
+  obstacleHitGap: 0.4
+  obstacleExpirySeconds: 0.75
+  obstacleChangePersistSeconds: 1
+  obstacleChangeFraction: 0.75
+  obstacleChangeMinimumCells: 3
+  obstacleReferenceFrames: 5
+  flashUses: 2
+  flashRange: 2
+  flashCentralViewportSize: {x: 0.4, y: 0.4}
+  skipOpening: 0
+  torchPulseSeconds: 0.25
+  torchTestSeconds: 2
+  torchConfirmationTimeout: 1
+  screenFlashSeconds: 0.12
+  torchScreenOnly: 0
+  fieldLightingEnabled: 1
+  defaultLightIntensity: 1
+  shadowStrength: 0.85
+  biomesEnabled: 1
+  biomeDefinitions:
+  - {fileID: 11400000, guid: 5719881162e2510478d73932db10b8e2, type: 2}
+  - {fileID: 11400000, guid: 3959f95ce24893947be834ca81c6d443, type: 2}
+  - {fileID: 11400000, guid: 319d1e9975cf9384ab4c90c7708ec050, type: 2}
+  - {fileID: 11400000, guid: 5fad25ea23d3d5a409593fa09d74a4ad, type: 2}
+  biomeRegionMinimumArea: 2
+  biomeRegionMinimumShare: 0.4
+  biomeHoleMargin: 0.3
+  biomePatchGap: 0.3
+  biomePatchesPerRegion: 2
+  biomeMaximumPatches: 4
+  biomeCoverageShare: 0.35
+  biomeMinimumTraverseSeconds: 3
+  biomePatchTargetArea: 0.8
+  biomePatchAreaShare: 0.175
+  biomeMaximumPatchArea: 3
+  biomeMinimumWidthCells: 3
+  biomeStretchMinimum: 1.15
+  biomeStretchMaximum: 1.45
+  biomeNoiseWorldSize: 0.4
+  biomeNoiseStrength: 2.5
+  biomeRouteAttraction: 3
+  biomeSameTypeDistance: 0.5
+  biomeAttemptsPerPatch: 6
+  biomeRouteNear: 0.2
+  biomeRouteBand: 1
+  soundSwitchHoldSeconds: 0.4
+  biomeFeatherWidth: 0.02
+  biomeDecorations:
+    maximumTotal: 40
+    minimumSpacing: 0.3
+    footprintGap: 0.12
+  biomeSpeedAffectsPitch: 1
+  biomePitchMinimum: 0.85
+  biomePitchMaximum: 1.2
+  objectsEnabled: 1
+  objectDefinitions:
+  - {fileID: 11400000, guid: ac43a1c80f1e0bf418d00ee3cb73c6e0, type: 2}
+  - {fileID: 11400000, guid: 3dab6d79be18ea2409debcead5130864, type: 2}
+  - {fileID: 11400000, guid: d9c2bdff2cc99fe408badb3a0fbf2dfa, type: 2}
+  - {fileID: 11400000, guid: 494bb5802c7fc5e41950357a2f8093ec, type: 2}
+  - {fileID: 11400000, guid: 0e5e6e57575b118468d05df7a0a28667, type: 2}
+  - {fileID: 11400000, guid: 72f355ded61a17e4484d1947ad096e47, type: 2}
+  - {fileID: 11400000, guid: 90fce3dae0cb93945bc61898284316cc, type: 2}
+  - {fileID: 11400000, guid: 8ac5b813a647f08489b1e2a1c628aa8c, type: 2}
+  - {fileID: 11400000, guid: 3a198e82a6928ba4a8c663a3cedb5498, type: 2}
+  - {fileID: 11400000, guid: abe7854654dcdbe468f4372de1e42a43, type: 2}
+  objectAreaPerObject: 2
+  objectMaximum: 8
+  objectDoublePatchArea: 0.8
+  objectHoleMargin: 0.5
+  objectSpacing: 0.8
+  objectObstacleMargin: 0.6
+  objectRouteNear: 0.2
+  objectRouteFull: 0.5
+  objectRouteBand: 0.8
+  objectTouchRange: 0
+  objectRetapSeconds: 0.25
+  lureCueClip: {fileID: 8300000, guid: b1bb17050ca3bb648804a7ae2bca1cbc, type: 3}
+  lureCueVolume: 0.5
+  questsEnabled: 1
+  sensorsEnabled: 1
+  sensorLimit: 2
+  sensorEnterRadius: 0.35
+  sensorExitMargin: 0.1
+  sensorSpacing: 0.3
+  sensorVolume: 0.7
+  sensorClip: {fileID: 8300000, guid: b23e72502f75bae4c8f10c7241dbc63d, type: 3}
+  scareClip: {fileID: 8300000, guid: a7c893549cd46e0488503206d49a2a32, type: 3}
+  successClip: {fileID: 8300000, guid: 82b77332b3a7c1e46820fd93de2aea86, type: 3}
+  failureClip: {fileID: 8300000, guid: 71e28800124e4e14bae06b5afa9e5914, type: 3}
+  flashClip: {fileID: 8300000, guid: 56a95ed78eb2a414f87b91db7648fb30, type: 3}
+  uiVolume: 0.3
+  floorScanInterval: 0.2
+  floorScanColumns: 40
+  floorScanRows: 30
+  floorScanRange: 3
+  floorDepthConfidence: 192
+  floorFrameTolerance: 0.05
+  floorStableFrames: 2
+  floorFollowDelaySeconds: 8
+  floorScanExtent: 20
+  floorColorSpread: 0.15
+  virtualMaterialZones: 0
+  scanLookAroundSectors: 8
+  scanMaximumTurnDegreesPerSecond: 60
+  lowSaturationThreshold: 0.2
+  earthBrightnessThreshold: 0.42
+  brightnessDarkEnter: 0.18
+  brightnessDarkExit: 0.24
+  brightnessBrightEnter: 0.76
+  brightnessBrightExit: 0.7
+  grayWorldEnabled: 1
+  grayWorldGainMin: 0.6
+  grayWorldGainMax: 1.6
+  grayWorldUpdateRate: 0.1
+  blownHighlightValue: 0.95
+  blownHighlightSaturation: 0.08
+  brightnessConfidenceScale: 0.7
+  materialVoteWindow: 8
+  materialMinimumVotes: 3
+  materialTopShare: 0.6
+  materialMargin: 0.2
+  materialMinimumWeight: 1
+  darkWarningSeconds: 3
+  movementVolume: 0.35
+  audioNearDistance: 0.2
+  audioFarDistance: 3
+  audioFalloffPower: 3
+  audioMinimumGain: 0.05
+  audioCrossfadeSeconds: 0.3
+  hapticNearDistance: 0.2
+  hapticFarDistance: 3
+  maximumHapticAmplitude: 0.85
+  materials:
+  - material: 0
+    movementLoop: {fileID: 8300000, guid: 330536634a9271147a52fb44a9b96f6d, type: 3}
+    vibrationMilliseconds: 640000008c00000064000000a0000000i
+    vibrationAmplitudes:
+    - 0.25
+    - 0.55
+    - 0.25
+    - 0
+  - material: 1
+    movementLoop: {fileID: 8300000, guid: 34e5efbc159933140bb1bc72fe92014d, type: 3}
+    vibrationMilliseconds: 2d000000f0000000i
+    vibrationAmplitudes:
+    - 1
+    - 0
+  - material: 2
+    movementLoop: {fileID: 8300000, guid: 7ac7a93e933d0db4591beb40005dfa8d, type: 3}
+    vibrationMilliseconds: 1400000041000000190000005f00000012000000b4000000i
+    vibrationAmplitudes:
+    - 0.3
+    - 0
+    - 0.4
+    - 0
+    - 0.25
+    - 0
+  - material: 3
+    movementLoop: {fileID: 8300000, guid: 677da5f66972993468c20a452b588692, type: 3}
+    vibrationMilliseconds: b4000000dc000000i
+    vibrationAmplitudes:
+    - 0.65
+    - 0
+  - material: 4
+    movementLoop: {fileID: 8300000, guid: 7050b5110ff62bf44afab35de201183e, type: 3}
+    vibrationMilliseconds: 0c000000160000000c000000160000000c000000160000000c000000a0000000i
+    vibrationAmplitudes:
+    - 0.4
+    - 0
+    - 0.4
+    - 0
+    - 0.4
+    - 0
+    - 0.4
+    - 0
+  - material: 5
+    movementLoop: {fileID: 8300000, guid: 877e07ae9ac03ba439baf74c72589710, type: 3}
+    vibrationMilliseconds: 1900000046000000190000004600000019000000e6000000i
+    vibrationAmplitudes:
+    - 0.9
+    - 0
+    - 0.9
+    - 0
+    - 0.9
+    - 0
+  desktopMoveSpeed: 1.5
+  desktopEyeHeight: 1.2
+  desktopInitialPitch: 15
+  mouseSensitivity: 0.12
+  desktopReach: 7
+  undergroundAudioHeight: -0.08
+  holeVisualDiameter: 0.2
+  debugInitiallyVisible: 0

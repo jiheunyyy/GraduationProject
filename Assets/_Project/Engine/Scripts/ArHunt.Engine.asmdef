@@ -1,0 +1,19 @@
+{
+  "name": "ArHunt.Engine",
+  "rootNamespace": "ArHunt",
+  "references": [
+    "ArHunt.Core",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.ARSubsystems",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "Unity.Burst",
+    "UnityEngine.UI",
+    "Mediapipe.Runtime",
+    "Unity.XR.CoreUtils",
+    "SteamAudioUnity"
+  ]
+}

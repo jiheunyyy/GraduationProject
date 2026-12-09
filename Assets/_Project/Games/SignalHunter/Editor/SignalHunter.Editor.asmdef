@@ -1,0 +1,13 @@
+{
+  "name": "SignalHunter.Editor",
+  "rootNamespace": "SignalHunter.Editor",
+  "references": [
+    "ArHunt.Core",
+    "ArHunt.Engine",
+    "ArHunt.Engine.Editor",
+    "SignalHunter"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

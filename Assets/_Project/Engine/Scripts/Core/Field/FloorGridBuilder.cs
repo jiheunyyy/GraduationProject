@@ -1,0 +1,442 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ArHunt.Core
+{
+    /// <summary>Why a scan's observations could not be frozen into a board.</summary>
+    public enum FloorFreezeIssue
+    {
+        None,
+
+        /// <summary>The observed floor spans more than one board can hold.</summary>
+        TooScattered,
+    }
+
+    /// <summary>Mutable only while gathering observations; Freeze returns an independent immutable board.</summary>
+    public sealed class FloorGridBuilder
+    {
+        readonly Dictionary<Vector2Int, FloorCell> observations = new Dictionary<Vector2Int, FloorCell>();
+        readonly Dictionary<Vector2Int, MaterialVotes> votes = new Dictionary<Vector2Int, MaterialVotes>();
+        readonly float cellSize,
+            minimumObservationConfidence,
+            heightTolerance;
+        readonly MaterialVoteRule voteRule;
+
+        // The largest board: this many cells along either side, and this many in all.
+        const int MaximumSide = 256,
+            MaximumCells = 65536;
+        public int ObservedCount => observations.Count;
+        public float ObservedArea => ObservedCount * cellSize * cellSize;
+        public float CellSize => cellSize;
+
+        /// <summary>Preserve world-space sample heights when the board origin moves vertically.</summary>
+        public void RebaseHeight(float delta)
+        {
+            if (!Finite(delta))
+                throw new ArgumentOutOfRangeException(nameof(delta));
+            foreach (var key in new List<Vector2Int>(observations.Keys))
+            {
+                var c = observations[key];
+                observations[key] = new FloorCell(
+                    c.Observed,
+                    c.Walkable,
+                    c.Color,
+                    c.Height - delta,
+                    c.ObservationConfidence,
+                    c.ColorConfidence,
+                    c.Material,
+                    c.DirectMaterial,
+                    c.DirectConfidence,
+                    c.Source
+                );
+            }
+        }
+
+        /// <summary>Every collected cell, before any play-area clipping (scan feedback only).</summary>
+        public IEnumerable<Vector2Int> ObservedKeys => observations.Keys;
+        HashSet<Vector2Int> lockedArea;
+
+        /// <summary>True once the maximum area was reached: only the locked region is play area from then on.</summary>
+        public bool AreaLocked => lockedArea != null;
+        public string LastFreezeIssue { get; private set; }
+
+        /// <summary>Why the last Freeze gave no grid, for a screen to word (LastFreezeIssue is its trace).</summary>
+        public FloorFreezeIssue FreezeIssue { get; private set; }
+
+        // Only for selecting the play region: one missing cell may bridge evidence, but is never marked observed.
+        public HashSet<Vector2Int> MainObservedRegion()
+        {
+            var keys = new List<Vector2Int>(observations.Keys);
+            keys.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+            var unseen = new HashSet<Vector2Int>(keys);
+            var best = new HashSet<Vector2Int>();
+            var queue = new Queue<Vector2Int>();
+            foreach (var key in keys)
+            {
+                if (!unseen.Remove(key))
+                    continue;
+                var component = new HashSet<Vector2Int> { key };
+                queue.Enqueue(key);
+                while (queue.Count > 0)
+                {
+                    var p = queue.Dequeue();
+                    for (int z = -2; z <= 2; z++)
+                    for (int x = -2; x <= 2; x++)
+                    {
+                        if (x * x + z * z > 4)
+                            continue;
+                        var q = p + new Vector2Int(x, z);
+                        if (unseen.Remove(q))
+                        {
+                            component.Add(q);
+                            queue.Enqueue(q);
+                        }
+                    }
+                }
+                if (component.Count > best.Count)
+                    best = component;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Maximum-area rule: freeze the main observed region, widened by <paramref name="margin"/>
+        /// so gaps inside it and along its edge can still be filled. Cells observed later outside it stay out of play.
+        /// </summary>
+        public void LockArea(float margin, HashSet<Vector2Int> region = null)
+        {
+            if (lockedArea != null || observations.Count == 0)
+                return;
+            if (!Finite(margin) || margin < 0)
+                throw new ArgumentOutOfRangeException(nameof(margin));
+            region = region ?? MainObservedRegion();
+            if (region.Count == 0)
+                return;
+            int reach = Mathf.CeilToInt(margin / cellSize);
+            lockedArea = new HashSet<Vector2Int>();
+            foreach (var key in region)
+                for (int z = -reach; z <= reach; z++)
+                for (int x = -reach; x <= reach; x++)
+                    if (x * x + z * z <= reach * reach)
+                        lockedArea.Add(new Vector2Int(key.x + x, key.y + z));
+            // Fill enclosed holes in the admission mask only. They still need real observations before counting as floor.
+            var min = new Vector2Int(int.MaxValue, int.MaxValue);
+            var max = new Vector2Int(int.MinValue, int.MinValue);
+            foreach (var p in lockedArea)
+            {
+                min = Vector2Int.Min(min, p);
+                max = Vector2Int.Max(max, p);
+            }
+            min -= Vector2Int.one;
+            max += Vector2Int.one;
+            if ((long)(max.x - min.x + 1) * (max.y - min.y + 1) > MaximumCells)
+                return;
+            var outside = new HashSet<Vector2Int> { min };
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(min);
+            var directions = new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                foreach (var d in directions)
+                {
+                    var q = p + d;
+                    if (
+                        q.x < min.x
+                        || q.y < min.y
+                        || q.x > max.x
+                        || q.y > max.y
+                        || lockedArea.Contains(q)
+                        || !outside.Add(q)
+                    )
+                        continue;
+                    queue.Enqueue(q);
+                }
+            }
+            for (int z = min.y; z <= max.y; z++)
+            for (int x = min.x; x <= max.x; x++)
+                if (!outside.Contains(new Vector2Int(x, z)))
+                    lockedArea.Add(new Vector2Int(x, z));
+        }
+
+        /// <summary>Whether a collected cell belongs to the play area (inside the locked region once there is one).</summary>
+        public bool InPlay(Vector2Int key) => lockedArea == null || lockedArea.Contains(key);
+
+        public FloorGridBuilder(
+            float cellSize,
+            float minimumObservationConfidence = 0.7f,
+            float heightTolerance = 0.05f,
+            MaterialVoteRule? voteRule = null
+        )
+        {
+            if (!Finite(cellSize) || cellSize <= 0 || !Finite(heightTolerance) || heightTolerance < 0)
+                throw new ArgumentOutOfRangeException(nameof(cellSize));
+            this.cellSize = cellSize;
+            this.minimumObservationConfidence = minimumObservationConfidence;
+            this.heightTolerance = heightTolerance;
+            this.voteRule = voteRule ?? MaterialVoteRule.Default;
+        }
+
+        /// <summary>Drop every material vote (a colour-correction setting changed mid-scan); shape observations stay.</summary>
+        public void ClearVotes()
+        {
+            votes.Clear();
+            var keys = new List<Vector2Int>(observations.Keys);
+            foreach (var key in keys)
+                observations[key] = observations[key].WithDirect(null, 0);
+        }
+
+        /// <summary>Top two materials of a cell's vote window (diagnostics); null first when the cell has no votes.</summary>
+        public (FloorMaterial? first, float firstShare, FloorMaterial? second, float secondShare, int votes) TopVotes(
+            Vector2Int key
+        )
+        {
+            if (!votes.TryGetValue(key, out var v))
+                return (null, 0, null, 0, 0);
+            var top = v.Top();
+            return (top.first, top.firstShare, top.second, top.secondShare, v.Count);
+        }
+
+        public Vector2Int Key(Vector3 boardPoint) =>
+            new Vector2Int(Mathf.FloorToInt(boardPoint.x / cellSize), Mathf.FloorToInt(boardPoint.z / cellSize));
+
+        /// <summary>
+        /// Records floor evidence at a point and, when a material is given, casts one vote for it. The caller must
+        /// supply evidence of visible floor; a plane polygon alone is never an observation. Colour never decides whether
+        /// the point is floor: a sample whose colour was unusable still arrives here with material null.
+        /// Returns true when the stored cell changed (shape or confirmed material), i.e. the board needs rebuilding.
+        /// </summary>
+        public bool Observe(
+            Vector3 boardPoint,
+            Color color,
+            float observationConfidence,
+            float colorConfidence,
+            FloorMaterial? material = FloorMaterial.Earth,
+            float materialConfidence = 1
+        )
+        {
+            if (
+                !Finite(boardPoint.x)
+                || !Finite(boardPoint.y)
+                || !Finite(boardPoint.z)
+                || !Finite(observationConfidence)
+                || !Finite(colorConfidence)
+                || observationConfidence < minimumObservationConfidence
+                || Mathf.Abs(boardPoint.y) > heightTolerance
+            )
+                return false;
+            var key = Key(boardPoint);
+            bool changed = false;
+            observations.TryGetValue(key, out var existing);
+            // Shape: keep the better-attested sample; camera values jitter every frame, so sub-noise differences are not changes.
+            bool better =
+                !existing.Observed
+                || Mathf.Min(existing.ObservationConfidence, existing.ColorConfidence)
+                    <= Mathf.Min(observationConfidence, colorConfidence);
+            bool same =
+                existing.Observed
+                && Mathf.Abs(existing.Color.r - color.r) < .01f
+                && Mathf.Abs(existing.Color.g - color.g) < .01f
+                && Mathf.Abs(existing.Color.b - color.b) < .01f
+                && Mathf.Abs(existing.Height - boardPoint.y) < .005f
+                && Mathf.Abs(existing.ObservationConfidence - Mathf.Clamp01(observationConfidence)) < .01f
+                && Mathf.Abs(existing.ColorConfidence - Mathf.Clamp01(colorConfidence)) < .01f;
+            if (better && !same)
+            {
+                existing = new FloorCell(
+                    true,
+                    true,
+                    color,
+                    boardPoint.y,
+                    Mathf.Clamp01(observationConfidence),
+                    Mathf.Clamp01(colorConfidence),
+                    existing.DirectMaterial ?? FloorMaterial.Earth,
+                    existing.DirectMaterial,
+                    existing.DirectConfidence,
+                    existing.Observed ? existing.Source : MaterialSource.Unknown
+                );
+                observations[key] = existing;
+                changed = true;
+            }
+            else if (!existing.Observed)
+                return false;
+            // Vote: only a usable colour votes; the decision changes the cell only when it actually differs.
+            if (material.HasValue && Finite(materialConfidence) && materialConfidence > 0)
+            {
+                if (!votes.TryGetValue(key, out var v))
+                    votes[key] = v = new MaterialVotes(voteRule.Window);
+                v.Add(material.Value, materialConfidence);
+                var decided = v.Decide(voteRule, out float confidence);
+                if (decided != existing.DirectMaterial || Mathf.Abs(confidence - existing.DirectConfidence) > .02f)
+                {
+                    observations[key] = existing.WithDirect(decided, confidence);
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        /// <summary>How many scanned cells stand at each vote outcome (indexed by VoteOutcome): why cells are left undecided.</summary>
+        public int[] VoteSummary()
+        {
+            var summary = new int[Enum.GetValues(typeof(VoteOutcome)).Length];
+            foreach (var pair in observations)
+            {
+                if (!InPlay(pair.Key))
+                    continue;
+                var outcome =
+                    pair.Value.DirectMaterial.HasValue ? VoteOutcome.Decided
+                    : !votes.TryGetValue(pair.Key, out var v) || v.Count == 0 ? VoteOutcome.NoVote
+                    : v.Outcome(voteRule);
+                // A decision is taken when a vote arrives; a cell marked undecided whose votes now pass counts as decided.
+                summary[(int)outcome]++;
+            }
+            return summary;
+        }
+
+        static readonly Vector2Int[] EightNeighbours =
+        {
+            new Vector2Int(-1, -1),
+            new Vector2Int(0, -1),
+            new Vector2Int(1, -1),
+            new Vector2Int(-1, 0),
+            new Vector2Int(1, 0),
+            new Vector2Int(-1, 1),
+            new Vector2Int(0, 1),
+            new Vector2Int(1, 1),
+        };
+
+        /// <summary>
+        /// The depth samples are a sparse grid, so a scanned floor shows one- and two-cell gaps. A gap cell with at
+        /// least 5 of its 8 neighbours scanned is floor too: it takes their average colour, height and confidence
+        /// and their most common confirmed material (no direct classification of its own: Interpolated). Two passes
+        /// close two-cell gaps; open edges are not extended. The raw observations are untouched.
+        /// </summary>
+        void FillGaps(Dictionary<Vector2Int, FloorCell> cells, int passes = 2)
+        {
+            var counts = new int[FloorMaterials.Count];
+            for (int pass = 0; pass < passes; pass++)
+            {
+                var added = new Dictionary<Vector2Int, FloorCell>();
+                foreach (var key in cells.Keys)
+                foreach (var offset in EightNeighbours)
+                {
+                    var gap = key + offset;
+                    if (cells.ContainsKey(gap) || added.ContainsKey(gap) || !InPlay(gap))
+                        continue;
+                    int around = 0,
+                        known = 0;
+                    Color color = Color.clear;
+                    float height = 0,
+                        observation = 0,
+                        colour = 0;
+                    Array.Clear(counts, 0, counts.Length);
+                    foreach (var o in EightNeighbours)
+                    {
+                        if (!cells.TryGetValue(gap + o, out var n))
+                            continue;
+                        around++;
+                        color += n.Color;
+                        height += n.Height;
+                        observation += n.ObservationConfidence;
+                        colour += n.ColorConfidence;
+                        if (n.DirectMaterial.HasValue)
+                        {
+                            counts[(int)n.DirectMaterial.Value]++;
+                            known++;
+                        }
+                    }
+                    if (around < 5)
+                        continue;
+                    int material = 0;
+                    for (int m = 1; m < counts.Length; m++)
+                        if (counts[m] > counts[material])
+                            material = m;
+                    added[gap] = new FloorCell(
+                        true,
+                        true,
+                        color / around,
+                        height / around,
+                        observation / around,
+                        colour / around,
+                        known > 0 ? (FloorMaterial)material : FloorMaterial.Earth,
+                        null,
+                        0,
+                        known > 0 ? MaterialSource.Interpolated : MaterialSource.Unknown
+                    );
+                }
+                if (added.Count == 0)
+                    break;
+                foreach (var pair in added)
+                    cells[pair.Key] = pair.Value;
+            }
+        }
+
+        public FloorGrid Freeze(float walkableDistance, float extraBoundsMargin = 0.1f)
+        {
+            LastFreezeIssue = null;
+            FreezeIssue = FloorFreezeIssue.None;
+            if (observations.Count == 0)
+                throw new InvalidOperationException("At least one reliable floor observation is required.");
+            if (
+                !Finite(walkableDistance)
+                || walkableDistance < 0
+                || !Finite(extraBoundsMargin)
+                || extraBoundsMargin < 0
+            )
+                throw new ArgumentOutOfRangeException(nameof(walkableDistance));
+            var accepted = new Dictionary<Vector2Int, FloorCell>();
+            foreach (var pair in observations)
+                if (InPlay(pair.Key))
+                    accepted.Add(pair.Key, pair.Value);
+            if (accepted.Count == 0)
+                return null;
+            FillGaps(accepted);
+            var min = new Vector2Int(int.MaxValue, int.MaxValue);
+            var max = new Vector2Int(int.MinValue, int.MinValue);
+            foreach (var key in accepted.Keys)
+            {
+                min = Vector2Int.Min(min, key);
+                max = Vector2Int.Max(max, key);
+            }
+            int padding = Mathf.CeilToInt((walkableDistance + extraBoundsMargin) / cellSize);
+            min -= Vector2Int.one * padding;
+            max += Vector2Int.one * padding;
+            int width = checked(max.x - min.x + 1),
+                depth = checked(max.y - min.y + 1);
+            if (width > MaximumSide || depth > MaximumSide || (long)width * depth > MaximumCells)
+            {
+                LastFreezeIssue = "바닥이 너무 넓게 흩어져 있어요. 한 구역에서 다시 스캔해 주세요.";
+                FreezeIssue = FloorFreezeIssue.TooScattered;
+                return null;
+            }
+            var cells = new FloorCell[checked(width * depth)];
+            for (int i = 0; i < cells.Length; i++)
+                cells[i] = new FloorCell(false, false, Color.clear, 0, 0, 0, FloorMaterial.Earth);
+            foreach (var pair in accepted)
+                cells[(pair.Key.y - min.y) * width + pair.Key.x - min.x] = pair.Value;
+            int reach = Mathf.CeilToInt(walkableDistance / cellSize);
+            float distanceSquared = walkableDistance * walkableDistance + 0.000001f;
+            foreach (var key in accepted.Keys)
+                for (int z = -reach; z <= reach; z++)
+                for (int x = -reach; x <= reach; x++)
+                {
+                    // True horizontal distance between cell centres, not a square or a count of grid steps.
+                    if ((x * x + z * z) * cellSize * cellSize > distanceSquared)
+                        continue;
+                    // The movement halo stays inside the play area too, so the mole never leaves it.
+                    if (!InPlay(new Vector2Int(key.x + x, key.y + z)))
+                        continue;
+                    int index = (key.y + z - min.y) * width + key.x + x - min.x;
+                    var cell = cells[index];
+                    cells[index] = cell.Observed
+                        ? cell.WithWalkable()
+                        : new FloorCell(false, true, Color.clear, 0, 0, 0, FloorMaterial.Earth);
+                }
+            return new FloorGrid(cellSize, min, width, depth, cells, accepted.Count);
+        }
+
+        static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+}

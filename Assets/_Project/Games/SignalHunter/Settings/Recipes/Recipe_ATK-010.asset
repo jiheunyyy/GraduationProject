@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: Recipe_ATK-010
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.RecipeDefinition
+  id: ATK-010_recipe
+  displayName: "\uC11C\uB9AC \uD3ED\uD48D \uC81C\uC791\uBC95"
+  description: 
+  icon: {fileID: 21300000, guid: 8ac50b391391eb842a5c34f51e2c5524, type: 3}
+  resultSpell: {fileID: 11400000, guid: 166a080629865de4d8b9e11e50213366, type: 2}
+  resultItem: {fileID: 0}
+  resultAmount: 1
+  goldCost: 260
+  ingredients:
+  - material: {fileID: 11400000, guid: c4b11eff346a7d648a01a5b348b5682c, type: 2}
+    amount: 4
+  - material: {fileID: 11400000, guid: 81125aa5e196c464caae5580b054eacf, type: 2}
+    amount: 6

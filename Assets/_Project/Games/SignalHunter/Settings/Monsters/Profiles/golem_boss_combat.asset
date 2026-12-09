@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4e0ebef9fff2984b826506e9259b7b7, type: 3}
+  m_Name: golem_boss_combat
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.MonsterCombatProfile
+  counterattacks: 1
+  prefab: {fileID: 4790500633778879756, guid: 8e4c49b616d68734db992734202ae1af, type: 3}
+  health: 800
+  height: 1.7
+  spawnDistance: 3.6
+  cameraHeightOffset: 1.2
+  parts:
+  - part: 1
+    multiplier: 2
+    interruptsAttack: 0
+  - part: 2
+    multiplier: 1
+    interruptsAttack: 0
+  - part: 3
+    multiplier: 0.7
+    interruptsAttack: 1
+  - part: 4
+    multiplier: 0.5
+    interruptsAttack: 1
+  surfaces:
+  - rendererPath: Model/Golem
+    part: 2
+    splitHead: 1
+    boneParts:
+    - bone: Hand.L
+      part: 3
+    - bone: Hand.R
+      part: 3
+    - bone: Foot.L
+      part: 4
+    - bone: Foot.R
+      part: 4
+  headHeightFraction: 0.65
+  attacks:
+  - id: quick
+    elementId: 
+    name: "\uC8FC\uBA39 \uD718\uB450\uB974\uAE30"
+    kind: 0
+    damage: 55
+    weight: 2
+    tellSeconds: 3
+    resultSeconds: 0.9
+    dodgeAngle: 15
+    leftWeight: 1
+    centreWeight: 1
+    rightWeight: 1
+  - id: slam
+    elementId: 
+    name: "\uB0B4\uB824\uCC0D\uAE30"
+    kind: 0
+    damage: 110
+    weight: 1
+    tellSeconds: 3
+    resultSeconds: 1.3
+    dodgeAngle: 20
+    leftWeight: 2
+    centreWeight: 0.5
+    rightWeight: 2
+  attackPresentations:
+  - attackId: quick
+    animationTrigger: Attack
+    effectPrefab: {fileID: 0}
+    sound: {fileID: 0}
+  - attackId: slam
+    animationTrigger: Attack
+    effectPrefab: {fileID: 0}
+    sound: {fileID: 0}
+  interruptedSeconds: 1.1
+  interruptRestTurns: 1
+  movement:
+    animation: 2
+    enabled: 1
+    translation: {x: 0.24, y: 0.025, z: 0.07}
+    translationSpeed: {x: 1.2, y: 3, z: 0.8}
+    rotation: {x: 0, y: 7, z: 2}
+    rotationSpeed: {x: 0, y: 0.9, z: 1.5}
+    armRotation: {x: 12, y: 0, z: 8}
+    armSpeed: {x: 2.8, y: 0, z: 2}
+    leftArmPath: 
+    rightArmPath: 
+    useMoleRestPose: 0
+    pinPath: Model/Golem Skeleton/Root/Hips
+    pinRise: 0.2
+  hitColor: {r: 1, g: 0.3, b: 0.2, a: 1}
+  hitFlashSeconds: 0.22
+  surfaceRefreshSeconds: 0.1

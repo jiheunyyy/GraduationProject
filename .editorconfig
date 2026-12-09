@@ -1,0 +1,10 @@
+# Layout rules for the project's own C# (Assets/_Project and Tools).
+# The code is formatted with CSharpier, which reads the indentation and line length from here:
+#   csharpier format Assets/_Project Tools
+# Third-party code is left as its authors wrote it; see .csharpierignore.
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+max_line_length = 120

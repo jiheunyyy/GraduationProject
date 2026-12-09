@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4e0ebef9fff2984b826506e9259b7b7, type: 3}
+  m_Name: ember_mole_combat
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.MonsterCombatProfile
+  counterattacks: 0
+  prefab: {fileID: 3736592727962639448, guid: 40647676c1f917041b035607548448a4, type: 3}
+  health: 30
+  height: 0.5
+  spawnDistance: 2
+  cameraHeightOffset: 1.2
+  parts:
+  - part: 1
+    multiplier: 2
+    interruptsAttack: 0
+  - part: 2
+    multiplier: 1
+    interruptsAttack: 0
+  - part: 3
+    multiplier: 0.7
+    interruptsAttack: 0
+  - part: 4
+    multiplier: 0.5
+    interruptsAttack: 0
+  surfaces:
+  - rendererPath: Model/ROSEHIPS/geo_Rosehip
+    part: 2
+    splitHead: 1
+  headHeightFraction: 0.65
+  attacks: []
+  attackPresentations: []
+  interruptedSeconds: 1.1
+  movement:
+    animation: 2
+    enabled: 0
+    translation: {x: 0.24, y: 0.025, z: 0.07}
+    translationSpeed: {x: 1.2, y: 3, z: 0.8}
+    rotation: {x: 0, y: 7, z: 2}
+    rotationSpeed: {x: 0, y: 0.9, z: 1.5}
+    armRotation: {x: 12, y: 0, z: 8}
+    armSpeed: {x: 2.8, y: 0, z: 2}
+    leftArmPath: 
+    rightArmPath: 
+    useMoleRestPose: 0
+  hitColor: {r: 1, g: 0.3, b: 0.2, a: 1}
+  hitFlashSeconds: 0.22
+  surfaceRefreshSeconds: 0.1

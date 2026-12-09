@@ -1,337 +1,367 @@
 using System;
-using System.Linq;
 using System.Collections.Generic;
-using MoleHunt.Prototype;
-using MoleHunt.Prototype.Core;
+using System.Linq;
+using ArHunt;
+using ArHunt.Core;
 using UnityEngine;
+
 namespace SignalHunter
 {
     public sealed partial class SignalHunterApp
     {
         public SignalHunterCatalog catalog;
-        public ProgressStore Progress {get;private set;}
-        public bool VerificationMode {get;set;}
-        float retryAt;Vector2 listScroll;
-        string notice="";
-        RecipeDefinition selectedRecipe;
-        // The hunt reward of a captured round waits for its battle: only a won battle makes the hunt a success.
-        string pendingRoundId,pendingRoundMonster;int pendingRoundExperience;
-        // In this game the word that startles a monster is a spell the hunter shouts.
-        static readonly Dictionary<string,string> wording=new Dictionary<string,string>
-        {
-            {"말해 보세요","주문을 외쳐 보세요"},
-            {"음성을 입력받고 있어요","주문을 듣고 있어요"},
-            {"알아듣지 못했어요. 등록할 말을 다시 말해 주세요.","주문이 잘 안 들렸어요. 다시 외쳐 주세요."},
-            {"놀래킬 말을 한 번 말해 주세요.","몬스터를 놀라게 할 주문을 외쳐 주세요."},
-            {"몰이에 사용할 말을 등록해요.","몬스터를 놀라게 할 주문을 만들어요."},
-            {"단어 칸을 누르면 다시 시험해요","주문 칸을 누르면 다시 시험해요"},
-            {"단어 칸을 누르면 5초 동안 시험해요","주문 칸을 누르면 5초 동안 시험해요"},
-            {"쓸 수 있는 아이템이 없어요","쓸 수 있는 아이템이 없어요.\n제작대에서 멈추기·위치 공개를 만들 수 있어요."},
-        };
-        const string StorageHint="저장 복구 대기 · 잠시 후 다시 시도";
-        readonly Dictionary<string,MolePortrait> previews=new Dictionary<string,MolePortrait>();
-        void ClearPreviews(){foreach(var p in previews.Values)if(p){p.gameObject.SetActive(false);Destroy(p.gameObject);}previews.Clear();}
-        Texture Preview(MonsterDefinition monster)
-        {
-            if(!previews.TryGetValue(monster.id,out var portrait))
-            {var go=new GameObject("Codex portrait");go.transform.SetParent(transform,false);go.transform.position=new Vector3(0,-1000-100*previews.Count,0);portrait=go.AddComponent<MolePortrait>();portrait.Initialize(monster.Portrait,monster.portrait,false);portrait.Calm=true;previews.Add(monster.id,portrait);}
-            return portrait.Use();
-        }
-        static long Now=>DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        public ProgressStore Progress { get; internal set; }
+        internal float retryAt;
+
+        public EncounterRewards Rewards { get; private set; }
+
+        /// <summary>This game's screen text (the catalog names the asset).</summary>
+        internal SignalText Words => catalog.text;
+        internal string StorageHint => Words.progress.storageBusy;
+
+        internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
         void InitializeProgress()
         {
-            if(!catalog)throw new InvalidOperationException("Signal Hunter catalog required");
+            if (!catalog)
+                throw new InvalidOperationException("Signal Hunter catalog required");
             catalog.Validate(session.settings);
-            foreach(var warning in catalog.ValidationWarnings())Debug.LogWarning(warning,catalog);
-            Progress=new ProgressStore(identity.StorageDirectory,catalog.levelThresholds,catalog.baseHealth,catalog.healthPerLevel);
-            var fallback=session.settings.huntTarget;FallbackMonster=fallback;
-            session.SelectMonster=(grid,seed)=>VerificationMode?null:catalog.Select(grid,seed,fallback);
-            session.PlayerRules=EquippedPlayerRules;
-            session.BattleDrops=(monster,stage)=>VerificationMode?LootTable.Empty:catalog.DropsFor(monster.id,stage);
-            session.BattleElementRules=(monster,stage)=>VerificationMode?BattleElements.Neutral:catalog.BattleElementsFor(monster.id,stage,Progress.Player.Data.inventory);
-            session.SpellAvailable=spell=>VerificationMode || spell.Available(Progress.Player.Level,Progress.Player.Data.craftedSpellIds);
-            session.BattleResultText=id=>RewardText("battle:"+id);
-            session.HuntResultText=id=>RewardText("round:"+id);
-            // Spending is locked while the save cannot be written (unreadable, future version, pending writes):
-            // a fresh in-memory profile would otherwise hand out the full budget again (see ProgressStore.CanSpend).
-            session.CanRetryBoss=()=>{Progress.Player.Data.bossCharges.Refresh(Now);return VerificationMode||(Progress.CanSpend&&(!catalog.chargesEnabled||Progress.Player.Data.bossCharges.current>0));};
-            session.BossRetryHint=()=>!Progress.CanSpend?StorageHint:ChargeHint(Progress.Player.Data.bossCharges,"BP");
-            session.HuntRetryHint=()=>!Progress.CanSpend?StorageHint:ChargeHint(Progress.Player.Data.explorationCharges,"AP");
-            session.HuntRetryText=()=>catalog.chargesEnabled?"다시 도전 · AP 1":"다시 도전";
-            session.BossRetryText=()=>catalog.chargesEnabled?"다시 도전 · BP 1":"다시 도전";
-            session.BossRestarted=id=>{if(catalog.chargesEnabled)Apply("bossSpend:"+id,ProgressEventKind.BossSpend);};
-            session.CanStartHunt=round=>
-            {Progress.Player.Data.explorationCharges.Refresh(Now);return VerificationMode||(Progress.CanSpend&&(!catalog.chargesEnabled||Progress.Player.Data.explorationCharges.current>0));};
-            session.HuntStarted+=OnHuntStarted;
-            session.ExperienceRewardReady+=OnRoundReward;
-            session.CapturedBattleUnavailable+=OnCapturedBattleUnavailable;
-            session.HuntInventorySource=()=>VerificationMode?null:HuntSupplies();
-            session.HuntItemUsed+=OnHuntItemUsed;
-            session.ExtraCredits="시그널 헌터 글꼴: Mushsooni - 물마루 (SIL OFL 1.1)\n배경: CraftPix.net - Simple Nature Pixel Background (OGA-BY 3.0, 세로 화면용으로 재배치)\nUI: Crusenho - Complete UI Essential Pack (CC BY 4.0, 색 변경·확대)\n아이콘: Matt Firth (shikashipx) - Shikashi's Fantasy Icons Pack, game-icons.net 도안 기반 (CC BY 4.0)\n효과음: Nathan Gibson - Universal UI Soundpack (CC BY 4.0, 편집), Little Robot Sound Factory - Fantasy Sound Effects Library (CC BY 3.0), artisticdude - Inventory Sound Effects (CC BY 3.0, 편집)\n음악: RandomMind - Medieval: The Old Tower Inn (CC0)";
-            session.Wording=text=>wording.TryGetValue(text,out var replaced)?replaced:null;
-            EnsureStartingRecipes();
+            foreach (var warning in catalog.ValidationWarnings())
+                Debug.LogWarning(warning, catalog);
+            Progress = new ProgressStore(
+                GameIdentity.StorageOf(session.gameIdentity),
+                catalog.levelThresholds,
+                catalog.baseHealth,
+                catalog.healthPerLevel,
+                catalog.Charges
+            );
+            Rewards = new EncounterRewards(RecordProgress);
+            var fallback = session.settings.huntTarget;
+            FallbackMonster = fallback;
+            // What the session asks of the game, it asks of these rules (see SignalHunterRules).
+            session.Rules = rules = new SignalHunterRules(this);
+            session.BossRestarted += OnBossRestarted;
+            session.HuntStarted += OnHuntStarted;
+            session.Settlement.ExperienceRewardReady += OnRoundReward;
+            session.Capture.Unavailable += OnCapturedBattleUnavailable;
+            session.Capture.Hold = fade.HoldCapture;
+            session.HuntItemUsed += OnHuntItemUsed;
+            session.HuntAbandoned += OnHuntAbandoned;
+            EnsureStartingKit();
         }
-        /// <summary>The hunt's inventory is the player's own: every owned consumable with a hunt effect, at its
-        /// owned quantity. Materials and equipment are not usable in a hunt and are not listed.</summary>
-        public HuntInventory HuntSupplies()
-        {
-            var owned=Progress.Player.Data.inventory.items;
-            var usable=catalog.items.Where(i=>i&&i.kind==ItemKind.Consumable&&i.consumable&&(owned.Find(s=>s.id==i.id)?.quantity??0)>0).ToArray();
-            var inventory=new HuntInventory(usable.Select(i=>{var d=i.consumable.Snapshot();return new HuntItemDefinition(i.id,i.displayName,d.Description,d.Effect,d.Duration);}));
-            foreach(var item in usable)inventory.Add(item.id,owned.Find(s=>s.id==item.id).quantity);
-            return inventory;
-        }
+
+        /// <summary>The hunt's bag for the saved inventory as it is now (see PlayerLoadout.HuntSupplies).</summary>
+        public HuntInventory HuntSupplies() => PlayerLoadout.HuntSupplies(Progress.Player.Data.inventory, catalog);
+
         // Used means spent, whatever the hunt's outcome. Saved through the reward path (queued and retried on failure).
-        void OnHuntItemUsed(HuntRound round,string itemId)
-            =>Apply("use:"+round.RoundId+":"+Guid.NewGuid().ToString("N"),ProgressEventKind.ItemUse,0,itemId);
-        /// <summary>Starting recipes are known without a save write; they are persisted with the next ordinary save.
-        /// Called again after recovery replaces the player model.</summary>
-        void EnsureStartingRecipes()
+        void OnHuntItemUsed(HuntRound round, string itemId) =>
+            RecordProgress(
+                new ProgressEvent(
+                    RewardIds.ItemUse(round.RoundId, Guid.NewGuid().ToString("N")),
+                    ProgressEventKind.ItemUse,
+                    0,
+                    Now,
+                    itemId
+                )
+            );
+
+        /// <summary>
+        /// What a hunter has from the start: the starting recipes (known without a save write, so they are given
+        /// again after a recovery replaced the player model) and, once per save, the starting gold and consumables.
+        /// </summary>
+        void EnsureStartingKit()
         {
-            var known=Progress.Player.Data.knownRecipeIds;
-            foreach(var recipe in catalog.startingRecipes)if(recipe&&!known.Contains(recipe.id))known.Add(recipe.id);
+            if (!ReferenceEquals(startingRecipesPlayer, Progress.Player))
+            {
+                Progress.KnowRecipes(catalog.startingRecipes.Where(recipe => recipe).Select(recipe => recipe.id));
+                startingRecipesPlayer = Progress.Player;
+            }
+            if (!startingSuppliesGiven)
+                startingSuppliesGiven = Progress.GrantStartingSupplies(
+                    catalog.startingGold,
+                    catalog.startingItems.Select(s => new LootStack(s.item.id, s.quantity))
+                );
         }
-        void Start(){session.Boss.Completed+=OnBattleCompleted;}
-        string RewardText(string id)
+
+        // Asked of the save once it answers yes; until then (a save that cannot be written yet) every tick asks again.
+        bool startingSuppliesGiven;
+        PlayerProgress startingRecipesPlayer;
+
+        void Start()
         {
-            if(!Progress.Results.TryGetValue(id,out var grant))return "";
-            if(!grant.Changed)return "이미 지급된 보상";
-            return $"경험치 +{grant.Experience}"+(grant.LeveledUp?$" · 레벨 업! Lv.{grant.LevelBefore} → Lv.{grant.LevelAfter}":"")+(id.StartsWith("battle:")?$"\n골드 +{grant.Gold:N0} G":"")+LootText(grant.Loot);
+            session.Boss.Completed += OnBattleCompleted;
+            // On a PC the exploration shows the phone's screens too (the bare developer overlay is not this game's UI).
+            if (session.Hud)
+                session.Hud.PhonePreview = true;
         }
-        static string ChargeHint(ActionCharges charges,string label)
-            => $"{label} 부족 · {(charges.SecondsToNextCharge(Now)+59)/60}분 후 충전";
-        void TickProgress()
+
+        /// <summary>
+        /// Development aid: opens everything on this save, through the same paths the game uses - top level (all
+        /// level spells), gold, every material and recipe, every boss stage and the whole codex. With
+        /// <paramref name="craft"/> it also crafts every recipe once (consumables five times); without, the
+        /// workbench is left to try by hand, crafted spells included. The save file is copied aside first (once).
+        /// F9 on a PC opens without crafting, Shift+F9 with.
+        /// </summary>
+        public string UnlockEverythingForTesting(bool craft = true) =>
+            UnlockEverythingForTesting(craft, Guid.NewGuid().ToString("N"));
+
+        internal string UnlockEverythingForTesting(bool craft, string run)
         {
-            if(Progress==null||VerificationMode)return;
-            EnsureStartingRecipes();
-            if(Time.unscaledTime>=retryAt){retryAt=Time.unscaledTime+2;Progress.Retry();}
+            if (!Hunter.Saves || !Progress.CanSpend)
+                return "지금은 저장할 수 없어요";
+            string backup = Progress.Path + ".before-unlock";
+            if (System.IO.File.Exists(Progress.Path) && !System.IO.File.Exists(backup))
+                System.IO.File.Copy(Progress.Path, backup);
+            var loot = new LootReward(
+                catalog.materials.Where(m => m).Select(m => new LootStack(m.id, 99)),
+                catalog.recipes.Where(r => r).Select(r => r.id)
+            );
+            Progress.Apply(
+                new ProgressEvent(
+                    "test-unlock:" + run,
+                    ProgressEventKind.Experience,
+                    catalog.levelThresholds[catalog.levelThresholds.Length - 1],
+                    Now,
+                    null,
+                    99999,
+                    loot
+                )
+            );
+            int crafted = 0;
+            if (craft)
+                foreach (var recipe in catalog.recipes.Where(r => r))
+                    for (
+                        int n = 0,
+                            times = recipe.resultSpell
+                            || recipe.resultItem && recipe.resultItem.kind != ItemKind.Consumable
+                                ? 1
+                                : 5;
+                        n < times;
+                        n++
+                    )
+                        if (
+                            Progress.TryCraft(recipe.CraftRules(), "test-unlock:" + run + ":" + recipe.id + ":" + n)
+                            == CraftStatus.Completed
+                        )
+                            crafted++;
+            foreach (var stage in catalog.bosses)
+                Progress.Apply(
+                    new ProgressEvent(
+                        "bossStage:test-unlock:" + run + ":" + stage.stage,
+                        ProgressEventKind.BossStage,
+                        stage.stage,
+                        Now
+                    )
+                );
+            foreach (var entry in catalog.monsters)
+                Progress.Apply(
+                    new ProgressEvent(
+                        "seen:test-unlock:" + run + ":" + entry.monster.id,
+                        ProgressEventKind.Seen,
+                        0,
+                        Now,
+                        entry.monster.id
+                    )
+                );
+            var d = Progress.Player.Data;
+            return $"Lv.{Progress.Player.Level}, {d.gold:N0} G, 재료 {d.inventory.materials.Count}종, 제작 {crafted}회, 제작법 {d.knownRecipeIds.Count}개, 보스 {d.bossStagesCleared}단계, 도감 {d.codex.Count}종";
         }
-        void OnApplicationPause(bool pause){if(pause&&!VerificationMode)Progress?.Retry();}
+
+        string IGameHudPresentation.RetryText => Words.common.retry;
+        string IGameHudPresentation.HuntRetryHint =>
+            Progress.CanSpend ? ChargeHint(Progress.ExplorationCharges(Now), Words.common.ap) : StorageHint;
+        string IGameHudPresentation.BossRetryHint =>
+            Progress.CanSpend ? ChargeHint(Progress.BossCharges(Now), Words.common.bp) : StorageHint;
+        string IGameHudPresentation.FieldNote => Hunter.FieldNote;
+        bool IGameHudPresentation.DebugToggleOffered => DeveloperTools;
+        string IGameHudPresentation.HuntResultText(string roundId) =>
+            RewardPresentation.Text(Progress, catalog, RewardIds.Round(roundId));
+        string IGameHudPresentation.BattleResultText(string encounterId) =>
+            RewardPresentation.Text(Progress, catalog, RewardIds.Battle(encounterId));
+
+        internal string ChargeHint(ActionCharges charges, string label)
+        {
+            long seconds = Progress.SecondsToNextCharge(charges, Now);
+            return string.Format(Words.progress.chargeShort, label, seconds / 60, seconds % 60);
+        }
+
+        internal void TickProgress()
+        {
+            if (Progress != null && Hunter.Saves)
+                TickSavedProgress();
+        }
+
+        // A frame of keeping the save up: the starting kit, and writes that are still owed to the disk.
+        void TickSavedProgress()
+        {
+            EnsureStartingKit();
+            if (Time.unscaledTime >= retryAt)
+            {
+                retryAt = Time.unscaledTime + 2;
+                Progress.Retry();
+            }
+#if SIGNAL_TEST_UNLOCK && UNITY_ANDROID && !UNITY_EDITOR
+            if (
+                session.Opening
+                && CurrentPage != Page.Title
+                && !testUnlockComplete
+                && Progress.CanSpend
+                && Time.unscaledTime >= testUnlockRetryAt
+            )
+                TryUnlockTestMenu();
+#endif
+        }
+
+#if SIGNAL_TEST_UNLOCK && UNITY_ANDROID && !UNITY_EDITOR
+        bool testUnlockComplete;
+        float testUnlockRetryAt;
+        string testInstallId;
+
+        void TryUnlockTestMenu()
+        {
+            testUnlockRetryAt = Time.unscaledTime + 2;
+            try
+            {
+                if (testInstallId == null)
+                {
+                    using var activity = AndroidPlatform.Activity();
+                    using var manager = activity.Call<AndroidJavaObject>("getPackageManager");
+                    using var package = manager.Call<AndroidJavaObject>("getPackageInfo", Application.identifier, 0);
+                    long updated = package.Get<long>("lastUpdateTime");
+                    if (updated <= 0)
+                        return;
+                    testInstallId =
+                        Application.buildGUID
+                        + "-"
+                        + updated.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                bool prepared = Progress.Player.Granted(RewardIds.TestInstall(testInstallId));
+                if (!Progress.PrepareTestInstall(testInstallId, catalog, Now))
+                    return;
+                PlayerPrefs.SetString(GameIdentity.KeyOf(session.gameIdentity, "TestUnlocked"), testInstallId);
+                PlayerPrefs.Save();
+                testUnlockComplete = true;
+                var data = Progress.Player.Data;
+                Debug.Log(
+                    $"[TestUnlock] install={testInstallId} reset={!prepared} AP={data.explorationCharges.current} BP={data.bossCharges.current} items={data.inventory.items.Count} recipes={data.knownRecipeIds.Count}"
+                );
+            }
+            catch (AndroidJavaException error)
+            {
+                Debug.LogWarning("[TestUnlock] " + error.Message);
+            }
+            catch (System.IO.IOException error)
+            {
+                Debug.LogWarning("[TestUnlock] " + error.Message);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                Debug.LogWarning("[TestUnlock] " + error.Message);
+            }
+        }
+#endif
+
+        void OnApplicationPause(bool pause)
+        {
+            if (pause)
+                Hunter.Flush();
+        }
+
+        SignalHunterRules rules;
+
+        void OnBossRestarted(string encounterId)
+        {
+            if (catalog.chargesEnabled)
+                RecordProgress(
+                    new ProgressEvent(RewardIds.BossSpend(encounterId), ProgressEventKind.BossSpend, 0, Now)
+                );
+        }
+
         void StopProgress()
         {
-            ClearPreviews();
-            if(!VerificationMode)Progress?.Retry();
-            if(session){session.HuntStarted-=OnHuntStarted;session.ExperienceRewardReady-=OnRoundReward;session.CapturedBattleUnavailable-=OnCapturedBattleUnavailable;session.HuntItemUsed-=OnHuntItemUsed;if(session.Boss)session.Boss.Completed-=OnBattleCompleted;}
+            portraits?.Clear();
+            Hunter.Flush();
+            if (session)
+            {
+                session.HuntStarted -= OnHuntStarted;
+                session.Settlement.ExperienceRewardReady -= OnRoundReward;
+                session.Capture.Unavailable -= OnCapturedBattleUnavailable;
+                session.Capture.Hold = null;
+                session.HuntItemUsed -= OnHuntItemUsed;
+                session.HuntAbandoned -= OnHuntAbandoned;
+                session.BossRestarted -= OnBossRestarted;
+                // The rules go back with the game: a session that outlives this component must not keep calling
+                // into it, and answers with the engine's own rules from here on.
+                if (ReferenceEquals(session.Rules, rules))
+                    session.Rules = null;
+                if (session.Boss)
+                    session.Boss.Completed -= OnBattleCompleted;
+            }
         }
-        ExperienceGrant Apply(string id,ProgressEventKind kind,int value=0,string monster=null,int gold=0,LootReward loot=null)
-        {if(VerificationMode)return default;return Progress.Apply(new ProgressEvent(id,kind,value,Now,monster,gold,loot));}
+
+        void RecordProgress(ProgressEvent progressEvent) =>
+            celebrations.NoteLevelUp(Hunter.Record(progressEvent));
+
+        // A hunt given up ends as a battle given up does: with the jingle of a loss, back on the menu.
+        void OnHuntAbandoned() => SignalAudio.Play(SignalSound.Lose);
+
         void OnHuntStarted(HuntRound round)
         {
             // The result screens that showed the previous round's rewards are gone.
-            if(!VerificationMode)Progress.ForgetResults("round:","battle:");
-            pendingRoundId=null;
-            if(catalog.chargesEnabled)Apply("spend:"+round.RoundId,ProgressEventKind.ExplorationSpend);
-            Apply("seen:"+round.RoundId,ProgressEventKind.Seen,0,session.ActiveHuntMonster.id);
+            Hunter.Forget(RewardIds.RoundPrefix, RewardIds.BattlePrefix);
+            Rewards.StartHunt(round.RoundId, session.ActiveHuntMonster.id, catalog.chargesEnabled, Now);
         }
-        void OnRoundReward(string id,int xp)
+
+        void OnRoundReward(string id, int xp)
         {
-            // A failed hunt is no reward event at all. A capture only becomes a success once its battle is won,
-            // so the hunt reward waits for the battle result (or for the battle turning out to be unavailable).
-            if(session.Round.Phase!=RoundPhase.Won){pendingRoundId=null;return;}
-            pendingRoundId=id;pendingRoundExperience=xp;pendingRoundMonster=session.ActiveHuntMonster.id;
+            if (session.Round.Phase == RoundPhase.Won)
+                Rewards.HoldCapture(id, session.ActiveHuntMonster.id, xp);
+            else
+                Rewards.ClearCapture();
         }
-        void GrantPendingRound()
+
+        void OnCapturedBattleUnavailable(string roundId) => Rewards.GrantCapture(roundId, Now);
+
+        void OnBattleCompleted(BattleCompletion completion)
         {
-            if(pendingRoundId==null)return;
-            Apply("round:"+pendingRoundId,ProgressEventKind.Experience,pendingRoundExperience);
-            Apply("captured:"+pendingRoundId,ProgressEventKind.Captured,0,pendingRoundMonster);
-            pendingRoundId=null;
+            SignalAudio.Play(completion.outcome == EncounterOutcome.Won ? SignalSound.Win : SignalSound.Lose);
+            Rewards.CompleteBattle(completion, Now);
         }
-        /// <summary>The captured battle could not start (invalid combat data): the hunt itself still counts.</summary>
-        void OnCapturedBattleUnavailable(string roundId){if(pendingRoundId==roundId)GrantPendingRound();}
-        void OnBattleCompleted(BattleCompletion c)
+
+        /// <summary>Whether the stage can be entered now; when it cannot for a reason worth telling, the notice says why.</summary>
+        bool StageAllowed(int stage)
         {
-            bool won=c.outcome==EncounterOutcome.Won;
-            SignalAudio.Play(won?"win":"lose");
-            if(c.mode==EncounterMode.Captured)
+            if (
+                !session.Opening
+                || PopupOpen
+                || session.Boss.Active
+                || stage < 1
+                || stage > catalog.bosses.Length
+            )
+                return false;
+            if (Hunter.StageRefused(stage, out string why))
             {
-                bool matches=pendingRoundId!=null&&pendingRoundId==c.sourceRoundId;
-                if(won)
-                {
-                    if(matches)GrantPendingRound();
-                    Apply("battle:"+c.encounterId,ProgressEventKind.Experience,c.experience,gold:c.gold,loot:c.loot);
-                    Apply("defeated:"+c.encounterId,ProgressEventKind.Defeated,0,c.monsterId);
-                }
-                // Lost or abandoned: the whole hunt failed. No reward event, no permanent ID, nothing to display.
-                if(matches)pendingRoundId=null;
-                return;
+                if (why != null)
+                    menu.Notice = why;
+                return false;
             }
-            if(!won)return;
-            if(c.bossStage>0)Apply("bossStage:"+c.encounterId,ProgressEventKind.BossStage,c.bossStage);
-            Apply("battle:"+c.encounterId,ProgressEventKind.Experience,c.experience,gold:c.gold,loot:c.loot);
+            return true;
         }
+
         public bool BeginStage(int stage)
         {
-            if(!session.Opening || session.FlowHud.SettingsOpen || session.FlowHud.RecordsOpen || session.Boss.Active || stage<1||stage>catalog.bosses.Length)return false;
-            if(!VerificationMode&&stage>Progress.Player.Data.bossStagesCleared+1)return false;
-            if(!VerificationMode&&!Progress.CanSpend){notice=StorageHint;return false;}
-            var charges=Progress.Player.Data.bossCharges;charges.Refresh(Now);
-            if(!VerificationMode&&catalog.chargesEnabled&&charges.current==0){notice=ChargeHint(charges,"BP");return false;}
-            var selected=catalog.bosses[stage-1];
-            if(!VerificationMode)Progress.ForgetResults("battle:");
-            session.Boss.BeginStage(selected.boss,selected.stage,selected.experienceReward,selected.goldReward);
-            if(session.Boss.Active)afterOpening=Page.BossStages;
-            if(session.Boss.Active&&catalog.chargesEnabled)Apply("bossSpend:"+session.Boss.Encounter.Id,ProgressEventKind.BossSpend);
+            if (!StageAllowed(stage) || !cameraGate.Allowed(() => BeginStage(stage)))
+                return false;
+            var selected = catalog.bosses[stage - 1];
+            Hunter.Forget(RewardIds.BattlePrefix);
+            session.Boss.BeginStage(selected.boss, selected.stage, selected.experienceReward, selected.goldReward);
+            if (session.Boss.Active)
+                afterOpening = Page.BossStages;
+            if (session.Boss.Active && catalog.chargesEnabled)
+                RecordProgress(
+                    new ProgressEvent(RewardIds.BossSpend(session.Boss.Encounter.Id), ProgressEventKind.BossSpend, 0, Now)
+                );
             return session.Boss.Active;
         }
-        string ProgressText()
-        {
-            var p=Progress.Player;var d=p.Data;
-            string Charges(ActionCharges c){long seconds=c.SecondsToNextCharge(Now);return $"{c.current}/{ActionCharges.Maximum}"+(seconds>0?$" ({(seconds+59)/60}분)":"");}
-            return $"Lv.{p.Level} · "+(p.AtMaxLevel?"최대 레벨":$"경험치 {p.ExperienceIntoLevel} / {p.ExperienceToNextLevel}")+"\nAP "+Charges(d.explorationCharges)+" · BP "+Charges(d.bossCharges)+$"\n골드 {d.gold:N0} G"+(Progress.HasUnsaved||!Progress.CanWrite?" · 저장 대기":"");
-        }
-        // A tapped tile opens its detail in place of the grid; "닫기" returns to the grid.
-        Action<Rect> detail;
-        const int Columns=4;
-        // Item cells are about as tall as they are wide on a phone (a bag of square slots); portraits get a little more room.
-        const float CellGap=8, ScrollGutter=25, ItemCell=108, PortraitCell=128;
-        static float GridHeight(int count,float cellHeight)=>(count+Columns-1)/Columns*(cellHeight+CellGap)-CellGap;
-        /// <summary>Cell width of a grid in the given room: full width while everything fits, a gutter for the scrollbar once it does not.</summary>
-        static float CellWidth(float width,float height,int count,float cellHeight)
-            =>(width-(GridHeight(count,cellHeight)>height+.5f?ScrollGutter:0)-CellGap*(Columns-1))/Columns;
-        /// <summary>Four-column grid; scrolls only when it is taller than the room. Returns the y just below it.</summary>
-        float Grid(float x,float y,float width,float height,int count,float cellHeight,Action<int,Rect> cell)
-        {
-            float content=GridHeight(count,cellHeight), w=CellWidth(width,height,count,cellHeight);bool scrolls=content>height+.5f;
-            float shown=scrolls?Mathf.Max(100,height):content;
-            Need(y+content);
-            listScroll=GUI.BeginScrollView(new Rect(x,y,width,shown),listScroll,new Rect(0,0,scrolls?width-ScrollGutter:width,content));
-            for(int i=0;i<count;i++)cell(i,new Rect(i%Columns*(w+CellGap),i/Columns*(cellHeight+CellGap),w,cellHeight));
-            GUI.EndScrollView();
-            return y+shown;
-        }
-        /// <summary>One grid tile: picture area on top, caption below, optional corner badge. Returns true when tapped.</summary>
-        bool Tile(Rect r,string caption,Texture picture=null,bool silhouette=false,string iconId=null,string glyph=null,Color? glyphColor=null,string badge=null,Color? stripe=null,bool selected=false,bool dim=false,bool clickable=true)
-        {
-            bool clicked=SignalSkin.Card(r,selected,clickable);
-            // Picture on top, caption under it, both clear of the card's bottom lip.
-            var art=new Rect(r.x+6,r.y+6,r.width-12,r.height-44);
-            if(stripe.HasValue)CozyGui.Box(new Rect(r.x+8,r.y+8,r.width-16,6),stripe.Value,3);
-            if(picture){var color=GUI.color;GUI.color=silhouette?Color.black:Color.white;GUI.DrawTexture(art,picture,ScaleMode.ScaleToFit,true);GUI.color=color;}
-            else if(glyph!=null)
-            {
-                float s=Mathf.Min(art.width,art.height);var circle=new Rect(art.center.x-s/2,art.center.y-s/2,s,s);
-                // Colour pixel icons stand on the card by themselves; the tinted disc only backs the letter fallback.
-                var icon=SignalSkin.Icon(iconId);
-                if(icon)SignalSkin.DrawIcon(circle,icon,dim);
-                else{CozyGui.Circle(circle,dim?new Color(.82f,.78f,.7f):glyphColor??SignalSkin.Gold);CozyGui.Title(circle,glyph,22,dim?SignalSkin.InkSoft:SignalSkin.Ink,TextAnchor.MiddleCenter,true);}
-            }
-            SignalSkin.Text(new Rect(r.x+4,r.yMax-38,r.width-8,26),caption,14,dim,TextAnchor.MiddleCenter,!dim);
-            if(!string.IsNullOrEmpty(badge))
-            {
-                var b=new Rect(r.xMax-44,r.y+6,38,22);CozyGui.Box(b,SignalSkin.Track,8);CozyGui.Text(b,badge,14,SignalSkin.Light,TextAnchor.MiddleCenter,true);
-            }
-            return clicked;
-        }
-        static string Glyph(string name)=>string.IsNullOrEmpty(name)?"?":name.Substring(0,1);
-        void DetailHeader(Rect area,string title,string subtitle=null)
-        {
-            SignalSkin.Text(new Rect(area.x,area.y,area.width-110,40),title,26,false,TextAnchor.MiddleLeft,true);
-            if(subtitle!=null)SignalSkin.Text(new Rect(area.x,area.y+40,area.width,28),subtitle,16,true,TextAnchor.MiddleLeft);
-            if(SignalSkin.Button(new Rect(area.xMax-100,area.y,100,44),"닫기",SignalSkin.Tone.Grey,true,18)){detail=null;notice="";}
-            // Details differ in length; the longest (a monster with its drops) needs about this much.
-            Need(area.y+490);
-        }
-        void ElementBadge(Rect r,ElementDefinition element)
-        {
-            CozyGui.Box(r,element?element.color:new Color(.86f,.84f,.8f),8);
-            CozyGui.Text(r,element?element.displayName:"무속성",15,SignalSkin.Ink,TextAnchor.MiddleCenter,true);
-        }
-        void DrawCatalogPage(float x,float y,float width,float height)
-        {
-            var data=Progress.Player.Data;var area=new Rect(x,y,width,height);
-            if(CurrentPage==Page.Crafting){DrawCrafting(x,y,width,height);return;}
-            if(detail!=null){detail(area);return;}
-            if(CurrentPage==Page.Inventory&&tab==2){DrawEquipment(x,y,width,height);return;}
-            if(CurrentPage==Page.Inventory)
-            {
-                // A bag of slots: owned stacks first, empty slots after, so it reads as a bag even when nearly empty.
-                var owned=tab==0
-                    ? data.inventory.materials.Select(m=>(id:m.id,name:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.displayName??m.id,count:m.quantity,
-                        text:catalog.materials.FirstOrDefault(a=>a.id==m.id)?.description,use:"제작 재료 · 몬스터를 토벌하면 얻어요",color:new Color(.8f,.9f,.7f))).ToArray()
-                    : catalog.items.Where(i=>i.kind==ItemKind.Consumable&&(data.inventory.items.Find(s=>s.id==i.id)?.quantity??0)>0)
-                        .Select(i=>(id:i.id,name:i.displayName,count:data.inventory.items.Find(s=>s.id==i.id).quantity,
-                            text:i.consumable?i.consumable.Snapshot().Description:i.description,use:"탐험 중 인벤토리에서 사용 · 쓰면 1개 소모",color:new Color(.7f,.85f,.98f))).ToArray();
-                int slots=Mathf.Max(12,(owned.Length+Columns-1)/Columns*Columns);
-                float hint=owned.Length==0?48:0;
-                float below=Grid(x,y,width,height-hint,slots,ItemCell,(i,r)=>
-                {
-                    if(i>=owned.Length){SignalSkin.Slot(r);return;}
-                    var o=owned[i];
-                    if(Tile(r,o.name,iconId:o.id,glyph:Glyph(o.name),glyphColor:o.color,badge:"×"+o.count))
-                        detail=a=>{DetailHeader(a,o.name,"보유 "+o.count+"개");SignalSkin.Text(new Rect(a.x,a.y+86,a.width,200),(string.IsNullOrEmpty(o.text)?"":o.text+"\n\n")+o.use,18);};
-                });
-                if(owned.Length==0)
-                {
-                    SignalSkin.Text(new Rect(x,below+8,width,40),tab==0?"아직 재료가 없어요. 몬스터를 토벌하면 얻어요.":"아직 아이템이 없어요. 제작대에서 만들 수 있어요.",16,true,TextAnchor.MiddleCenter);
-                    Need(y+GridHeight(slots,ItemCell)+hint);
-                }
-                return;
-            }
-            if(tab==0)
-            {
-                var monsters=catalog.monsters.OrderBy(m=>m.order).ToArray();
-                int found=monsters.Count(m=>data.codex.Any(c=>c.monsterId==m.monster.id));
-                SignalSkin.Text(new Rect(x,y,width,26),$"발견 {found} / {monsters.Length}",16,true,TextAnchor.MiddleLeft);
-                Grid(x,y+32,width,height-32,monsters.Length,PortraitCell,(i,r)=>
-                {
-                    var m=monsters[i];var entry=data.codex.Find(c=>c.monsterId==m.monster.id);
-                    if(Tile(r,entry==null?"???":m.monster.displayName,Preview(m.monster),entry==null,stripe:entry==null?(Color?)null:m.element?m.element.color:(Color?)null,dim:entry==null,clickable:entry!=null))
-                        detail=a=>
-                        {
-                            DetailHeader(a,m.monster.displayName,$"발견 {entry.seen} · 포획 {entry.captured} · 토벌 {entry.defeated}");
-                            GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(m.monster),ScaleMode.ScaleToFit,true);
-                            ElementBadge(new Rect(a.x+190,a.y+92,96,32),m.element);
-                            SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),"선호 바닥\n"+string.Join(", ",m.preferredFloors.Select(FloorMaterials.Korean)),17);
-                            string drops=string.Join(", ",m.drops.Select(d=>d.material.displayName).Concat(m.recipeDrops.Select(d=>d.recipe.displayName)));
-                            SignalSkin.Text(new Rect(a.x,a.y+270,a.width,220),m.description+"\n\n드랍: "+(drops.Length>0?drops:"없음"),18);
-                        };
-                });
-                return;
-            }
-            if(tab==1)
-            {
-                Grid(x,y,width,height,catalog.bosses.Length,PortraitCell,(i,r)=>
-                {
-                    var b=catalog.bosses[i];bool cleared=b.stage<=data.bossStagesCleared,next=b.stage==data.bossStagesCleared+1;
-                    if(Tile(r,cleared||next?b.displayName:"???",Preview(b.boss),!cleared,badge:b.stage+"단계",stripe:cleared&&b.element?b.element.color:(Color?)null,dim:!cleared,clickable:cleared||next))
-                        detail=a=>
-                        {
-                            DetailHeader(a,$"{b.stage}단계 · {b.displayName}",cleared?"클리어":"도전 가능 · 헌팅 → 보스전에서 입장");
-                            var color=GUI.color;GUI.color=cleared?Color.white:Color.black;GUI.DrawTexture(new Rect(a.x,a.y+84,170,170),Preview(b.boss),ScaleMode.ScaleToFit,true);GUI.color=color;
-                            if(cleared)ElementBadge(new Rect(a.x+190,a.y+92,96,32),b.element);
-                            SignalSkin.Text(new Rect(a.x+190,a.y+136,a.width-190,120),$"보상\n경험치 {b.experienceReward}\n골드 {b.goldReward:N0} G",17);
-                            if(!string.IsNullOrEmpty(b.description))SignalSkin.Text(new Rect(a.x,a.y+270,a.width,200),b.description,18);
-                        };
-                });
-                return;
-            }
-            var spells=session.settings.attackSpells.spells.OrderBy(s=>s.unlockLevel).ThenBy(s=>s.sequence.Length).ToArray();
-            int usable=spells.Count(s=>s.Available(Progress.Player.Level,data.craftedSpellIds));
-            SignalSkin.Text(new Rect(x,y,width,26),$"습득 {usable} / {spells.Length}",16,true,TextAnchor.MiddleLeft);
-            Grid(x,y+32,width,height-32,spells.Length,ItemCell,(i,r)=>
-            {
-                var s=spells[i];bool available=s.Available(Progress.Player.Level,data.craftedSpellIds);
-                var element=catalog.elements.FirstOrDefault(e=>e.id==s.elementId);var recipe=catalog.recipes.FirstOrDefault(c=>c.resultSpell==s);
-                string locked=s.acquisitionMode==SpellAcquisition.Level?"Lv."+s.unlockLevel:recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작":"레시피";
-                if(Tile(r,available?s.displayName:"???",iconId:available?(element?"element_"+element.id:"element_none"):"lock",glyph:available?s.sequence.Length.ToString():"?",glyphColor:element?element.color:new Color(.9f,.88f,.82f),badge:available?null:locked,dim:!available))
-                    detail=a=>
-                    {
-                        DetailHeader(a,available?s.displayName:"???",available?"습득한 마법":"아직 쓸 수 없는 마법");
-                        if(available)
-                        {
-                            ElementBadge(new Rect(a.x,a.y+86,96,32),element);
-                            SignalSkin.Text(new Rect(a.x+110,a.y+86,a.width-110,32),"기본 피해 "+s.damage,19,false,TextAnchor.MiddleLeft,true);
-                            SignalSkin.Text(new Rect(a.x,a.y+136,a.width,30),"손동작",16,true);
-                            SignalSkin.Text(new Rect(a.x,a.y+164,a.width,44),string.Join("  →  ",s.sequence.Select(AttackSpellCatalog.SignName)),24,false,TextAnchor.MiddleLeft,true);
-                            if(!string.IsNullOrEmpty(s.description))SignalSkin.Text(new Rect(a.x,a.y+224,a.width,200),s.description,18);
-                        }
-                        else SignalSkin.Text(new Rect(a.x,a.y+90,a.width,160),s.acquisitionMode==SpellAcquisition.Level?$"레벨 {s.unlockLevel}이 되면 자동으로 배워요.":recipe&&data.knownRecipeIds.Contains(recipe.id)?"제작법을 갖고 있어요. 제작대에서 만들면 영구히 배워요.":"몬스터가 떨어뜨리는 제작법을 얻은 뒤 제작대에서 만들어요.",18);
-                    };
-            });
-        }
-        public string CraftGoldText(RecipeDefinition recipe)
-            => $"골드 {Progress.Player.Data.gold:N0} / {recipe.goldCost:N0} G"+(recipe.CanAffordGold(Progress.Player.Data.gold)?"":" · 부족");
     }
 }
-

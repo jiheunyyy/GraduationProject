@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f1c2a8e4b7d4c39a5e0d1f2b3c4a5e6, type: 3}
+  m_Name: Biome Flower
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.BiomeAsset
+  id: flower
+  displayName: "\uAF43\uBC2D"
+  movementLoop: {fileID: 8300000, guid: 078fafe075578b44d975af20d27a5d8e, type: 3}
+  tileTexture: {fileID: 2800000, guid: f287a6f034bb76143890e035a19b37d9, type: 3}
+  textureWorldSize: 0.65
+  smoothness: 0.08
+  tileColor: {r: 0.72, g: 0.5, b: 0.62, a: 1}
+  decorations:
+  - {fileID: 3093436312002423043, guid: caf983e5f9c44264fbfce2ad3c2bc833, type: 3}
+  - {fileID: 8858680343020031763, guid: 0158eda1d9171ce4a87b4080390f45fe, type: 3}
+  - {fileID: 3540543530320351926, guid: 081764868704e524b875cb2039433b30, type: 3}
+  decorationSpacing: 6
+  decorationsPerSquareMetre: 4
+  maximumDecorations: 12
+  weight: 1
+  speedMultiplier: 1

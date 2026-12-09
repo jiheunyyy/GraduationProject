@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f935c6b36c76aa849ae4eb8bbf59978d, type: 3}
+  m_Name: Item_leaf_tunic
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.ItemDefinition
+  id: leaf_tunic
+  displayName: "\uBC84\uC12F \uAC13 \uC637"
+  description: "\uBC84\uC12F \uAC13\uC744 \uB367\uB304 \uAC00\uBCBC\uC6B4 \uC637. \uBC14\uB78C \uC18D\uC131 \uBC29\uC5B4\uAD6C."
+  kind: 1
+  consumable: {fileID: 0}
+  icon: {fileID: 21300000, guid: d97f442005a561740a1a1787679fb906, type: 3}
+  element: {fileID: 11400000, guid: 0f4eb4c3bc9488e4d9347e0c33f1dfd9, type: 2}
+  equipmentSlot: {fileID: 11400000, guid: 7a3c1e9b5d2f4a6c8e0b1d3f5a7c9e2b, type: 2}
+  damageReductionPercent: 12
+  attackBonusPercent: 0
+  bonusHealth: 10

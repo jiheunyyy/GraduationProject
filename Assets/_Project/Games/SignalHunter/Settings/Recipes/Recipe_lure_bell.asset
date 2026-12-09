@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20640ce3a7bb2444dab176c14ed5e844, type: 3}
+  m_Name: Recipe_lure_bell
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.RecipeDefinition
+  id: lure_bell_recipe
+  displayName: "\uC720\uC778 \uBC29\uC6B8 \uC81C\uC791\uBC95"
+  description: 
+  icon: {fileID: 21300000, guid: 7334d1256a8be06429b1ca333b9520cd, type: 3}
+  resultSpell: {fileID: 0}
+  resultItem: {fileID: 11400000, guid: 2b135c771eb4c834595e35bef5e4e931, type: 2}
+  resultAmount: 1
+  goldCost: 20
+  ingredients:
+  - material: {fileID: 11400000, guid: f4b127af64e60d442a6b819225b29969, type: 2}
+    amount: 2
+  - material: {fileID: 11400000, guid: 3bc982acaec97fb4d8ce72a6181340e4, type: 2}
+    amount: 1

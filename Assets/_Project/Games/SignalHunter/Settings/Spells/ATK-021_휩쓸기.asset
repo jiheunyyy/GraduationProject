@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86a9c7454298529488fdb9577b46ea69, type: 3}
+  m_Name: "ATK-021_\uD729\uC4F8\uAE30"
+  m_EditorClassIdentifier: ArHunt.Engine::ArHunt.AttackSpellDefinition
+  presentation:
+    color: {r: 0.3, g: 0.8, b: 1, a: 1}
+    startWidth: 0.025
+    endWidth: 0.05
+    seconds: 0.25
+    cameraOffset: {x: 0.1, y: -0.12, z: 0.2}
+    castSound: {fileID: 8300000, guid: 2d8888c50437126459f93318e047a3e1, type: 3}
+    volume: 0.35
+    effectSheet: {fileID: 2800000, guid: 97f1e0ae49968ad46ad86cf7cb6351ee, type: 3}
+    effectMaterial: {fileID: 2100000, guid: 99327c6d7f486dc4493aa7644d350757, type: 2}
+    effectColumns: 8
+    effectRows: 2
+    effectFrames: 16
+    effectSeconds: 1.12
+    effectSize: 0.958
+    effectPivot: {x: 0.5, y: 0.5}
+    effectOnGround: 0
+  id: ATK-021
+  displayName: "\uD729\uC4F8\uAE30"
+  description: 
+  icon: {fileID: 21300000, guid: 05d49f15418a40a45b3e858b92329424, type: 3}
+  acquisitionMode: 0
+  unlockLevel: 2
+  elementId: 
+  sequence: 0200000003000000i
+  damage: 24

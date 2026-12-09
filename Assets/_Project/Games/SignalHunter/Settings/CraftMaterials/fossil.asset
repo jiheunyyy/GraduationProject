@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d8db4aa96529614b879a8b7aa4bcea8, type: 3}
+  m_Name: fossil
+  m_EditorClassIdentifier: SignalHunter::SignalHunter.MaterialAsset
+  id: fossil
+  displayName: "\uD654\uC11D \uC870\uAC01"
+  description: "\uB450\uB354\uC9C0\uAC00 \uB545\uC18D\uC5D0\uC11C \uD30C \uC62C\uB9B0 \uC624\uB798\uB41C \uB3CC. \uAC11\uC637\uC758 \uBF08\uB300\uAC00 \uB41C\uB2E4."
+  icon: {fileID: 21300000, guid: 9d87251609fb9f44ca8119035c3621a7, type: 3}

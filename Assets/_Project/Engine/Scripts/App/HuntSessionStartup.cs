@@ -1,0 +1,202 @@
+using System.Collections.Generic;
+using ArHunt.Core;
+using UnityEngine;
+
+namespace ArHunt
+{
+    /// <summary>Startup: builds the session's parts in the order they depend on each other, and takes them down.</summary>
+    public sealed partial class HuntSession
+    {
+        void OnDestroy()
+        {
+            Capture.Dispose();
+            if (settings)
+                settings.ReleaseHuntSessionCopy();
+        }
+
+        void Awake()
+        {
+            InitializeSettings();
+            SelectPlatform();
+            CreateFieldLifecycle();
+            CreateBoard();
+            CreateFieldLayers();
+            CreateInputsAndOutputs();
+            Platform.ConfigureScreen();
+            DecideOpening();
+            FlowHud = gameObject.AddComponent<FlowHud>();
+            FlowHud.app = this;
+            Restart();
+            UpdateHudVisibility();
+        }
+
+        // Checks the settings and takes a private copy of them, so that a session never edits the asset.
+        void InitializeSettings()
+        {
+            if (gameIdentity)
+                gameIdentity.Validate();
+            settings.ValidateFoundation();
+            settings.ValidateDataAssets();
+            settings = settings.CreateHuntSessionCopy();
+            settings.inventorySource = () => Rules.HuntSupplies();
+            Pauses = new GamePauseState(() => Tools?.Paused ?? false);
+            Pauses.Set(PauseReason.Manual, true);
+            Preparation = new PreparationFlow(this);
+        }
+
+        void SelectPlatform()
+        {
+            // Platform selects adapters only; both use the same Core assembly.
+            Platform =
+                Application.isEditor || Application.platform != RuntimePlatform.Android
+                    ? new DesktopPlatform(this)
+                    : new PhonePlatform(this);
+            Platform.Select();
+        }
+
+        // The field lifecycle, and the moment it lets the game choose which monster hides in a newly confirmed field.
+        void CreateFieldLifecycle()
+        {
+            Inputs = new HuntInputQueue();
+            fields = new FieldLifecycle(settings, Inputs);
+            fields.BeforeReplace = (grid, seed, confirming) =>
+                targetSelection.SelectForField(grid, seed, confirming, Rules);
+        }
+
+        // The floor grid (a made-up one on a PC) and the board view that draws the burrows and the hunt target on it.
+        void CreateBoard()
+        {
+            Grid = Platform.ScansFloor ? null : DesktopFloorProvider.Create(settings);
+            if (!Platform.ScansFloor && settings.desktopMaterialZones)
+                Grid = Grid.WithVirtualMaterials();
+            if (Platform.HasPointer)
+                desktopInput.Initialize(settings, Frame);
+            boardView.SetViewer(ViewerCamera.transform);
+            boardView.HoleLift = !Platform.HasArCamera || !settings.arOcclusion ? 0 : settings.holeOcclusionLift;
+            Portrait = gameObject.AddComponent<MonsterPortrait>();
+            targetSelection = new HuntTargetSelection(settings, boardView, Portrait);
+            boardView.Initialize(Grid, settings.debugInitiallyVisible, settings.contactShadowDiameter);
+        }
+
+        // Lighting, biome patches and interactive objects: what is drawn on the field besides the board.
+        void CreateFieldLayers()
+        {
+            Lighting = gameObject.AddComponent<FieldLighting>();
+            Lighting.Initialize(settings, Platform.ArCamera, boardRoot);
+            Lighting.SetGrid(Grid);
+            BiomeView = new GameObject("Biome patches").AddComponent<BiomeView>();
+            BiomeView.transform.SetParent(boardRoot, false);
+            BiomeView.Initialize();
+            ObjectView = new GameObject("Touch objects").AddComponent<InteractiveObjectView>();
+            ObjectView.transform.SetParent(boardRoot, false);
+            ObjectView.Initialize();
+            ObjectView.SetFeedbackCamera(ViewerCamera);
+            objectRuntime = new FieldObjectRuntime(
+                () =>
+                    new FieldObjectContext(
+                        Objects,
+                        Round,
+                        ViewerPose,
+                        BiomesEnabled,
+                        settings.objectTouchRange,
+                        settings.objectRetapSeconds,
+                        settings.objectObstacleMargin
+                    ),
+                ObjectView,
+                Inputs,
+                (point, clip, channel, volume) => audioOutput.PlayAt(Frame, point, clip, channel, volume),
+                boardView.ShowRequest,
+                () => Text
+            );
+            // The layers take both switches from the settings; a change of biomes resets the movement sound's slot.
+            Layers = new FieldLayers(
+                settings,
+                BiomeView,
+                ObjectView,
+                objectRuntime,
+                () => new FieldLayerContext(Grid, confirmedGround, Placement, Round, BiomeLift),
+                soundSlot.Reset
+            );
+        }
+
+        // Touch, voice, depth and floor scanning in; sound, torch and haptics out; then the tools and the battle that use them.
+        // Order matters: Depth is created before Tools and the hand foreground before the boss battle, which subscribe to them.
+        void CreateInputsAndOutputs()
+        {
+            Touch = gameObject.AddComponent<TouchInputRouter>();
+            Touch.Initialize(this);
+            Records = new RecordStore(GameIdentity.StorageOf(gameIdentity));
+            Records.Load();
+            if (Records.LastError != null)
+                Debug.LogWarning("[Record] " + Records.LastError);
+            SensorView = new GameObject("Detection sensors").AddComponent<DetectionSensorView>();
+            SensorView.transform.SetParent(boardRoot, false);
+            SensorView.Initialize(boardView, p => Depth ? Depth.OutlineAt(p) : null);
+            audioOutput.Initialize(settings);
+            audioOutput.SetBiomes(settings.biomeDefinitions);
+            audioOutput.Listener = ViewerCamera.transform;
+            Sensors = gameObject.AddComponent<PhoneVoiceInput>();
+            Sensors.Initialize(this);
+            Torch = gameObject.AddComponent<TorchOutput>();
+            Torch.Initialize(settings, Platform.ArCamera);
+            Depth = gameObject.AddComponent<PhoneDepthInput>();
+            Depth.Initialize(this);
+            Tools = new ToolController(
+                () =>
+                    new ToolContext(
+                        Round,
+                        ViewerPose,
+                        ViewerCamera,
+                        Frame,
+                        !Opening && !BossActive && Viewer.Tracking && !Pauses.Suspended,
+                        settings.obstacleScanRange,
+                        settings.obstacleRadius,
+                        Viewer.ButtonSource
+                    ),
+                Inputs,
+                Depth.MeasureOutline,
+                Depth.RememberOutline,
+                Depth.ForgetOutline,
+                () => Depth.DepthTimestamp,
+                DiscardInputs,
+                () => Text
+            );
+            Tools.ItemUsed = (round, id) => HuntItemUsed?.Invoke(round, id);
+            boardView.ObstacleOutline = Depth.OutlineAt;
+            Haptics = gameObject.AddComponent<HapticOutput>();
+            Haptics.Initialize(settings);
+            Haptics.MovementAudio = audioOutput;
+            FloorScanner = gameObject.AddComponent<ArFloorScanner>();
+            FloorScanner.Initialize(this);
+            HandForeground = gameObject.AddComponent<ArHandForeground>();
+            HandForeground.Initialize(this);
+            Boss = gameObject.AddComponent<BossBattleController>();
+            Boss.Initialize(this);
+            gameObject.AddComponent<FieldPerformance>().Initialize(this);
+            MaterialTrial = gameObject.AddComponent<VirtualMaterialTrial>();
+            MaterialTrial.Initialize(this);
+        }
+
+        // The AR Session object is activated once, here, after the opening decides whether the ARSession component
+        // starts. Deactivating the object while ARSession is checking ARCore availability kills its Initialize coroutine;
+        // the static ARSession.state then stays CheckingAvailability and the next enable makes ARSession disable itself
+        // (pausing the ARCore session right after the camera opened).
+        void DecideOpening()
+        {
+            Opening = !settings.skipOpening;
+            // The opening is opaque and needs no tracking: the AR session (camera + tracking) waits for the scan.
+            // Only the ARSession component is toggled (never the object): disabling a component keeps its coroutines.
+            if (Platform.HasArCamera)
+            {
+                ArSession.enabled = !Opening;
+                arSession.SetActive(true);
+            }
+        }
+
+        void Start()
+        {
+            if (!Opening)
+                BeginScanning();
+        }
+    }
+}
