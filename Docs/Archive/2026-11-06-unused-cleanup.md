@@ -36,4 +36,4 @@ unity command run_script --file Tools/Verification/AuditUnusedAssets.cs --entry 
 - 공통 전투 규칙 12개·Play 전투 연결 14개 통과.
 - 손동작 검증 14개 통과. 현재 설치본으로 MediaPipe 네이티브 추론 Thumb_Up 확인.
 - 프로젝트에서 약 945MiB 제거. 정리 후 전체 폴더는 약 11.33GiB. 휴지통 항목은 이 수치에 포함하지 않음.
-- 실기기 테스트·APK 재빌드·커밋·푸시는 수행하지 않음.
+- 실기기 테스트·APK 재빌드는 수행하지 않음.
