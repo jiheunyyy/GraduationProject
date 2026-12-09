@@ -4,6 +4,8 @@
 
 방 바닥을 휴대폰으로 스캔하면 그 위가 사냥터가 됩니다. 땅속에 숨은 몬스터를 소리와 진동으로 찾아 몰아서 포획하고, 가위·바위·보 손동작을 이어 마법을 써서 토벌합니다. 얻은 재료로 아이템과 장비를 만들어 단계별 보스에 도전합니다.
 
+[PC에서 실행](#실행과-빌드) · [코드 구조](#저장소-구조) · [테스트 실행](#검증)
+
 <p>
   <img src="Docs/Images/SignalHunterUi/02_home.png" width="19%" alt="홈 화면">
   <img src="Docs/Images/SignalHunterUi/03_hunting.png" width="19%" alt="헌팅 선택">
@@ -39,22 +41,42 @@
 
 ## 실행과 빌드
 
-1. [Git LFS](https://git-lfs.com/)를 설치한 뒤 저장소를 받습니다. MediaPipe 패키지(277 MB)가 LFS에 있습니다.
-2. Unity **6000.6.4f1**과 Android Build Support로 프로젝트를 엽니다.
-3. 메뉴 `Signal Hunter > Open Game`으로 `SignalHunter_Main` 씬을 열고 Play를 누릅니다. 에디터에서는 카메라 대신 시험용 바닥으로 동작합니다.
-4. Android APK는 메뉴 `Signal Hunter > Build Android APK`로 만듭니다. 결과는 `Builds/Android/SignalHunter.apk`입니다.
+### PC에서 첫 탐험 실행하기
 
-AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있어야 합니다. iOS는 빌드해 보지 않았습니다.
+Git과 [Git LFS](https://git-lfs.com/)를 설치한 뒤 아래 명령을 실행합니다. 손동작 인식에 쓰는 MediaPipe 패키지는 Git LFS로 받습니다.
+
+```shell
+git lfs install
+git clone https://github.com/jiheunyyy/GraduationProject.git
+cd GraduationProject
+git lfs pull
+```
+
+1. Unity Hub에서 에디터 **6000.6.4f1**을 설치합니다. APK도 만들려면 설치 모듈에서 **Android Build Support**, **Android SDK & NDK Tools**, **OpenJDK**를 선택합니다.
+2. Unity Hub의 **Projects**에서 방금 받은 `GraduationProject` 폴더를 추가해 엽니다. 첫 패키지 가져오기와 스크립트 컴파일이 끝나면 상단 메뉴 **Signal Hunter > Open Game**을 선택합니다.
+3. `SignalHunter_Main` 씬에서 **Play ▶**를 누릅니다. **Game** 창의 타이틀 화면을 클릭하고, 처음 나오는 안내를 넘긴 뒤 홈에서 **헌팅 → 탐험**을 선택합니다.
+4. 에디터에서는 휴대폰 없이 시험용 바닥이 나타납니다. **W/A/S/D**로 이동하고, 게임 화면에서 **마우스 오른쪽 버튼을 누른 채 움직여** 시점을 돌립니다. **Enter**로 준비된 필드에서 몰이를 시작합니다. 시연을 마치면 다시 **Play ▶**를 눌러 정지합니다.
+
+### Android에서 시연할 APK 만들기
+
+1. 에디터에서 Play를 정지하고 **File > Build Profiles**에서 **Android**를 활성 빌드 대상으로 전환합니다.
+2. 개인 PC에서 시연용 APK를 만들 때는 **Edit > Project Settings > Player > Android > Publishing Settings**에서 **Custom Keystore**를 끕니다. 그러면 Unity가 로컬 디버그 키로 서명합니다. Google Play 업데이트용 AAB에는 기존 업로드 키가 필요합니다.
+3. **Signal Hunter > Build Android APK**를 선택합니다. 빌드가 끝나면 프로젝트 폴더의 `Builds/Android/SignalHunter.apk`를 기기에 복사해 설치합니다.
+
+APK의 최소 사양은 Android 14(API 34), ARM64입니다. 실기기 탐험에는 ARCore와 환경 깊이 데이터를 지원하는 기기가 필요합니다. 카메라 손동작·한국어 음성 인식·진동은 휴대폰에서 확인합니다. iOS 빌드는 검증하지 않았습니다.
 
 ## 저장소 구조
 
-| 폴더 | 내용 |
+| 경로 | 내용 |
 |---|---|
 | [`Assets/_Project/Games/SignalHunter`](Assets/_Project/Games/SignalHunter/README.md) | 이 게임의 화면, 성장·도감·제작, 전용 데이터, 씬, 빌드 |
 | [`Assets/_Project/Engine`](Assets/_Project/Engine/README.md) | 두 게임이 함께 쓰는 플레이 코드(AR, 몰이, 전투, 손동작·음성 입력, 소리·진동)와 모델·소리·글꼴 |
+| [`SignalHunterApp.cs`](Assets/_Project/Games/SignalHunter/App/SignalHunterApp.cs) | 타이틀과 홈에서 탐험·보스전으로 넘어가는 시그널 헌터의 진입점 |
+| [`HuntSession.cs`](Assets/_Project/Engine/Scripts/App/HuntSession.cs) | 공통 게임 세션. 필드, 입력, 전투, HUD가 어떻게 연결되는지 볼 수 있는 출발점 |
 | [`Assets/_Project/Games/MoleHunt`](Assets/_Project/Games/MoleHunt/README.md) | 먼저 만든 「두더지 몰이」의 씬과 데이터 |
 | `Assets/Plugins`, `Packages` | 외부 플러그인과 패키지 |
 | [`Tools`](Tools/README.md) | 검증·에셋 설정·변환 스크립트. 게임 빌드에는 들어가지 않습니다 |
+| [`Assets/_Project/Tests`](Assets/_Project/Tests) | Unity Test Framework 테스트와 각 테스트가 검사하는 규칙·화면·저장 동작 |
 | [`Docs`](Docs/README.md) | 설계 개요, 기능별 설계 문서, 시험 안내, 단계별 개발 기록 |
 | [`ModelSources`](ModelSources/README.md) | 모델·음원 원본과 출처·라이선스 기록 |
 
@@ -62,17 +84,22 @@ AR과 손동작·음성 인식은 ARCore를 지원하는 Android 기기가 있�
 
 ## 검증
 
-규칙과 저장, 화면 흐름은 스크립트로 검사합니다. Unity 에디터를 연 상태에서 실행합니다.
+### Unity 에디터에서 실행하기
+
+1. Play를 정지한 상태에서 **Window > General > Test Runner**를 열고 **EditMode** 탭을 선택합니다.
+2. 테스트 목록에서 `ArHunt.Tests` 아래 **SignalCoreTests**를 선택하고 **Run Selected**를 누릅니다. 성장·제작·장비 등 게임 규칙과 데이터 검사 **8개**가 모두 초록색으로 표시되면 통과입니다.
+3. 같은 **EditMode** 탭에서 **SignalRuntimeTests**를 선택하고 **Run Selected**를 누릅니다. 테스트가 스스로 씬을 열고 Play에 들어가 진행도·화면·손 입력·보스 부위 등을 검사합니다. Play가 종료되고 **10개**가 모두 초록색이면 통과입니다.
+
+### PowerShell에서 같은 테스트 실행하기
+
+Unity CLI의 `unity` 명령이 PATH에 있어야 합니다. 프로젝트를 에디터에 열고 Play를 정지한 뒤, `README.md`가 있는 프로젝트 루트에서 실행합니다. 먼저 `unity status`에 이 프로젝트 경로가 표시되는지 확인합니다.
 
 ```powershell
 .\Tools\Verification\RunVerification.ps1 -Suite SignalCore
-```
-
-```powershell
 .\Tools\Verification\RunVerification.ps1 -Suite SignalRuntime
 ```
 
-검증은 Unity Test Framework의 테스트로 돌아가며, 에디터의 Test Runner 창에서도 같은 테스트를 실행할 수 있습니다. `SignalCore`는 편집 모드에서 돌고, `SignalRuntime`은 스스로 `SignalHunter_Main` 씬을 열어 Play에 들어갔다가 끝나면 멈춥니다. 검증은 임시 저장소를 써서 실제 진행도를 건드리지 않습니다. 묶음별 내용은 [검증 진입점 목록](Tools/Verification/EntryPoints.md)에 있습니다.
+성공하면 콘솔에 항목별 `PASS`와 각각 `Completed 8 entries`, `Completed 10 entries`가 출력됩니다. 실행별 결과와 실패 메시지는 `Logs/Verification/run-*.json`에 저장됩니다. 테스트는 임시 저장소를 사용합니다. 전체 테스트 묶음은 [검증 진입점 목록](Tools/Verification/EntryPoints.md)에 있습니다.
 
 실기기 시험 기록과 남은 확인 항목은 [`Docs/Testing`](Docs/Testing)과 [`Docs/Archive`](Docs/Archive)의 단계별 기록에 있습니다.
 
