@@ -32,7 +32,6 @@
 ## 산출물
 
 최신 빌드 경로: Builds/Android/Prototype_Integrated.apk. Stage9 APK는 이전 기록으로 유지합니다.
-사용자 요청에 따라 9단계·통합 보완·Claude 검수 수정을 함께 커밋합니다. APK는 기존 Git 제외 규칙을 유지합니다.
 
 통합 첫 빌드(검수 수정 반영 전): Succeeded, 오류 0. APK 52,585,254 bytes.
 SHA-256: 2EC4249801F6AA14154BB64B91FC66D33D702DF482B3F09E0E02C23EEB38E3D2
@@ -41,9 +40,9 @@ SHA-256: 2EC4249801F6AA14154BB64B91FC66D33D702DF482B3F09E0E02C23EEB38E3D2
 
 ## Claude 검수 후 재검증 및 재빌드
 
-- 로컬 인계 메모를 반영해, 사용자와 확정된 빛 만회 대기 중 사용 및 두더지 위 물건의 바깥 이동 규칙을 유지했습니다.
+- 빛 만회 대기 중 사용 및 두더지 위 물건의 바깥 이동 규칙을 유지했습니다.
 - Codex 재검증: Floor 26 / Depth 20 / Behaviour 44 / Round 28 / Torch 21 / Impact 19 / Haptic 20 / Rules 18, 총 196개 통과. C# 컴파일 오류 없음.
-- 인계문에서 폰 테스트 후로 미룬 중복 등록·실제 색 좌표·스캔 성능 등의 항목은 그대로 남아 있습니다. 실기기 검증은 수행하지 않았습니다.
+- 중복 등록, 실제 색 좌표, 스캔 성능은 실기기 검증이 남아 있습니다.
 
 - 최신 재빌드: 2026-10-14 21:53 KST, Succeeded / 오류 0.
 - APK: Builds/Android/Prototype_Integrated.apk, 52,600,850 bytes (약 50.2 MiB).

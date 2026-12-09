@@ -27,8 +27,6 @@
 - `Editor/PrototypeAndroidBuild.cs`: 5단계 APK 출력과 메뉴.
 - `README.md`: 5단계 시험 안내.
 
-4단계 미커밋 작업과 설계서는 보존한다.
-
 ## 검사
 
 | 검사 | 통과 |
@@ -43,8 +41,8 @@ C# 컴파일 오류와 검사 중 Console 오류 없음. UI를 캡처해 한국�
 
 Android APK 빌드 성공, BuildReport 오류 0개. 파일은 `Builds/Android/Prototype_Stage5.apk`, 실제 크기는 52,496,174바이트(약 50.1MiB)다. APK v2 서명을 확인했고 앱 ID·ARM64·minSdk 34·targetSdk 36·CAMERA/RECORD_AUDIO 권한을 확인했다. 별도 손전등 권한은 추가하지 않았다. 기존 ARCore Depth 필수 설정은 유지했다. USB 연결 기기가 없어 실제 LED/AR 추적은 사용자 시험 대상이다.
 SHA-256: `4F272DE60FB8EC4DE7D4232D667F9A8C71A1EEEC8A62D3FDE5D5FA6FF1308EA2`.
-빌드 후 PC용 StandaloneWindows64 대상으로 복원하고 Play를 종료했다. Unity가 빌드 중 자동 변경한 공용 설정을 복원했으며 최종 소스 변경은 Prototype 폴더에만 있다. Git 커밋·푸시는 하지 않았다.
+빌드 후 PC용 StandaloneWindows64 대상으로 복원하고 Play를 종료했다. Unity가 빌드 중 자동 변경한 공용 설정을 복원했으며 최종 소스 변경은 Prototype 폴더에만 있다.
 
 ## 다음 단계
 
-사용자 폰의 LED·소등·AR 추적 결과를 먼저 받고, 실제 손전등/화면 효과의 기본 연출을 사용자에게 물어 확정한다. 6단계의 깊이 인식 확인은 조사·판정 설계에 아스트라·미디엄, 확정된 시험 화면·APK 작업에 솔·라이트를 추천한다. 이번 작업에서 6단계는 진행하지 않는다.
+실기기에서 LED 점등·소등과 AR 추적을 확인한 뒤 기본 연출을 결정한다.
