@@ -41,4 +41,4 @@
 - SHA-256: `7AA71C5D148CA3EAA94123B67512B0FA5496344E51AEFDDFE4024D4616B5618D`
 - APK v2 서명 검증 통과. Android 최소 API 34 / 대상 API 36 / ARM64 / 마이크·진동 권한 확인.
 - 안내 표시 기본값 `skipOpening=false` 유지. Play 종료, Editor 대상 StandaloneWindows64 복원.
-- 다음은 Final-PhoneTest.md 순서의 통합 폰 테스트입니다. 결과 정리·단순 조정은 솔 · 미디엄, 좌표/추적/인식 코어 문제 분석은 아스트라 · 미디엄을 추천합니다.
+- 다음은 Final-PhoneTest.md 순서의 통합 폰 테스트입니다.

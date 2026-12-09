@@ -84,3 +84,39 @@ crashlytics-build.properties
 # Downloaded third-party originals for Signal Hunter (zips, source audio). Sources, licences and what
 # each file became are recorded in ModelSources/SignalHunter/README.md; the archives stay local.
 /ModelSources/SignalHunter/Downloads/
+
+# Local AI assistant settings, skills, memory and instructions (keep on disk).
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.opencode/
+.aider*
+AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.cursorrules
+.cursorignore
+.mcp.json
+/.github/copilot-instructions.md
+/.github/instructions/
+/.github/prompts/
+
+# Local assistant handoffs in the current and historical documentation layouts.
+/Docs/**/Archive/Agent-Handoff*.md
+/Docs/**/Archive/Claude-*Handoff*.md
+
+# Local signing keys and environment values.
+*.keystore
+*.jks
+*.p12
+*.pfx
+key.properties
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template

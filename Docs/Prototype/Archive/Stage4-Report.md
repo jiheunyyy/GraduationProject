@@ -50,9 +50,9 @@ Play 공통 입력 검사는 합성 센서 특징을 주입했다. 물리 센서
 Android 빌드는 성공했고 BuildReport의 오류는 0개다. APK는 `Builds/Android/Prototype_Stage4.apk`, 실제 파일 크기 52,491,058바이트(약 50.1MiB)다.
 `aapt dump badging`으로 앱 ID, ARM64, minSdk 34, targetSdk 36, CAMERA/RECORD_AUDIO 권한을 확인했다. 기존 프로젝트 설정에 따라 ARCore와 Depth 지원 기기를 요구한다. 입력 감지 자체는 Depth 데이터를 사용하지 않는다.
 `apksigner verify --verbose`로 APK v2 서명이 유효함을 확인했다. SHA-256: `74096DC6E6A8B3F46658FF3192C66484810CA93E553DFCB243B806DDF6501F13`.
-빌드 후 PC(StandaloneWindows64) 대상으로 복원하고 Play를 종료했다. Unity 빌드가 자동 변경한 공용 렌더링/프로젝트 설정도 원래대로 복원했다. 최종 소스 변경은 `Assets/_Project/Prototype`에만 있으며 기존 Track A/B와 공용 파일은 변경하지 않았다. Git 커밋·푸시는 하지 않았다.
+빌드 후 PC(StandaloneWindows64) 대상으로 복원하고 Play를 종료했다. Unity 빌드가 자동 변경한 공용 렌더링/프로젝트 설정도 원래대로 복원했다. 최종 소스 변경은 `Assets/_Project/Prototype`에만 있으며 기존 Track A/B와 공용 파일은 변경하지 않았다.
 
 ## 다음 단계
 
-먼저 사용자 폰에서 체크리스트를 수행한다. 결과를 받은 뒤 기본 입력 방식, 민감도, 1회/2회 조건을 사용자에게 물어 확정한다.
-5단계 추천은 **아스트라 + 미디엄**. AR 실행 중 실제 손전등을 켤 수 있는지 테스트 빌드로 검증하고 사용자 결과에 따라 실제 손전등/화면 효과를 결정한다. 이번 작업에서 5단계는 진행하지 않는다.
+먼저 실기기에서 체크리스트를 수행한다. 결과를 받은 뒤 기본 입력 방식, 민감도, 1회/2회 조건을 정한다.
+AR 실행 중 실제 손전등을 켤 수 있는지 테스트 빌드로 검증하고 실기기 결과에 따라 실제 손전등/화면 효과를 결정한다.
