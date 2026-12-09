@@ -2,7 +2,7 @@
 
 ## 현재 동작과 이력 안내 (2026-11-01)
 
-장애물·센서는 수동 등록만 지원해요. 아래의 날짜별 기록과 단계별 APK·검증 수치는 당시 이력이며, 현재 소스의 실기기 검증 완료를 뜻하지 않아요. 최신 소스의 빌드·폰 설치는 사용자 요청이 있을 때만 진행해요.
+장애물·센서는 수동 등록만 지원해요. 아래의 날짜별 기록과 단계별 APK·검증 수치는 당시 이력이며, 현재 소스의 실기기 검증 완료를 뜻하지 않아요.
 
 게임은 실행마다 새 시드를 사용해요. 사용자 설정의 고정 시드 옵션은 삭제했고, 이전에 저장한 고정 시드 선택도 읽지 않아요. 같은 배치 재시도와 검증용 시드, 기록에 남기는 배치 시드는 유지해요.
 
@@ -139,7 +139,7 @@ unity command eval 'return MoleHunt.Prototype.Editor.RoundVerification.LiveStatu
 
 4단계 변경과 검증 기록은 `Docs/Prototype/Archive/Stage4-Report.md`입니다. 발 구르기와 뒷면 톡톡 입력, 그 검사(`ImpactVerification`)는 2026-10-22에 삭제했습니다.
 현재 APK는 `Builds/Android/Prototype_Stage5.apk`입니다. `Docs/Prototype/Archive/Stage5-PhoneTest.md` 순서로 실제 LED와 자동 소등, AR 추적을 확인하세요. 4단계 입력 시험은 상단 보기 버튼으로 유지됩니다. 결과는 `Docs/Prototype/Archive/Stage5-Report.md`에 있습니다.
-다음 6단계 추천: 조사·깊이 판정 설계는 **아스트라 + 미디엄**, 확정된 시험 화면·APK 제작은 **솔 + 라이트**. 먼저 5단계 폰 결과를 받고 LED/화면 효과의 기본 연출을 결정합니다.
+5단계 실기기 결과를 바탕으로 LED와 화면 효과 중 기본 연출을 결정합니다.
 
 ## PC 추적·재질 비교 조정
 
