@@ -26,7 +26,7 @@
 | 4b | 클래스 이름에서 `Prototype` 제거 | `5b388a7` |
 | 4c | 두 게임이 함께 쓰는 클래스 이름에서 `Mole` 제거 | `5b1ba74` |
 | 4d | 씬·프리팹·에셋 파일 이름, Unity 메뉴, 셰이더 이름 | `673958c` |
-| 4e | `AgentScripts` 폴더를 `Tools`로 | `244c883` |
+| 4e | 개발용 도구 폴더 이름을 `Tools`로 | `244c883` |
 | 4 뒤 | 두더지 몰이의 APK 이름을 `MoleHunt.apk`로 | `688a3bf` |
 | 5 | CSharpier로 프로젝트의 C# 서식 통일(270개 파일). `.editorconfig`, `.csharpierignore` 추가 | `2852c6e` |
 | 6 | 큰 클래스 셋을 파일과 단계로 나눔 (아래 "6단계의 판단") | `96202df`, `de4445f`, `53585be`, `ef1535e`, `16cb7a8`, `08b6708` |
@@ -46,7 +46,6 @@
 | `Assets/_Project/Shared` | `Assets/_Project/Engine`에 합침 |
 | `Assets/_Project/Prototype`의 씬·설정·아이콘·빌드 도구 | `Assets/_Project/Games/MoleHunt` |
 | `Assets/_Project/Games/SignalHunter/Settings/Content`, `Settings/Data/Settings/…` | `Settings` 바로 아래의 `Monsters`, `Spells`, `Items`, `Recipes`, `CraftMaterials`, `EquipmentSlots`, `Elements`, `Biomes`, `Objects`, `Quests`, `Input` |
-| `AgentScripts` | `Tools` |
 | `Docs/Prototype` | `Docs` |
 
 ### 네임스페이스와 어셈블리

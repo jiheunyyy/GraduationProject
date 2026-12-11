@@ -27,7 +27,7 @@
 
 단계별 구현, 폰 시험, 날짜별 수정 기록입니다. 쓰인 당시의 상태를 적은 것이라 지금의 사양으로 읽으면 안 됩니다.
 
-- [코드 정리 기록 (2026-11-27)](Archive/2026-11-27-code-cleanup.md): 폴더·이름·서식·클래스 구조를 정리한 과정. **옛 이름과 새 이름의 대응표**가 여기 있습니다. 이보다 앞선 기록과 커밋에는 옛 이름(`Prototype`, `MoleHunt.Prototype`, `PrototypeBootstrap`, `AgentScripts` 등)이 그대로 나옵니다.
+- [코드 정리 기록 (2026-11-27)](Archive/2026-11-27-code-cleanup.md): 폴더·이름·서식·클래스 구조를 정리한 과정. **옛 이름과 새 이름의 대응표**가 여기 있습니다. 이보다 앞선 기록과 커밋에는 옛 이름(`Prototype`, `MoleHunt.Prototype`, `PrototypeBootstrap` 등)이 그대로 나옵니다.
 - [시그널 헌터 README의 2026-11-26 판](Archive/2026-11-26-signal-hunter-readme.md): 기능을 붙여 가던 때의 구현·검증 기록
 - [폴더 정리 기록 (2026-11-06)](Archive/2026-11-06-folder-organization.md), [미사용 파일 정리 (2026-11-06)](Archive/2026-11-06-unused-cleanup.md)
 - 그 밖에 `Stage1`~`Stage9` 보고서와 폰 시험 기록, 날짜별 수정 기록이 있습니다.

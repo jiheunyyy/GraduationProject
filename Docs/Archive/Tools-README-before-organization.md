@@ -3,7 +3,7 @@
 앱에서 실행되는 기능 코드는 `Assets/_Project`에 있고, 이 폴더는 개발 중 명시적으로 실행하는 도구를 담습니다. 트랙 A/B 전용 도구와 일회성 모델 연결 도구는 2026-10-22 정리 때 삭제했습니다.
 
 ```text
-AgentScripts/
+Tools/
 ├─ Setup/
 │  ├─ PrepareSounds.cs               효과음 mp3를 게임용 wav로 변환 (음량 맞춤, 반복음 크로스페이드); ApplyObjects = 오브젝트·바이옴·신호음
 │  ├─ ApplyInteractiveObjects.cs     터치 오브젝트 모델 → 프리팹(크기 규칙·URP 머티리얼)·정의 에셋 10종·바이옴 4종·설정 연결
@@ -21,19 +21,19 @@ AgentScripts/
 각 C# 파일은 독립적으로 컴파일됩니다. 프로젝트 루트에서 unity-cli로 실행하며, `Assets` 밖에 있어 게임 빌드에 포함되지 않습니다. 규칙 검증과 APK 빌드는 `Assets/_Project/Prototype/Editor/`에 있습니다.
 
 ```powershell
-unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
-unity command run_script --file AgentScripts/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects   # ModelSources/오브젝트/Sounds → Audio/Objects
-unity command run_script --file AgentScripts/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
-unity command run_script --file AgentScripts/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
-unity command run_script --file AgentScripts/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.Before # 적용 전 촬영
-unity command run_script --file AgentScripts/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.Apply # 대표 소품 4종 외형만 수정
-unity command run_script --file AgentScripts/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.After # 적용 후 촬영
-unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
-unity command run_script --file AgentScripts/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.RenderIcon
-python -I AgentScripts/Export/ConvertGlbToObj.py <glb 폴더> <출력 폴더>
+unity command run_script --file Tools/Setup/PrepareSounds.cs --entry PrepareSounds.Apply
+unity command run_script --file Tools/Setup/PrepareSounds.cs --entry PrepareSounds.ApplyObjects   # ModelSources/오브젝트/Sounds → Audio/Objects
+unity command run_script --file Tools/Setup/ApplyInteractiveObjects.cs --entry ApplyInteractiveObjects.Apply
+unity command run_script --file Tools/Setup/ApplyBiomeTextures.cs --entry ApplyBiomeTextures.Apply
+unity command run_script --file Tools/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.Before # 적용 전 촬영
+unity command run_script --file Tools/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.Apply # 대표 소품 4종 외형만 수정
+unity command run_script --file Tools/Setup/ApplyRepresentativeArt.cs --entry ApplyRepresentativeArt.After # 적용 후 촬영
+unity command run_script --file Tools/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.Render
+unity command run_script --file Tools/Verification/RenderObjectPreviews.cs --entry RenderObjectPreviews.RenderIcon
+python -I Tools/Export/ConvertGlbToObj.py <glb 폴더> <출력 폴더>
 # 통합 프로토타입 Play 중:
-unity command run_script --file AgentScripts/Verification/VerifyPrototypeModels.cs --entry VerifyPrototypeModels.Live
-blender --background --disable-autoexec --python AgentScripts/Export/ExportDirtHole.py
+unity command run_script --file Tools/Verification/VerifyPrototypeModels.cs --entry VerifyPrototypeModels.Live
+blender --background --disable-autoexec --python Tools/Export/ExportDirtHole.py
 ```
 
 `PrepareSounds.Apply`는 프로젝트 루트의 `효과음` 폴더 mp3를 읽어 `Assets/_Project/Prototype/Audio`에 wav로 저장합니다.
@@ -89,16 +89,16 @@ Start-Process -FilePath 'C:/Program Files/Unity/Hub/Editor/6000.6.4f1/Editor/Uni
 `ApplyBiomeArt`는 생성된 원본(`ModelSources/BiomeArt20261101`)을 256px 게임 텍스처로 변환해요. 기존 `biome_*.png`의 평균 밝기에 맞춘 뒤 `_cozy.png`로 저장하고 정의 에셋의 텍스처·반복 크기만 변경해요. 속도·배치 조건·장식은 유지해요. 8비트 양자화 오차를 분산 보정하고 임포트 후 밝기 오차 0.0005 이하를 검사해요. 밝기 재현성을 위해 비압축 RGB24, 밉맵, 미러 반복을 사용해요. 새 실시간 효과는 없고, 비압축 텍스처 메모리는 기존 압축 텍스처보다 늘어요.
 
 ```powershell
-unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.Before
-unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.Apply
-unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.After
+unity command run_script --file Tools/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.Before
+unity command run_script --file Tools/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.Apply
+unity command run_script --file Tools/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.After
 unity command eval "return MoleHunt.Prototype.Editor.BiomeVerification.Run();"
 unity command eval "return MoleHunt.Prototype.Editor.FieldRenderingVerification.Run();"
 ```
 
 비교는 `Logs/ArtReview/biomes-before.png`, `biomes-after.png`에 저장해요. 90cm 정사각형에 실제 BiomeGround 셰이더와 정의의 반복 크기를 적용한 재질 비교이며, 실제 플레이 필드 배치 촬영은 아니에요. `Before`는 적용 전에만 실행해요. 이전 `ApplyBiomeTextures.Apply`는 원래 질감을 다시 연결하므로 새 외형을 유지하려면 그 뒤에 `ApplyBiomeArt.Apply`를 실행해요. 기존 질감은 복구·평균 밝기 기준으로 보존해요.
 
-꽃밭만 수정할 때는 `unity command run_script --file AgentScripts/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.ApplyFlower`를 실행해요. `ApplyBiomeArt.FlowerAfter`로 촬영하면 `Logs/ArtReview/flower-flower-revised.png`에 꽃밭 확대 이미지를 저장해요. 꽃밭 바닥에는 크림색·연분홍 꽃이 포함되며 기존 입체 꽃 장식도 유지해요.
+꽃밭만 수정할 때는 `unity command run_script --file Tools/Setup/ApplyBiomeArt.cs --entry ApplyBiomeArt.ApplyFlower`를 실행해요. `ApplyBiomeArt.FlowerAfter`로 촬영하면 `Logs/ArtReview/flower-flower-revised.png`에 꽃밭 확대 이미지를 저장해요. 꽃밭 바닥에는 크림색·연분홍 꽃이 포함되며 기존 입체 꽃 장식도 유지해요.
 
 ## 장식·오브젝트 겹침 방지
 
@@ -110,7 +110,7 @@ unity command eval "return MoleHunt.Prototype.Editor.FieldRenderingVerification.
 unity command eval "return MoleHunt.Prototype.Editor.VisualSpacingVerification.Run();"
 unity command eval "return MoleHunt.Prototype.Editor.StimulusVerification.Run();"
 unity command eval "return MoleHunt.Prototype.Editor.FieldPreparationVerification.Run();"
-unity command run_script --file AgentScripts/Verification/RenderFieldSpacing.cs --entry RenderFieldSpacing.After
+unity command run_script --file Tools/Verification/RenderFieldSpacing.cs --entry RenderFieldSpacing.After
 ```
 
 `VisualSpacingVerification`은 폭이 넓고 중심이 치우친 모델, 루트 회전·크기, 넘어짐 범위, 20개 시드의 재현성과 겹침을 검사해요. `RenderFieldSpacing`은 고정된 6×5m 비교 필드에 실제 바이옴·오브젝트·굴 프리팹과 현 배치 코드를 사용해 촬영해요. 일반 플레이나 실기기 캡처는 아니에요. 수정 전 촬영은 `Logs/ArtReview/field-spacing-before.png`, 수정 후는 `field-spacing-after.png`에 있어요. 수정 후 촬영에서는 장식-장식, 장식-오브젝트/굴, 오브젝트-오브젝트 간격도 검사해요.
@@ -120,18 +120,18 @@ unity command run_script --file AgentScripts/Verification/RenderFieldSpacing.cs 
 `ApplyRemainingObjectArt`는 대표 4종 기준을 소나무·참나무·벌통·미끼통·눈사람·허수아비·개구리·먹이 5종·장식 돌 B에 확장해요. 기존 재질 20개의 기본 색·매끄러움·금속성만 수정하고, 아틀라스 텍스처·프리팹·게임 정의는 유지해요. 대표 소품까지 복원하려면 모델 재생성 뒤 `ApplyRepresentativeArt.Apply`와 이 스크립트를 순서대로 실행해요.
 
 ```powershell
-unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.Before
-unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.Apply
-unity command run_script --file AgentScripts/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.After
+unity command run_script --file Tools/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.Before
+unity command run_script --file Tools/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.Apply
+unity command run_script --file Tools/Setup/ApplyRemainingObjectArt.cs --entry ApplyRemainingObjectArt.After
 ```
 
 `Logs/ArtReview/all-objects-before.png`와 `all-objects-after.png`는 같은 카메라·조명으로 촬영한 4×4 비교표예요. 소품별로 확대하므로 실제 크기 비율 비교용은 아니에요. 첫 줄은 종·바구니·눈사람·소나무, 둘째는 벌통·사과나무·개구리·미끼통, 셋째는 허수아비·참나무·당근·사과, 넷째는 솔방울·도토리·물고기·돌 B예요. `Before`는 기존 촬영을 덮어쓰지 않아요.
 
 ## 아이콘 비교
 
-`unity command run_script --file AgentScripts/Verification/RenderIconReview.cs --entry RenderIconReview.Before`와 `RenderIconReview.After`로 `Logs/ArtReview/icons-before.png`, `icons-after.png`를 저장해요. 왼쪽부터 설정·마이크·체크·장애물·센서·상자이며 위에서부터 80/40/24 크기예요. Before는 변경 전에 실행해야 해요. `ui-icons-play.png`, `ui-icons-tools.png`는 Play 모드에서 게임 진행을 확인한 뒤 촬영용으로 멈추고 카메라와 임시 중립 바닥을 설정한 에디터 미리보기예요. 실기기 AR 촬영은 아니며 씬에는 저장하지 않아요.
+`unity command run_script --file Tools/Verification/RenderIconReview.cs --entry RenderIconReview.Before`와 `RenderIconReview.After`로 `Logs/ArtReview/icons-before.png`, `icons-after.png`를 저장해요. 왼쪽부터 설정·마이크·체크·장애물·센서·상자이며 위에서부터 80/40/24 크기예요. Before는 변경 전에 실행해야 해요. `ui-icons-play.png`, `ui-icons-tools.png`는 Play 모드에서 게임 진행을 확인한 뒤 촬영용으로 멈추고 카메라와 임시 중립 바닥을 설정한 에디터 미리보기예요. 실기기 AR 촬영은 아니며 씬에는 저장하지 않아요.
 
-망치 실루엣 비교: `unity command run_script --file AgentScripts/Verification/RenderHammerReview.cs --entry RenderHammerReview.After`로 `Logs/ArtReview/hammer-after.png`를 저장해요. 왼쪽 망치, 오른쪽 기존 톱니이며 위부터 80/40/24 크기예요. `Before`는 변경 전에만 실행해요. 실제 설치 제목은 32, 하단 버튼 안 망치는 약 35로 표시해요.
+망치 실루엣 비교: `unity command run_script --file Tools/Verification/RenderHammerReview.cs --entry RenderHammerReview.After`로 `Logs/ArtReview/hammer-after.png`를 저장해요. 왼쪽 망치, 오른쪽 기존 톱니이며 위부터 80/40/24 크기예요. `Before`는 변경 전에만 실행해요. 실제 설치 제목은 32, 하단 버튼 안 망치는 약 35로 표시해요.
 
 ## 2026-11-01 리뷰 수정 회귀 검사
 

@@ -22,7 +22,7 @@ Android AR 카메라의 CPU 영상을 손 전용 RGB 버퍼로 복사하고, 화
 
 ## 검증
 
-`unity command run_script --file AgentScripts/Verification/VerifyHandForeground.cs --entry VerifyHandForeground.Run --format json`
+`unity command run_script --file Tools/Verification/VerifyHandForeground.cs --entry VerifyHandForeground.Run --format json`
 
 합성 손의 손바닥/손가락 틈, 손 외부 배경, 입력 버퍼 불변, 손 소실, 잘못된 관절, 오래된 마스크, 영상 상하/회전, 실제 URP GPU 렌더링의 불투명/투명 가림과 복구, MediaPipe CPU 작업 스레드의 실제 이미지 추론을 확인한다. CPU 시간은 PC 측정이며 모바일 성능을 보장하지 않는다.
 

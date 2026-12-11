@@ -96,7 +96,7 @@ unity command run_script --file Tools/Verification/RunEntry.cs --entry RunEntry.
 
 `PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
 
-Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Archive/AgentScripts-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
+Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Archive/Tools-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
 
 ## 남은 상태 변경 검증의 복구 점검
 

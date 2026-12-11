@@ -38,13 +38,13 @@ SHA-256: 2EC4249801F6AA14154BB64B91FC66D33D702DF482B3F09E0E02C23EEB38E3D2
 
 ![PC 합성판에서 AR 배경 표시 모드의 격자 확인 — 실제 폰 영상 아님](../Images/Integrated-grid.png)
 
-## Claude 검수 후 재검증 및 재빌드
+## 검수 후 재검증 및 재빌드
 
 - 빛 만회 대기 중 사용 및 두더지 위 물건의 바깥 이동 규칙을 유지했습니다.
-- Codex 재검증: Floor 26 / Depth 20 / Behaviour 44 / Round 28 / Torch 21 / Impact 19 / Haptic 20 / Rules 18, 총 196개 통과. C# 컴파일 오류 없음.
+- 재검증: Floor 26 / Depth 20 / Behaviour 44 / Round 28 / Torch 21 / Impact 19 / Haptic 20 / Rules 18, 총 196개 통과. C# 컴파일 오류 없음.
 - 중복 등록, 실제 색 좌표, 스캔 성능은 실기기 검증이 남아 있습니다.
 
 - 최신 재빌드: 2026-10-14 21:53 KST, Succeeded / 오류 0.
 - APK: Builds/Android/Prototype_Integrated.apk, 52,600,850 bytes (약 50.2 MiB).
 - SHA-256: F043F56B5F659764826A8F4F0FD79410D4E30C2C28D76DC17F6D29A103DE7864
-- APK v2 서명 검증 통과. 이번 APK에는 Claude 검수 수정이 반영되어 있습니다.
+- APK v2 서명 검증 통과. 이번 APK에는 검수 수정이 반영되어 있습니다.

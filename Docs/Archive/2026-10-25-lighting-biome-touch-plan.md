@@ -1,6 +1,6 @@
 # 조명 대응 · 바이옴 · 터치 오브젝트 개발 계획 — 2026-10-25
 
-기준 커밋 `f98d140`, 브랜치 `feature/prototype-voice-cozy-ui`. 사용자 초안 계획서 3종(조명 대응·바이옴 삽입·터치 오브젝트)과 별도 AI 검수자(이하 "코덱스")가 쓴 통합 계획서를 읽고, 현재 코드를 대조해 작성했다. 이 문서는 그 두 문서 없이도 읽히도록 필요한 내용을 모두 안에 적는다. 코덱스는 이후 이 문서를 세 번 검수했고(1~3차, 모두 2026-10-25) 그 지적도 반영했다. 바이옴 4종과 오브젝트 10종은 2026-10-25에 정했고(3·4단계 표), 외형·소리 에셋은 아직 없다. 이 계획은 종류와 무관한 시스템을 임시 에셋으로 먼저 만들고, 에셋은 나중에 끼운다.
+기준 커밋 `f98d140`, 브랜치 `feature/prototype-voice-cozy-ui`. 사용자 초안 계획서 3종(조명 대응·바이옴 삽입·터치 오브젝트)과 별도 검수자가 쓴 통합 계획서를 읽고, 현재 코드를 대조해 작성했다. 이 문서는 그 두 문서 없이도 읽히도록 필요한 내용을 모두 안에 적는다. 검수자는 이후 이 문서를 세 번 검수했고(1~3차, 모두 2026-10-25) 그 지적도 반영했다. 바이옴 4종과 오브젝트 10종은 2026-10-25에 정했고(3·4단계 표), 외형·소리 에셋은 아직 없다. 이 계획은 종류와 무관한 시스템을 임시 에셋으로 먼저 만들고, 에셋은 나중에 끼운다.
 
 ## 0. 코드 대조에서 새로 확인한 사실
 
@@ -12,13 +12,13 @@
 | AR 카메라의 Light Estimation은 `None`이다. | 프리팹 `m_LightEstimation: 0` | 코드에서 `requestedLightEstimation`을 켜야 한다. 프리팹 수정보다 컴포넌트에서 요청하는 쪽이 토글하기 쉽다. |
 | URP 에셋(Performant)에 메인 광원 그림자가 켜져 있다. 거리 3m, 1024, 캐스케이드 1. | `Assets/Settings/URP-Performant.asset:45-58` | 그림자용 파이프라인 설정은 이미 모바일에 맞다. 광원과 수신면만 있으면 된다. |
 | Lit: 두더지 5개, 굴 흙·테두리, 덫 나무 3개. Unlit: 격자 표시용 6개, 먼지, 바닥. | `Models/**/*.mat`, `Materials/*.mat` | 표시용 Unlit은 그대로 둔다. 바꿀 머티리얼이 없다. |
-| `FloorCell`에는 이미 `ObservationConfidence`와 `ColorConfidence`가 따로 있다. 그런데 `FloorGridBuilder.Observe`가 색 신뢰도가 0.6 미만이면 관측 자체를 거부한다. | `FloorGrid.cs:127-133` | 코덱스가 말한 "색을 못 읽어도 바닥은 이동 가능해야 한다"는 요구가 실제로 깨져 있다. 색 신뢰도는 재질 판정에만 쓰고 관측 승인에서는 빼야 한다. |
+| `FloorCell`에는 이미 `ObservationConfidence`와 `ColorConfidence`가 따로 있다. 그런데 `FloorGridBuilder.Observe`가 색 신뢰도가 0.6 미만이면 관측 자체를 거부한다. | `FloorGrid.cs:127-133` | 검수자가 말한 "색을 못 읽어도 바닥은 이동 가능해야 한다"는 요구가 실제로 깨져 있다. 색 신뢰도는 재질 판정에만 쓰고 관측 승인에서는 빼야 한다. |
 | 색 신뢰도의 실체는 3×3 픽셀의 균일도(`1 - spread`)다. 분류 신뢰도가 아니다. | `ArFloorScanner.cs:282` | "분류 신뢰도"를 따로 계산해야 한다. 기존 값은 균일도로 이름을 바꿔 보존한다. |
 | 칸당 관측은 다수결이 아니라 최고 신뢰도 1개로 덮어쓴다. | `FloorGrid.cs:135-137` | 칸별 누적 투표는 새로 만들어야 한다. 다만 확정 뒤 `WithSmoothedMaterials(0.25m)`가 공간 다수결을 한 번 한다. |
 | 미관측 칸의 재질은 `Earth`로 고정된다(`FloorCell` 생성자, `MaterialAt`). | `FloorGrid.cs:28, 267` | Unknown을 enum에 넣으면 배열 크기 6을 쓰는 곳(`PrototypeAudioOutput`, `LogMaterialSummary`, `FillGaps`)이 깨진다. 별도 필드 `MaterialSource`(Unknown/Direct/Interpolated)로 표현한다. |
 | 이동 소리는 재질별 `AudioSource` 6개를 가중치로 크로스페이드한다. | `PrototypeAudioOutput.cs:41-61, 131-139` | 바이옴 소리는 이 슬롯 배열을 "소리 슬롯 목록"으로 일반화하면 그대로 탄다. 새 오디오 시스템은 필요 없다. |
 | 보드 뷰는 이미 격자 칸을 재질별로 모아 메시 하나로 합쳐 그린다. | `PrototypeBoardView.CreateCellMesh` | 바이옴 타일도 같은 방식으로 합치면 인스턴싱 없이 드로콜 1개다. 0.1m 칸을 그대로 쓰고, 큰 블록은 여러 칸이 같은 색이면 된다. |
-| 놀람 로직의 `AwayFrom`은 소리가 0.4m 안이면 플레이어가 보는 방향으로 도망친다. | `HuntSimulation.cs:167-175` | 오브젝트 놀람에 그대로 쓰면 오브젝트가 아니라 플레이어 기준으로 도망친다. 코덱스 지적이 맞고, 분기 하나가 필요하다. |
+| 놀람 로직의 `AwayFrom`은 소리가 0.4m 안이면 플레이어가 보는 방향으로 도망친다. | `HuntSimulation.cs:167-175` | 오브젝트 놀람에 그대로 쓰면 오브젝트가 아니라 플레이어 기준으로 도망친다. 검수 지적이 맞고, 분기 하나가 필요하다. |
 | 폰 HUD는 전부 `OnGUI`(`CozyGui`)다. `EventSystem`이 없다. 다만 `CozyGui.Button`은 IMGUI 표준대로 `hotControl`을 잡고 `Event.Use()`를 부른다. | `PrototypeHudPhone.cs`, `CozyGui.cs:163-175` | 월드 탭과 UI 탭은 `EventSystem` 대신 IMGUI 이벤트 소비 여부(`Used`, `hotControl`)로 가른다. 영역을 따로 기록할 필요가 없다. |
 | 시작 조건에 `Sensors.VoiceReady`가 박혀 있다. | `PrototypeBootstrap.cs:201`, `PrototypeFlowHud.cs:177` | 터치 전용 모드는 이 두 곳에 "입력 준비 완료" 개념을 넣으면 된다. |
 | 두더지 속도 0.1m/s. 속도는 `HuntSimulation.Speed` 한 곳에서 계산하고, 이동 루프는 한 스텝 동안 속도가 일정하다고 가정한다. | `HuntSimulation.cs:33, 408-413` | 바이옴별 속도를 넣으려면 스텝을 칸 경계에서 끊어야 한다. 별도 단계로 뺀다. |
@@ -39,7 +39,7 @@
 작업 원칙:
 
 - 구현을 시작하기 전에 현재 코드와 설정을 읽고, 0장의 현황이 여전히 맞는지 확인한다.
-- 검증·빌드 명령은 `AgentScripts/README.md`에 있다.
+- 검증·빌드 명령은 `Tools/README.md`에 있다.
 - 각 단계를 구현·검증한 뒤 다음 단계로 간다. 실기기에서 확인하지 않은 항목을 "검증 완료"로 보고하지 않는다.
 - Unity 에셋을 추가하면 `.meta`도 함께 관리한다.
 - `FloorGrid`, `BoardFrame`, `HuntNavigation`, `PrototypeAudioOutput`, `CreateCellMesh`를 재사용한다. 같은 역할의 스캔·격자·좌표 변환·오디오를 다시 만들지 않는다.
@@ -68,11 +68,11 @@ PC: Awake → Restart ──────────────────┘ 
      → 입력 준비(음성 등록 또는 터치 전용) → 시작 → 10초 확인 → 플레이
 ```
 
-- 생성은 공통 메서드 `PrototypeBootstrap.RebuildLayers(grid, placement, seed)` 하나가 맡고, 다음 세 곳에서 부른다(코덱스 검수 2026-10-25 반영). ① 폰: `ConfirmShownBoard` 성공 시. ② 폰: 확정 뒤 `ShuffleLayout`이 새 배치를 채택했을 때(지금은 `Placement`를 직접 바꾸고 `ConfirmShownBoard`를 거치지 않는다). ③ PC: `Restart`에서 격자나 굴 배치가 이전과 다를 때(`Awake`→`Restart` 경로가 PC의 유일한 필드 준비 경로이고 `ConfirmShownBoard`는 PC에서 즉시 false를 돌려준다).
+- 생성은 공통 메서드 `PrototypeBootstrap.RebuildLayers(grid, placement, seed)` 하나가 맡고, 다음 세 곳에서 부른다(검수 2026-10-25 반영). ① 폰: `ConfirmShownBoard` 성공 시. ② 폰: 확정 뒤 `ShuffleLayout`이 새 배치를 채택했을 때(지금은 `Placement`를 직접 바꾸고 `ConfirmShownBoard`를 거치지 않는다). ③ PC: `Restart`에서 격자나 굴 배치가 이전과 다를 때(`Awake`→`Restart` 경로가 PC의 유일한 필드 준비 경로이고 `ConfirmShownBoard`는 PC에서 즉시 false를 돌려준다).
 - `Restart`(재시도)는 격자·굴이 같으면 레이어를 재사용하고 오브젝트 상태만 초기화한다. 재시도마다 맵이 바뀌면 "같은 판 다시"가 안 되기 때문이다. 격자나 굴이 바뀌었으면 다시 생성한다.
 - `NewScan`과 `ReturnToOpening`은 두 레이어를 비운다.
-- 시드: `BiomeSeed = LayoutSeed ^ BiomeSeedSalt`, `ObjectSeed = LayoutSeed ^ ObjectSeedSalt`(서로 다른 상수, `HuntRules` 옆에 선언). 고정 시드 토글이 그대로 먹는다. 생성 결과(`BiomeLayout`, `InteractiveObjectLayout`)는 자기를 만든 시드를 저장한다. 디버그의 "같은 시드로 다시 생성"은 `LayoutSeed`를 다시 계산하지 않고 저장된 시드를 쓴다(코덱스 2차: `LayoutSeed`에는 라운드 시작마다 늘어나는 `roundNumber`가 들어가므로 다시 계산하면 다른 배치가 된다).
-- 토글은 두 종류로 구분한다(코덱스 3차 반영). 기능 토글 `biomesEnabled`: 패치 표시·바이옴 소리·(5단계) 속도 배율·바이옴 전용 오브젝트 활성화를 함께 전환한다. 보이지 않는 바이옴에서 속도만 바뀌는 상태는 없다. 디버그 표시 토글: 진단용 격자 선·영역 라벨·패치 경계선만 전환하고 게임 동작에는 영향이 없다. 기능 토글을 껐다 켜도 오브젝트의 사용 횟수·쿨다운은 초기화하지 않는다(숨겼다 다시 보일 뿐이다). 공통 오브젝트 2종은 바이옴 OFF여도 배치된다. 오브젝트 기능 토글 `objectsEnabled`가 OFF면 배치·터치·`Usable` 판정을 모두 끄고, 터치 전용 입력 방식은 선택할 수 없게 된다.
+- 시드: `BiomeSeed = LayoutSeed ^ BiomeSeedSalt`, `ObjectSeed = LayoutSeed ^ ObjectSeedSalt`(서로 다른 상수, `HuntRules` 옆에 선언). 고정 시드 토글이 그대로 먹는다. 생성 결과(`BiomeLayout`, `InteractiveObjectLayout`)는 자기를 만든 시드를 저장한다. 디버그의 "같은 시드로 다시 생성"은 `LayoutSeed`를 다시 계산하지 않고 저장된 시드를 쓴다(2차 검수: `LayoutSeed`에는 라운드 시작마다 늘어나는 `roundNumber`가 들어가므로 다시 계산하면 다른 배치가 된다).
+- 토글은 두 종류로 구분한다(3차 검수 반영). 기능 토글 `biomesEnabled`: 패치 표시·바이옴 소리·(5단계) 속도 배율·바이옴 전용 오브젝트 활성화를 함께 전환한다. 보이지 않는 바이옴에서 속도만 바뀌는 상태는 없다. 디버그 표시 토글: 진단용 격자 선·영역 라벨·패치 경계선만 전환하고 게임 동작에는 영향이 없다. 기능 토글을 껐다 켜도 오브젝트의 사용 횟수·쿨다운은 초기화하지 않는다(숨겼다 다시 보일 뿐이다). 공통 오브젝트 2종은 바이옴 OFF여도 배치된다. 오브젝트 기능 토글 `objectsEnabled`가 OFF면 배치·터치·`Usable` 판정을 모두 끄고, 터치 전용 입력 방식은 선택할 수 없게 된다.
 
 ### 2-3. 소리 선택
 
@@ -98,7 +98,7 @@ MoleSoundResolver.Slot(grid, biomes, position)
 
 CSV는 `Application.persistentDataPath/MoleHunt/lighting-YYYYMMDD-HHmm.csv`에 쓴다. 한 행은 스캔 샘플 하나 또는 두더지 칸 변화 하나다. 컬럼: 시각, 테스트 라벨(사용자가 디버그 탭에 입력, 예 "잔디_그늘"), 보정 설정(Gray-world ON/OFF, 밝기 단계), 원본 RGB, 보정 RGB, HSV, 즉시 판정과 그 신뢰도, 칸의 확정 판정(직접)과 보정 재질, `MaterialSource`, 바이옴 id, 선택된 소리 슬롯, 시드. 2단계의 두 경로 비교(기존 판정 vs 새 판정)도 같은 행의 두 컬럼으로 남긴다.
 
-토글의 적용 시점(코덱스 2차 반영): 조명 토글은 즉시. 스캔 색 보정 설정(Gray-world, 밝기 경계 등)은 스캔 중 바꾸면 그때까지의 재질 투표를 비우고 다시 쌓는다(보정 전·후 표가 한 창에 섞이지 않게). 확정 뒤에 바꾸면 격자는 그대로이고 "다음 스캔부터 적용"을 표시한다. 바이옴·오브젝트 기능 토글은 즉시 적용되고(표시·소리·속도·오브젝트 활성화를 함께), 생성은 다시 하지 않는다. 디버그 격자 표시 토글은 즉시, 게임 동작과 무관하다.
+토글의 적용 시점(2차 검수 반영): 조명 토글은 즉시. 스캔 색 보정 설정(Gray-world, 밝기 경계 등)은 스캔 중 바꾸면 그때까지의 재질 투표를 비우고 다시 쌓는다(보정 전·후 표가 한 창에 섞이지 않게). 확정 뒤에 바꾸면 격자는 그대로이고 "다음 스캔부터 적용"을 표시한다. 바이옴·오브젝트 기능 토글은 즉시 적용되고(표시·소리·속도·오브젝트 활성화를 함께), 생성은 다시 하지 않는다. 디버그 격자 표시 토글은 즉시, 게임 동작과 무관하다.
 
 ## 3. 단계별 계획
 
@@ -139,14 +139,14 @@ CSV는 `Application.persistentDataPath/MoleHunt/lighting-YYYYMMDD-HHmm.csv`에 �
 
 이미지 처리 — `ArFloorScanner.Read`가 이미 만드는 320px RGB24 버퍼를 그대로 쓴다. 두 번 받지 않는다.
 - 프레임 평균 휘도 Y와 R·G·B 평균을 같은 루프에서 누적한다. 추가 비용은 `ProcessingMs`(이미 측정 중)로 전후 비교한다.
-- 샘플 필터 분리(코덱스 검수 반영): 지금은 `spread > floorColorSpread`인 샘플을 `Observe` 전에 버린다(`ArFloorScanner.cs:270`). 그래서 `Observe`만 고쳐서는 "색을 못 읽어도 바닥은 유지"가 안 된다. 샘플 판정을 순수 함수 `FloorSampleFilter.Evaluate(...)`로 빼서 결과를 `형상 통과 여부`와 `색 통과 여부`로 나눈다. 형상(깊이 신뢰도·거리·높이·범위)만 통과한 샘플도 관측으로 기록하되 재질 투표는 하지 않는다. 색까지 통과한 샘플만 투표한다.
+- 샘플 필터 분리(검수 반영): 지금은 `spread > floorColorSpread`인 샘플을 `Observe` 전에 버린다(`ArFloorScanner.cs:270`). 그래서 `Observe`만 고쳐서는 "색을 못 읽어도 바닥은 유지"가 안 된다. 샘플 판정을 순수 함수 `FloorSampleFilter.Evaluate(...)`로 빼서 결과를 `형상 통과 여부`와 `색 통과 여부`로 나눈다. 형상(깊이 신뢰도·거리·높이·범위)만 통과한 샘플도 관측으로 기록하되 재질 투표는 하지 않는다. 색까지 통과한 샘플만 투표한다.
 - 밝기 단계 `Dark / Normal / Bright`를 히스테리시스로 정한다. 기본 경계 Dark↔Normal 0.18/0.24, Normal↔Bright 0.70/0.76 (인스펙터, 실측 후 조정).
 - Gray-world 배율: 채널 평균의 역수를 정규화하고 상한 1.6, 하한 0.6, 프레임당 10%씩만 갱신한다. 기본 OFF. 단색 바닥(흰 타일)에서는 Gray-world가 색을 지워 버릴 수 있어서, 최종 조정에서 ON/OFF를 비교해 좋아질 때만 켠다.
 
 분류 — `FloorMaterials.Explain`을 감싸는 `FloorColorAnalysis.Classify(color, rule, brightness, out confidence, out reason)`.
 - 기존 HSV 규칙은 그대로 통과시킨다. 기존 `FloorScanVerification`의 색 사례가 전부 그대로 통과해야 한다.
 - 추가: Bright에서 V ≥ 0.95이고 S ≤ 0.08이면 "날아감"으로 판정 불가. Dark에서 V < `BlackBrightness`면 판정 불가(지금은 돌로 간다. 어두워서 검은 것과 검은 돌을 구분할 수 없다).
-- 신뢰도(0~1)는 분류 경로별로 다르게 계산한다(코덱스 2차 반영: 흰 타일을 돌로 분류해 놓고 채도가 낮다는 이유로 신뢰도를 깎으면, 바이옴을 넣으려는 대표 환경에서 직접 판정 영역이 안 생긴다).
+- 신뢰도(0~1)는 분류 경로별로 다르게 계산한다(2차 검수 반영: 흰 타일을 돌로 분류해 놓고 채도가 낮다는 이유로 신뢰도를 깎으면, 바이옴을 넣으려는 대표 환경에서 직접 판정 영역이 안 생긴다).
   - 유채색(풀·물·모래·빨강 계열 나무): 색상이 띠 중심에 가까울수록, 채도가 `lowSaturationThreshold`보다 여유 있을수록 높다.
   - 무채색(흰·회색 → 돌): 채도가 임계값보다 낮을수록, 명도가 검정·날아감 경계에서 멀수록, 3×3 패치 균일도가 높을수록 높다. 낮은 채도는 감점이 아니라 근거다.
   - 명도 경계를 쓰는 분류(갈색의 흙/나무): 경계 `earthBrightnessThreshold`에서 멀수록 높다.
@@ -155,14 +155,14 @@ CSV는 `Application.persistentDataPath/MoleHunt/lighting-YYYYMMDD-HHmm.csv`에 �
 - Dark에서는 `lowSaturationThreshold`를 0.75배로 낮춘다(어두우면 채도가 낮게 찍힌다).
 - `V ≥ 0.95, S ≤ 0.08`은 과노출 의심 기준이지 확정이 아니다. 정상적인 흰 바닥도 걸릴 수 있다. 완료 기준에 "흰 바닥 합성 샘플에서 Unknown 비율이 기준(10%) 이하"를 넣고, 최종 조정 2번에서 실제 흰 타일의 Unknown 비율을 본다.
 
-격자 — `FloorCell`에 세 필드를 추가한다(코덱스 2차 반영: 원본 판정과 보정 결과를 한 필드에 섞으면 출처 구분이 무너진다). `FloorMaterial? DirectMaterial`·`float DirectConfidence`: 그 칸의 투표가 확정한 직접 판정과 신뢰도. 확정 못 하면 `null`과 0이다. `FloorMaterial` enum에는 Unknown 값이 없으므로 "직접 판정 없음"은 nullable의 `null`로 표현한다(코덱스 3차 반영). 기존 `Material`: 소리·표시에 쓰는 보정 후 재질(`WithSmoothedMaterials` 결과, 항상 값이 있고 없으면 Earth). `MaterialSource`(enum `Unknown / Direct / Interpolated`): `DirectMaterial.HasValue`이고 `Material == DirectMaterial`이면 Direct, 직접 판정이 있지만 다수결로 `Material`이 바뀌었거나 직접 판정 없이 이웃으로 채워졌으면 Interpolated, 둘 다 없으면 Unknown. `FloorMaterial` enum은 그대로. 바이옴 영역 탐지는 `DirectMaterial`만 본다.
+격자 — `FloorCell`에 세 필드를 추가한다(2차 검수 반영: 원본 판정과 보정 결과를 한 필드에 섞으면 출처 구분이 무너진다). `FloorMaterial? DirectMaterial`·`float DirectConfidence`: 그 칸의 투표가 확정한 직접 판정과 신뢰도. 확정 못 하면 `null`과 0이다. `FloorMaterial` enum에는 Unknown 값이 없으므로 "직접 판정 없음"은 nullable의 `null`로 표현한다(3차 검수 반영). 기존 `Material`: 소리·표시에 쓰는 보정 후 재질(`WithSmoothedMaterials` 결과, 항상 값이 있고 없으면 Earth). `MaterialSource`(enum `Unknown / Direct / Interpolated`): `DirectMaterial.HasValue`이고 `Material == DirectMaterial`이면 Direct, 직접 판정이 있지만 다수결로 `Material`이 바뀌었거나 직접 판정 없이 이웃으로 채워졌으면 Interpolated, 둘 다 없으면 Unknown. `FloorMaterial` enum은 그대로. 바이옴 영역 탐지는 `DirectMaterial`만 본다.
 - `FloorGridBuilder.Observe`: 색 신뢰도 조건을 관측 승인에서 뺀다. 관측·이동 가능 여부는 깊이 신뢰도만 본다. 2단계 스캐너 필터 분리와 함께 해야 완성된다.
-- 칸별 투표(코덱스 검수 반영): 칸마다 최근 `materialVoteWindow`(기본 8)개의 (재질, 신뢰도) 표를 링 버퍼로 보관한다. 오래된 표는 밀려나므로 초반 오분류가 굳지 않는다. 판정 불가는 표를 넣지 않는다. 확정 조건은 세 가지를 모두 만족해야 한다: 표본 수 ≥ `materialMinimumVotes`(기본 3), 1위 점수 비율 ≥ `materialTopShare`(기본 0.6), (1위 − 2위) 점수 ≥ `materialMargin`(기본 0.2 × 총점). 하나라도 못 채우면 `Unknown`. 풀 5.0 대 물 4.9는 Unknown이다.
+- 칸별 투표(검수 반영): 칸마다 최근 `materialVoteWindow`(기본 8)개의 (재질, 신뢰도) 표를 링 버퍼로 보관한다. 오래된 표는 밀려나므로 초반 오분류가 굳지 않는다. 판정 불가는 표를 넣지 않는다. 확정 조건은 세 가지를 모두 만족해야 한다: 표본 수 ≥ `materialMinimumVotes`(기본 3), 1위 점수 비율 ≥ `materialTopShare`(기본 0.6), (1위 − 2위) 점수 ≥ `materialMargin`(기본 0.2 × 총점). 하나라도 못 채우면 `Unknown`. 풀 5.0 대 물 4.9는 Unknown이다.
 - 스냅샷 갱신: 지금은 `Observe`가 true일 때만 `observationRevision`이 오른다. 투표가 들어와 확정 재질·신뢰도·Unknown 여부 중 하나라도 바뀌면 revision을 올려 `RefreshSnapshot`이 다시 돌게 한다. 바뀌지 않은 표는 revision을 올리지 않는다(매 프레임 재구성 방지).
 - `MaterialAt`은 지금처럼 `Material`을 돌려주고 Unknown이면 Earth다(소리는 끊기면 안 된다). `WithSmoothedMaterials`는 `Material`만 바꾼다. `DirectMaterial`·`DirectConfidence`는 건드리지 않는다. 다수결로 재질이 바뀐 칸과 Unknown에서 채워진 칸은 `Source = Interpolated`, 바뀌지 않은 칸은 Direct, 이웃도 없는 Unknown은 그대로.
 - 바이옴 생성은 `DirectMaterial`만 증거로 쓴다(3단계 1번). `Material`과 `Source`는 소리·표시·디버그 통계용이다.
 - `FillGaps`의 재질 다수결은 `DirectMaterial.HasValue`인 이웃만 센다. 채워진 칸은 `DirectMaterial = null`이고 `Material`만 받는다.
-- 두 경로 비교(코덱스 2차 반영): 2단계 개발 중에는 같은 샘플에 기존 `FloorMaterials.Explain`과 새 `FloorColorAnalysis.Classify`를 둘 다 돌려 CSV 한 행에 나란히 적는다. 다른 시각에 다시 스캔해 비교하는 오차가 없다. 격자에는 새 판정만 들어간다.
+- 두 경로 비교(2차 검수 반영): 2단계 개발 중에는 같은 샘플에 기존 `FloorMaterials.Explain`과 새 `FloorColorAnalysis.Classify`를 둘 다 돌려 CSV 한 행에 나란히 적는다. 다른 시각에 다시 스캔해 비교하는 오차가 없다. 격자에는 새 판정만 들어간다.
 
 게임 중 — 변화 없음. 격자를 조회한다. 칸 경계에서 소리가 왕복하는 것은 이미 0.25m 공간 다수결과 0.3초 크로스페이드가 막고 있고, 바이옴 단계에서 `MoleSoundResolver`에 "0.4초 이상 유지돼야 전환"을 넣는다.
 
@@ -190,11 +190,11 @@ CSV는 `Application.persistentDataPath/MoleHunt/lighting-YYYYMMDD-HHmm.csv`에 �
 "물"은 현실 `Water`와 겹쳐 후보에서 뺐다. 실내 흰 타일·마루에서는 밝기 대비 때문에 눈밭이 거의 나오지 않는다. 테스트 장소가 실내 위주면 눈밭 대신 버섯밭(갈색·빨강)을 검토한다. 3단계는 `Biome A/B` 임시 정의로 만들고, 종류별 `BiomeDefinition` 에셋 4개는 텍스처와 소리를 받은 뒤 추가한다. 주실 것: 바이옴당 윗면 PNG 1장(128/256px, seamless, 픽셀 스타일이면 Point 필터)과 2~4초 반복음 1개. 임시 정의는 `Biome A`(파랑 계열 타일, 임시 톤 1)와 `Biome B`(분홍 계열, 임시 톤 2)다.
 
 생성 규칙 (`RuleBasedBiomeLayoutProvider.Create(grid, holes, obstacles, settings, seed)`):
-1. `DirectMaterial.HasValue`이고 `Observed`인 칸을 `DirectMaterial` 값이 같은 것끼리 4방향 플러드 필로 묶는다. 영역 참여 조건은 직접 판정의 유무뿐이다. 소리용 `Material`과 `MaterialSource`는 참여 조건으로 쓰지 않는다(직접 판정은 있는데 다수결로 `Material`만 바뀌어 `Interpolated`인 칸도 `DirectMaterial`로 영역에 들어간다). 직접 판정 없이 이웃으로 채워진 칸(`DirectMaterial == null`)만 제외한다(코덱스 3차 반영). 순회 순서는 index 오름차순으로 고정한다(재현성).
+1. `DirectMaterial.HasValue`이고 `Observed`인 칸을 `DirectMaterial` 값이 같은 것끼리 4방향 플러드 필로 묶는다. 영역 참여 조건은 직접 판정의 유무뿐이다. 소리용 `Material`과 `MaterialSource`는 참여 조건으로 쓰지 않는다(직접 판정은 있는데 다수결로 `Material`만 바뀌어 `Interpolated`인 칸도 `DirectMaterial`로 영역에 들어간다). 직접 판정 없이 이웃으로 채워진 칸(`DirectMaterial == null`)만 제외한다(3차 검수 반영). 순회 순서는 index 오름차순으로 고정한다(재현성).
 2. 면적 ≥ `biomeRegionMinimumArea`(기본 2.0㎡) 또는 관측 면적 대비 ≥ `biomeRegionMinimumShare`(기본 0.4)인 영역이 보강 대상.
 3. 후보 칸에서 제외: 굴 중심 반경 `holeVisualDiameter/2 + biomeHoleMargin`(기본 +0.3m), 장애물 반경, Unknown, 영역 밖.
 4. 경로 점수: 모든 굴 쌍에 대해 `navigation.Find(holeA, b)`로 경로를 구하고, 각 칸의 점수를 "가장 가까운 경로 선분까지 거리"의 감쇠 함수로 둔다. `HuntNavigation`을 그대로 쓰므로 장애물·굴 회피가 반영된 실제 경로다.
-5. 패치 중심을 점수 가중 랜덤으로 뽑고, 중심에서 BFS로 `biomePatchTargetArea`(기본 0.4㎡)까지 성장시킨다. 성장 확률은 중심 거리에 노이즈를 섞어 모양을 울퉁불퉁하게 한다. 성장은 보강 대상 영역 안에서만, 다른 패치와 `biomePatchGap`(기본 0.3m) 이상 떨어진 칸으로만. 성장 뒤 3×3 열기 연산(침식 1칸 → 팽창 1칸)으로 폭 3칸 미만인 가지와 돌기를 지운다(코덱스 검수 반영: "이웃 2개 이하 깎기"는 2칸 띠를 못 지운다). 열기 뒤 가장 큰 연결 조각만 남기고, 제외 칸·영역 밖 칸이 다시 들어오지 않았는지 검사한다. 가는 가지는 두더지가 스쳐 지나가 소리 전환 홀드를 못 채운다.
+5. 패치 중심을 점수 가중 랜덤으로 뽑고, 중심에서 BFS로 `biomePatchTargetArea`(기본 0.4㎡)까지 성장시킨다. 성장 확률은 중심 거리에 노이즈를 섞어 모양을 울퉁불퉁하게 한다. 성장은 보강 대상 영역 안에서만, 다른 패치와 `biomePatchGap`(기본 0.3m) 이상 떨어진 칸으로만. 성장 뒤 3×3 열기 연산(침식 1칸 → 팽창 1칸)으로 폭 3칸 미만인 가지와 돌기를 지운다(검수 반영: "이웃 2개 이하 깎기"는 2칸 띠를 못 지운다). 열기 뒤 가장 큰 연결 조각만 남기고, 제외 칸·영역 밖 칸이 다시 들어오지 않았는지 검사한다. 가는 가지는 두더지가 스쳐 지나가 소리 전환 홀드를 못 채운다.
 6. 크기 조건: 4번 경로가 패치 안에 연속으로 머무는 최장 구간의 길이 ≥ `normalSpeed × biomeMinimumTraverseSeconds`(기본 0.1 × 3.0 = 0.3m). 짧은 진입·이탈을 합산하지 않는다. 지름이 아니라 연속 통과 길이다. 못 채우면 그 패치는 버린다. 이 조건은 "일반 속도로 예상 경로를 따라갈 때 3초"라는 뜻이다. 숨 찬 속도(2배)로는 1.5초이고, 실제 두더지가 가장자리를 스치면 더 짧다. 숨 찬 속도에서도 홀드 0.4초를 넘는지(0.3m / 0.2m/s = 1.5초 > 0.4초)를 `ValidateFoundation`에서 같이 검사한다. 면적 상한 `biomeMaximumPatchArea`(기본 1.0㎡, 지름 약 1.2m = 굴 간격의 절반). 최종 형태에서 연결성·제외 영역·폭·연속 통과 길이를 한 번 더 검사하고, 하나라도 실패하면 그 패치를 버린다.
 7. 상한: 영역당 `biomePatchesPerRegion`(기본 2), 전체 `biomeMaximumPatches`(기본 4), 영역 면적 대비 패치 점유 ≤ `biomeCoverageShare`(기본 0.35).
 8. 바이옴 선택: 영역 칸들의 `FloorCell.Color` 밝기 평균과 `tileBrightness`의 차이가 `biomeMinimumContrast`(기본 0.3) 이상인 정의만 후보. 두 밝기는 같은 식(상대 휘도 `0.2126R + 0.7152G + 0.0722B`, 선형 색 기준)으로 계산한다. 이 값은 카메라 색과 텍스처 색을 비교하는 것이고 실제 렌더링 가독성(조명·그림자 포함)과는 다르므로, 가독성은 최종 조정 4번에서 따로 본다. 후보 중 가중 랜덤, 인접 패치(가장자리 거리 < 0.5m)와는 다른 바이옴. 후보가 없으면 그 영역에는 깔지 않는다.
@@ -212,21 +212,21 @@ CSV는 `Application.persistentDataPath/MoleHunt/lighting-YYYYMMDD-HHmm.csv`에 �
 
 새 파일: `Core/InteractiveObjectDefinition.cs`, `Core/InteractiveObjectLayout.cs`, `Core/InteractiveObjectSpawner.cs`, `Core/MoleStimulus.cs`, `Input/TouchInputRouter.cs`, `Output/InteractiveObjectView.cs`.
 
-입력 경로 — 기존 `PrototypeInput`에 kind를 두 개 추가한다: `ScareAt`, `LureAt`. `GroundPosition`은 오브젝트 위치, `Source = PhoneButton`과 구분되는 `Source = Object`. 필드 `Radius`(m)와 `Duration`(초)를 추가한다(코덱스 검수 반영: 하나의 float로는 끌기의 두 값을 못 넘긴다). 기존 kind는 두 필드를 0으로 둔다. `Stomp`는 손대지 않는다.
+입력 경로 — 기존 `PrototypeInput`에 kind를 두 개 추가한다: `ScareAt`, `LureAt`. `GroundPosition`은 오브젝트 위치, `Source = PhoneButton`과 구분되는 `Source = Object`. 필드 `Radius`(m)와 `Duration`(초)를 추가한다(검수 반영: 하나의 float로는 끌기의 두 값을 못 넘긴다). 기존 kind는 두 필드를 0으로 둔다. `Stomp`는 손대지 않는다.
 
 두더지 반응 (`HuntSimulation`):
 - `ScareAt`: 기존 `Scare(sound)`를 `Scare(sound, range, fromPlayer: false)`로 확장. `fromPlayer == false`면 `AwayFrom`의 발밑 분기(플레이어 방향 참조)를 건너뛰고 `Motion.Position - sound`를 쓴다. 두 위치가 같아 방향이 0이면 현재 이동 방향의 반대, 이동 중이 아니면 시드 난수로 고른 방향(결정적)을 쓴다. 범위는 `StompRange` 대신 인자. 그 외(놀람 정지, 숨 감소, 도망 굴 선택, 숨 찬 두더지 도망)는 그대로. `Stomp`는 `Scare(sound, rules.StompRange, fromPlayer: true)`로 호출해 결과가 바뀌지 않는다. 쫓기가 성공하면 진행 중인 끌기를 취소한다(도망 뒤 다시 끌려가지 않는다).
 - `LureAt`: 상태 `lure = (position, expiresAt, hole)`. `expiresAt`은 `Elapsed + Duration`이다. `Elapsed`는 `Simulation.Tick`에서만 흐르고 일시정지·설정 화면·진단 화면에서는 `Round.Tick`이 불리지 않으므로 타이머도 같이 멈춘다. 반경 안이고 `State == Normal`이면 목적지를 "`lure.position`에서 직선거리로 가장 가까운 도달 가능한 굴(현재 굴 제외, 덫 포함)"로 바꾸고 `lure.hole`에 기억한다. 유효 시간 동안 `TryDestination`이 같은 규칙을 쓴다. 만료는 스텝 분할 경계로 넣는다(아래 "스텝 분할"). 만료 스텝에 닿으면 아직 `Destination == lure.hole`이고 `State == Normal`일 때 `Stop()` 후 `TryDestination()`으로 평소 목적지를 다시 고른다(지금 구조는 도착·막힘 때만 목적지를 다시 고르므로 이 처리가 없으면 효과가 이동 끝까지 남는다). `Exhausted`는 끌기를 무시한다(숨 소진·출현 규칙 우선). 끌렸을 때 `LureCount++`로 오디오 큐(두더지 위치의 3D 킁킁 소리)를 낸다.
-- 스텝 분할(코덱스 2차·3차 반영, 5단계와 공유): `HuntSimulation.Tick`의 이동 루프는 지금 "남은 프레임 시간, 경로 전체의 남은 거리(`Motion.RemainingDistance`), 숨 임계 도달, 덫 반경 도달" 중 가장 먼저 오는 시점에서 스텝을 끊는다. 현재 선분 끝은 경계가 아니다. `RouteMotion.Tick`은 한 번에 여러 선분을 지나간다(`RouteMotion.cs:44-53`). 그래서 다음 셋을 새로 추가한다: "현재 선분 끝까지의 거리"(`RouteMotion`에 `DistanceToWaypoint` 신규), "끌기 만료 시각", (5단계) "다음 격자 칸 경계"(`RouteMotion`에 `DistanceToCellBoundary(cellSize)` 신규). 끌기가 0.1초 뒤 끝나는데 프레임이 0.5초면 0.1초만 가고 재선택한다. 경계에 정확히 닿은 스텝은 위치를 억지로 밀지 않고, 먼저 다음 선분·다음 칸으로 상태를 넘긴 뒤(진행 방향 쪽 칸으로 판정) 다음 반복에서 거리를 다시 계산한다. 그래도 전진이 0인 반복이 생기면 최소 전진량(1e-5m)을 쓰되, 그만큼의 시간과 숨 소모도 같이 처리해 총 시간이 어긋나지 않게 한다.
+- 스텝 분할(2차·3차 검수 반영, 5단계와 공유): `HuntSimulation.Tick`의 이동 루프는 지금 "남은 프레임 시간, 경로 전체의 남은 거리(`Motion.RemainingDistance`), 숨 임계 도달, 덫 반경 도달" 중 가장 먼저 오는 시점에서 스텝을 끊는다. 현재 선분 끝은 경계가 아니다. `RouteMotion.Tick`은 한 번에 여러 선분을 지나간다(`RouteMotion.cs:44-53`). 그래서 다음 셋을 새로 추가한다: "현재 선분 끝까지의 거리"(`RouteMotion`에 `DistanceToWaypoint` 신규), "끌기 만료 시각", (5단계) "다음 격자 칸 경계"(`RouteMotion`에 `DistanceToCellBoundary(cellSize)` 신규). 끌기가 0.1초 뒤 끝나는데 프레임이 0.5초면 0.1초만 가고 재선택한다. 경계에 정확히 닿은 스텝은 위치를 억지로 밀지 않고, 먼저 다음 선분·다음 칸으로 상태를 넘긴 뒤(진행 방향 쪽 칸으로 판정) 다음 반복에서 거리를 다시 계산한다. 그래도 전진이 0인 반복이 생기면 최소 전진량(1e-5m)을 쓰되, 그만큼의 시간과 숨 소모도 같이 처리해 총 시간이 어긋나지 않게 한다.
 - 우선순위: 같은 Tick 큐 안에서는 `ScareAt`을 먼저 처리한다. 놀람 정지 중 들어온 `LureAt`은 무시한다(이미 놀란 상태 유지). 새 `LureAt`은 기존 끌기를 대체한다. 음성 `Stomp`의 "정지 중 재입력 무시"는 그대로다.
 
 오브젝트 정의 — `InteractiveObjectDefinition`(ScriptableObject): id, 표시 이름, 프리팹, 효과 종류(`Scare`/`Lure`; `Block`·`Slow`·`Reveal`은 enum에 자리만 두고 이번에 구현하지 않는다), 효과 반경(m), 쿨다운(초), 라운드당 사용 횟수(0이면 무제한), 터치음, 효과음, 허용 바닥 태그 목록(`real:<FloorMaterial>` 또는 `biome:<id>`; 비어 있으면 어디든), 배치 가중치, 끌기 지속 시간(초). 새 쫓기·끌기 변형은 정의 에셋과 프리팹만으로 추가할 수 있다. 새 효과 종류는 코드가 필요하다.
 
-오브젝트 배치와 상태의 분리(코덱스 2차 반영) — `InteractiveObjectLayout`은 불변이다: 위치, 정의, 바닥 태그, `Usable` 판정 결과, 생성 시드. 런타임 상태는 `InteractiveObjectState`가 따로 든다: `Ready / Cooldown / Depleted / Blocked`, 남은 쿨다운, 남은 횟수. `Blocked`는 현실 장애물이 0.6m 안에 등록돼 쓸 수 없게 된 상태로, 횟수를 다 쓴 `Depleted`와 구분한다(장애물이 사라지는 일은 없으므로 그 판에서는 복귀하지 않지만, 통계·디버그에서 구분된다). `Restart`는 상태만 초기화하고 배치는 유지한다.
+오브젝트 배치와 상태의 분리(2차 검수 반영) — `InteractiveObjectLayout`은 불변이다: 위치, 정의, 바닥 태그, `Usable` 판정 결과, 생성 시드. 런타임 상태는 `InteractiveObjectState`가 따로 든다: `Ready / Cooldown / Depleted / Blocked`, 남은 쿨다운, 남은 횟수. `Blocked`는 현실 장애물이 0.6m 안에 등록돼 쓸 수 없게 된 상태로, 횟수를 다 쓴 `Depleted`와 구분한다(장애물이 사라지는 일은 없으므로 그 판에서는 복귀하지 않지만, 통계·디버그에서 구분된다). `Restart`는 상태만 초기화하고 배치는 유지한다.
 
-터치 라우팅 (`TouchInputRouter`, 폰·PC 공용) — 좌클릭·탭의 최종 처리를 한곳에 모은다(코덱스 2차 반영). 판정 순서는 고정이다: ① UI가 차단하는 입력인가 → ② 터치 오브젝트에 맞았는가 → ③ PC 바닥 장애물 입력인가 → ④ 아무 동작 없음.
+터치 라우팅 (`TouchInputRouter`, 폰·PC 공용) — 좌클릭·탭의 최종 처리를 한곳에 모은다(2차 검수 반영). 판정 순서는 고정이다: ① UI가 차단하는 입력인가 → ② 터치 오브젝트에 맞았는가 → ③ PC 바닥 장애물 입력인가 → ④ 아무 동작 없음.
 - 이벤트 소비 기준: `CozyGui.Button`은 `MouseDown`에서 `GUIUtility.hotControl`을 잡고 `Event.Use()`를 부른다(`CozyGui.cs:166-170`). 모든 HUD의 `OnGUI`보다 뒤에 실행되는 라우터 `OnGUI`(`DefaultExecutionOrder` 최대)에서 `Event.current.type == MouseDown`이 아직 `Used`가 아니고 `GUIUtility.hotControl == 0`이면 버튼이 안 가져간 탭이다.
-- 차단 영역은 따로 등록한다: `Clickable`은 비활성 버튼에서 이벤트를 소비하지 않고 바로 반환하고(`CozyGui.cs:165`), 카드 배경(`Box`)은 아예 소비하지 않는다. 그래서 `Used`만 보면 비활성 버튼이나 카드 뒤의 오브젝트가 눌린다. `Box` 같은 기본 그리기 함수는 입력을 차단하지 않는다(코덱스 3차 반영: `Box`는 화면 중앙 조준점 `Crosshair`에도 쓰이므로(`CozyGui.cs:138-146`) 모두 차단하면 조준점 밑의 오브젝트를 못 누른다). 차단은 실제 UI 컨테이너에서만 명시적으로 한다: `Button`·`IconButton`·`CircleButton`은 자기 사각형을, 카드·패널·상단 막대·결과 창을 그리는 HUD 코드는 그 컨테이너 사각형을 `CozyGui.BlockWorldInput(rect)`로 등록한다. 조준점·장식·월드 안내 표시(사정거리 원, 느낌표)는 통과시킨다. 등록 목록은 "같은 프레임, 같은 이벤트 전달"에 한정한다(`Time.frameCount`와 `Event.current`의 종류·위치가 바뀌면 비운다). 라우터는 같은 전달 안에서 모든 HUD가 등록한 뒤에 실행되므로 이전 프레임 영역이 남는 문제가 없다. "버튼을 누를 수 있는가"와 "월드 입력을 막는가"를 이렇게 분리한다. 등록은 `CozyGui.Begin`이 세운 `GUI.matrix`를 거쳐 화면 픽셀로 저장한다.
+- 차단 영역은 따로 등록한다: `Clickable`은 비활성 버튼에서 이벤트를 소비하지 않고 바로 반환하고(`CozyGui.cs:165`), 카드 배경(`Box`)은 아예 소비하지 않는다. 그래서 `Used`만 보면 비활성 버튼이나 카드 뒤의 오브젝트가 눌린다. `Box` 같은 기본 그리기 함수는 입력을 차단하지 않는다(3차 검수 반영: `Box`는 화면 중앙 조준점 `Crosshair`에도 쓰이므로(`CozyGui.cs:138-146`) 모두 차단하면 조준점 밑의 오브젝트를 못 누른다). 차단은 실제 UI 컨테이너에서만 명시적으로 한다: `Button`·`IconButton`·`CircleButton`은 자기 사각형을, 카드·패널·상단 막대·결과 창을 그리는 HUD 코드는 그 컨테이너 사각형을 `CozyGui.BlockWorldInput(rect)`로 등록한다. 조준점·장식·월드 안내 표시(사정거리 원, 느낌표)는 통과시킨다. 등록 목록은 "같은 프레임, 같은 이벤트 전달"에 한정한다(`Time.frameCount`와 `Event.current`의 종류·위치가 바뀌면 비운다). 라우터는 같은 전달 안에서 모든 HUD가 등록한 뒤에 실행되므로 이전 프레임 영역이 남는 문제가 없다. "버튼을 누를 수 있는가"와 "월드 입력을 막는가"를 이렇게 분리한다. 등록은 `CozyGui.Begin`이 세운 `GUI.matrix`를 거쳐 화면 픽셀로 저장한다.
 - 좌표: `Event.current.mousePosition`은 좌상단 원점이다. 레이캐스트에는 `new Vector3(p.x, Screen.height - p.y, 0)`로 바꿔 `Camera.ScreenPointToRay`에 넘긴다. 라우터는 `GUI.matrix`가 identity라 `CozyGui.ToGui` 배율은 관여하지 않는다.
 - 상태 변경은 `EventType.MouseDown`에서만 한다. `OnGUI`는 한 프레임에 Layout·Repaint 등으로 여러 번 불리므로 그 호출에서는 게임 상태를 바꾸지 않는다.
 - 포인터 소유권: `hotControl != 0`인 동안(버튼을 누른 채) 월드 입력은 없다. 버튼에서 시작한 드래그가 밖에서 끝나도 월드 탭이 되지 않는다.
@@ -249,7 +249,7 @@ CSV는 `Application.persistentDataPath/MoleHunt/lighting-YYYYMMDD-HHmm.csv`에 �
 
 효과 기본값 — 쫓기 반경 1.0m(음성 0.8m보다 약간 넓게), 끌기 반경 1.2m(1.5m는 굴 간격의 3/4이라 거의 항상 걸려 타이밍의 재미가 없다), 끌기 지속 6초, 쿨다운 8초, 라운드당 3회, 터치 거리 제한 0(무제한, 자리에서 안 움직이면 2.5m로).
 
-입력 방식과 시작 조건 — 입력 방식은 둘이다: `Voice`(기존, 음성 등록 필수, 오브젝트는 있으면 보조로 쓴다)와 `TouchOnly`(마이크를 켜지 않는다). `PrototypeFlowHud` 2단계(놀래킬 말)에 "말 없이 터치로만" 버튼을 추가해 `TouchOnly`로 바꾼다(PlayerPrefs 저장). 시작 조건은 입력 방식에 따라 나눈다(코덱스 2차 반영: `VoiceReady || (TouchOnly && Usable)`로 쓰면 음성을 등록해 둔 사람이 터치 전용을 고를 때 오브젝트가 없어도 시작되고, 마이크는 꺼져 있어 조작 수단이 없는 판이 된다).
+입력 방식과 시작 조건 — 입력 방식은 둘이다: `Voice`(기존, 음성 등록 필수, 오브젝트는 있으면 보조로 쓴다)와 `TouchOnly`(마이크를 켜지 않는다). `PrototypeFlowHud` 2단계(놀래킬 말)에 "말 없이 터치로만" 버튼을 추가해 `TouchOnly`로 바꾼다(PlayerPrefs 저장). 시작 조건은 입력 방식에 따라 나눈다(2차 검수 반영: `VoiceReady || (TouchOnly && Usable)`로 쓰면 음성을 등록해 둔 사람이 터치 전용을 고를 때 오브젝트가 없어도 시작되고, 마이크는 꺼져 있어 조작 수단이 없는 판이 된다).
 
 ```
 InputReady = TouchOnly
@@ -319,10 +319,10 @@ InputReady = TouchOnly
 8. 바이옴 크기 — 최소 통과 3초(0.3m), 목표 0.4㎡, 최대 1.0㎡, 최소 폭 3칸.
 9. 오브젝트 — 바이옴당 쫓기·끌기 하나씩 + 공통 2종, 총 10종. 공통 끌기는 채소 바구니(당근이 들어가는 연출은 기각).
 10. 실기기 테스트 — 단계마다 하지 않고 전부 구현된 뒤 한 번, 값 조정용으로(3-7절). 코드 수정이 필요한 문제가 나오면 수정 단계를 연다.
-11. 코덱스 1차 검수(2026-10-25) 반영 — 스캐너 색 탈락 분리, 투표 확정 조건·최근 창·스냅샷 갱신, `MaterialSource` 구분, 공통 `RebuildLayers`와 PC 경로, 자극 `Radius`/`Duration` 분리와 끌기 만료·취소·동일 위치 처리, IMGUI 이벤트 소비 기반 터치 라우팅, 3×3 열기와 연속 통과 길이, 터치 전용 `Usable` 조건, 조명 3상태, 관측 칸 그림자 수신면, 성능은 측정 항목. 바이옴 종류·오브젝트 10종·속도 배율·밝기 대비 선택은 이 대화에서 사용자가 정한 것이므로 유지.
+11. 1차 검수(2026-10-25) 반영 — 스캐너 색 탈락 분리, 투표 확정 조건·최근 창·스냅샷 갱신, `MaterialSource` 구분, 공통 `RebuildLayers`와 PC 경로, 자극 `Radius`/`Duration` 분리와 끌기 만료·취소·동일 위치 처리, IMGUI 이벤트 소비 기반 터치 라우팅, 3×3 열기와 연속 통과 길이, 터치 전용 `Usable` 조건, 조명 3상태, 관측 칸 그림자 수신면, 성능은 측정 항목. 바이옴 종류·오브젝트 10종·속도 배율·밝기 대비 선택은 이 대화에서 사용자가 정한 것이므로 유지.
 12. 숨 소모 규칙(5단계) — 확정(사용자 결정 2026-10-25): 시간 기준 유지. 느린 바이옴에서 같은 거리에 숨을 더 쓰는 것을 바이옴의 전략적 특성으로 둔다. 거리 기준으로 바꾸지 않는다.
-13. 코덱스 2차 검수(2026-10-25) 반영 — 입력 방식별 시작 조건(`TouchOnly`는 `Usable` 필수, `VoiceReady` 우회 제거), 좌클릭·탭 처리를 라우터 한곳으로(차단 영역 등록, 좌상단 좌표 변환, MouseDown에서만 상태 변경, PC 좌클릭 장애물 이전), 직접 판정(`DirectMaterial`)과 보정 재질(`Material`) 분리, 끌기 만료·칸 경계를 스텝 분할 경계로, 유채색·무채색별 신뢰도와 최소 유효 가중치, 과노출 기준은 의심 기준, 스캔 중 두 경로 비교 로그, 토글 적용 시점 정책, 저장된 시드로 재생성, 바이옴·오브젝트 OFF 범위, 배치와 상태 분리·`Blocked`, 숨 찬 속도에서의 홀드 검사, 밝기 계산식 통일, 타임아웃 시 환경광 복원, 단계 안 작은 수직 구현 우선.
-14. 코덱스 3차 검수(2026-10-25) 반영 — `Box`는 차단하지 않고 UI 컨테이너만 명시 차단, 선분 끝 스텝 분할은 신규 구현(`RouteMotion.RemainingDistance`는 경로 전체 길이), `DirectMaterial`은 `FloorMaterial?`로 null이 판정 없음, 바이옴 영역 참여 조건은 직접 판정 유무만, 바이옴 기능 토글과 디버그 표시 토글 구분(기능 토글로 숨겨도 오브젝트 상태 유지).
+13. 2차 검수(2026-10-25) 반영 — 입력 방식별 시작 조건(`TouchOnly`는 `Usable` 필수, `VoiceReady` 우회 제거), 좌클릭·탭 처리를 라우터 한곳으로(차단 영역 등록, 좌상단 좌표 변환, MouseDown에서만 상태 변경, PC 좌클릭 장애물 이전), 직접 판정(`DirectMaterial`)과 보정 재질(`Material`) 분리, 끌기 만료·칸 경계를 스텝 분할 경계로, 유채색·무채색별 신뢰도와 최소 유효 가중치, 과노출 기준은 의심 기준, 스캔 중 두 경로 비교 로그, 토글 적용 시점 정책, 저장된 시드로 재생성, 바이옴·오브젝트 OFF 범위, 배치와 상태 분리·`Blocked`, 숨 찬 속도에서의 홀드 검사, 밝기 계산식 통일, 타임아웃 시 환경광 복원, 단계 안 작은 수직 구현 우선.
+14. 3차 검수(2026-10-25) 반영 — `Box`는 차단하지 않고 UI 컨테이너만 명시 차단, 선분 끝 스텝 분할은 신규 구현(`RouteMotion.RemainingDistance`는 경로 전체 길이), `DirectMaterial`은 `FloorMaterial?`로 null이 판정 없음, 바이옴 영역 참여 조건은 직접 판정 유무만, 바이옴 기능 토글과 디버그 표시 토글 구분(기능 토글로 숨겨도 오브젝트 상태 유지).
 
 ## 5. 인스펙터 파라미터 (추가분)
 
@@ -371,7 +371,7 @@ APK 빌드는 각 단계 끝에 성공 여부만 확인한다(`PrototypeAndroidB
 
 2단계의 `DirectMaterial`이 3단계 영역 탐지의 입력이고, 3단계의 레이어·시드·경로 점수가 4단계 배치의 입력이다. 5단계 뒤 APK에서 값을 조정한다.
 
-각 단계 안에서는 끝까지 연결되는 작은 구현을 먼저 만들고 그 뒤에 넓힌다(코덱스 2차 반영). 소리가 안 바뀔 때 생성기 문제인지 오디오 문제인지, 터치가 안 될 때 배치 문제인지 입력 문제인지를 바로 가르기 위해서다.
+각 단계 안에서는 끝까지 연결되는 작은 구현을 먼저 만들고 그 뒤에 넓힌다(2차 검수 반영). 소리가 안 바뀔 때 생성기 문제인지 오디오 문제인지, 터치가 안 될 때 배치 문제인지 입력 문제인지를 바로 가르기 위해서다.
 
 | 단계 | 먼저 끝까지 연결할 것 | 그 뒤 확장 |
 | --- | --- | --- |

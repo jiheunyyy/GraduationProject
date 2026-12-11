@@ -174,7 +174,7 @@ PC에서 하단 물건 놓기 버튼 또는 E키는 중앙 +의 바닥 위치에
 
 바닥 색 분류: 밝기 0.28 미만은 색상과 무관하게 돌(검정)입니다. 어두운 색은 잡음으로 채도가 부풀고 색상이 파랑 쪽으로 기울어 물로 오분류되었습니다(실기기 RGB(45,50,60), 물 평균 RGB(27,39,43)). 색상 85~200°에서 초록이 빨강보다 높고 파랑이 초록의 1.15배 미만이면 풀입니다. 휴대폰이 초록 바닥을 청록(RGB(53,89,95))으로 찍기 때문입니다. 물은 파랑이 뚜렷한 색만 남습니다. 실제 재료 인식은 아닙니다.
 
-프로토타입 검증은 모두 `Assets/_Project/Prototype/Editor/`에 있습니다(2026-10-19 정리). 음성 단어 판정은 `VoiceVerification`(Run·Live), 높이 지도 변화 감지와 잡음 사례는 `DepthVerification`, 실기기 색·굴 배치는 `FloorScanVerification`, 거리 음량·진동 세기는 `HapticVerification`(Run·LiveDistance)이 검사합니다. 실행 방법은 `AgentScripts/README.md`의 "통합 프로토타입 검증"을 참고하세요. 실제 음성 인식률과 깊이 잡음은 실기기에서 확인해야 합니다.
+프로토타입 검증은 모두 `Assets/_Project/Prototype/Editor/`에 있습니다(2026-10-19 정리). 음성 단어 판정은 `VoiceVerification`(Run·Live), 높이 지도 변화 감지와 잡음 사례는 `DepthVerification`, 실기기 색·굴 배치는 `FloorScanVerification`, 거리 음량·진동 세기는 `HapticVerification`(Run·LiveDistance)이 검사합니다. 실행 방법은 `Tools/README.md`의 "통합 프로토타입 검증"을 참고하세요. 실제 음성 인식률과 깊이 잡음은 실기기에서 확인해야 합니다.
 
 ## 실기기 진단 로그 (이전 입력 방식 포함)
 
