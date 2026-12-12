@@ -60,6 +60,8 @@ sysinfo.txt
 # Builds
 *.apk
 *.aab
+# Installable builds published for reviewers (each under GitHub's 100 MB file limit).
+!/Releases/Android/*.apk
 *.unitypackage
 *.unitypackage.meta
 *.app
