@@ -126,3 +126,6 @@ key.properties
 
 # Demo recordings and stills kept locally for the presentation.
 /시연 영상/
+
+# Unedited Pixabay sound originals; only the edited game sounds are published.
+/ModelSources/Audio/OriginalEffects/

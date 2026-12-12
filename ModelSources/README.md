@@ -13,9 +13,9 @@ Unity 밖에 보관하는 다운로드·Blender 원본입니다. 씬에서는 `A
 
 ## 음원 원본
 
-`Audio/OriginalEffects/`는 기존 프로젝트 루트 `효과음/`에서 옮긴 MP3 원본이다. `Tools/Setup/PrepareSounds.cs`가 이 경로를 읽어 Unity용 WAV를 만든다. 원본과 라이선스는 삭제하지 않는다.
+`Audio/OriginalEffects/`는 Pixabay에서 내려받은 MP3 원본을 두는 로컬 폴더이다. Pixabay 콘텐츠 라이선스는 원본 파일만 따로 배포하는 것을 허용하지 않으므로 원본은 저장소에 넣지 않는다. `Tools/Setup/PrepareSounds.cs`가 이 경로를 읽어 Unity용 WAV를 만들며, 저장소에는 그 결과물인 `Assets/_Project/Engine/Audio/`의 편집본만 들어 있다. 변환을 다시 하려면 원본을 이 폴더에 내려받아 둔다.
 
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
-| `Audio/OriginalEffects/` 의 흙·모래·풀·돌·나무·물(이동음), 굴, 놀람·성공·실패·손전등 | Pixabay | Pixabay 콘텐츠 라이선스 |
+| 흙·모래·풀·돌·나무·물(이동음), 굴, 놀람·성공·실패·손전등의 원본 (로컬 `Audio/OriginalEffects/`, 저장소에는 편집본만 포함) | Pixabay | Pixabay 콘텐츠 라이선스 |
 | `Assets/_Project/Engine/Audio/Objects/cue_sensor_notification.mp3` (센서 알림음) | Pixabay의 "New Notification 010" (Universfield, 원본 파일 `universfield-new-notification-010-352755.mp3`) | Pixabay 콘텐츠 라이선스 |

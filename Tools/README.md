@@ -94,7 +94,7 @@ unity command run_script --file Tools/Verification/RunEntry.cs --entry RunEntry.
 - `Assets/_Project/Engine/Editor/Setup/VerificationSettingsTools.SetSkipOpening/SaveSettings`: `GameSettings.asset` 명시 저장. 검증 진입점은 에셋을 저장하지 않는다.
 - `Setup/ApplyArOcclusion.Apply`: AR 가림 설정 저장. 이후 `Verification/VerifyArOcclusion.Verify`로 실제 ARCameraBackground 캐싱을 검증.
 
-`PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
+`PrepareSounds.Apply/ApplyObjects`는 `ModelSources/Audio/OriginalEffects/`에서 음원을 읽어 `Assets/_Project/Engine/Audio/`를 구성한다. 원본은 저장소에 없으므로 다시 변환하려면 먼저 이 폴더에 내려받아 둔다. 원본 출처·라이선스는 ModelSources 문서를 참고한다.
 
 Unity 메뉴용 규칙 검증은 `Assets/_Project/Engine/Editor/Verification`, 빌드 코드는 `Editor/Build`에 있다. 모바일 실기기 테스트와 APK 빌드는 이 검증 묶음에 포함하지 않는다. 이전 도구 이력은 [보관 문서](../Docs/Archive/Tools-README-before-organization.md)에 남기며 그 문서의 과거 명령은 현재 경로와 다를 수 있다.
 
